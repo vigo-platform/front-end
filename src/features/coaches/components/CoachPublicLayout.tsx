@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTranslation } from 'react-i18next'
+import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 
 
 interface CoachPublicLayoutProps {
@@ -28,6 +29,7 @@ function CoachPublicLayout({ children, title }: CoachPublicLayoutProps) {
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link to={homePath} aria-label="Vigo home" className="inline-flex items-center"><img src="/vigo-logo.svg" alt="Vigo" className="h-8 w-auto max-w-[104px] object-contain vigo-logo" /></Link>
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <nav aria-label={t('navigation.main')} className="flex items-center gap-4">
             {isAuthenticated ? (
               <Link to={homePath} className="inline-flex items-center gap-2 rounded-full border border-border-default bg-page px-4 py-2.5 text-xs font-semibold text-fg transition hover:bg-surface-muted">
