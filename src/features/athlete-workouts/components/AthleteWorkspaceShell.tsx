@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import LanguageSwitcher from '../LanguageSwitcher'
-import ThemeSwitcher from '../ThemeSwitcher'
+import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
+import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
 
 type Section = 'overview' | 'files' | 'notifications' | 'profile'
 function Glyph({ name, className = 'h-4 w-4' }: { name: 'user' | 'bell' | 'moon' | 'pulse'; className?: string }) {
