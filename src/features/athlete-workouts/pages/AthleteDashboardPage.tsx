@@ -14,17 +14,260 @@ import AthleteFilesPanel from '../components/AthleteFilesPanel'
 import AthleteNotificationsPanel from '../components/AthleteNotificationsPanel'
 import AthleteProfilePanel from '../components/AthleteProfilePanel'
 import Spinner from '../../../shared/components/feedback/Spinner'
-type Props={isPreview?:boolean}
-export default function AthleteDashboardPage({isPreview=false}:Props){
- const {accessToken,user,updateUser}=useAuth();const {t}=useTranslation();const {i18n}=useTranslation();const fa=i18n.resolvedLanguage?.startsWith('fa')
- const tr=(f:string,e:string)=>fa?f:e
- const location=useLocation();const section=location.pathname.endsWith('/files')?'files':location.pathname.endsWith('/notifications')?'notifications':location.pathname.endsWith('/profile')?'profile':'overview'
- const [profile,setProfile]=useState<UserProfile|null>(user);const [files,setFiles]=useState<StoredFile[]>([]);const [notes,setNotes]=useState<AthleteNotification[]>([]);const [unread,setUnread]=useState(0);const [total,setTotal]=useState(0);const [busy,setBusy]=useState(false);const [busyRead,setBusyRead]=useState<string|null>(null);const [error,setError]=useState('')
- const load=useCallback(async()=>{if(isPreview){const now=Date.now();setProfile({user_id:'preview-athlete',email:'niloufar@example.com',display_name:fa?'نیلوفر رضایی':'Niloufar Rezaei',phone:'+98 912 000 0000',avatar_url:null,birth_date:'1998-06-18',gender:'FEMALE',role:'ATHLETE',status:'ACTIVE',created_at:new Date(now-45*86400000).toISOString(),updated_at:new Date(now-2*86400000).toISOString()});setFiles([{file_id:'preview-1',coach_id:'preview-coach',athlete_id:'preview-athlete',title:fa?'برنامه استقامت · هفته چهارم':'Endurance plan · Week 4',category:'WORKOUT',description:'',latest_version:3,created_at:new Date(now-8*86400000).toISOString(),updated_at:new Date(now-86400000).toISOString()},{file_id:'preview-2',coach_id:'preview-coach',athlete_id:'preview-athlete',title:fa?'راهنمای گرم‌کردن':'Warm-up guide',category:'OTHER',description:'',latest_version:1,created_at:new Date(now-7*86400000).toISOString(),updated_at:new Date(now-2*86400000).toISOString()},{file_id:'preview-3',coach_id:'preview-coach',athlete_id:'preview-athlete',title:fa?'چک‌لیست ریکاوری':'Recovery checklist',category:'OTHER',description:'',latest_version:1,created_at:new Date(now-6*86400000).toISOString(),updated_at:new Date(now-3*86400000).toISOString()}]);setTotal(3);setNotes([{id:'preview-note-1',title:fa?'برنامه جدید آماده است':'Your updated plan is ready',body:fa?'نسخه سوم برنامه استقامت در بخش فایل‌ها قرار گرفت.':'Revision three of your endurance plan is in My files.',created_at:new Date(now-86400000).toISOString(),read_at:null},{id:'preview-note-2',title:fa?'راهنمای ریکاوری اضافه شد':'Recovery guide added',body:fa?'چک‌لیست ریکاوری بعد از تمرین را مرور کنید.':'Review the checklist for post-training recovery.',created_at:new Date(now-2*86400000).toISOString(),read_at:new Date(now-86400000).toISOString()}]);setUnread(1);return}if(!accessToken)return;setBusy(true);setError('');try{const [me,filePage,notePage,count]=await Promise.all([userService.getMe(accessToken),storageService.listFiles(accessToken,{page:0,size:20}),notificationService.list(accessToken,0,20),notificationService.unreadCount(accessToken)]);setProfile(me);updateUser(me);setFiles(filePage.content??[]);setTotal(filePage.total_elements??0);setNotes(notePage.items??[]);setUnread(count)}catch(e){setError(getUserErrorMessage(e,t,'errors.action'))}finally{setBusy(false)}},[accessToken,isPreview,fa,t,updateUser])
- useEffect(()=>{const task=Promise.resolve().then(()=>load());return()=>{void task}},[load])
- const downloadProgram=async()=>{if(!accessToken){setError(tr('برای دریافت برنامه وارد حساب شوید.','Sign in to download your program.'));return}setError(tr('برای دریافت برنامه، شناسه اشتراک باید از جریان اشتراک فعال تأمین شود.','An active subscription ID is required to download the assigned program.'))}
- const markRead=async(id:string)=>{if(!accessToken)return;setBusyRead(id);try{await notificationService.markRead(accessToken,id);setNotes(old=>old.map(n=>n.id===id?{...n,read_at:new Date().toISOString()}:n));setUnread(await notificationService.unreadCount(accessToken))}catch(e){setError(getUserErrorMessage(e,t,'errors.action'))}finally{setBusyRead(null)}}
- const saveProfile=async(data:UpdateProfileRequest)=>{if(!accessToken)return;setBusy(true);try{const updated=await userService.updateMe(accessToken,data);setProfile(updated);updateUser(updated)}catch(e){setError(getUserErrorMessage(e,t,'errors.action'))}finally{setBusy(false)}}
- const active=section==='overview'?'overview':section
- return <AthleteWorkspaceShell active={active}><div className="mx-auto w-full max-w-[1536px] space-y-5"><header className="flex flex-wrap items-end justify-between gap-4"><div><p className="mb-1 text-sm font-semibold text-[var(--accent)]">{tr('فضای ورزشکار','ATHLETE WORKSPACE')}</p><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{section==='overview'?tr('داشبورد ورزشکار','Athlete dashboard'):section==='files'?tr('فایل‌های من','My files'):section==='notifications'?tr('اعلان‌ها','Notifications'):tr('پروفایل','Profile')}</h1><p className="mt-2 text-sm text-[var(--muted)]">{tr('برنامه تمرینی، فایل‌ها و اعلان‌های شما در یک جا.','Your training program, files, and notifications in one place.')}</p></div></header>{error&&<p role="alert" className="rounded-xl border border-[var(--line)] p-3 text-sm text-[var(--accent)]">{error}</p>}{busy&& !profile&&!isPreview?<div className="flex min-h-48 items-center justify-center"><Spinner size="lg"/></div>:section==='overview'?<AthleteOverview profile={profile} files={files} notifications={notes} unread={unread} total={total} onDownload={()=>void downloadProgram()} busy={busy}/>:section==='files'?<AthleteFilesPanel files={files} token={accessToken} onError={setError}/>:section==='notifications'?<AthleteNotificationsPanel items={notes} token={accessToken} onRead={markRead} busyId={busyRead}/>:<AthleteProfilePanel profile={profile} onSave={saveProfile} busy={busy}/>}</div></AthleteWorkspaceShell>
+
+type Props = {
+  isPreview?: boolean
+}
+
+export default function AthleteDashboardPage({ isPreview = false }: Props) {
+  const { accessToken, user, updateUser } = useAuth()
+  const { t, i18n } = useTranslation()
+  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const translate = (fa: string, en: string) => (isPersian ? fa : en)
+  const location = useLocation()
+
+  const section = location.pathname.endsWith('/files')
+    ? 'files'
+    : location.pathname.endsWith('/notifications')
+      ? 'notifications'
+      : location.pathname.endsWith('/profile')
+        ? 'profile'
+        : 'overview'
+
+  const [profile, setProfile] = useState<UserProfile | null>(user)
+  const [files, setFiles] = useState<StoredFile[]>([])
+  const [notifications, setNotifications] = useState<AthleteNotification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [totalFiles, setTotalFiles] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [readingNotificationId, setReadingNotificationId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  const loadDashboard = useCallback(async () => {
+    if (isPreview) {
+      const now = Date.now()
+
+      setProfile({
+        user_id: 'preview-athlete',
+        email: 'niloufar@example.com',
+        display_name: isPersian ? 'نیلوفر رضایی' : 'Niloufar Rezaei',
+        phone: '+98 912 000 0000',
+        avatar_url: null,
+        birth_date: '1998-06-18',
+        gender: 'FEMALE',
+        role: 'ATHLETE',
+        status: 'ACTIVE',
+        created_at: new Date(now - 45 * 86400000).toISOString(),
+        updated_at: new Date(now - 2 * 86400000).toISOString(),
+      })
+
+      setFiles([
+        {
+          file_id: 'preview-1',
+          coach_id: 'preview-coach',
+          athlete_id: 'preview-athlete',
+          title: isPersian ? 'برنامه استقامت · هفته چهارم' : 'Endurance plan · Week 4',
+          category: 'WORKOUT',
+          description: '',
+          latest_version: 3,
+          created_at: new Date(now - 8 * 86400000).toISOString(),
+          updated_at: new Date(now - 86400000).toISOString(),
+        },
+        {
+          file_id: 'preview-2',
+          coach_id: 'preview-coach',
+          athlete_id: 'preview-athlete',
+          title: isPersian ? 'راهنمای گرم‌کردن' : 'Warm-up guide',
+          category: 'OTHER',
+          description: '',
+          latest_version: 1,
+          created_at: new Date(now - 7 * 86400000).toISOString(),
+          updated_at: new Date(now - 2 * 86400000).toISOString(),
+        },
+        {
+          file_id: 'preview-3',
+          coach_id: 'preview-coach',
+          athlete_id: 'preview-athlete',
+          title: isPersian ? 'چک‌لیست ریکاوری' : 'Recovery checklist',
+          category: 'OTHER',
+          description: '',
+          latest_version: 1,
+          created_at: new Date(now - 6 * 86400000).toISOString(),
+          updated_at: new Date(now - 3 * 86400000).toISOString(),
+        },
+      ])
+      setTotalFiles(3)
+
+      setNotifications([
+        {
+          id: 'preview-note-1',
+          title: isPersian ? 'برنامه جدید آماده است' : 'Your updated plan is ready',
+          body: isPersian
+            ? 'نسخه سوم برنامه استقامت در بخش فایل‌ها قرار گرفت.'
+            : 'Revision three of your endurance plan is in My files.',
+          created_at: new Date(now - 86400000).toISOString(),
+          read_at: null,
+        },
+        {
+          id: 'preview-note-2',
+          title: isPersian ? 'راهنمای ریکاوری اضافه شد' : 'Recovery guide added',
+          body: isPersian
+            ? 'چک‌لیست ریکاوری بعد از تمرین را مرور کنید.'
+            : 'Review the checklist for post-training recovery.',
+          created_at: new Date(now - 2 * 86400000).toISOString(),
+          read_at: new Date(now - 86400000).toISOString(),
+        },
+      ])
+      setUnreadCount(1)
+      return
+    }
+
+    if (!accessToken) return
+
+    setLoading(true)
+    setError('')
+
+    try {
+      const [currentUser, filePage, notificationPage, unread] = await Promise.all([
+        userService.getMe(accessToken),
+        storageService.listFiles(accessToken, { page: 0, size: 20 }),
+        notificationService.list(accessToken, 0, 20),
+        notificationService.unreadCount(accessToken),
+      ])
+
+      setProfile(currentUser)
+      updateUser(currentUser)
+      setFiles(filePage.content ?? [])
+      setTotalFiles(filePage.total_elements ?? 0)
+      setNotifications(notificationPage.items ?? [])
+      setUnreadCount(unread)
+    } catch (requestError) {
+      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+    } finally {
+      setLoading(false)
+    }
+  }, [accessToken, isPersian, isPreview, t, updateUser])
+
+  useEffect(() => {
+    const task = Promise.resolve().then(loadDashboard)
+    return () => {
+      void task
+    }
+  }, [loadDashboard])
+
+  const downloadProgram = async () => {
+    if (!accessToken) {
+      setError(translate('برای دریافت برنامه وارد حساب شوید.', 'Sign in to download your program.'))
+      return
+    }
+
+    setError(translate(
+      'برای دریافت برنامه، شناسه اشتراک باید از جریان اشتراک فعال تأمین شود.',
+      'An active subscription ID is required to download the assigned program.',
+    ))
+  }
+
+  const markNotificationAsRead = async (id: string) => {
+    if (!accessToken) return
+
+    setReadingNotificationId(id)
+
+    try {
+      await notificationService.markRead(accessToken, id)
+      setNotifications((current) =>
+        current.map((notification) =>
+          notification.id === id
+            ? { ...notification, read_at: new Date().toISOString() }
+            : notification,
+        ),
+      )
+      setUnreadCount(await notificationService.unreadCount(accessToken))
+    } catch (requestError) {
+      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+    } finally {
+      setReadingNotificationId(null)
+    }
+  }
+
+  const saveProfile = async (data: UpdateProfileRequest) => {
+    if (!accessToken) return
+
+    setLoading(true)
+
+    try {
+      const updatedProfile = await userService.updateMe(accessToken, data)
+      setProfile(updatedProfile)
+      updateUser(updatedProfile)
+    } catch (requestError) {
+      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+      throw requestError
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AthleteWorkspaceShell active={section}>
+      <div className="mx-auto w-full max-w-[1536px] space-y-5">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-1 text-sm font-semibold text-brand">
+              {translate('فضای ورزشکار', 'ATHLETE WORKSPACE')}
+            </p>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              {section === 'overview'
+                ? translate('داشبورد ورزشکار', 'Athlete dashboard')
+                : section === 'files'
+                  ? translate('فایل‌های من', 'My files')
+                  : section === 'notifications'
+                    ? translate('اعلان‌ها', 'Notifications')
+                    : translate('پروفایل', 'Profile')}
+            </h1>
+            <p className="mt-2 text-sm text-fg-muted">
+              {translate(
+                'برنامه تمرینی، فایل‌ها و اعلان‌های شما در یک جا.',
+                'Your training program, files, and notifications in one place.',
+              )}
+            </p>
+          </div>
+        </header>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-border-default p-3 text-sm text-danger-fg"
+          >
+            {error}
+          </p>
+        )}
+
+        {loading && !profile && !isPreview ? (
+          <div className="flex min-h-48 items-center justify-center">
+            <Spinner size="lg" />
+          </div>
+        ) : section === 'overview' ? (
+          <AthleteOverview
+            profile={profile}
+            files={files}
+            notifications={notifications}
+            unread={unreadCount}
+            total={totalFiles}
+            onDownload={() => void downloadProgram()}
+            busy={loading}
+          />
+        ) : section === 'files' ? (
+          <AthleteFilesPanel files={files} token={accessToken} onError={setError} />
+        ) : section === 'notifications' ? (
+          <AthleteNotificationsPanel
+            items={notifications}
+            token={accessToken}
+            onRead={markNotificationAsRead}
+            busyId={readingNotificationId}
+          />
+        ) : (
+          <AthleteProfilePanel profile={profile} onSave={saveProfile} busy={loading} />
+        )}
+      </div>
+    </AthleteWorkspaceShell>
+  )
 }
