@@ -74,6 +74,7 @@ function AppRouter() {
               <Route index element={<AthleteDashboardPage isPreview />} />
               <Route path="files" element={<FileManagementPage />} />
               <Route path="notifications" element={<AthleteNotificationsPage />} />
+              <Route path="notifications" element={<AthleteNotificationsPage />} />
               <Route path="profile" element={<ProfilePage isPreview />} />
               <Route path="workouts" element={<AthleteWorkoutsPage />} />
               <Route path="workouts/:workoutId" element={<WorkoutExecutionPage />} />
