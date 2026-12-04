@@ -27,7 +27,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
   return <main className="athlete-workspace min-h-screen bg-page px-2 py-2 text-fg sm:px-4 sm:py-4">
     <div className="mx-auto flex min-h-[calc(100vh-1rem)] max-w-[1600px] flex-col overflow-hidden rounded-[24px] border border-border-default bg-surface-subtle px-4 sm:min-h-[calc(100vh-2rem)] sm:px-7">
       <header className="flex min-h-[62px] flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-border-default py-3">
-        <Link to="/athlete" className="order-1 flex items-center gap-2 text-sm font-bold text-fg" aria-label="Vigo">
+        <Link to={root} className="order-1" flex items-center gap-2 text-sm font-bold text-fg" aria-label="Vigo">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-on-brand"><Glyph name="pulse" className="h-5 w-5"/></span>
           <span>Vigo <span className="hidden sm:inline">/ {t('athleteDashboard.brand')}</span></span>
         </Link>
