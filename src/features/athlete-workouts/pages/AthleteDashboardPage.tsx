@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { useAuth } from '../../auth/context/auth-context'
@@ -20,7 +20,8 @@ type Props = {
 }
 
 export default function AthleteDashboardPage({ isPreview = false }: Props) {
-  const { accessToken, user, updateUser } = useAuth()
+  const { accessToken, user, updateUser, signOut } = useAuth()
+  const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const translate = (fa: string, en: string) => (isPersian ? fa : en)
@@ -189,6 +190,11 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
     }
   }
 
+  const handleSignOut = async () => {
+    await signOut()
+    navigate('/login', { replace: true })
+  }
+
   const saveProfile = async (data: UpdateProfileRequest) => {
     if (!accessToken) return
 
@@ -265,7 +271,13 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             busyId={readingNotificationId}
           />
         ) : (
-          <AthleteProfilePanel profile={profile} onSave={saveProfile} busy={loading} />
+          <AthleteProfilePanel
+            profile={profile}
+            onSave={saveProfile}
+            onLogout={handleSignOut}
+            isPreview={isPreview}
+            busy={loading}
+          />
         )}
       </div>
     </AthleteWorkspaceShell>

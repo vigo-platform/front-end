@@ -5,6 +5,8 @@ import type { UserProfile, UpdateProfileRequest, Gender, UserRole, UserStatus } 
 type Props = {
   profile: UserProfile | null
   onSave: (data: UpdateProfileRequest) => Promise<void>
+  onLogout: () => Promise<void>
+  isPreview: boolean
   busy: boolean
 }
 
@@ -258,7 +260,7 @@ function LocalizedDatePicker({
   )
 }
 
-export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
+export default function AthleteProfilePanel({ profile, onSave, onLogout, isPreview, busy }: Props) {
   const { i18n } = useTranslation()
   const persian = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const tr = (fa: string, en: string) => (persian ? fa : en)
@@ -426,17 +428,32 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
               </div>
             ))}
           </div>
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-border-default pt-5">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-5">
             <p className="text-xs text-fg-muted">
               {tr('برای تغییر اطلاعات شخصی، گزینه ویرایش پروفایل را انتخاب کنید.', 'Select Edit profile to change your personal information.')}
             </p>
-            <button
-              type="button"
-              onClick={startEditing}
-              className="shrink-0 rounded-full border border-border-default px-4 py-2 text-sm font-semibold hover:bg-surface-muted"
-            >
-              {tr('ویرایش', 'Edit')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!isPreview && (
+                <button
+                  type="button"
+                  onClick={() => void onLogout()}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-danger-border px-4 text-sm font-semibold text-danger-fg transition hover:bg-danger-surface"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M10 17l5-5-5-5M15 12H3" />
+                    <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                  </svg>
+                  {tr('خروج از حساب', 'Sign out')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={startEditing}
+                className="h-10 shrink-0 rounded-full border border-border-default px-4 text-sm font-semibold hover:bg-surface-muted"
+              >
+                {tr('ویرایش', 'Edit')}
+              </button>
+            </div>
           </div>
         </>
       )}
