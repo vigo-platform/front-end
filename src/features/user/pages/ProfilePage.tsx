@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import AppShell from '../../../shared/components/layout/AppShell'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
-import type { ReactNode } from 'react'
 import { useAuth } from '../../auth/context/auth-context'
 import { coachService } from '../../coaches/services/coach.service'
 import { previewCoachProfile as defaultPreviewCoachProfile } from '../../auth/data/dashboard-preview'
@@ -151,12 +150,7 @@ function ProfilePage({ isPreview = false, previewCoachProfile }: ProfilePageProp
     }
   }
 
-  const PageShell = ({ children }: { children: ReactNode }) => user?.role === 'ATHLETE'
-    ? <AthleteWorkspaceShell active="profile">{children}</AthleteWorkspaceShell>
-    : <AppShell title={t("ui.My profile")}>{children}</AppShell>
-
-  return (
-    <PageShell>
+  const pageContent = (
       <div className="mx-auto w-full max-w-[1040px] space-y-7">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -278,8 +272,11 @@ function ProfilePage({ isPreview = false, previewCoachProfile }: ProfilePageProp
           </aside>
         </form>
       </div>
-    </PageShell>
   )
+
+  return user?.role === 'ATHLETE'
+    ? <AthleteWorkspaceShell active="profile">{pageContent}</AthleteWorkspaceShell>
+    : <AppShell title={t("ui.My profile")}>{pageContent}</AppShell>
 }
 
 export default ProfilePage
