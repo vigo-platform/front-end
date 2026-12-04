@@ -825,7 +825,7 @@ const resources = {
         files: 'فایل‌ها', unread: 'اعلان خوانده‌نشده', recentFiles: 'فایل‌های اخیر', viewAll: 'مشاهده همه', loading: 'در حال بارگذاری…',
         noFiles: 'هنوز فایلی به اشتراک گذاشته نشده', noFilesDescription: 'فایل‌هایی که مربی با شما به اشتراک می‌گذارد، اینجا نمایش داده می‌شوند.',
         downloadFile: 'دانلود فایل', noNotifications: 'اعلانی وجود ندارد', allCaughtUp: 'همه اعلان‌ها را بررسی کرده‌اید.',
-        notificationsError: 'بارگذاری اعلان‌ها ناموفق بود.', sessionNotice: 'اطلاعات اتصال فقط در این نشست نگهداری می‌شود.',
+        notificationsError: 'بارگذاری اعلان‌ها ناموفق بود.', notificationsSubtitle: 'تازه‌ترین تغییرات مربوط به برنامه تمرینی و حساب شما.', sample: 'نمونه', sessionNotice: 'اطلاعات اتصال فقط در این نشست نگهداری می‌شود.',
       },
       "language": {
         "english": "English",
