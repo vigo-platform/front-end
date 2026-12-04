@@ -34,7 +34,7 @@ const resources = {
         files: 'Files', unread: 'Unread notifications', recentFiles: 'Recent files', viewAll: 'View all', loading: 'Loading…',
         noFiles: 'No shared files yet', noFilesDescription: 'Files shared by your coach will appear here.',
         downloadFile: 'Download file', noNotifications: 'No notifications yet', allCaughtUp: 'You are all caught up.',
-        notificationsError: 'Could not load notifications.', sessionNotice: 'Connection details are kept in this session only.',
+        notificationsError: 'Could not load notifications.', notificationsSubtitle: 'Updates about your training files and account.', sample: 'Sample', sessionNotice: 'Connection details are kept in this session only.',
       },
       "language": {
         "english": "English",
