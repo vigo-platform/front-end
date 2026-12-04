@@ -52,32 +52,32 @@
  * The current values intentionally preserve the existing Vigo visual palette.
  */
 :root {
-  --page: #cbdcc5;
-  --surface: #f7f8f2;
-  --surface-subtle: #eef2e9;
-  --surface-muted: #e4ebdc;
+  --page: #e7edf2;
+  --surface: #fbfcfd;
+  --surface-subtle: #e8edf2;
+  --surface-muted: #dce4ec;
 
-  --foreground: #141a16;
-  --foreground-secondary: #68746a;
-  --foreground-muted: #879187;
+  --foreground: #202a36;
+  --foreground-secondary: #657181;
+  --foreground-muted: #8793a1;
   --foreground-inverse: #ffffff;
 
-  --border-default: #cbd4c6;
-  --border-strong: #aeb9a8;
+  --border-default: #c8d1dc;
+  --border-strong: #aebac8;
 
-  --brand: #c7f36b;
-  --brand-hover: #a6d943;
-  --on-brand: #171914;
+  --brand: #9476d2;
+  --brand-hover: #a98de3;
+  --on-brand: #171b25;
 
-  --sidebar: #111713;
+  --sidebar: #202a36;
   --sidebar-foreground: #f4f7ee;
   --sidebar-muted: rgb(255 255 255 / 60%);
-  --sidebar-active: #c7f36b;
-  --on-sidebar-active: #171914;
+  --sidebar-active: #b69be9;
+  --on-sidebar-active: #171b25;
 
-  --success-surface: #e8f1dc;
-  --success-border: #d0dfbd;
-  --success-foreground: #526d35;
+  --success-surface: #eee9f8;
+  --success-border: #d9cdef;
+  --success-foreground: #7456b4;
 
   --warning-surface: #fff6df;
   --warning-border: #ead9a8;
@@ -87,9 +87,9 @@
   --danger-border: #f0d2cb;
   --danger-foreground: #a55343;
 
-  --focus-ring: rgb(199 243 107 / 35%);
-  --sidebar-hover: #30352a;
-  --skeleton-base: #e4e9df;
+  --focus-ring: rgb(148 118 210 / 28%);
+  --sidebar-hover: #344153;
+  --skeleton-base: #dce4ec;
   --skeleton-highlight: rgb(255 255 255 / 76%);
 }
 
@@ -101,44 +101,44 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --page: #10120f;
-  --surface: #171a15;
-  --surface-subtle: #1d211a;
-  --surface-muted: #242b1e;
+  --page: #1b2430;
+  --surface: #222d3a;
+  --surface-subtle: #1d2733;
+  --surface-muted: #2d3a4a;
 
-  --foreground: #f2f4ed;
-  --foreground-secondary: #c0c5b8;
-  --foreground-muted: #939b8b;
-  --foreground-inverse: #171914;
+  --foreground: #f3f5f8;
+  --foreground-secondary: #c2cad5;
+  --foreground-muted: #96a2b1;
+  --foreground-inverse: #1b2430;
 
-  --border-default: #343a30;
-  --border-strong: #46503d;
+  --border-default: #3a4655;
+  --border-strong: #536174;
 
-  --brand: #c7f36b;
-  --brand-hover: #d5fa8c;
-  --on-brand: #171914;
+  --brand: #9476d2;
+  --brand-hover: #b49ae8;
+  --on-brand: #171b25;
 
-  --sidebar: #0b0d0a;
+  --sidebar: #161e29;
   --sidebar-foreground: #f4f6ef;
   --sidebar-muted: rgb(244 246 239 / 62%);
-  --sidebar-active: #c7f36b;
-  --on-sidebar-active: #171914;
+  --sidebar-active: #b69be9;
+  --on-sidebar-active: #171b25;
 
-  --success-surface: #1d2a18;
-  --success-border: #35482b;
-  --success-foreground: #c5e59b;
+  --success-surface: #332b46;
+  --success-border: #594b76;
+  --success-foreground: #d2c0f5;
 
-  --warning-surface: #302817;
-  --warning-border: #594729;
+  --warning-surface: #3c3327;
+  --warning-border: #65543e;
   --warning-foreground: #f0cf83;
 
-  --danger-surface: #321f1b;
-  --danger-border: #5a342d;
+  --danger-surface: #412a31;
+  --danger-border: #6c414a;
   --danger-foreground: #f0a99b;
 
-  --focus-ring: rgb(199 243 107 / 42%);
-  --sidebar-hover: #252d20;
-  --skeleton-base: #252a22;
+  --focus-ring: rgb(180 154 232 / 42%);
+  --sidebar-hover: #303d4e;
+  --skeleton-base: #2d3948;
   --skeleton-highlight: rgb(255 255 255 / 9%);
 }
 
@@ -325,28 +325,49 @@ img {
 
 .athlete-hero {
   background-image:
-    linear-gradient(90deg, rgba(7, 18, 14, .97) 0%, rgba(7, 18, 14, .88) 36%, rgba(7, 18, 14, .36) 100%),
-    linear-gradient(0deg, rgba(7, 18, 14, .35), rgba(7, 18, 14, .08)),
+    linear-gradient(90deg, rgba(27, 36, 48, .98) 0%, rgba(27, 36, 48, .91) 39%, rgba(27, 36, 48, .18) 100%),
+    linear-gradient(0deg, rgba(27, 36, 48, .35), rgba(27, 36, 48, .08)),
     url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
-  background-position: center, center, center 42%;
+  background-position: center, center, left center;
   background-size: cover;
 }
-:root[data-theme="dark"] .athlete-dashboard {
-  background: var(--page);
-}
-:root[data-theme="dark"] .athlete-dashboard > div {
-  border-color: #343d33;
-  background: #111713;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, .24);
-}
-:root[data-theme="dark"] .athlete-dashboard article,
-:root[data-theme="dark"] .athlete-dashboard section:not(.athlete-hero) {
+:root[data-theme="light"] .athlete-hero {
+  background-image:
+    linear-gradient(90deg, rgba(251, 252, 253, .04) 0%, rgba(251, 252, 253, .22) 42%, rgba(251, 252, 253, .98) 100%),
+    linear-gradient(0deg, rgba(251, 252, 253, .08), rgba(251, 252, 253, .08)),
+    url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
   color: var(--foreground);
 }
+:root[data-theme="dark"] .athlete-hero {
+  background-image:
+    linear-gradient(90deg, rgba(27, 36, 48, .98) 0%, rgba(27, 36, 48, .86) 42%, rgba(27, 36, 48, .18) 100%),
+    linear-gradient(0deg, rgba(27, 36, 48, .35), rgba(27, 36, 48, .08)),
+    url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
+}
+.workspace-icon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-default);
+  border-radius: 9999px;
+  color: var(--foreground);
+  background: transparent;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.workspace-icon:hover { background: var(--surface-muted); }
+.athlete-workspace .athlete-hero a { color: #171b25; }
 @media (max-width: 640px) {
   .athlete-hero {
     background-image:
-      linear-gradient(90deg, rgba(7, 18, 14, .88), rgba(7, 18, 14, .58)),
+      linear-gradient(90deg, rgba(27, 36, 48, .92), rgba(27, 36, 48, .66)),
+      url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1000&q=80");
+    background-position: center, 30% center;
+  }
+  :root[data-theme="light"] .athlete-hero {
+    background-image:
+      linear-gradient(90deg, rgba(251, 252, 253, .10), rgba(251, 252, 253, .90)),
       url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1000&q=80");
   }
 }
