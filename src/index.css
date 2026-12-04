@@ -52,32 +52,32 @@
  * The current values intentionally preserve the existing Vigo visual palette.
  */
 :root {
-  --page: #f6f6f3;
-  --surface: #ffffff;
-  --surface-subtle: #fbfbf9;
-  --surface-muted: #f0f5e8;
+  --page: #cbdcc5;
+  --surface: #f7f8f2;
+  --surface-subtle: #eef2e9;
+  --surface-muted: #e4ebdc;
 
-  --foreground: #171815;
-  --foreground-secondary: #77786f;
-  --foreground-muted: #92938a;
+  --foreground: #141a16;
+  --foreground-secondary: #68746a;
+  --foreground-muted: #879187;
   --foreground-inverse: #ffffff;
 
-  --border-default: #e1e1da;
-  --border-strong: #d2d2cc;
+  --border-default: #cbd4c6;
+  --border-strong: #aeb9a8;
 
   --brand: #c7f36b;
   --brand-hover: #a6d943;
   --on-brand: #171914;
 
-  --sidebar: #111210;
-  --sidebar-foreground: #ffffff;
+  --sidebar: #111713;
+  --sidebar-foreground: #f4f7ee;
   --sidebar-muted: rgb(255 255 255 / 60%);
   --sidebar-active: #c7f36b;
   --on-sidebar-active: #171914;
 
-  --success-surface: #eff6e5;
-  --success-border: #dce8c8;
-  --success-foreground: #526a2e;
+  --success-surface: #e8f1dc;
+  --success-border: #d0dfbd;
+  --success-foreground: #526d35;
 
   --warning-surface: #fff6df;
   --warning-border: #ead9a8;
@@ -89,8 +89,8 @@
 
   --focus-ring: rgb(199 243 107 / 35%);
   --sidebar-hover: #30352a;
-  --skeleton-base: #eeefeb;
-  --skeleton-highlight: rgb(255 255 255 / 68%);
+  --skeleton-base: #e4e9df;
+  --skeleton-highlight: rgb(255 255 255 / 76%);
 }
 
 
@@ -320,4 +320,33 @@ img {
 
 :root[data-theme="dark"] .vigo-logo {
   filter: invert(1);
+}
+
+
+.athlete-hero {
+  background-image:
+    linear-gradient(90deg, rgba(7, 18, 14, .97) 0%, rgba(7, 18, 14, .88) 36%, rgba(7, 18, 14, .36) 100%),
+    linear-gradient(0deg, rgba(7, 18, 14, .35), rgba(7, 18, 14, .08)),
+    url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
+  background-position: center, center, center 42%;
+  background-size: cover;
+}
+:root[data-theme="dark"] .athlete-dashboard {
+  background: var(--page);
+}
+:root[data-theme="dark"] .athlete-dashboard > div {
+  border-color: #343d33;
+  background: #111713;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .24);
+}
+:root[data-theme="dark"] .athlete-dashboard article,
+:root[data-theme="dark"] .athlete-dashboard section:not(.athlete-hero) {
+  color: var(--foreground);
+}
+@media (max-width: 640px) {
+  .athlete-hero {
+    background-image:
+      linear-gradient(90deg, rgba(7, 18, 14, .88), rgba(7, 18, 14, .58)),
+      url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1000&q=80");
+  }
 }
