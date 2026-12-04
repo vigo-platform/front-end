@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '../../auth/context/auth-context'
 import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
 
@@ -16,11 +17,13 @@ function Glyph({ name, className = 'h-4 w-4' }: { name: 'user' | 'bell' | 'moon'
 }
 export default function AthleteWorkspaceShell({ children, active = 'overview' }: { children: ReactNode; active?: Section }) {
   const { t } = useTranslation()
+  const { isPreview } = useAuth()
+  const root = isPreview ? '/_preview/athlete' : '/athlete'
   const nav: { key: Section; to: string; label: string }[] = [
-    { key: 'overview', to: '/athlete', label: 'athleteDashboard.overview' },
-    { key: 'files', to: '/athlete/files', label: 'athleteDashboard.myFiles' },
-    { key: 'notifications', to: '/athlete/notifications', label: 'athleteDashboard.notifications' },
-    { key: 'profile', to: '/athlete/profile', label: 'athleteDashboard.profile' },
+    { key: 'overview', to: root, label: 'athleteDashboard.overview' },
+    { key: 'files', to: root + '/files', label: 'athleteDashboard.myFiles' },
+    { key: 'notifications', to: root + '/notifications', label: 'athleteDashboard.notifications' },
+    { key: 'profile', to: root + '/profile', label: 'athleteDashboard.profile' },
   ]
   return <main className="athlete-workspace min-h-screen bg-page px-2 py-2 text-fg sm:px-4 sm:py-4">
     <div className="mx-auto flex min-h-[calc(100vh-1rem)] max-w-[1600px] flex-col overflow-hidden rounded-[24px] border border-border-default bg-surface-subtle px-4 sm:min-h-[calc(100vh-2rem)] sm:px-7">
@@ -34,7 +37,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
         </nav>
         <div className="order-2 flex items-center gap-2 sm:order-3">
           <Link to="/athlete/profile" aria-label={t('athleteDashboard.profile')} className="workspace-icon"><Glyph name="user"/></Link>
-          <span className="workspace-icon"><Glyph name="bell"/></span>
+          <Link to={root + '/notifications'} aria-label={t('athleteDashboard.notifications')} className="workspace-icon"><Glyph name="bell"/></Link>
           <ThemeSwitcher />
           <LanguageSwitcher />
         </div>
