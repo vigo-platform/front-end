@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
+import AthleteWorkspaceShell from '../../athlete-workouts/components/AthleteWorkspaceShell'
+import type { ReactNode } from 'react'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import Spinner from '../../../shared/components/feedback/Spinner'
@@ -227,8 +229,12 @@ function FileManagementPage() {
 
   const title = isCoach ? t('storage.title') : t('storage.athleteTitle')
 
+  const PageShell = ({ children }: { children: ReactNode }) => isCoach
+    ? <AppShell title={title}>{children}</AppShell>
+    : <AthleteWorkspaceShell active="files">{children}</AthleteWorkspaceShell>
+
   return (
-    <AppShell title={title}>
+    <PageShell>
       <div className="mx-auto w-full max-w-[1240px] space-y-7">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -404,7 +410,7 @@ function FileManagementPage() {
           </aside>
         </section>
       </div>
-    </AppShell>
+    </PageShell>
   )
 }
 
