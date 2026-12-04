@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
 import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
@@ -32,7 +32,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
           <span>Vigo <span className="hidden sm:inline">/ {t('athleteDashboard.brand')}</span></span>
         </Link>
         <nav aria-label={t('navigation.main')} className="order-3 flex w-full items-center justify-center gap-4 overflow-x-auto sm:order-2 sm:w-auto sm:gap-7">
-          {nav.map(item => <NavLink key={item.key} to={item.to} end={item.key === 'overview'} className={({isActive}) => 'whitespace-nowrap border-b-2 px-0.5 py-2 text-[11px] transition-colors ' + (isActive ? 'border-brand font-bold text-fg' : 'border-transparent text-fg-secondary hover:text-fg')}>{t(item.label)}</NavLink>)}
+          {nav.map(item => <Link key={item.key} to={item.to} aria-current={item.key === active ? 'page' : undefined} className={'whitespace-nowrap border-b-2 px-0.5 py-2 text-[11px] transition-colors ' + (item.key === active ? 'border-brand font-bold text-fg' : 'border-transparent text-fg-secondary hover:text-fg')}>{t(item.label)}</Link>)}
         </nav>
         <div className="order-2 flex items-center gap-2 sm:order-3">
           <Link to={root + '/profile'} aria-label={t('athleteDashboard.profile')} className="workspace-icon"><Glyph name="user"/></Link>
