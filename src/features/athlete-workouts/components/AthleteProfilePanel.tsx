@@ -340,7 +340,7 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
             </Field>
             <Field label={tr('آدرس تصویر پروفایل', 'Profile image URL')}>
               <input
-                type="url"
+                type="text"
                 value={avatarUrl}
                 onChange={(event) => setAvatarUrl(event.target.value)}
                 className={inputClass}
