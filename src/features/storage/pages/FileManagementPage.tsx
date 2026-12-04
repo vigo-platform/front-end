@@ -37,13 +37,13 @@ function saveBlob(blob: Blob, filename: string) {
 
 function FileManagementPage() {
   const { t, i18n } = useTranslation()
-  const { accessToken, user } = useAuth()
+  const { accessToken, user, isPreview } = useAuth()
   const isCoach = user?.role === 'COACH'
   const [files, setFiles] = useState<StoredFile[]>([])
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [category, setCategory] = useState<FileCategory | ''>('')
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(!isPreview)
   const [loadError, setLoadError] = useState('')
   const [selectedFile, setSelectedFile] = useState<StoredFileDetail | null>(null)
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
@@ -66,7 +66,7 @@ function FileManagementPage() {
   const [isEditing, setIsEditing] = useState(false)
 
   const loadFiles = useCallback(async () => {
-    if (!accessToken) return
+    if (!accessToken) { setIsLoading(false); return }
     setIsLoading(true)
     setLoadError('')
     try {
