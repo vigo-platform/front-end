@@ -345,6 +345,7 @@ img {
   background-position: right center;
   color: var(--foreground);
 }
+:root[data-theme="light"] .athlete-hero p { color: var(--foreground-secondary); }
 :root[data-theme="light"][dir="rtl"] .athlete-hero {
   background-image:
     linear-gradient(90deg, rgba(251, 252, 253, .98) 0%, rgba(251, 252, 253, .22) 58%, rgba(251, 252, 253, .04) 100%),
