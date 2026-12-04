@@ -1,4 +1,4 @@
-import type { UserRole } from '../../features/user/types/user.types'
+import type { UserRole } from '../../features/athlete-workouts/types/user.types'
 
 export interface NavigationItem {
   label: string

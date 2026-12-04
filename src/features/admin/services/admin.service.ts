@@ -1,5 +1,5 @@
 import { apiRequest } from '../../../shared/api/client'
-import { normalizeUserProfile } from '../../user/services/user.service'
+import { normalizeUserProfile } from '../../athlete-workouts/services/user.service'
 import type {
   AdminCoachApplication,
   AdminCoachFilters,

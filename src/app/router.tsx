@@ -16,9 +16,6 @@ const WorkoutBuilderPage = lazy(() => import('../features/workouts/pages/Workout
 const CoachPlansPage = lazy(() => import('../features/coaches/pages/CoachPlansPage'))
 const CoachWorkoutsPage = lazy(() => import('../features/workouts/pages/CoachWorkoutsPage'))
 const AthleteDashboardPage = lazy(() => import('../features/athlete-workouts/pages/AthleteDashboardPage'))
-const AthleteNotificationsPage = lazy(() => import('../features/athlete-workouts/pages/AthleteNotificationsPage'))
-const AthleteWorkoutsPage = lazy(() => import('../features/athlete-workouts/pages/AthleteWorkoutsPage'))
-const WorkoutExecutionPage = lazy(() => import('../features/athlete-workouts/pages/WorkoutExecutionPage'))
 const CoachDirectoryPage = lazy(() => import('../features/coaches/pages/CoachDirectoryPage'))
 const CoachProfilePage = lazy(() => import('../features/coaches/pages/CoachProfilePage'))
 const CoachPlanDetailPage = lazy(() => import('../features/coaches/pages/CoachPlanDetailPage'))
@@ -27,7 +24,6 @@ const PublicLandingPage = lazy(() => import('../features/landing/pages/PublicLan
 const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage'))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/ForgotPasswordPage'))
-const ProfilePage = lazy(() => import('../features/user/pages/ProfilePage'))
 const FileManagementPage = lazy(() => import('../features/storage/pages/FileManagementPage'))
 const AdminDashboardPage = lazy(() => import('../features/admin/pages/AdminDashboardPage'))
 
@@ -104,8 +100,6 @@ function AppRouter() {
         <Route path="/athlete" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/profile" element={<RequireAuth allowedRoles={['ATHLETE']}><ProfilePage /></RequireAuth>} />
         <Route path="/athlete/notifications" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteNotificationsPage /></RequireAuth>} />
-        <Route path="/athlete/workouts" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteWorkoutsPage /></RequireAuth>} />
-        <Route path="/athlete/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><WorkoutExecutionPage /></RequireAuth>} />
         <Route path="/athlete/files" element={<RequireAuth allowedRoles={["ATHLETE"]}><FileManagementPage /></RequireAuth>} />
         <Route path="/workouts" element={<Navigate to="/athlete/workouts" replace />} />
         <Route path="/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><WorkoutExecutionPage /></RequireAuth>} />
