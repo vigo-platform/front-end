@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
-import AthleteWorkspaceShell from '../../athlete-workouts/components/AthleteWorkspaceShell'
+import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import type { ReactNode } from 'react'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'

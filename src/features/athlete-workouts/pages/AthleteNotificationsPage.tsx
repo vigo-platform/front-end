@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
 import { notificationService, type AthleteNotification } from '../services/notification.service'
-import AthleteWorkspaceShell from '../components/AthleteWorkspaceShell'
+import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 
 export default function AthleteNotificationsPage() {
