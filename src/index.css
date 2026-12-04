@@ -205,6 +205,9 @@ img { max-width: 100%; display: block; }
 .account-summary {
   --muted: #29421d;
   --accent: #29421d;
+  --foreground-secondary: #29421d;
+  --foreground-muted: #405b2c;
+  --border-default: #789b45;
   color: #142211;
   background: var(--summary);
   border-color: transparent;
