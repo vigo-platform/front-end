@@ -172,7 +172,7 @@ function Dashboard({ isPreview = false }: { isPreview?: boolean }) {
         </section>
 
         {/* Account summary: bottom-middle */}
-        <article dir={contentDir} className="account-summary order-3 flex min-h-[190px] flex-col rounded-[20px] border border-transparent p-5 text-end lg:col-span-4 lg:col-start-5 lg:row-start-2 lg:order-none">
+        <article dir={contentDir} className="account-summary order-3 flex min-h-[190px] flex-col rounded-[20px] border border-transparent p-5 text-end lg:col-span-4 lg:col-start-4 lg:row-start-2 lg:order-none">
           <h2 className="text-sm font-bold">{t('athleteDashboard.accountSummary')}</h2>
           <div className="mt-5 grid grid-cols-2 divide-x divide-border-default rtl:divide-x-reverse">
             <div className="px-3 first:ps-0">
