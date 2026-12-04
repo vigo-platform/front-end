@@ -3,7 +3,6 @@ import type { StoredFile } from '../../storage/types/storage.types'
 import type { AthleteNotification } from '../services/notification.service'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '../../auth/context/auth-context'
 type Props={profile:UserProfile|null;files:StoredFile[];notifications:AthleteNotification[];unread:number;total:number;onDownload:()=>void;busy:boolean}
 function Icon({name}:{name:'file'|'download'|'arrow'}){const d={file:'M13 2H5v20h14V8z M13 2v6h6',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',arrow:'m9 5 7 7-7 7'};return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d[name]}/></svg>}
 export default function AthleteOverview({profile,files,notifications,unread,total,onDownload,busy}:Props){

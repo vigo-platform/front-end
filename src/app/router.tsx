@@ -5,7 +5,6 @@ import RequireAuth from '../features/auth/components/RequireAuth'
 import { useAuth } from '../features/auth/context/auth-context'
 import { useTranslation } from 'react-i18next'
 import Spinner from '../shared/components/feedback/Spinner'
-import ProfilePreviewRoute from '../features/auth/components/ProfilePreviewRoute'
 import PreviewWorkspaceRoute from '../features/auth/components/PreviewWorkspaceRoute'
 import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFallback'
 
@@ -71,38 +70,36 @@ function AppRouter() {
               <Route path="files" element={<AthleteDashboardPage isPreview />} />
               <Route path="notifications" element={<AthleteDashboardPage isPreview />} />
               <Route path="profile" element={<AthleteDashboardPage isPreview />} />
-              <Route path="workouts" element={<AthleteWorkoutsPage />} />
-              <Route path="workouts/:workoutId" element={<WorkoutExecutionPage />} />
+              <Route path="workouts" element={<Navigate to="/_preview/athlete" replace />} />
+              <Route path="workouts/:workoutId" element={<Navigate to="/_preview/athlete" replace />} />
               <Route path="coaches" element={<CoachDirectoryPage />} />
               <Route path="coaches/:coachId" element={<CoachProfilePage />} />
               <Route path="coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage />} />
             </Route>
             <Route path="/_preview/admin" element={<PreviewWorkspaceRoute role="ADMIN" />}>
               <Route index element={<AdminDashboardPage />} />
-              <Route path="profile" element={<ProfilePage isPreview />} />
+              <Route path="profile" element={<Navigate to="/_preview/admin" replace />} />
             </Route>
             <Route path="/_preview/coach" element={<PreviewWorkspaceRoute role="COACH" />}>
               <Route index element={<CoachDashboardPage isPreview />} />
-              <Route path="profile" element={<ProfilePage isPreview />} />
+              <Route path="profile" element={<Navigate to="/_preview/coach" replace />} />
               <Route path="exercises" element={<ExerciseLibraryPage />} />
               <Route path="workouts" element={<CoachWorkoutsPage />} />
               <Route path="workouts/new" element={<WorkoutBuilderPage />} />
             </Route>
-            <Route path="/_preview/profile/athlete" element={<ProfilePreviewRoute role="ATHLETE" />} />
-            <Route path="/_preview/profile/coach" element={<ProfilePreviewRoute role="COACH" />} />
           </>
         )}
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
         <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
         <Route path="/forgot-password" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardRedirect /></RequireAuth>} />
-        <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+        <Route path="/profile" element={<RequireAuth><DashboardRedirect /></RequireAuth>} />
         <Route path="/athlete" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/profile" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/notifications" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/files" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
-        <Route path="/workouts" element={<Navigate to="/athlete/workouts" replace />} />
-        <Route path="/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><WorkoutExecutionPage /></RequireAuth>} />
+        <Route path="/workouts" element={<Navigate to="/athlete" replace />} />
+        <Route path="/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><Navigate to="/athlete" replace /></RequireAuth>} />
         <Route path="/coaches" element={<CoachDirectoryPage />} />
         <Route path="/coaches/:coachId" element={<CoachProfilePage />} />
         <Route path="/coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage />} />
