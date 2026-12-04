@@ -328,21 +328,39 @@ img {
     linear-gradient(90deg, rgba(27, 36, 48, .98) 0%, rgba(27, 36, 48, .91) 39%, rgba(27, 36, 48, .18) 100%),
     linear-gradient(0deg, rgba(27, 36, 48, .35), rgba(27, 36, 48, .08)),
     url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
-  background-position: center, center, left center;
+  background-position: center, center, right center;
   background-size: cover;
+}
+:root[dir="rtl"] .athlete-hero {
+  background-image:
+    linear-gradient(90deg, rgba(27, 36, 48, .18) 0%, rgba(27, 36, 48, .91) 61%, rgba(27, 36, 48, .98) 100%),
+    linear-gradient(0deg, rgba(27, 36, 48, .35), rgba(27, 36, 48, .08)),
+    url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
+  background-position: center, center, left center;
 }
 :root[data-theme="light"] .athlete-hero {
   background-image:
     linear-gradient(90deg, rgba(251, 252, 253, .04) 0%, rgba(251, 252, 253, .22) 42%, rgba(251, 252, 253, .98) 100%),
-    linear-gradient(0deg, rgba(251, 252, 253, .08), rgba(251, 252, 253, .08)),
     url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
+  background-position: right center;
   color: var(--foreground);
+}
+:root[data-theme="light"][dir="rtl"] .athlete-hero {
+  background-image:
+    linear-gradient(90deg, rgba(251, 252, 253, .98) 0%, rgba(251, 252, 253, .22) 58%, rgba(251, 252, 253, .04) 100%),
+    url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
+  background-position: left center;
 }
 :root[data-theme="dark"] .athlete-hero {
   background-image:
     linear-gradient(90deg, rgba(27, 36, 48, .98) 0%, rgba(27, 36, 48, .86) 42%, rgba(27, 36, 48, .18) 100%),
-    linear-gradient(0deg, rgba(27, 36, 48, .35), rgba(27, 36, 48, .08)),
     url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
+}
+:root[data-theme="dark"][dir="rtl"] .athlete-hero {
+  background-image:
+    linear-gradient(90deg, rgba(27, 36, 48, .18) 0%, rgba(27, 36, 48, .86) 58%, rgba(27, 36, 48, .98) 100%),
+    url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1600&q=85");
+  background-position: left center;
 }
 .workspace-icon {
   display: inline-flex;
@@ -358,16 +376,3 @@ img {
 }
 .workspace-icon:hover { background: var(--surface-muted); }
 .athlete-workspace .athlete-hero a { color: #171b25; }
-@media (max-width: 640px) {
-  .athlete-hero {
-    background-image:
-      linear-gradient(90deg, rgba(27, 36, 48, .92), rgba(27, 36, 48, .66)),
-      url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1000&q=80");
-    background-position: center, 30% center;
-  }
-  :root[data-theme="light"] .athlete-hero {
-    background-image:
-      linear-gradient(90deg, rgba(251, 252, 253, .10), rgba(251, 252, 253, .90)),
-      url("https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1000&q=80");
-  }
-}
