@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/context/auth-context'
 type Props={profile:UserProfile|null;files:StoredFile[];notifications:AthleteNotification[];unread:number;total:number;onDownload:()=>void;busy:boolean}
 function Icon({name}:{name:'file'|'download'|'arrow'}){const d={file:'M13 2H5v20h14V8z M13 2v6h6',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',arrow:'m9 5 7 7-7 7'};return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d[name]}/></svg>}
 export default function AthleteOverview({profile,files,notifications,unread,total,onDownload,busy}:Props){
- const {t}=useTranslation();const {i18n}=useTranslation();const fa=i18n.resolvedLanguage?.startsWith('fa');const tr=(f:string,e:string)=>fa?f:e
+ const {i18n}=useTranslation();const fa=i18n.resolvedLanguage?.startsWith('fa');const tr=(f:string,e:string)=>fa?f:e
  const date=(v:string)=>new Intl.DateTimeFormat(fa?'fa-IR':'en-US',{dateStyle:'medium'}).format(new Date(v))
  return <div className="grid gap-5 lg:grid-cols-[1.46fr_1fr]">
  <div className="grid min-w-0 gap-5">
