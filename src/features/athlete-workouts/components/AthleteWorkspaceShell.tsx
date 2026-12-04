@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
-import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
 
 type Section = 'overview' | 'files' | 'notifications' | 'profile'
@@ -16,7 +15,7 @@ function Glyph({ name, className = 'h-4 w-4' }: { name: 'user' | 'bell' | 'moon'
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">{paths[name]}</svg>
 }
 export default function AthleteWorkspaceShell({ children, active = 'overview' }: { children: ReactNode; active?: Section }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { isPreview } = useAuth()
   const root = isPreview ? '/_preview/athlete' : '/athlete'
   const nav: { key: Section; to: string; label: string }[] = [
@@ -36,10 +35,10 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
           {nav.map(item => <NavLink key={item.key} to={item.to} end={item.key === 'overview'} className={({isActive}) => 'whitespace-nowrap border-b-2 px-0.5 py-2 text-[11px] transition-colors ' + (isActive ? 'border-brand font-bold text-fg' : 'border-transparent text-fg-secondary hover:text-fg')}>{t(item.label)}</NavLink>)}
         </nav>
         <div className="order-2 flex items-center gap-2 sm:order-3">
-          <Link to="/athlete/profile" aria-label={t('athleteDashboard.profile')} className="workspace-icon"><Glyph name="user"/></Link>
+          <Link to={root + '/profile'} aria-label={t('athleteDashboard.profile')} className="workspace-icon"><Glyph name="user"/></Link>
           <Link to={root + '/notifications'} aria-label={t('athleteDashboard.notifications')} className="workspace-icon"><Glyph name="bell"/></Link>
           <ThemeSwitcher />
-          <LanguageSwitcher />
+          <button type="button" onClick={() => void i18n.changeLanguage(i18n.resolvedLanguage?.startsWith('fa') ? 'en' : 'fa')} className="rounded-full border border-border-default px-3 py-2 text-[10px] font-semibold text-fg">{i18n.resolvedLanguage?.startsWith('fa') ? 'English' : 'فارسی'}</button>
         </div>
       </header>
       <div className="flex-1 py-5 sm:py-6">{children}</div>
