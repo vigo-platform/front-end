@@ -35,6 +35,12 @@ function saveBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+function PageShell({ isCoach, title, children }: { isCoach: boolean; title: string; children: ReactNode }) {
+  return isCoach
+    ? <AppShell title={title}>{children}</AppShell>
+    : <AthleteWorkspaceShell active="files">{children}</AthleteWorkspaceShell>
+}
+
 function FileManagementPage() {
   const { t, i18n } = useTranslation()
   const { accessToken, user, isPreview } = useAuth()
@@ -229,12 +235,8 @@ function FileManagementPage() {
 
   const title = isCoach ? t('storage.title') : t('storage.athleteTitle')
 
-  const PageShell = ({ children }: { children: ReactNode }) => isCoach
-    ? <AppShell title={title}>{children}</AppShell>
-    : <AthleteWorkspaceShell active="files">{children}</AthleteWorkspaceShell>
-
   return (
-    <PageShell>
+    <PageShell isCoach={isCoach} title={title}>
       <div className="mx-auto w-full max-w-[1240px] space-y-7">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>

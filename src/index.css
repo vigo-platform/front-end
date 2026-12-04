@@ -231,3 +231,85 @@ img { max-width: 100%; display: block; }
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { transition-duration: .01ms; }
   button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active { transform: none; }
 }
+ 
+
+
+
+
+
+@layer base {
+  html { font-family: Inter, sans-serif; }
+  html[lang='fa'] { font-family: Vazirmatn, sans-serif; }
+  [data-dark] {
+    --shell: #eff2e9;
+    --card: #fafbf6;
+    --ink: #111a14;
+    --muted: #435043;
+    --line: #c6cec0;
+    --soft: #e5ebdc;
+    --summary: #c5f56c;
+    --accent: #34521e;
+    --accent-soft: #e2f5c5;
+  }
+  [data-dark='true'] {
+    color-scheme: dark;
+    --shell: #101613;
+    --card: #1b241d;
+    --ink: #f6f9ef;
+    --muted: #c8d4c6;
+    --line: #4e5c50;
+    --soft: #2c392e;
+    --accent: #c5f56c;
+    --accent-soft: #243823;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .training-photo {
+    background: url('/tennis.jpg') center / cover no-repeat;
+    mask-image: linear-gradient(to left, black, transparent 92%);
+    filter: saturate(.65) brightness(.76);
+  }
+  [dir='rtl'] .training-photo {
+    mask-image: linear-gradient(to right, black, transparent 92%);
+  }
+  .training-card {
+    --muted: #e1eadc;
+    --accent: #c5f56c;
+    --soft: #213025;
+    --accent-soft: #213025;
+    background-color: #0b1510;
+    color: #f6f9ef;
+  }
+  .training-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, #0b1510b3, transparent 80%);
+    pointer-events: none;
+  }
+  .account-summary {
+    --muted: #29421d;
+    --accent: #29421d;
+    color: #142211;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
