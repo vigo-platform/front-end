@@ -1,34 +1,23 @@
 import { useTranslation } from 'react-i18next'
 
+/** A compact, shared language toggle used by every application shell. */
 function LanguageSwitcher() {
-  const { i18n, t } = useTranslation()
+  const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
+  const nextLanguage = language === 'fa' ? 'en' : 'fa'
+  const label = language === 'fa' ? 'Switch language to English' : 'تغییر زبان به فارسی'
 
   return (
-    <div
-      className="inline-flex shrink-0 items-center rounded-full border border-border-default bg-surface p-1"
-      role="group"
-      aria-label={t('ui.Language selection')}
+    <button
+      type="button"
+      lang={nextLanguage}
+      onClick={() => void i18n.changeLanguage(nextLanguage)}
+      aria-label={label}
+      title={label}
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border-default bg-surface text-[11px] font-semibold lowercase text-fg transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
-      <button
-        type="button"
-        lang="en"
-        aria-pressed={language === 'en'}
-        onClick={() => void i18n.changeLanguage('en')}
-        className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${language === 'en' ? 'bg-fg text-fg-inverse' : 'text-fg-secondary hover:bg-surface-muted'}`}
-      >
-        EN
-      </button>
-      <button
-        type="button"
-        lang="fa"
-        aria-pressed={language === 'fa'}
-        onClick={() => void i18n.changeLanguage('fa')}
-        className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${language === 'fa' ? 'bg-fg text-fg-inverse' : 'text-fg-secondary hover:bg-surface-muted'}`}
-      >
-        فارسی
-      </button>
-    </div>
+      {nextLanguage}
+    </button>
   )
 }
 
