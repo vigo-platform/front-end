@@ -20,7 +20,7 @@ function Dashboard({isPreview=false}:{isPreview?:boolean}) {
  const isRtl=i18n.dir()==='rtl'
  const {user:authUser,accessToken,updateUser,isPreview:previewContext}=useAuth()
  const preview=Boolean(isPreview||previewContext)
- const basePath=preview?'/ _preview/athlete'.replace(' ',''):'/athlete'
+ const basePath=preview ? '/_preview/athlete' : '/athlete'
  const [profile,setProfile]=useState<UserProfile|null>(authUser)
  const [files,setFiles]=useState<StoredFile[]>([])
  const [totalFiles,setTotalFiles]=useState(0)
