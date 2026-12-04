@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
@@ -14,7 +15,7 @@ import { getUserErrorMessage } from '../../../shared/api/user-error'
 type DashboardIconName = 'file' | 'download' | 'bell' | 'user' | 'moon' | 'arrow' | 'activity'
 
 function Icon({ name, className = 'h-5 w-5' }: { name: DashboardIconName; className?: string }) {
-  const paths: Record<DashboardIconName, React.ReactNode> = {
+  const paths: Record<DashboardIconName, ReactNode> = {
     file: <><path d="M7 3.75h7l5 5V20a.75.75 0 0 1-.75.75h-11.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"/><path d="M14 4v5h5M9 13h6M9 16.5h6"/></>,
     download: <><path d="M12 3.75v11m0 0 4-4m-4 4-4-4"/><path d="M5 16.75v2.5c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-2.5"/></>,
     bell: <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></>,
@@ -43,6 +44,7 @@ function AthleteDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
   const preview = Boolean(isPreview || previewContext)
   const [profile, setProfile] = useState<UserProfile | null>(authUser)
   const [files, setFiles] = useState<StoredFile[]>([])
+  const [totalFiles, setTotalFiles] = useState(0)
   const [notifications, setNotifications] = useState<AthleteNotification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loadingFiles, setLoadingFiles] = useState(!preview)
@@ -73,7 +75,10 @@ function AthleteDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
     }
     let active = true
     storageService.listFiles(accessToken, { page: 0, size: 3 }).then((result) => {
-      if (active) setFiles(result.content ?? [])
+      if (active) {
+        setFiles(result.content ?? [])
+        setTotalFiles(result.total_elements ?? result.content?.length ?? 0)
+      }
     }).catch((error: unknown) => {
       if (active) setFilesError(getUserErrorMessage(error, t, 'storage.loadError'))
     }).finally(() => { if (active) setLoadingFiles(false) })
@@ -208,7 +213,7 @@ function AthleteDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
             <article className="rounded-[22px] bg-brand p-5 text-on-brand sm:p-6">
               <h2 className="text-sm font-bold">{t('athleteDashboard.accountSummary')}</h2>
               <div className="mt-5 grid grid-cols-2 divide-x divide-on-brand/20 rtl:divide-x-reverse">
-                <div className="px-3 first:ps-0"><p className="text-3xl font-bold">{loadingFiles ? '—' : (preview ? '3' : files.length)}</p><p className="mt-1 text-xs opacity-70">{t('athleteDashboard.files')}</p></div>
+                <div className="px-3 first:ps-0"><p className="text-3xl font-bold">{loadingFiles ? '—' : (preview ? '3' : totalFiles)}</p><p className="mt-1 text-xs opacity-70">{t('athleteDashboard.files')}</p></div>
                 <div className="px-3 last:pe-0"><p className="text-3xl font-bold">{preview ? '0' : unreadCount}</p><p className="mt-1 text-xs opacity-70">{t('athleteDashboard.unread')}</p></div>
               </div>
             </article>
