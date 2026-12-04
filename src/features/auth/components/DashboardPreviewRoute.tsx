@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AuthContext } from '../context/auth-context'
 import type { AuthContextValue } from '../context/auth-context'
-import type { UserRole } from '../../user/types/user.types'
+import type { UserRole } from '../../athlete-workouts/types/user.types'
 import { previewAthlete, previewCoach } from '../data/dashboard-preview'
 import AthleteDashboardPage from '../../athlete-workouts/pages/AthleteDashboardPage'
 import CoachDashboardPage from '../../workouts/pages/CoachDashboardPage'

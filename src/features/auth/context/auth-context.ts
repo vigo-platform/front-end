@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { TokenPair } from '../types/auth.types'
-import type { UserProfile } from '../../user/types/user.types'
+import type { UserProfile } from '../../athlete-workouts/types/user.types'
 
 export interface AuthContextValue {
   accessToken: string | null

@@ -1,4 +1,4 @@
-import type { UserProfile } from '../../user/types/user.types'
+import type { UserProfile } from '../../athlete-workouts/types/user.types'
 import type { CoachProfile } from '../../coaches/types/coach.types'
 
 export const previewAthlete: UserProfile = {

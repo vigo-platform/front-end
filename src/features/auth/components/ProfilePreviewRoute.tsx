@@ -2,7 +2,7 @@ import { lazy, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AuthContext } from '../context/auth-context'
 import type { AuthContextValue } from '../context/auth-context'
-import type { UserRole, UserProfile } from '../../user/types/user.types'
+import type { UserRole, UserProfile } from '../../athlete-workouts/types/user.types'
 import { previewAthlete, previewCoach, previewCoachProfile } from '../data/dashboard-preview'
 
 const ProfilePage = lazy(() => import('../../user/pages/ProfilePage'))
