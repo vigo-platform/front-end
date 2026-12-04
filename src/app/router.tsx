@@ -68,9 +68,9 @@ function AppRouter() {
           <>
             <Route path="/_preview/athlete" element={<PreviewWorkspaceRoute role="ATHLETE" />}>
               <Route index element={<AthleteDashboardPage isPreview />} />
-              <Route path="files" element={<FileManagementPage />} />
-              <Route path="notifications" element={<AthleteNotificationsPage />} />
-              <Route path="profile" element={<ProfilePage isPreview />} />
+              <Route path="files" element={<AthleteDashboardPage isPreview />} />
+              <Route path="notifications" element={<AthleteDashboardPage isPreview />} />
+              <Route path="profile" element={<AthleteDashboardPage isPreview />} />
               <Route path="workouts" element={<AthleteWorkoutsPage />} />
               <Route path="workouts/:workoutId" element={<WorkoutExecutionPage />} />
               <Route path="coaches" element={<CoachDirectoryPage />} />
@@ -98,9 +98,9 @@ function AppRouter() {
         <Route path="/dashboard" element={<RequireAuth><DashboardRedirect /></RequireAuth>} />
         <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
         <Route path="/athlete" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
-        <Route path="/athlete/profile" element={<RequireAuth allowedRoles={['ATHLETE']}><ProfilePage /></RequireAuth>} />
-        <Route path="/athlete/notifications" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteNotificationsPage /></RequireAuth>} />
-        <Route path="/athlete/files" element={<RequireAuth allowedRoles={["ATHLETE"]}><FileManagementPage /></RequireAuth>} />
+        <Route path="/athlete/profile" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
+        <Route path="/athlete/notifications" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
+        <Route path="/athlete/files" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/workouts" element={<Navigate to="/athlete/workouts" replace />} />
         <Route path="/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><WorkoutExecutionPage /></RequireAuth>} />
         <Route path="/coaches" element={<CoachDirectoryPage />} />
