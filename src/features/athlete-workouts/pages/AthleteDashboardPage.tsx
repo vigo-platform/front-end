@@ -7,7 +7,7 @@ import { storageService } from '../../storage/services/storage.service'
 import { notificationService, type AthleteNotification } from '../services/notification.service'
 import type { StoredFile } from '../../storage/types/storage.types'
 import type { UserProfile } from '../../user/types/user.types'
-import AthleteWorkspaceShell from '../components/AthleteWorkspaceShell'
+import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 
 function Icon({ name }: { name: 'file' | 'download' | 'user' | 'arrow' }) {
@@ -118,9 +118,9 @@ function Dashboard({ isPreview = false }: { isPreview?: boolean }) {
         </div>
       </section>
 
-      <div dir="ltr" className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+      <div dir="ltr" className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-4">
         {/* Recent files: left column on desktop */}
-        <section dir={contentDir} className="order-4 min-w-0 md:order-4 lg:col-start-1 lg:row-start-1 lg:order-none">
+        <section dir={contentDir} className="order-4 min-w-0 md:order-4 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:order-none">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-base font-bold">{t('athleteDashboard.recentFiles')}</h2>
             <Link to={basePath + '/files'} className="rounded-full border border-border-default px-3 py-2 text-[10px] font-semibold hover:bg-surface-muted">{t('athleteDashboard.viewAll')}</Link>
@@ -141,7 +141,7 @@ function Dashboard({ isPreview = false }: { isPreview?: boolean }) {
         </section>
 
         {/* Hero: spans the two right columns */}
-        <section dir={contentDir} className="training-card order-1 relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-[22px] p-5 text-white sm:min-h-[320px] sm:p-7 lg:col-span-2 lg:col-start-2 lg:row-start-1 lg:order-none">
+        <section dir={contentDir} className="training-card order-1 relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-[22px] p-5 text-white sm:min-h-[320px] sm:p-7 lg:col-span-7 lg:col-start-1 lg:row-start-1 lg:order-none">
           <div className="training-photo" aria-hidden="true" />
           <div className={isRtl ? 'ms-auto max-w-[72%] text-end sm:max-w-[58%]' : 'me-auto max-w-[72%] text-start sm:max-w-[58%]'}>
             <span className="ms-auto flex h-10 w-10 items-center justify-center rounded-xl bg-brand/15 text-brand"><Icon name="file"/></span>
@@ -156,7 +156,7 @@ function Dashboard({ isPreview = false }: { isPreview?: boolean }) {
         </section>
 
         {/* Announcements: bottom-left */}
-        <section dir={contentDir} className="order-5 min-w-0 rounded-[20px] border border-border-default bg-surface p-5 lg:col-start-1 lg:row-start-2 lg:order-none">
+        <section dir={contentDir} className="order-5 min-w-0 rounded-[20px] border border-border-default bg-surface p-5 lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:order-none">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-sm font-bold">{t('athleteDashboard.notifications')}</h2>
             <Link to={basePath + '/notifications'} className="rounded-full border border-border-default px-3 py-1.5 text-[10px] font-semibold hover:bg-surface-muted">{t('athleteDashboard.viewAll')}</Link>
@@ -172,7 +172,7 @@ function Dashboard({ isPreview = false }: { isPreview?: boolean }) {
         </section>
 
         {/* Account summary: bottom-middle */}
-        <article dir={contentDir} className="account-summary order-3 flex min-h-[190px] flex-col rounded-[20px] border border-transparent p-5 text-end lg:col-start-2 lg:row-start-2 lg:order-none">
+        <article dir={contentDir} className="account-summary order-3 flex min-h-[190px] flex-col rounded-[20px] border border-transparent p-5 text-end lg:col-span-4 lg:col-start-5 lg:row-start-2 lg:order-none">
           <h2 className="text-sm font-bold">{t('athleteDashboard.accountSummary')}</h2>
           <div className="mt-5 grid grid-cols-2 divide-x divide-border-default rtl:divide-x-reverse">
             <div className="px-3 first:ps-0">
@@ -187,7 +187,7 @@ function Dashboard({ isPreview = false }: { isPreview?: boolean }) {
         </article>
 
         {/* Profile: bottom-right */}
-        <article dir={contentDir} className="order-2 flex min-h-[190px] flex-col rounded-[20px] border border-border-default bg-surface p-5 text-end lg:col-start-3 lg:row-start-2 lg:order-none">
+        <article dir={contentDir} className="order-2 flex min-h-[190px] flex-col rounded-[20px] border border-border-default bg-surface p-5 text-end lg:col-span-3 lg:col-start-1 lg:row-start-2 lg:order-none">
           <h2 className="text-sm font-bold">{t('athleteDashboard.myProfile')}</h2>
           <div className="mt-3 flex items-center justify-end gap-3">
             <div className="min-w-0">
