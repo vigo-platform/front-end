@@ -69,8 +69,10 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           athlete_id: 'preview-athlete',
           title: isPersian ? 'برنامه استقامت · هفته چهارم' : 'Endurance plan · Week 4',
           category: 'WORKOUT',
-          description: '',
+          description: isPersian ? 'برنامه تمرینی به‌روزشده برای هفته چهارم.' : 'Updated training plan for week four.',
           latest_version: 3,
+          content_type: 'application/pdf',
+          size_bytes: 524288,
           created_at: new Date(now - 8 * 86400000).toISOString(),
           updated_at: new Date(now - 86400000).toISOString(),
         },
@@ -80,8 +82,10 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           athlete_id: 'preview-athlete',
           title: isPersian ? 'راهنمای گرم‌کردن' : 'Warm-up guide',
           category: 'OTHER',
-          description: '',
+          description: isPersian ? 'راهنمای آماده‌سازی بدن پیش از تمرین.' : 'A guide to preparing before training.',
           latest_version: 1,
+          content_type: 'application/pdf',
+          size_bytes: 184320,
           created_at: new Date(now - 7 * 86400000).toISOString(),
           updated_at: new Date(now - 2 * 86400000).toISOString(),
         },
@@ -91,8 +95,10 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           athlete_id: 'preview-athlete',
           title: isPersian ? 'چک‌لیست ریکاوری' : 'Recovery checklist',
           category: 'OTHER',
-          description: '',
+          description: isPersian ? 'مراحل ریکاوری بعد از تمرین.' : 'Post-workout recovery steps.',
           latest_version: 1,
+          content_type: 'application/pdf',
+          size_bytes: 102400,
           created_at: new Date(now - 6 * 86400000).toISOString(),
           updated_at: new Date(now - 3 * 86400000).toISOString(),
         },
@@ -174,7 +180,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
     setReadingNotificationId(id)
 
     try {
-      await notificationService.markRead(accessToken, id)
+      if (!isPreview) await notificationService.markRead(accessToken, id)
       setNotifications((current) =>
         current.map((notification) =>
           notification.id === id
@@ -182,7 +188,8 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             : notification,
         ),
       )
-      setUnreadCount(await notificationService.unreadCount(accessToken))
+      if (!isPreview) setUnreadCount(await notificationService.unreadCount(accessToken))
+      else setUnreadCount(current => Math.max(0, current - 1))
     } catch (requestError) {
       setError(getUserErrorMessage(requestError, t, 'errors.action'))
     } finally {
@@ -196,6 +203,12 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   }
 
   const saveProfile = async (data: UpdateProfileRequest) => {
+    if (isPreview) {
+      const updatedProfile = { ...(profile ?? user!), ...data, updated_at: new Date().toISOString() }
+      setProfile(updatedProfile)
+      updateUser(updatedProfile)
+      return
+    }
     if (!accessToken) return
 
     setLoading(true)
