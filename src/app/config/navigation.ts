@@ -9,12 +9,14 @@ const athleteNavigationItems: NavigationItem[] = [
   { label: 'navigation.dashboard', href: '/athlete' },
   { label: 'navigation.myWorkouts', href: '/athlete/workouts' },
   { label: 'navigation.files', href: '/athlete/files' },
+  { label: 'navigation.purchases', href: '/athlete/purchases' },
   { label: 'navigation.discoverCoaches', href: '/coaches' },
   { label: 'navigation.myProfile', href: '/profile' },
 ]
 
 const adminNavigationItems: NavigationItem[] = [
   { label: 'navigation.overview', href: '/admin' },
+  { label: 'navigation.orders', href: '/admin/orders' },
   { label: 'navigation.myProfile', href: '/profile' },
 ]
 
