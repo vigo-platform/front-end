@@ -23,21 +23,26 @@ function OrderCheckoutPage({ admin = false }: { admin?: boolean }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!accessToken || !/^\d+$/.test(orderId)) {
-      setLoading(false)
-      setError(fa ? 'شناسه سفارش معتبر نیست.' : 'The order ID is invalid.')
-      return
-    }
     const controller = new AbortController()
-    purchaseService.getOrder(accessToken, orderId, controller.signal).then(
-      (result) => { if (!controller.signal.aborted) setOrder(result) },
-      (requestError: unknown) => {
+    const loadOrder = async () => {
+      if (!accessToken || !/^\d+$/.test(orderId)) {
+        setLoading(false)
+        setError(fa ? 'شناسه سفارش معتبر نیست.' : 'The order ID is invalid.')
+        return
+      }
+      try {
+        const result = await purchaseService.getOrder(accessToken, orderId, controller.signal)
+        if (!controller.signal.aborted) setOrder(result)
+      } catch (requestError: unknown) {
         if (!controller.signal.aborted) {
           const apiError = requestError instanceof ApiError ? requestError : null
           setError(apiError?.serverMessage || (fa ? 'دریافت سفارش ممکن نشد.' : 'Could not load this order.'))
         }
-      },
-    ).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+    void loadOrder()
     return () => controller.abort()
   }, [accessToken, orderId, fa])
 

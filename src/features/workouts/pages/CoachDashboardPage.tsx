@@ -110,18 +110,19 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    if (preview || !accessToken) return
+    const token = accessToken
+    if (preview || !token) return
     let active = true
 
     async function loadDashboard() {
       setLoading(true)
       setLoadError('')
       const [profileResult, plansResult, subscriptionsResult, notificationsResult, unreadResult] = await Promise.allSettled([
-        coachService.getMyProfile(accessToken),
-        planService.getMyPlans(accessToken),
-        coachSubscriptionService.getMySubscriptions(accessToken, { page: 0, size: 20 }),
-        notificationService.getNotifications(accessToken, 0, 3),
-        notificationService.getUnreadCount(accessToken),
+        coachService.getMyProfile(token),
+        planService.getMyPlans(token),
+        coachSubscriptionService.getMySubscriptions(token, { page: 0, size: 20 }),
+        notificationService.getNotifications(token, 0, 3),
+        notificationService.getUnreadCount(token),
       ])
 
       if (!active) return
