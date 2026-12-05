@@ -87,7 +87,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
 
   useEffect(() => { setPage(pageFromPath(location.pathname)) }, [location.pathname])
   useEffect(() => {
-    if (preview || !accessToken) return
+    if (preview) return
+    if (!accessToken) { setLoading(false); return }
     let alive = true
     const load = async () => {
       setLoading(true); setError('')
@@ -228,7 +229,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
     e.preventDefault(); setSaving(true)
     try {
       if (!preview) {
-        await apiRequest('/api/v1/users/me', { method: 'PUT', headers: { Authorization: `Bearer ${token}` }, body: { displayName, birthDate, gender } })
+        await apiRequest('/api/v1/users/me', { method: 'PUT', headers: { Authorization: `Bearer ${token}` }, body: { displayName, ...(birthDate ? { birthDate } : {}), ...(gender ? { gender } : {}) } })
         const updated = await coachService.updateMyProfile(token, { display_name: displayName, headline, bio, specialties: specialties.split(/[،,]/).map(s => s.trim()).filter(Boolean), experience_years: Number(experience), instagram_handle: instagram })
         onSaved(updated)
       } else onSaved({ ...(profile as CoachProfile), display_name: displayName, headline, bio, specialties: specialties.split(/[،,]/).map(s => s.trim()).filter(Boolean), experience_years: Number(experience), instagram_handle: instagram })
@@ -252,9 +253,17 @@ function PlanForm({ token, preview, initial, onSave, onCancel }: { token: string
   const [options, setOptions] = useState<CoachPlanFormOptions | null>(null)
   const [features, setFeatures] = useState<Record<number, CoachPlanFormFeature>>({})
   const [featureIds, setFeatureIds] = useState<number[]>(initial?.featureIds || [])
-  const [values, setValues] = useState<Record<number, unknown>>({})
+  const [values, setValues] = useState<Record<number, unknown>>(() => Object.fromEntries((initial?.fieldValues ?? []).map(field => [field.fieldId, field.value])))
   const [saving, setSaving] = useState(false)
-  useEffect(() => { if (!preview && token) void planService.getFormOptions(token).then(setOptions).catch(() => undefined) }, [preview, token])
+  useEffect(() => {
+    if (preview || !token) return
+    void planService.getFormOptions(token).then(setOptions).catch(() => undefined)
+    if (initial?.featureIds.length) {
+      void Promise.all(initial.featureIds.map(async id => {
+        try { return [id, await planService.getFeatureFormDetails(token, id)] as const } catch { return null }
+      })).then(results => setFeatures(Object.fromEntries(results.filter((item): item is NonNullable<typeof item> => item !== null))))
+    }
+  }, [preview, token, initial?.planId])
   const toggleFeature = async (id: number) => {
     const next = featureIds.includes(id) ? featureIds.filter(x => x !== id) : [...featureIds, id]
     setFeatureIds(next)
@@ -264,7 +273,7 @@ function PlanForm({ token, preview, initial, onSave, onCancel }: { token: string
     e.preventDefault(); setSaving(true)
     const featureFieldIds = new Set(featureIds.flatMap(id => (features[id]?.fields ?? []).map(field => field.id)))
     const fieldValues = Object.entries(values).filter(([id]) => !featureFieldIds.has(Number(id))).map(([fieldId, value]) => ({ fieldId: Number(fieldId), value }))
-    const featureValues = featureIds.map(featureId => ({
+    const featureValues = featureIds.filter(featureId => Boolean(features[featureId])).map(featureId => ({
       featureId,
       fields: (features[featureId]?.fields ?? []).filter(field => values[field.id] !== undefined).map(field => ({ fieldId: field.id, value: values[field.id] })),
     }))
@@ -285,7 +294,7 @@ function DeliveryPage({ item, files, onUpload, onAssign }: { item?: CoachSubscri
   const [uploading, setUploading] = useState(false)
   const [assigning, setAssigning] = useState(false)
   const [message, setMessage] = useState('')
-  const handleFile = async (file?: File) => { if (!file) return; setUploading(true); setMessage(''); try { setFileId(await onUpload(file)); setMessage('فایل بارگذاری شد. پیش از تخصیص، دسترسی و هدف ATHLETE_PROGRAM را بررسی کنید.') } catch { setMessage('بارگذاری فایل انجام نشد.') } finally { setUploading(false) } }
+  const handleFile = async (file?: File) => { if (!file) return; if (file.size > 20 * 1024 * 1024) { setMessage('حداکثر حجم مجاز فایل ۲۰ مگابایت است.'); return } setUploading(true); setMessage(''); try { setFileId(await onUpload(file)); setMessage('فایل بارگذاری شد. پیش از تخصیص، دسترسی و هدف ATHLETE_PROGRAM را بررسی کنید.') } catch { setMessage('بارگذاری فایل انجام نشد.') } finally { setUploading(false) } }
   const submit = async () => { if (!fileId) return; setAssigning(true); try { await onAssign(fileId); setMessage('درخواست تخصیص برنامه ثبت شد.') } catch { setMessage('تخصیص برنامه ناموفق بود. وضعیت اشتراک، فایل و revision را بررسی کنید.') } finally { setAssigning(false) } }
   if (!item) return <Card className="cw-empty"><h2>اشتراکی برای تحویل برنامه وجود ندارد</h2><p>پس از ایجاد اشتراک فعال، آن را در این بخش انتخاب کنید.</p></Card>
   return <div className="cw-delivery-layout"><Card><SectionTitle title="انتخاب اشتراک"/>{files.length === 0 && <p className="cw-hint">فایلی برای انتخاب وجود ندارد.</p>}<div className="cw-file-select">{files.map(f => <button key={f.file_id} className={fileId === f.file_id ? 'selected' : ''} onClick={() => setFileId(f.file_id)}><Icon name="file"/><span><b>{f.title}</b><small>{f.file_id} · v{f.latest_version}</small></span></button>)}</div><label className="cw-upload-zone"><Icon name="upload" size={28}/><b>{uploading ? 'در حال بارگذاری...' : 'بارگذاری فایل برنامه'}</b><span>PDF, DOCX, XLSX, PNG, JPG, TXT · حداکثر ۲۰ MiB</span><input type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.txt" disabled={uploading} onChange={e => void handleFile(e.target.files?.[0])}/></label><p className="cw-hint">فایل تخصیص‌یافته باید خصوصی، فعال و با هدف ATHLETE_PROGRAM باشد. آپلود عادی در /files به‌تنهایی این شرط را تضمین نمی‌کند.</p>{message && <p className="cw-alert">{message}</p>}<Button variant="primary" icon="upload" disabled={!fileId || assigning} onClick={() => void submit()}>{assigning ? 'در حال ثبت...' : item.delivery_status === 'DELIVERED' ? 'جایگزینی برنامه' : 'ثبت و تحویل برنامه'}</Button></Card><Card className="cw-subscription-summary"><span className="cw-large-avatar">{item.athlete_display_name.slice(0,1)}</span><small>برنامه برای</small><h2>{item.athlete_display_name}</h2><p>{item.plan_title} · #{item.subscription_id}</p><Badge tone={item.delivery_status === 'DELIVERED' ? 'success' : 'warning'}>{item.delivery_status === 'DELIVERED' ? 'تحویل شده' : 'در انتظار برنامه'}</Badge><div className="cw-meta"><span><small>نسخه فعلی</small><b>{item.program_revision || '—'}</b></span><span><small>تاریخ تخصیص</small><b>{formatDate(item.program_assigned_at)}</b></span><span><small>پایان اشتراک</small><b>{formatDate(item.ends_at)}</b></span></div></Card></div>
@@ -297,7 +306,7 @@ function FilesPage({ files, preview, token, onRefresh }: { files: CoachFile[]; p
   const [category, setCategory] = useState('TRAINING')
   const [selected, setSelected] = useState<File | null>(null)
   const [message, setMessage] = useState('')
-  const upload = async (e: FormEvent) => { e.preventDefault(); if (!selected || !title.trim()) return; setBusy(true); try { if (!preview) await coachFileService.upload(token, selected, { title, category }); setMessage('فایل با موفقیت بارگذاری شد.'); setSelected(null); setTitle(''); await onRefresh() } catch { setMessage('بارگذاری فایل انجام نشد.') } finally { setBusy(false) } }
+  const upload = async (e: FormEvent) => { e.preventDefault(); if (!selected || !title.trim()) return; if (selected.size > 20 * 1024 * 1024) { setMessage('حداکثر حجم مجاز فایل ۲۰ مگابایت است.'); return } setBusy(true); try { if (!preview) await coachFileService.upload(token, selected, { title, category }); setMessage('فایل با موفقیت بارگذاری شد.'); setSelected(null); setTitle(''); await onRefresh() } catch { setMessage('بارگذاری فایل انجام نشد.') } finally { setBusy(false) } }
   const download = async (id: string) => { try { const blob = preview ? new Blob(['Preview file']) : await coachFileService.download(token, id); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = id; a.click(); URL.revokeObjectURL(url) } catch { setMessage('دریافت فایل انجام نشد.') } }
   const remove = async (id: string) => { if (!preview) await coachFileService.remove(token, id); await onRefresh() }
   return <><Card className="cw-upload-card"><SectionTitle title="آپلود فایل جدید"/><form className="cw-upload-form" onSubmit={upload}><Field label="عنوان فایل" value={title} onChange={setTitle}/><label className="cw-field"><span>دسته‌بندی</span><select value={category} onChange={e => setCategory(e.target.value)}><option value="TRAINING">TRAINING</option><option value="NUTRITION">NUTRITION</option></select></label><label className="cw-field cw-file-input"><span>انتخاب فایل (حداکثر ۲۰ MiB)</span><input type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.txt" onChange={e => setSelected(e.target.files?.[0] || null)}/></label><Button type="submit" variant="primary" disabled={busy || !title.trim() || !selected}>{busy ? 'در حال بارگذاری...' : 'آپلود فایل'}</Button></form>{message && <p className="cw-hint">{message}</p>}</Card><Card className="cw-table-card"><SectionTitle title="فایل‌های من"/><div className="cw-table-scroll"><table><thead><tr>{['نام فایل','دسته‌بندی','نسخه','حجم','آخرین تغییر','عملیات'].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{files.map(f => <tr key={f.file_id}><td><div className="cw-file-cell"><Icon name="file"/><div><b>{f.title}</b><small>{f.file_id}</small></div></div></td><td><Badge>{f.category}</Badge></td><td>v{f.latest_version}</td><td>{Math.round(f.size_bytes / 1024)} KB</td><td>{formatDate(f.updated_at)}</td><td><div className="cw-row-actions"><button onClick={() => void download(f.file_id)} aria-label="دانلود"><Icon name="download"/></button><button onClick={() => void remove(f.file_id)} aria-label="حذف"><Icon name="archive"/></button></div></td></tr>)}</tbody></table></div>{files.length === 0 && <p className="cw-empty-text">فایلی ثبت نشده است.</p>}</Card></>
