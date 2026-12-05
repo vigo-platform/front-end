@@ -30,10 +30,8 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
   const nav: { key: Section; to: string; label: string; icon: 'overview' | 'file' | 'bell' | 'user' | 'purchase' }[] = [
     { key: 'overview', to: root, label: 'athleteDashboard.overview', icon: 'overview' },
     { key: 'files', to: root + '/files', label: 'athleteDashboard.myFiles', icon: 'file' },
-    ...(!isPreview ? [
-      { key: 'orders' as const, to: '/athlete/orders', label: 'navigation.orders', icon: 'purchase' as const },
-      { key: 'subscriptions' as const, to: '/athlete/subscriptions', label: 'navigation.subscriptions', icon: 'purchase' as const },
-    ] : []),
+    { key: 'orders', to: root + '/orders', label: 'navigation.orders', icon: 'purchase' },
+    { key: 'subscriptions', to: root + '/subscriptions', label: 'navigation.subscriptions', icon: 'purchase' },
     { key: 'notifications', to: root + '/notifications', label: 'athleteDashboard.notifications', icon: 'bell' },
     { key: 'profile', to: root + '/profile', label: 'athleteDashboard.profile', icon: 'user' },
   ]
