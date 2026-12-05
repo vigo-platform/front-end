@@ -115,7 +115,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     })
 
     return () => { active = false }
-  }, [accessToken, isPreview, view, subscriptionTab, page, fa, filters])
+  }, [accessToken, admin, isPreview, view, subscriptionTab, page, fa, filters])
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
