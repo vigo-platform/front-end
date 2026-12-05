@@ -65,24 +65,12 @@ function formatDate(value: string | null | undefined, locale: string) {
   return new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'medium' }).format(date)
 }
 
-function formatPrice(value: number, currency: string, locale: string) {
-  try {
-    return new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US', {
-      style: 'currency',
-      currency: currency || 'IRR',
-      maximumFractionDigits: 0,
-    }).format(value)
-  } catch {
-    return `${formatNumber(value, locale)} ${currency}`
-  }
-}
-
-function StatCard({ icon, value, label, note, warning = false }: { icon: string; value: number; label: string; note: string; warning?: boolean }) {
+function StatCard({ icon, value, label, note, locale, warning = false }: { icon: string; value: number; label: string; note: string; locale: string; warning?: boolean }) {
   return (
     <article className="cd-stat-card">
       <span className={`cd-stat-icon ${warning ? 'is-warning' : ''}`}><Icon name={icon} /></span>
       <div>
-        <strong>{value.toLocaleString()}</strong>
+        <strong>{formatNumber(value, locale)}</strong>
         <b>{label}</b>
         <small>{note}</small>
       </div>
@@ -216,10 +204,10 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
         </section>
 
         <section className="cd-stat-grid" aria-label={isFa ? 'آمار داشبورد' : 'Dashboard statistics'}>
-          <StatCard icon="plans" value={activePlans.length} label={isFa ? 'پلن فعال' : 'Active plans'} note={isFa ? 'قابل مشاهده برای ورزشکاران' : 'Visible to athletes'} />
-          <StatCard icon="users" value={activeSubscriptions.length} label={isFa ? 'اشتراک فعال' : 'Active subscriptions'} note={isFa ? 'بر اساس اشتراک‌های شما' : 'Based on your subscriptions'} />
-          <StatCard icon="clock" value={waitingSubscriptions.length} label={isFa ? 'در انتظار برنامه' : 'Awaiting program'} note={isFa ? 'نیازمند اقدام شما' : 'Needs your action'} warning />
-          <StatCard icon="bell" value={unreadCount} label={isFa ? 'اعلان خوانده‌نشده' : 'Unread notifications'} note={isFa ? 'در مرکز اعلان‌ها' : 'In notification center'} />
+          <StatCard locale={locale} icon="plans" value={activePlans.length} label={isFa ? 'پلن فعال' : 'Active plans'} note={isFa ? 'قابل مشاهده برای ورزشکاران' : 'Visible to athletes'} />
+          <StatCard locale={locale} icon="users" value={activeSubscriptions.length} label={isFa ? 'اشتراک فعال' : 'Active subscriptions'} note={isFa ? 'بر اساس اشتراک‌های شما' : 'Based on your subscriptions'} />
+          <StatCard locale={locale} icon="clock" value={waitingSubscriptions.length} label={isFa ? 'در انتظار برنامه' : 'Awaiting program'} note={isFa ? 'نیازمند اقدام شما' : 'Needs your action'} warning />
+          <StatCard locale={locale} icon="bell" value={unreadCount} label={isFa ? 'اعلان خوانده‌نشده' : 'Unread notifications'} note={isFa ? 'در مرکز اعلان‌ها' : 'In notification center'} />
         </section>
 
         {loadError && <p role="status" className="cd-load-note">{loadError}</p>}
