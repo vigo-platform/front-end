@@ -1,21 +1,78 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../../features/auth/context/auth-context'
 import ThemeSwitcher from '../ThemeSwitcher'
 import LanguageSwitcher from '../LanguageSwitcher'
 
-type Section='overview'|'files'|'notifications'|'profile'
-function Pulse(){return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-6 4.1 12 2.2-6H21"/></svg>}
-function Glyph({type}:{type:'user'|'bell'}){return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{type==='user'?<><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></>:<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>}</svg>}
-export default function AthleteWorkspaceShell({children,active='overview'}:{children:ReactNode;active?:Section}){
- const {t}=useTranslation();const {isPreview}=useAuth();const root=isPreview?'/_preview/athlete':'/athlete'
- const nav:{key:Section;to:string;label:string}[]=[{key:'overview',to:root,label:'athleteDashboard.overview'},{key:'files',to:root+'/files',label:'athleteDashboard.myFiles'},{key:'notifications',to:root+'/notifications',label:'athleteDashboard.notifications'},{key:'profile',to:root+'/profile',label:'athleteDashboard.profile'}]
- return <main className="athlete-workspace min-h-screen bg-page px-2 py-2 text-fg sm:px-4 sm:py-4"><div className="mx-auto flex min-h-[calc(100svh-1rem)] max-w-[1600px] flex-col overflow-hidden rounded-[24px] border border-border-default bg-surface-subtle px-4 sm:min-h-[calc(100svh-2rem)] sm:px-7 lg:px-8">
- <header className="grid min-h-[62px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 border-b border-border-default py-3 md:grid-cols-[1fr_auto_1fr]">
- <Link to={root} className="order-1 flex items-center gap-2 justify-self-start text-sm font-bold text-fg" aria-label="Vigo"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-on-brand"><Pulse/></span><span>Vigo <span className="hidden sm:inline">/ {t('athleteDashboard.brand')}</span></span></Link>
- <nav aria-label={t('navigation.main')} className="order-3 col-span-2 flex w-full items-center justify-center gap-4 overflow-x-auto md:order-2 md:col-span-1 md:w-auto md:gap-7">{nav.map(item=><Link key={item.key} to={item.to} aria-current={item.key===active?'page':undefined} className={'whitespace-nowrap border-b-2 px-0.5 py-2 text-[13px] transition-colors '+(item.key===active?'border-brand font-bold text-fg':'border-transparent text-fg-secondary hover:text-fg')}>{t(item.label)}</Link>)}</nav>
- <div className="order-2 flex items-center justify-self-end gap-2 md:order-3"><LanguageSwitcher/><ThemeSwitcher/><Link to={root+'/notifications'} aria-label={t('athleteDashboard.notifications')} className="workspace-icon"><Glyph type="bell"/></Link><Link to={root+'/profile'} aria-label={t('athleteDashboard.profile')} className="workspace-icon"><Glyph type="user"/></Link></div>
- </header><div className="min-w-0 flex-1 py-5 sm:py-6">{children}</div><footer className="flex flex-col justify-between gap-2 border-t border-border-default py-4 text-[10px] text-fg-muted sm:flex-row"><span>Vigo · {t('athleteDashboard.brand')}</span><span>{t('athleteDashboard.sessionNotice')}</span></footer>
- </div></main>
+type Section = 'overview' | 'files' | 'notifications' | 'profile'
+
+function Pulse() {
+  return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-6 4.1 12 2.2-6H21"/></svg>
+}
+
+function Glyph({ type }: { type: 'user' | 'bell' | 'file' }) {
+  const paths = {
+    user: <><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></>,
+    bell: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>,
+    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></>,
+  }
+  return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type]}</svg>
+}
+
+export default function AthleteWorkspaceShell({ children, active = 'overview' }: { children: ReactNode; active?: Section }) {
+  const { t, i18n } = useTranslation()
+  const { isPreview, user } = useAuth()
+  const [drawer, setDrawer] = useState(false)
+  const isFa = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const root = isPreview ? '/_preview/athlete' : '/athlete'
+  const nav: { key: Section; to: string; label: string; icon: 'overview' | 'file' | 'bell' | 'user' }[] = [
+    { key: 'overview', to: root, label: 'athleteDashboard.overview', icon: 'overview' },
+    { key: 'files', to: root + '/files', label: 'athleteDashboard.myFiles', icon: 'file' },
+    { key: 'notifications', to: root + '/notifications', label: 'athleteDashboard.notifications', icon: 'bell' },
+    { key: 'profile', to: root + '/profile', label: 'athleteDashboard.profile', icon: 'user' },
+  ]
+
+  return (
+    <main className="athlete-workspace" dir={isFa ? 'rtl' : 'ltr'}>
+      <div className="athlete-shell">
+        <aside className={`athlete-sidebar ${drawer ? 'is-open' : ''}`}>
+          <div className="athlete-brand">
+            <Link to={root} aria-label="Vigo">
+              <span className="athlete-brand-mark"><Pulse /></span>
+              <span><b>VIGO</b><small>{t('athleteDashboard.brand')}</small></span>
+            </Link>
+            <button type="button" className="athlete-mobile-close" onClick={() => setDrawer(false)} aria-label="Close menu">×</button>
+          </div>
+          <nav aria-label={t('navigation.main')} className="athlete-nav">
+            <small>{t('navigation.main')}</small>
+            {nav.map(item => (
+              <Link key={item.key} to={item.to} aria-current={item.key === active ? 'page' : undefined} onClick={() => setDrawer(false)} className={`athlete-nav-item ${item.key === active ? 'active' : ''}`}>
+                <span className="athlete-nav-icon">{item.icon === 'overview' ? <Pulse /> : <Glyph type={item.icon === 'file' ? 'file' : item.icon === 'bell' ? 'bell' : 'user'} />}</span>
+                <span>{t(item.label)}</span>
+              </Link>
+            ))}
+          </nav>
+          <div className="athlete-sidebar-account">
+            {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : <span>{(user?.display_name || user?.email || 'V').slice(0, 1)}</span>}
+            <div><b>{user?.display_name || user?.email || t('workspace.memberName')}</b><small>{t('workspace.athleteAccount')}</small></div>
+          </div>
+        </aside>
+        {drawer && <button type="button" className="athlete-backdrop" onClick={() => setDrawer(false)} aria-label="Close menu" />}
+        <div className="athlete-main">
+          <header className="athlete-topbar">
+            <button type="button" className="athlete-menu" onClick={() => setDrawer(true)} aria-label="Open menu">☰</button>
+            <div className="athlete-top-actions">
+              <LanguageSwitcher />
+              <ThemeSwitcher />
+              <Link to={root + '/notifications'} aria-label={t('athleteDashboard.notifications')} className="athlete-top-icon"><Glyph type="bell" /></Link>
+              <Link to={root + '/profile'} aria-label={t('athleteDashboard.profile')} className="athlete-top-icon"><Glyph type="user" /></Link>
+            </div>
+          </header>
+          <div className="athlete-content">{children}</div>
+          <footer className="athlete-footer"><span>Vigo · {t('athleteDashboard.brand')}</span><span>{t('athleteDashboard.sessionNotice')}</span></footer>
+        </div>
+      </div>
+    </main>
+  )
 }

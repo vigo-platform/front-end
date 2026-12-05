@@ -69,7 +69,7 @@ function PanelTitle({ title, action }: { title: string; action?: React.ReactNode
 function AdminDashboardPage() {
   const { t, i18n } = useTranslation()
   const { accessToken, user, isPreview, signOut } = useAuth()
-  const { theme, setTheme } = useTheme()
+  const { theme, resolvedTheme, setTheme } = useTheme()
   const preview = Boolean(isPreview)
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
   const [page, setPage] = useState<Page>('dashboard')
@@ -248,7 +248,7 @@ function AdminDashboardPage() {
   const allUsers = preview ? previewAdminUsers : users.content
   const heading = labels[page][lang]
   const setLanguage = (next: 'fa' | 'en') => { void i18n.changeLanguage(next) }
-  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
 
   return (
     <div className="admin-vigo-root" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
