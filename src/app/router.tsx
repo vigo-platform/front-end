@@ -125,7 +125,6 @@ function AppRouter() {
         <Route path="/coach/exercises" element={<RequireAuth allowedRoles={['COACH']}><ExerciseLibraryPage /></RequireAuth>} />
         <Route path="/coach/workouts" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkoutsPage /></RequireAuth>} />
         <Route path="/coach/workouts/new" element={<RequireAuth allowedRoles={['COACH']}><WorkoutBuilderPage /></RequireAuth>} />
-        <Route path="/coach/files" element={<RequireAuth allowedRoles={["COACH"]}><FileManagementPage /></RequireAuth>} />
         <Route path="/account-suspended" element={<AccountSuspendedPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
