@@ -284,3 +284,41 @@ export interface AssignCoachProgramRequest {
   file_id: string
   expected_revision: number
 }
+
+
+/** CamelCase request DTO accepted by PUT /api/v1/coaches/me. */
+export interface CoachProfileApiRequest {
+  displayName: string
+  headline?: string
+  bio: string
+  specialties: string[]
+  experienceYears: number
+  certifications?: Array<{
+    title: string
+    issuer?: string
+    year?: number
+  }>
+  instagramHandle?: string | null
+  resultImageUrls?: string[]
+}
+
+/** Documented fields returned by the authenticated coach profile endpoints. */
+export interface CoachProfileApiResponse {
+  coachId?: number
+  displayName: string
+  headline?: string | null
+  bio: string
+  specialties: string[]
+  experienceYears: number
+  certifications?: Array<{
+    title: string
+    issuer?: string
+    year?: number
+  }>
+  instagramHandle?: string | null
+  resultImageUrls?: string[]
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED'
+  rejectionReason?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
