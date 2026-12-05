@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 
 interface AuthLayoutProps {
   children: ReactNode
@@ -17,7 +16,6 @@ function AuthLayout({ children }: AuthLayoutProps) {
           <Link to="/" aria-label="Vigo" className="inline-flex items-center">
             <img src="/vigo-logo.svg" alt="Vigo" className="vigo-logo h-9 w-auto max-w-[112px] object-contain" />
           </Link>
-          <LanguageSwitcher />
         </header>
 
         <div className="my-auto flex w-full justify-center py-8 sm:py-12">
