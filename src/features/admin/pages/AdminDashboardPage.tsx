@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTheme } from '../../../shared/theme/useTheme'
@@ -68,6 +69,7 @@ function PanelTitle({ title, action }: { title: string; action?: React.ReactNode
 
 function AdminDashboardPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { accessToken, user, isPreview, signOut } = useAuth()
   const { theme, resolvedTheme, setTheme } = useTheme()
   const preview = Boolean(isPreview)
@@ -263,6 +265,7 @@ function AdminDashboardPage() {
           <nav className="admin-vigo-nav">
             {nav.slice(0, 6).map(key => <button key={key} className={page === key ? 'active' : ''} onClick={() => changePage(key)}><Icon name={key === 'dashboard' ? 'grid' : key === 'users' ? 'users' : key === 'coaches' || key === 'applications' ? 'award' : key === 'files' ? 'file' : 'bell'}/><span>{labels[key][lang]}</span>{key === 'applications' && pendingCount > 0 ? <i>{fmt(pendingCount, lang)}</i> : key === 'notifications' && unread > 0 ? <i>{fmt(unread, lang)}</i> : null}</button>)}
           </nav>
+          {preview && <nav className="admin-vigo-nav"><button onClick={() => navigate('/_preview/admin/orders')}><Icon name="file"/><span>{lang === 'fa' ? 'سفارش‌های پلتفرم' : 'Platform orders'}</span></button></nav>}
           <p className="admin-nav-caption account-caption">{lang === 'fa' ? 'حساب' : 'Account'}</p>
           <nav className="admin-vigo-nav"><button className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{labels.profile[lang]}</span></button><button className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{labels.settings[lang]}</span></button></nav>
           <div className="admin-sidebar-help"><span><Icon name="bell"/></span><b>{lang === 'fa' ? 'نیاز به راهنمایی دارید؟' : 'Need some help?'}</b><p>{lang === 'fa' ? 'مرکز راهنمای ویگو در دسترس شماست.' : 'Vigo support center is here for you.'}</p><button onClick={() => changePage('settings')}>{lang === 'fa' ? 'مشاهده راهنما' : 'View help'}</button></div>
