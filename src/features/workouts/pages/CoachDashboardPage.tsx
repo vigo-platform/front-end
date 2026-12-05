@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
 import Button from '../../../shared/components/ui/Button'
 import { useAuth } from '../../auth/context/auth-context'
-import { previewCoachPlans, previewCoachProfile, previewCoachRelations } from '../../auth/data/dashboard-preview'
+import { previewCoachPlans, previewCoachProfile } from '../../auth/data/dashboard-preview'
 import { coachService } from '../../coaches/services/coach.service'
 import { planService } from '../../coaches/services/plan.service'
 import { coachSubscriptionService } from '../../coaches/services/subscription.service'
@@ -13,9 +13,20 @@ import { notificationService } from '../../notifications/services/notification.s
 import type { NotificationItem } from '../../notifications/types/notification.types'
 import './coach-dashboard.css'
 
-type DashboardPlan = Pick<ManagedCoachPlan,
-  'planId' | 'title' | 'summary' | 'description' | 'price' | 'compareAtPrice' |
-  'currency' | 'durationDays' | 'isActive' | 'isArchived' | 'createdAt' | 'includes'>
+interface DashboardPlan {
+  planId: number
+  title: string
+  summary: string | null
+  description: string | null
+  price: number
+  compareAtPrice: number | null
+  currency: string
+  durationDays: number
+  isActive: boolean
+  isArchived: boolean
+  createdAt?: string
+  includes: string[]
+}
 
 const previewSubscriptions: CoachSubscription[] = [
   { subscription_id: 501, athlete_id: 102, athlete_display_name: 'Taylor Reed', plan_id: 401, plan_title: 'Strength & Conditioning', subscription_status: 'ACTIVE', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-12-30T23:59:59Z', delivery_status: 'DELIVERED', program_revision: 2, program_assigned_at: '2026-10-02T10:00:00Z' },
@@ -81,6 +92,7 @@ function StatCard({ icon, value, label, note, warning = false }: { icon: string;
 
 function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { user, accessToken, isPreview: previewContext } = useAuth()
   const preview = Boolean(isPreview || previewContext)
   const isFa = i18n.language.startsWith('fa')
@@ -170,8 +182,8 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date())
 
-  const openPlans = () => { window.location.href = coachPath + '/plans' }
-  const openFiles = () => { window.location.href = coachPath + '/files' }
+  const openPlans = () => navigate(preview ? coachPath : '/coach/plans')
+  const openFiles = () => navigate(preview ? coachPath + '/workouts' : '/coach/files')
 
   return (
     <AppShell title={t('ui.Overview')}>
@@ -245,9 +257,9 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
           <section className="cd-card cd-quick-card">
             <div className="cd-section-title"><h2>{isFa ? 'دسترسی سریع' : 'Quick actions'}</h2></div>
             <div className="cd-quick-grid">
-              <Link to={coachPath + '/plans'} className="cd-quick-action"><span><Icon name="plus" /></span><b>{isFa ? 'مدیریت پلن‌ها' : 'Manage plans'}</b><Icon name="chevron" size={14} /></Link>
+              <Link to={preview ? coachPath : '/coach/plans'} className="cd-quick-action"><span><Icon name="plus" /></span><b>{isFa ? 'مدیریت پلن‌ها' : 'Manage plans'}</b><Icon name="chevron" size={14} /></Link>
               <Link to={coachPath + '/workouts/new'} className="cd-quick-action"><span><Icon name="edit" /></span><b>{isFa ? 'ساخت برنامه تمرینی' : 'Build workout'}</b><Icon name="chevron" size={14} /></Link>
-              <Link to={coachPath + '/files'} className="cd-quick-action"><span><Icon name="upload" /></span><b>{isFa ? 'مدیریت فایل‌ها' : 'Manage files'}</b><Icon name="chevron" size={14} /></Link>
+              <Link to={preview ? coachPath + '/workouts' : '/coach/files'} className="cd-quick-action"><span><Icon name="upload" /></span><b>{isFa ? 'مدیریت فایل‌ها' : 'Manage files'}</b><Icon name="chevron" size={14} /></Link>
               <Link to={coachPath + '/exercises'} className="cd-quick-action"><span><Icon name="plans" /></span><b>{isFa ? 'کتابخانه تمرین' : 'Exercise library'}</b><Icon name="chevron" size={14} /></Link>
             </div>
           </section>
