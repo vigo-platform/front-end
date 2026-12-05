@@ -78,7 +78,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const [editingPlan, setEditingPlan] = useState<ManagedCoachPlan | null>(null)
   const [notice, setNotice] = useState('')
   const isFa = i18n.language.startsWith('fa')
-  const go = (next: Page) => { setPage(next); navigate(pagePaths[next]); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const basePath = location.pathname.startsWith('/_preview/coach') ? '/_preview/coach' : '/coach'
+  const go = (next: Page) => { setPage(next); navigate(pagePaths[next].replace('/coach', basePath)); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   useEffect(() => { setPage(pageFromPath(location.pathname)) }, [location.pathname])
   useEffect(() => {
