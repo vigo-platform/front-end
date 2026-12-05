@@ -4,6 +4,7 @@ import type {
   CoachDirectoryQuery,
   CoachProfile,
   CoachProfileRequest,
+  CoachProfileApiRequest,
 } from '../types/coach.types'
 
 
@@ -70,7 +71,7 @@ function normalizeCoachProfile(data: unknown, fallbackCoachId = ''): CoachProfil
   }
 }
 
-function toCoachProfilePayload(data: CoachProfileRequest) {
+function toCoachProfilePayload(data: CoachProfileRequest): CoachProfileApiRequest {
   return {
     displayName: data.display_name,
     ...(data.headline !== undefined ? { headline: data.headline } : {}),
