@@ -9,6 +9,7 @@ import type { ManagedCoachPlan } from '../../coaches/types/coach.types'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { useTranslation } from 'react-i18next'
 import CoachAthletesPanel from '../../relationships/components/CoachAthletesPanel'
+import CoachDeliveryQueue from '../../subscriptions/components/CoachDeliveryQueue'
 
 interface CoachDashboardPageProps {
   isPreview?: boolean
@@ -149,6 +150,10 @@ function CoachDashboardPage({ isPreview = false }: CoachDashboardPageProps) {
             </span>
           </div>
         </section>
+
+        {!preview && user?.role === 'COACH' && user.status === 'ACTIVE' && accessToken && import.meta.env.VITE_ENABLE_COACH_DELIVERY_QUEUE === 'true' && (
+          <CoachDeliveryQueue key={user.user_id} accessToken={accessToken} />
+        )}
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-[18px] border border-border-default bg-surface p-5">

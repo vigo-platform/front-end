@@ -3,11 +3,13 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
 import { planCopy } from './features/coaches/plan-copy'
+import { subscriptionCopy } from './features/subscriptions/subscription-copy'
 
 const resources = {
   "en": {
     "translation": {
       plans: planCopy.en,
+      subscriptions: subscriptionCopy.en,
       publicPlan: {
         title: 'Coaching plan details',
         viewDetails: 'View details',
@@ -787,6 +789,7 @@ const resources = {
   "fa": {
     "translation": {
       plans: planCopy.fa,
+      subscriptions: subscriptionCopy.fa,
       publicPlan: {
         title: 'جزئیات پلن مربی‌گری',
         viewDetails: 'مشاهده جزئیات',

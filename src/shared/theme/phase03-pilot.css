@@ -1,0 +1,88 @@
+/*
+ * Phase 02 common palette, mapped to existing semantic roles.
+ * Scoped to the pilot until the team selects a direction and approves rollout.
+ * No global theme, font or layout replacement.
+ */
+.vigo-phase03 {
+  --brand: #c5f56c;
+  --brand-hover: #b6e85a;
+  --on-brand: #0b1510;
+  --page: #f7f9f4;
+  --surface: #ffffff;
+  --surface-subtle: #fbfcf8;
+  --surface-muted: #eef3e9;
+  --foreground: #142019;
+  --foreground-secondary: #435043;
+  --foreground-muted: #536054;
+  --border-default: #dce4d9;
+  --border-strong: #667565;
+  --focus-ring: #365522;
+  --success-surface: #eaf5eb;
+  --success-foreground: #1d5e3b;
+  --success-border: #b7d7c1;
+  --warning-surface: #fff1d9;
+  --warning-foreground: #855200;
+  --warning-border: #e7ca94;
+  --danger-surface: #fdecec;
+  --danger-foreground: #a32d32;
+  --danger-border: #e9b8b9;
+  --skeleton-base: #eef3e9;
+  --skeleton-highlight: rgb(255 255 255 / 68%);
+  --vigo-pilot-radius: 16px;
+  --vigo-pilot-space: 16px;
+  container-type: inline-size;
+  color: var(--foreground);
+}
+
+:root[data-theme="dark"] .vigo-phase03 {
+  --brand-hover: #d5fa8c;
+  --page: #101713;
+  --surface: #17231b;
+  --surface-subtle: #1d2b21;
+  --surface-muted: #27372b;
+  --foreground: #f4f7f0;
+  --foreground-secondary: #c8d4c6;
+  --foreground-muted: #b8c4b8;
+  --border-default: #344638;
+  --border-strong: #849684;
+  --focus-ring: #c5f56c;
+  --success-surface: #20382a;
+  --success-foreground: #b7edc5;
+  --success-border: #42644d;
+  --warning-surface: #3a2e1d;
+  --warning-foreground: #ffd18c;
+  --warning-border: #75582e;
+  --danger-surface: #402326;
+  --danger-foreground: #ffb4b5;
+  --danger-border: #7f4548;
+  --skeleton-base: #27372b;
+  --skeleton-highlight: rgb(255 255 255 / 9%);
+}
+
+.vigo-phase03 :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.vigo-delivery-row {
+  display: grid;
+  min-width: 0;
+  gap: var(--vigo-pilot-space);
+  padding: var(--vigo-pilot-space);
+  border: 1px solid var(--border-default);
+  border-radius: var(--vigo-pilot-radius);
+  background: var(--surface-subtle);
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 36rem) {
+  .vigo-delivery-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 50rem) {
+  .vigo-delivery-row {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  }
+}
