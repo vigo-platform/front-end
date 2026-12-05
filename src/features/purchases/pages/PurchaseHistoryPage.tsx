@@ -15,6 +15,7 @@ const previewOrders: OrderDetails[] = [
   { orderId: 7301, purchaseReference: 98301, athleteId: 101, status: 'SETTLED', plan: { planId: 401, coachId: 202, title: 'Strength & Conditioning', amount: 1800000, currency: 'IRR', durationDays: 90 }, createdAt: '2026-11-18T10:20:00Z', settledAt: '2026-11-18T10:22:00Z', subscriptionActivationStatus: 'ACTIVATED' },
   { orderId: 7302, purchaseReference: 98302, athleteId: 101, status: 'PROCESSING', plan: { planId: 402, coachId: 202, title: 'Mobility & Recovery', amount: 1200000, currency: 'IRR', durationDays: 60 }, createdAt: '2026-12-02T12:15:00Z', settledAt: null, subscriptionActivationStatus: 'PENDING' },
   { orderId: 7303, purchaseReference: 98303, athleteId: 103, status: 'CANCELLED', plan: { planId: 403, coachId: 205, title: 'Core Stability', amount: 950000, currency: 'IRR', durationDays: 30 }, createdAt: '2026-10-28T08:00:00Z', settledAt: null, subscriptionActivationStatus: null },
+  { orderId: 7304, purchaseReference: 98304, athleteId: 101, status: 'CREATED', plan: { planId: 407, coachId: 205, title: 'Performance Starter', amount: 1050000, currency: 'IRR', durationDays: 45 }, createdAt: '2026-12-04T09:30:00Z', settledAt: null, subscriptionActivationStatus: 'PENDING' },
 ]
 
 const previewSubscriptions: Subscription[] = [
