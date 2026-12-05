@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { apiRequest } from '../../../shared/api/client'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTheme } from '../../../shared/theme/useTheme'
+import { previewCoach, previewCoachProfile } from '../../auth/data/dashboard-preview'
 import { coachService } from '../services/coach.service'
 import { planService } from '../services/plan.service'
 import { coachSubscriptionService } from '../services/subscription.service'
@@ -61,7 +62,7 @@ function money(value: number) { return new Intl.NumberFormat('fa-IR').format(val
 function formatDate(value?: string | null) { return value ? new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(value)) : '—' }
 
 export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: boolean }) {
-  const { accessToken, user, isPreview: previewContext } = useAuth()
+  const { accessToken, user, isPreview: previewContext, signOut } = useAuth()
   const { i18n } = useTranslation()
   const { resolvedTheme, setTheme } = useTheme()
   const location = useLocation()
@@ -70,8 +71,18 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const [page, setPage] = useState<Page>(pageFromPath(location.pathname))
   const [drawer, setDrawer] = useState(false)
   const [planMenu, setPlanMenu] = useState(true)
-  const [profile, setProfile] = useState<CoachProfile | null>(null)
-  const [account, setAccount] = useState<UserProfile>({})
+  const [profile, setProfile] = useState<CoachProfile | null>(preview ? previewCoachProfile : null)
+  const [account, setAccount] = useState<UserProfile>(preview ? {
+    userId: 202,
+    displayName: previewCoach.display_name || 'Jordan Davis',
+    email: previewCoach.email,
+    phone: previewCoach.phone || '+1 202 555 0178',
+    birthDate: '1992-04-18',
+    gender: 'MALE',
+    avatarUrl: previewCoach.avatar_url || undefined,
+    role: 'COACH',
+    status: 'ACTIVE',
+  } : {})
   const [plans, setPlans] = useState<ManagedCoachPlan[]>(preview ? previewPlans : [])
   const [subscriptions, setSubscriptions] = useState<CoachSubscription[]>(preview ? previewSubs : [])
   const [files, setFiles] = useState<CoachFile[]>(preview ? previewFiles : [])
@@ -145,6 +156,16 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   }
   const markAllRead = async () => { const unreadItems = notifications.filter(n => !n.read_at); if (!preview && accessToken) await Promise.allSettled(unreadItems.map(n => notificationService.markAsRead(accessToken, n.id))); setNotifications(old => old.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() }))); setUnread(0) }
 
+  const handleSignOut = async () => {
+    if (preview) {
+      navigate(basePath, { replace: true })
+      setDrawer(false)
+      return
+    }
+    await signOut()
+    navigate('/login', { replace: true })
+  }
+
   return <div className="cw-canvas" data-theme={resolvedTheme} dir={isFa ? 'rtl' : 'ltr'}>
     <div className="cw-shell">
       <aside className={`cw-sidebar ${drawer ? 'is-open' : ''}`}>
@@ -163,7 +184,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           <Nav active={page === 'settings'} icon="settings" label="تنظیمات" onClick={() => go('settings')}/>
         </nav>
         <div className="cw-help"><b>نیاز به راهنمایی دارید؟</b><p>مرکز راهنمای ویگو در دسترس شماست.</p><span>مرکز راهنما</span></div>
-        <div className="cw-logout"><Icon name="logout" size={17}/> خروج از حساب</div>
+        <button type="button" className="cw-logout" onClick={() => void handleSignOut()}><Icon name="logout" size={17}/> {preview ? "بازگشت به داشبورد" : "خروج از حساب"}</button>
       </aside>
       {drawer && <button className="cw-backdrop" onClick={() => setDrawer(false)} aria-label="بستن منو"/>}
       <div className="cw-main">
@@ -173,7 +194,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           {error && <p className="cw-alert">{error}</p>}{notice && <button className="cw-notice" onClick={() => setNotice('')}>{notice} ×</button>}
           {loading ? <Card><p className="cw-loading">در حال دریافت اطلاعات...</p></Card> : <>
             {page === 'dashboard' && <Dashboard firstName={firstName} profile={profile} plans={activePlans} subscriptions={activeSubs} waiting={waiting} unread={unread} notifications={notifications} go={go}/>}
-            {page === 'profile' && <ProfilePage profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={p => { setProfile(p); setNotice('پروفایل ذخیره شد.') }}/>}
+            {page === 'profile' && <ProfilePage profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); setNotice('پروفایل ذخیره شد.') }}/>}
             {(page === 'plans' || page === 'archived') && <PlansPage archived={page === 'archived'} plans={plans.filter(p => p.isArchived === (page === 'archived'))} onArchive={archivePlan} onEdit={p => { setEditingPlan(p); go('create-plan') }} go={go}/>}
             {page === 'create-plan' && <PlanForm token={accessToken ?? ''} preview={preview} initial={editingPlan} onSave={savePlan} onCancel={() => { setEditingPlan(null); go('plans') }}/>}
             {page === 'subscriptions' && <SubscriptionsPage items={subscriptions} onSelect={id => { setSelectedSubscription(id); go('delivery') }}/>}
@@ -215,7 +236,7 @@ function Dashboard({ firstName, profile, plans, subscriptions, waiting, unread, 
 function Stat({ icon, value, label, note, warning = false }: { icon: string; value: number; label: string; note: string; warning?: boolean }) { return <Card className="cw-stat"><span className={warning ? 'warning' : ''}><Icon name={icon}/></span><div><strong>{value.toLocaleString('fa-IR')}</strong><b>{label}</b><small>{note}</small></div></Card> }
 function Quick({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) { return <button className="cw-quick" onClick={onClick}><span><Icon name={icon}/></span><b>{label}</b><Icon name="chevron" size={14}/></button> }
 
-function ProfilePage({ profile, account, preview, token, onSaved }: { profile: CoachProfile | null; account: UserProfile; preview: boolean; token: string; onSaved: (p: CoachProfile) => void }) {
+function ProfilePage({ profile, account, preview, token, onSaved }: { profile: CoachProfile | null; account: UserProfile; preview: boolean; token: string; onSaved: (p: CoachProfile, account?: Partial<UserProfile>) => void }) {
   const [displayName, setDisplayName] = useState(account.displayName || profile?.display_name || '')
   const [birthDate, setBirthDate] = useState(account.birthDate || '')
   const [gender, setGender] = useState(account.gender || 'MALE')
@@ -232,8 +253,8 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
       if (!preview) {
         await apiRequest('/api/v1/users/me', { method: 'PUT', headers: { Authorization: `Bearer ${token}` }, body: { displayName, ...(birthDate ? { birthDate } : {}), ...(gender ? { gender } : {}) } })
         const updated = await coachService.updateMyProfile(token, { display_name: displayName, headline, bio, specialties: specialties.split(/[،,]/).map(s => s.trim()).filter(Boolean), experience_years: Number(experience), instagram_handle: instagram })
-        onSaved(updated)
-      } else onSaved({ ...(profile as CoachProfile), display_name: displayName, headline, bio, specialties: specialties.split(/[،,]/).map(s => s.trim()).filter(Boolean), experience_years: Number(experience), instagram_handle: instagram })
+        onSaved(updated, { displayName, birthDate, gender })
+      } else onSaved({ ...(profile as CoachProfile), display_name: displayName, headline, bio, specialties: specialties.split(/[،,]/).map(s => s.trim()).filter(Boolean), experience_years: Number(experience), instagram_handle: instagram }, { displayName, birthDate, gender })
     } catch { window.alert('ذخیره اطلاعات انجام نشد.'); } finally { setSaving(false) }
   }
   return <form className="cw-profile-layout" onSubmit={submit}><Card className="cw-profile-summary"><div className="cw-profile-cover"/><div className="cw-large-avatar">{displayName.slice(0,1) || 'م'}</div><h2>{displayName || 'پروفایل مربی'}</h2><p>{headline}</p><Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{profile?.status || 'PENDING'}</Badge><div className="cw-profile-progress"><b>وضعیت تأیید پروفایل</b><small>{profile?.status === 'APPROVED' ? 'تأیید شده' : 'در انتظار بررسی'}</small></div><div className="cw-account-info"><span><small>نقش حساب</small><b>{account.role || 'COACH'}</b></span><span><small>وضعیت حساب</small><b>{account.status || 'ACTIVE'}</b></span></div></Card><div className="cw-profile-forms"><Card><SectionTitle title="اطلاعات پایه" action={<Badge>GET /users/me</Badge>}/><div className="cw-form-grid"><Field label="نام نمایشی" value={displayName} onChange={setDisplayName}/><Field label="تاریخ تولد" value={birthDate} onChange={setBirthDate} type="date"/><label className="cw-field"><span>جنسیت</span><select value={gender} onChange={e => setGender(e.target.value)}><option value="MALE">مرد</option><option value="FEMALE">زن</option></select></label><Field label="ایمیل" value={account.email || ''} readOnly/><Field label="شماره تماس" value={account.phone || ''} readOnly/></div><p className="cw-hint">ایمیل و شماره تماس از این بخش قابل ویرایش نیستند.</p></Card><Card><SectionTitle title="پروفایل حرفه‌ای"/><div className="cw-form-grid"><Field label="عنوان حرفه‌ای" value={headline} onChange={setHeadline}/><Field label="سابقه فعالیت (سال)" value={experience} onChange={setExperience} type="number"/><Field label="اینستاگرام" value={instagram} onChange={setInstagram}/><Field label="تخصص‌ها (با ویرگول جدا کنید)" value={specialties} onChange={setSpecialties}/><label className="cw-field cw-full"><span>درباره من</span><textarea value={bio} onChange={e => setBio(e.target.value)}/></label></div><div className="cw-form-actions"><Button type="submit" variant="primary" disabled={saving}>{saving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}</Button></div></Card></div></form>
