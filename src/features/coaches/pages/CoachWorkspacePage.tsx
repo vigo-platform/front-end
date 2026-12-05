@@ -261,7 +261,7 @@ function PlanForm({ token, preview, initial, onSave, onCancel }: { token: string
     if (initial?.featureIds.length) {
       void Promise.all(initial.featureIds.map(async id => {
         try { return [id, await planService.getFeatureFormDetails(token, id)] as const } catch { return null }
-      })).then(results => setFeatures(Object.fromEntries(results.filter((item): item is NonNullable<typeof item> => item !== null))))
+      })).then(results => setFeatures(Object.fromEntries(results.filter((item): item is readonly [number, CoachPlanFormFeature] => item !== null)) as Record<number, CoachPlanFormFeature>))
     }
   }, [preview, token, initial?.planId])
   const toggleFeature = async (id: number) => {
