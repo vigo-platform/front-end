@@ -133,10 +133,10 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     } catch { setNotice('ذخیره پلن ناموفق بود. اطلاعات فرم را بررسی کنید.') }
   }
   const markRead = async (item: NotificationItem) => {
-    if (!item.read_at && !preview && accessToken) { try { await notificationService.markRead(accessToken, item.id) } catch { return } }
+    if (!item.read_at && !preview && accessToken) { try { await notificationService.markAsRead(accessToken, item.id) } catch { return } }
     setNotifications(old => old.map(n => n.id === item.id ? { ...n, read_at: n.read_at || new Date().toISOString() } : n)); setUnread(old => Math.max(0, old - (item.read_at ? 0 : 1)))
   }
-  const markAllRead = async () => { const unreadItems = notifications.filter(n => !n.read_at); if (!preview && accessToken) await Promise.allSettled(unreadItems.map(n => notificationService.markRead(accessToken, n.id))); setNotifications(old => old.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() }))); setUnread(0) }
+  const markAllRead = async () => { const unreadItems = notifications.filter(n => !n.read_at); if (!preview && accessToken) await Promise.allSettled(unreadItems.map(n => notificationService.markAsRead(accessToken, n.id))); setNotifications(old => old.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() }))); setUnread(0) }
 
   return <div className="cw-canvas" data-theme={dark ? 'dark' : 'light'} dir={isFa ? 'rtl' : 'ltr'}>
     <div className="cw-shell">
