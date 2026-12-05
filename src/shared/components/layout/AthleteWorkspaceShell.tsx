@@ -5,7 +5,7 @@ import { useAuth } from '../../../features/auth/context/auth-context'
 import ThemeSwitcher from '../ThemeSwitcher'
 import LanguageSwitcher from '../LanguageSwitcher'
 
-type Section = 'overview' | 'files' | 'notifications' | 'profile' | 'purchases'
+type Section = 'overview' | 'files' | 'notifications' | 'profile' | 'orders' | 'subscriptions'
 
 function Pulse() {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-6 4.1 12 2.2-6H21"/></svg>
@@ -30,7 +30,10 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
   const nav: { key: Section; to: string; label: string; icon: 'overview' | 'file' | 'bell' | 'user' | 'purchase' }[] = [
     { key: 'overview', to: root, label: 'athleteDashboard.overview', icon: 'overview' },
     { key: 'files', to: root + '/files', label: 'athleteDashboard.myFiles', icon: 'file' },
-    ...(!isPreview ? [{ key: 'purchases' as const, to: '/athlete/purchases', label: 'navigation.purchases', icon: 'purchase' as const }] : []),
+    ...(!isPreview ? [
+      { key: 'orders' as const, to: '/athlete/orders', label: 'navigation.orders', icon: 'purchase' as const },
+      { key: 'subscriptions' as const, to: '/athlete/subscriptions', label: 'navigation.subscriptions', icon: 'purchase' as const },
+    ] : []),
     { key: 'notifications', to: root + '/notifications', label: 'athleteDashboard.notifications', icon: 'bell' },
     { key: 'profile', to: root + '/profile', label: 'athleteDashboard.profile', icon: 'user' },
   ]
