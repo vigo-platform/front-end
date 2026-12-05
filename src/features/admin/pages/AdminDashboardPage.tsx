@@ -113,10 +113,11 @@ function AdminDashboardPage() {
     setTotalUsers(u.total_elements); setPendingCount(a.total_elements)
   }, [accessToken, preview])
 
-  useEffect(() => { void loadSummary().catch(e => setError(getUserErrorMessage(e, t, 'errors.loadData'))) }, [loadSummary, t])
+  useEffect(() => { if (preview || !accessToken) return; void loadSummary().catch(e => setError(getUserErrorMessage(e, t, 'errors.loadData'))) }, [loadSummary, preview, accessToken, t])
   useEffect(() => {
     if (!accessToken || preview) return
     let alive = true
+    const loadPage = async () => {
     if (page === 'users') {
       setLoading(true)
       adminService.listUsers(accessToken, { page: userPage, size: 10, role, status, q: userQuery })
@@ -146,6 +147,8 @@ function AdminDashboardPage() {
       setLoading(true)
       userService.getMe(accessToken).then(result => { if (alive) setProfile(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadProfile')) }).finally(() => { if (alive) setLoading(false) })
     }
+    }
+    void loadPage()
     return () => { alive = false }
   }, [accessToken, preview, page, userPage, role, status, userQuery, applicationPage, applicationStatus, t])
 

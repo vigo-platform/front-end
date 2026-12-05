@@ -60,60 +60,60 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
   useEffect(() => {
     if (!accessToken) return
     let active = true
-    setLoading(true)
-    setError('')
-
-    if (isPreview) {
-      if (view === 'orders') {
-        const filtered = previewOrders.filter((order) =>
-          (admin || order.athleteId === 101) &&
-          (!filters.status || order.status === filters.status) &&
-          (!filters.orderId || String(order.orderId) === filters.orderId) &&
-          (!filters.purchaseReference || String(order.purchaseReference) === filters.purchaseReference) &&
-          (!filters.athleteId || String(order.athleteId) === filters.athleteId) &&
-          (!filters.planId || String(order.plan.planId) === filters.planId) &&
-          (!filters.coachId || String(order.plan.coachId) === filters.coachId) &&
-          (!filters.title || order.plan.title === filters.title) &&
-          (!filters.amount || String(order.plan.amount) === filters.amount) &&
-          (!filters.currency || order.plan.currency === filters.currency),
-        )
-        setOrders(filtered.slice(page * 20, page * 20 + 20))
-        setTotalElements(filtered.length)
-        setTotalPages(Math.ceil(filtered.length / 20))
-      } else {
-        const filtered = previewSubscriptions.filter((subscription) => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
-        setSubscriptions(filtered.slice(page * 20, page * 20 + 20))
-        setTotalElements(filtered.length)
-        setTotalPages(Math.ceil(filtered.length / 20))
+    const load = async () => {
+      setLoading(true)
+      setError('')
+      if (isPreview) {
+        if (view === 'orders') {
+          const filtered = previewOrders.filter((order) =>
+            (admin || order.athleteId === 101) &&
+            (!filters.status || order.status === filters.status) &&
+            (!filters.orderId || String(order.orderId) === filters.orderId) &&
+            (!filters.purchaseReference || String(order.purchaseReference) === filters.purchaseReference) &&
+            (!filters.athleteId || String(order.athleteId) === filters.athleteId) &&
+            (!filters.planId || String(order.plan.planId) === filters.planId) &&
+            (!filters.coachId || String(order.plan.coachId) === filters.coachId) &&
+            (!filters.title || order.plan.title === filters.title) &&
+            (!filters.amount || String(order.plan.amount) === filters.amount) &&
+            (!filters.currency || order.plan.currency === filters.currency),
+          )
+          setOrders(filtered.slice(page * 20, page * 20 + 20))
+          setTotalElements(filtered.length)
+          setTotalPages(Math.ceil(filtered.length / 20))
+        } else {
+          const filtered = previewSubscriptions.filter((subscription) => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
+          setSubscriptions(filtered.slice(page * 20, page * 20 + 20))
+          setTotalElements(filtered.length)
+          setTotalPages(Math.ceil(filtered.length / 20))
+        }
+        setLoading(false)
+        return
       }
-      setLoading(false)
-      return () => { active = false }
-    }
-
-    const request = view === 'orders'
-      ? purchaseService.listOrders(accessToken, page, 20, filters).then((result) => {
+      try {
+        if (view === 'orders') {
+          const result = await purchaseService.listOrders(accessToken, page, 20, filters)
           if (active) {
             setOrders(result.items)
             setTotalPages(result.totalPages)
             setTotalElements(result.totalElements)
           }
-        })
-      : purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20).then((result) => {
+        } else {
+          const result = await purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20)
           if (active) {
             setSubscriptions(result.content)
             setTotalPages(result.totalPages)
             setTotalElements(result.totalElements)
           }
-        })
-
-    request.catch((requestError: unknown) => {
-      if (!active) return
-      const apiError = requestError instanceof ApiError ? requestError : null
-      setError(apiError?.serverMessage || (fa ? 'دریافت اطلاعات ممکن نشد.' : 'Could not load this information.'))
-    }).finally(() => {
-      if (active) setLoading(false)
-    })
-
+        }
+      } catch (requestError: unknown) {
+        if (!active) return
+        const apiError = requestError instanceof ApiError ? requestError : null
+        setError(apiError?.serverMessage || (fa ? 'دریافت اطلاعات ممکن نشد.' : 'Could not load this information.'))
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void load()
     return () => { active = false }
   }, [accessToken, admin, isPreview, view, subscriptionTab, page, fa, filters])
 

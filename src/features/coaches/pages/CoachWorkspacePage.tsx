@@ -67,8 +67,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const { resolvedTheme, setTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
-  const preview = isPreview || previewContext
-  const [page, setPage] = useState<Page>(pageFromPath(location.pathname))
+  const preview = Boolean(isPreview || previewContext)
+  const page = pageFromPath(location.pathname)
   const [drawer, setDrawer] = useState(false)
   const [planMenu, setPlanMenu] = useState(true)
   const [profile, setProfile] = useState<CoachProfile | null>(preview ? previewCoachProfile : null)
@@ -88,19 +88,18 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const [files, setFiles] = useState<CoachFile[]>(preview ? previewFiles : [])
   const [notifications, setNotifications] = useState<NotificationItem[]>(preview ? previewNotes : [])
   const [unread, setUnread] = useState(preview ? previewNotes.filter(n => !n.read_at).length : 0)
-  const [loading, setLoading] = useState(!preview)
+  const [loading, setLoading] = useState(!preview && Boolean(accessToken))
   const [error, setError] = useState('')
   const [selectedSubscription, setSelectedSubscription] = useState<number | null>(null)
   const [editingPlan, setEditingPlan] = useState<ManagedCoachPlan | null>(null)
   const [notice, setNotice] = useState('')
   const isFa = i18n.language.startsWith('fa')
   const basePath = location.pathname.startsWith('/_preview/coach') ? '/_preview/coach' : '/coach'
-  const go = (next: Page) => { setPage(next); navigate(pagePaths[next].replace('/coach', basePath)); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const go = (next: Page) => { navigate(pagePaths[next].replace('/coach', basePath)); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
-  useEffect(() => { setPage(pageFromPath(location.pathname)) }, [location.pathname])
   useEffect(() => {
     if (preview) return
-    if (!accessToken) { setLoading(false); return }
+    if (!accessToken) return
     let alive = true
     const load = async () => {
       setLoading(true); setError('')
@@ -194,7 +193,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           {error && <p className="cw-alert">{error}</p>}{notice && <button className="cw-notice" onClick={() => setNotice('')}>{notice} ×</button>}
           {loading ? <Card><p className="cw-loading">در حال دریافت اطلاعات...</p></Card> : <>
             {page === 'dashboard' && <Dashboard firstName={firstName} profile={profile} plans={activePlans} subscriptions={activeSubs} waiting={waiting} unread={unread} notifications={notifications} go={go}/>}
-            {page === 'profile' && <ProfilePage profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); setNotice('پروفایل ذخیره شد.') }}/>}
+            {page === 'profile' && <ProfilePage key={`${account.displayName ?? ''}:${profile?.headline ?? ''}:${profile?.bio ?? ''}`} profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); setNotice('پروفایل ذخیره شد.') }}/>}
             {(page === 'plans' || page === 'archived') && <PlansPage archived={page === 'archived'} plans={plans.filter(p => p.isArchived === (page === 'archived'))} onArchive={archivePlan} onEdit={p => { setEditingPlan(p); go('create-plan') }} go={go}/>}
             {page === 'create-plan' && <PlanForm token={accessToken ?? ''} preview={preview} initial={editingPlan} onSave={savePlan} onCancel={() => { setEditingPlan(null); go('plans') }}/>}
             {page === 'subscriptions' && <SubscriptionsPage items={subscriptions} onSelect={id => { setSelectedSubscription(id); go('delivery') }}/>}
@@ -246,7 +245,6 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
   const [experience, setExperience] = useState(String(profile?.experience_years ?? 0))
   const [instagram, setInstagram] = useState(profile?.instagram_handle || '')
   const [saving, setSaving] = useState(false)
-  useEffect(() => { setDisplayName(account.displayName || profile?.display_name || ''); setHeadline(profile?.headline || ''); setBio(profile?.bio || ''); setSpecialties(profile?.specialties.join('، ') || '') }, [account, profile])
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setSaving(true)
     try {
@@ -285,7 +283,7 @@ function PlanForm({ token, preview, initial, onSave, onCancel }: { token: string
         try { return [id, await planService.getFeatureFormDetails(token, id)] as const } catch { return null }
       })).then(results => setFeatures(Object.fromEntries(results.filter((item): item is readonly [number, CoachPlanFormFeature] => item !== null)) as Record<number, CoachPlanFormFeature>))
     }
-  }, [preview, token, initial?.planId])
+  }, [preview, token, initial?.planId, initial?.featureIds])
   const toggleFeature = async (id: number) => {
     const next = featureIds.includes(id) ? featureIds.filter(x => x !== id) : [...featureIds, id]
     setFeatureIds(next)
