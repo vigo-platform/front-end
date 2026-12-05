@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTheme } from '../../../shared/theme/useTheme'
 import { adminService } from '../services/admin.service'
-import { previewAdminUsers, previewCoachApplications, makePreviewPage } from '../data/admin.mock'
+import { previewAdmin, previewAdminUsers, previewCoachApplications, previewAdminFiles, previewAdminNotifications, makePreviewPage } from '../data/admin.mock'
 import type { AdminCoachApplication, AdminPage, AdminUser, CoachApplicationStatus } from '../types/admin.types'
 import type { UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
 import { userService } from '../../athlete-workouts/services/user.service'
@@ -91,9 +91,9 @@ function AdminDashboardPage() {
   const [loading, setLoading] = useState(false)
   const [totalUsers, setTotalUsers] = useState(previewAdminUsers.length)
   const [pendingCount, setPendingCount] = useState(previewCoachApplications.filter(x => x.status === 'PENDING').length)
-  const [notifications, setNotifications] = useState<AthleteNotification[]>([])
-  const [files, setFiles] = useState<StoredFile[]>([])
-  const [profile, setProfile] = useState<Awaited<ReturnType<typeof userService.getMe>> | null>(null)
+  const [notifications, setNotifications] = useState<AthleteNotification[]>(preview ? previewAdminNotifications : [])
+  const [files, setFiles] = useState<StoredFile[]>(preview ? previewAdminFiles : [])
+  const [profile, setProfile] = useState<Awaited<ReturnType<typeof userService.getMe>> | null>(preview ? previewAdmin : null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -230,13 +230,17 @@ function AdminDashboardPage() {
   async function markRead(item: AthleteNotification) {
     if (!accessToken || !item.id || item.read_at) return
     try {
-      await notificationService.markRead(accessToken, item.id)
+      if (!preview) await notificationService.markRead(accessToken, item.id)
       setNotifications(old => old.map(n => n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n))
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.action')) }
   }
   async function markAllRead() { for (const n of notifications.filter(x => !x.read_at)) await markRead(n) }
   async function download(file: StoredFile) {
     if (!accessToken) return
+    if (preview) {
+      setNotice(lang === 'fa' ? 'دانلود در حالت پیش‌نمایش به API متصل نیست.' : 'Downloads are disabled in preview mode.')
+      return
+    }
     try {
       const blob = await storageService.downloadFile(accessToken, file.file_id)
       const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = file.title || file.file_id; a.click(); URL.revokeObjectURL(url)
@@ -321,7 +325,8 @@ function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: '
 }
 function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean }) {
   const fa = lang === 'fa'
-  return <div className="admin-profile-layout"><section className="admin-panel admin-profile-card"><div className="profile-cover"/><span className="profile-big-avatar">{(profile?.display_name || 'A').slice(0,1)}</span><h2>{profile?.display_name || '—'}</h2><p>{profile?.email || '—'}</p><Badge tone="success">{profile?.status || (fa ? 'مدیر' : 'Administrator')}</Badge><div className="profile-meta"><span><small>{fa ? 'نقش' : 'Role'}</small><b>{profile?.role || 'ADMIN'}</b></span><span><small>{fa ? 'وضعیت' : 'Status'}</small><b>{profile?.status || '—'}</b></span></div></section><section className="admin-panel admin-profile-details"><PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'}/>{loading ? <div className="admin-loading">Loading…</div> : <div className="admin-profile-fields">{[[fa?'نام نمایشی':'Display name',profile?.display_name],[fa?'ایمیل':'Email',profile?.email],[fa?'شماره تماس':'Phone',profile?.phone],[fa?'تاریخ عضویت':'Joined',dateLabel(profile?.created_at,lang)],[fa?'شناسه کاربر':'User ID',profile?.user_id]].map(([k,v])=><div key={String(k)}><small>{k}</small><b>{v || '—'}</b></div>)}</div>}</section></div>
+  const gender = profile?.gender === 'MALE' ? (fa ? 'مرد' : 'Male') : profile?.gender === 'FEMALE' ? (fa ? 'زن' : 'Female') : profile?.gender === 'OTHER' ? (fa ? 'سایر' : 'Other') : '—'
+  return <div className="admin-profile-layout"><section className="admin-panel admin-profile-card"><div className="profile-cover"/>{profile?.avatar_url ? <img className="profile-big-avatar" src={profile.avatar_url} alt="" /> : <span className="profile-big-avatar">{(profile?.display_name || 'A').slice(0,1)}</span>}<h2>{profile?.display_name || '—'}</h2><p>{profile?.email || '—'}</p><Badge tone="success">{profile?.status || (fa ? 'مدیر' : 'Administrator')}</Badge><div className="profile-meta"><span><small>{fa ? 'نقش' : 'Role'}</small><b>{profile?.role || 'ADMIN'}</b></span><span><small>{fa ? 'وضعیت' : 'Status'}</small><b>{profile?.status || '—'}</b></span></div></section><section className="admin-panel admin-profile-details"><PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'}/>{loading ? <div className="admin-loading">Loading…</div> : <div className="admin-profile-fields">{[[fa?'نام نمایشی':'Display name',profile?.display_name],[fa?'ایمیل':'Email',profile?.email],[fa?'شماره تماس':'Phone',profile?.phone],[fa?'تاریخ تولد':'Birth date',dateLabel(profile?.birth_date,lang)],[fa?'جنسیت':'Gender',gender],[fa?'نقش':'Role',profile?.role],[fa?'وضعیت':'Status',profile?.status],[fa?'تاریخ عضویت':'Joined',dateLabel(profile?.created_at,lang)],[fa?'آخرین به‌روزرسانی':'Last updated',dateLabel(profile?.updated_at,lang)],[fa?'شناسه کاربر':'User ID',profile?.user_id]].map(([k,v])=><div key={String(k)}><small>{k}</small><b>{v || '—'}</b></div>)}</div>}</section></div>
 }
 function SettingsView({ lang, theme, setTheme, setLanguage }: { lang: 'fa'|'en'; theme: string; setTheme: (v: 'light'|'dark'|'system') => void; setLanguage: (v: 'fa'|'en') => void }) {
   const fa = lang === 'fa'
