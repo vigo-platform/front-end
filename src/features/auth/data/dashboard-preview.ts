@@ -1,10 +1,15 @@
 import type { UserProfile } from '../../athlete-workouts/types/user.types'
 import type { CoachProfile } from '../../coaches/types/coach.types'
 
+const previewAthleteId = '00000000-0000-4000-8000-000000000101'
+const previewAthleteName = 'Alex Morgan'
+const previewCoachId = '00000000-0000-4000-8000-000000000202'
+const previewCoachName = 'Jordan Davis'
+
 export const previewAthlete: UserProfile = {
-  user_id: '00000000-0000-4000-8000-000000000101',
+  user_id: previewAthleteId,
   email: 'alex.morgan@example.com',
-  display_name: 'Alex Morgan',
+  display_name: previewAthleteName,
   phone: '+1 202 555 0142',
   avatar_url: null,
   role: 'ATHLETE',
@@ -14,9 +19,9 @@ export const previewAthlete: UserProfile = {
 }
 
 export const previewCoach: UserProfile = {
-  user_id: '00000000-0000-4000-8000-000000000202',
+  user_id: previewCoachId,
   email: 'jordan.davis@example.com',
-  display_name: 'Jordan Davis',
+  display_name: previewCoachName,
   phone: '+1 202 555 0178',
   avatar_url: null,
   role: 'COACH',
@@ -28,8 +33,8 @@ export const previewCoach: UserProfile = {
 export const previewCoachRelations = [
   {
     relation_id: '00000000-0000-4000-8000-000000000302',
-    coach_id: previewCoach.user_id,
-    coach_name: 'Jordan Davis',
+    coach_id: previewCoachId,
+    coach_name: previewCoachName,
     athlete_id: '00000000-0000-4000-8000-000000000102',
     athlete_name: 'Taylor Reed',
     plan_id: '00000000-0000-4000-8000-000000000402',
@@ -40,8 +45,8 @@ export const previewCoachRelations = [
   },
   {
     relation_id: '00000000-0000-4000-8000-000000000303',
-    coach_id: previewCoach.user_id,
-    coach_name: 'Jordan Davis',
+    coach_id: previewCoachId,
+    coach_name: previewCoachName,
     athlete_id: '00000000-0000-4000-8000-000000000103',
     athlete_name: 'Casey Lee',
     plan_id: '00000000-0000-4000-8000-000000000403',
@@ -55,10 +60,10 @@ export const previewCoachRelations = [
 export const previewAthleteRelations = [
   {
     relation_id: '00000000-0000-4000-8000-000000000301',
-    coach_id: previewCoach.user_id,
-    coach_name: previewCoach.display_name ?? 'Jordan Davis',
-    athlete_id: previewAthlete.user_id,
-    athlete_name: previewAthlete.display_name ?? 'Alex Morgan',
+    coach_id: previewCoachId,
+    coach_name: previewCoachName,
+    athlete_id: previewAthleteId,
+    athlete_name: previewAthleteName,
     plan_id: '00000000-0000-4000-8000-000000000401',
     plan_title: 'Strength & Conditioning',
     starts_at: '2026-10-01T00:00:00Z',
@@ -70,7 +75,7 @@ export const previewAthleteRelations = [
 export const previewCoachPlans = [
   {
     plan_id: '00000000-0000-4000-8000-000000000401',
-    coach_id: previewCoach.user_id,
+    coach_id: previewCoachId,
     title: 'Strength & Conditioning',
     description: 'A balanced strength plan focused on progressive training.',
     price: 1800000,
@@ -80,7 +85,7 @@ export const previewCoachPlans = [
   },
   {
     plan_id: '00000000-0000-4000-8000-000000000402',
-    coach_id: previewCoach.user_id,
+    coach_id: previewCoachId,
     title: 'Mobility & Recovery',
     description: 'A plan focused on mobility and recovery routines.',
     price: 1200000,
@@ -91,8 +96,8 @@ export const previewCoachPlans = [
 ]
 
 export const previewCoachProfile: CoachProfile = {
-  coach_id: previewCoach.user_id,
-  display_name: previewCoach.display_name ?? 'Jordan Davis',
+  coach_id: previewCoachId,
+  display_name: previewCoachName,
   headline: 'Strength & Conditioning Coach',
   bio: 'I help athletes build sustainable strength, improve movement quality, and develop consistent training habits through structured coaching.',
   specialties: ['Strength Training', 'Conditioning', 'Mobility'],

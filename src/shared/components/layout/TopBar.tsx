@@ -1,53 +1,47 @@
-import { useAuth } from '../../../features/auth/context/auth-context'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '../../../features/auth/context/auth-context'
 import LanguageSwitcher from '../LanguageSwitcher'
+import ThemeSwitcher from '../ThemeSwitcher'
 
 interface TopBarProps {
   title: string
+  workspaceLabel: string
 }
 
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-}
-
-function TopBar({ title }: TopBarProps) {
-  const { user } = useAuth()
+function TopBar({ title, workspaceLabel }: TopBarProps) {
+  const { user, isPreview, signOut } = useAuth()
   const { t } = useTranslation()
-  const displayName = user?.display_name || user?.email || t('workspace.memberName')
-  const initials = getInitials(user?.display_name || user?.email || 'V')
-  const roleLabel = user?.role === 'ADMIN'
-    ? t('workspace.administrator')
-    : user?.role === 'COACH'
-      ? t('workspace.coachAccount')
-      : user?.role === 'ATHLETE'
-        ? t('workspace.athleteAccount')
-        : t('workspace.account')
+  const navigate = useNavigate()
+  const displayName = user?.display_name || user?.email
+
+  async function handleLogout() {
+    await signOut()
+    navigate('/login', { replace: true })
+  }
 
   return (
-    <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-4 border-b border-border-default bg-surface-subtle px-5 py-3 sm:px-8 lg:px-10">
-      <div className="min-w-0">
-        <p className="text-[9px] font-medium uppercase tracking-[1.5px] text-fg-muted">
-          {t('workspace.title')} <span className="px-1.5 text-fg-muted">/</span> {t(title)}
-        </p>
-      </div>
-
-      <div className="flex items-center gap-3">
+    <header className="flex min-h-15 shrink-0 items-center justify-between gap-3 border-b border-border-default bg-surface px-4 py-2 sm:px-6 md:px-7 lg:px-9">
+      <p className="min-w-0 text-sm font-semibold">
+        <span className="hidden text-fg-muted lg:inline">{workspaceLabel}<span aria-hidden="true" className="mx-2">/</span></span>
+        {t(title)}
+      </p>
+      <div className="flex shrink-0 items-center gap-2">
+        {displayName && <bdi className="me-2 hidden max-w-40 truncate text-sm text-fg-secondary sm:block">{displayName}</bdi>}
         <LanguageSwitcher />
-        <div className="hidden text-right sm:block">
-          <p className="max-w-40 truncate text-[10px] font-semibold text-fg">{displayName}</p>
-          <p className="mt-0.5 text-[9px] text-fg-muted">{roleLabel}</p>
-        </div>
-        {user?.avatar_url ? (
-          <img src={user.avatar_url} alt="" className="h-8 w-8 rounded-full border border-border-default object-cover" />
-        ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-muted text-[9px] font-bold text-fg-secondary">
-            {initials || 'V'}
-          </span>
+        <ThemeSwitcher />
+        {!isPreview && (
+          <button
+            type="button"
+            title={t('workspace.signOut')}
+            aria-label={t('workspace.signOut')}
+            onClick={() => void handleLogout()}
+            className="grid size-10 place-items-center rounded-full border border-border-default text-fg-secondary hover:bg-surface-muted hover:text-fg"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" />
+            </svg>
+          </button>
         )}
       </div>
     </header>

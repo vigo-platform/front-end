@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom'
 import AppShell from '../../../shared/components/layout/AppShell'
 import { useAuth } from '../../auth/context/auth-context'
-import { loadWorkoutDraft } from '../services/workout-draft.service'
+import { loadWorkoutDraft, workoutDraftOwner } from '../services/workout-draft.service'
 import { useTranslation } from 'react-i18next'
 
 function CoachWorkoutsPage() {
   const { t } = useTranslation()
-  const { isPreview } = useAuth()
+  const { isPreview, user } = useAuth()
+  const draftOwner = workoutDraftOwner(user, isPreview)
   const coachPath = isPreview ? '/_preview/coach' : '/coach'
-  const draft = loadWorkoutDraft()
+  const draft = loadWorkoutDraft(draftOwner)
   const hasSavedDraft = Boolean(draft.updated_at)
 
   return (

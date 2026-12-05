@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import AppShell from '../../../shared/components/layout/AppShell'
 import { useAuth } from '../../auth/context/auth-context'
 import { exerciseLibrary } from '../data/exercises'
-import { loadWorkoutDraft, saveWorkoutDraft } from '../services/workout-draft.service'
+import { loadWorkoutDraft, saveWorkoutDraft, workoutDraftOwner } from '../services/workout-draft.service'
 import type { ExerciseCategory } from '../types/workout.types'
 import { useTranslation } from 'react-i18next'
 
@@ -19,12 +19,13 @@ const categoryLabels: Record<CategoryFilter, string> = {
 
 function ExerciseLibraryPage() {
   const { t } = useTranslation()
-  const { isPreview } = useAuth()
+  const { isPreview, user } = useAuth()
+  const draftOwner = workoutDraftOwner(user, isPreview)
   const coachPath = isPreview ? '/_preview/coach' : '/coach'
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('ALL')
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    loadWorkoutDraft().exercises.map((item) => item.exercise_id),
+    loadWorkoutDraft(draftOwner).exercises.map((item) => item.exercise_id),
   )
 
   const filteredExercises = useMemo(() => {
@@ -51,7 +52,7 @@ function ExerciseLibraryPage() {
   }, [category, search, t])
 
   function toggleExercise(exerciseId: string) {
-    const draft = loadWorkoutDraft()
+    const draft = loadWorkoutDraft(draftOwner)
     const alreadySelected = draft.exercises.some(
       (item) => item.exercise_id === exerciseId,
     )
@@ -63,7 +64,7 @@ function ExerciseLibraryPage() {
           { exercise_id: exerciseId, sets: 3, reps: 10, rest_seconds: 60 },
         ]
 
-    saveWorkoutDraft({ ...draft, exercises: nextExercises })
+    saveWorkoutDraft(draftOwner, { ...draft, exercises: nextExercises })
     setSelectedIds(nextExercises.map((item) => item.exercise_id))
   }
 

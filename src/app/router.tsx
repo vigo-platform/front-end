@@ -1,11 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import RequireAuth from '../features/auth/components/RequireAuth'
 import { useAuth } from '../features/auth/context/auth-context'
 import { useTranslation } from 'react-i18next'
 import Spinner from '../shared/components/feedback/Spinner'
-import PreviewWorkspaceRoute from '../features/auth/components/PreviewWorkspaceRoute'
 import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFallback'
 
 // Keep route screens in separate chunks and download each screen only when needed.
@@ -24,7 +23,16 @@ const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage'))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/ForgotPasswordPage'))
 const FileManagementPage = lazy(() => import('../features/storage/pages/FileManagementPage'))
+
 const AdminDashboardPage = lazy(() => import('../features/admin/pages/AdminDashboardPage'))
+const PreviewWorkspaceRoute = import.meta.env.DEV
+  ? lazy(() => import('../features/auth/components/PreviewWorkspaceRoute'))
+  : null
+
+function PublicCoachDirectory() {
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to={pathname.slice('/_preview/athlete'.length) + search + hash} replace />
+}
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { isAuthenticated, isInitializing } = useAuth()
@@ -63,24 +71,22 @@ function AppRouter() {
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
         <Route path="/" element={<RootRoute />} />
-        {import.meta.env.DEV && (
+        {PreviewWorkspaceRoute && (
           <>
-            <Route path="/_preview/athlete" element={<PreviewWorkspaceRoute role="ATHLETE" />}>
+            <Route path="/_preview/athlete" element={<PreviewWorkspaceRoute key="athlete" role="ATHLETE" />}>
               <Route index element={<AthleteDashboardPage isPreview />} />
               <Route path="files" element={<AthleteDashboardPage isPreview />} />
               <Route path="notifications" element={<AthleteDashboardPage isPreview />} />
               <Route path="profile" element={<AthleteDashboardPage isPreview />} />
               <Route path="workouts" element={<Navigate to="/_preview/athlete" replace />} />
               <Route path="workouts/:workoutId" element={<Navigate to="/_preview/athlete" replace />} />
-              <Route path="coaches" element={<CoachDirectoryPage />} />
-              <Route path="coaches/:coachId" element={<CoachProfilePage />} />
-              <Route path="coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage />} />
+              <Route path="coaches/*" element={<PublicCoachDirectory />} />
             </Route>
-            <Route path="/_preview/admin" element={<PreviewWorkspaceRoute role="ADMIN" />}>
+            <Route path="/_preview/admin" element={<PreviewWorkspaceRoute key="admin" role="ADMIN" />}>
               <Route index element={<AdminDashboardPage />} />
               <Route path="profile" element={<Navigate to="/_preview/admin" replace />} />
             </Route>
-            <Route path="/_preview/coach" element={<PreviewWorkspaceRoute role="COACH" />}>
+            <Route path="/_preview/coach" element={<PreviewWorkspaceRoute key="coach" role="COACH" />}>
               <Route index element={<CoachDashboardPage isPreview />} />
               <Route path="profile" element={<Navigate to="/_preview/coach" replace />} />
               <Route path="exercises" element={<ExerciseLibraryPage />} />

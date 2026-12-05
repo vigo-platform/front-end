@@ -1,14 +1,13 @@
 import { apiRequest } from '../../../shared/api/client'
-import type { UpdateProfileRequest, UserProfile, UserRole, UserStatus } from '../types/user.types'
-
-type RawUserProfile = Record<string, unknown>
+import type { UpdateProfileRequest, UserProfile } from '../types/user.types'
+import { readProfileAuthority, successfulProfileData } from '../types/profile-authority'
 
 export function normalizeUserProfile(data: unknown): UserProfile {
-  const raw = (data && typeof data === 'object' ? data : {}) as RawUserProfile
+  const { raw, userId, role, status } = readProfileAuthority(data)
   const value = (snake: string, camel: string) => raw[snake] ?? raw[camel]
 
   return {
-    user_id: String(value('user_id', 'userId') ?? ''),
+    user_id: userId,
     email: String(raw.email ?? ''),
     display_name: value('display_name', 'displayName') == null
       ? undefined
@@ -17,8 +16,8 @@ export function normalizeUserProfile(data: unknown): UserProfile {
     avatar_url: (value('avatar_url', 'avatarUrl') ?? null) as string | null,
     birth_date: (value('birth_date', 'birthDate') ?? null) as string | null,
     gender: raw.gender as UserProfile['gender'],
-    role: (raw.role ?? 'ATHLETE') as UserRole,
-    status: (raw.status ?? 'ACTIVE') as UserStatus,
+    role,
+    status,
     created_at: String(value('created_at', 'createdAt') ?? ''),
     updated_at: value('updated_at', 'updatedAt') == null
       ? undefined
@@ -36,12 +35,14 @@ function toApiProfile(data: UpdateProfileRequest) {
 }
 
 export const userService = {
-  async getMe(accessToken: string): Promise<UserProfile> {
+  async getMe(accessToken: string, signal?: AbortSignal): Promise<UserProfile> {
     const response = await apiRequest<unknown>('/api/v1/users/me', {
       method: 'GET',
+      observeAuthorization: false,
+      signal,
       headers: { Authorization: `Bearer ${accessToken}` },
     })
-    return normalizeUserProfile(response.data)
+    return normalizeUserProfile(successfulProfileData(response))
   },
 
   async updateMe(accessToken: string, data: UpdateProfileRequest): Promise<UserProfile> {
@@ -50,6 +51,6 @@ export const userService = {
       headers: { Authorization: `Bearer ${accessToken}` },
       body: toApiProfile(data),
     })
-    return normalizeUserProfile(response.data)
+    return normalizeUserProfile(successfulProfileData(response))
   },
 }

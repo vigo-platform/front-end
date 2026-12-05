@@ -15,12 +15,10 @@ const athleteNavigationItems: NavigationItem[] = [
 
 const adminNavigationItems: NavigationItem[] = [
   { label: 'navigation.overview', href: '/admin' },
-  { label: 'navigation.myProfile', href: '/profile' },
 ]
 
 const previewAdminNavigationItems: NavigationItem[] = [
   { label: 'navigation.overview', href: '/_preview/admin' },
-  { label: 'navigation.myProfile', href: '/_preview/admin/profile' },
 ]
 
 const coachNavigationItems: NavigationItem[] = [
@@ -30,7 +28,6 @@ const coachNavigationItems: NavigationItem[] = [
   { label: 'navigation.myWorkouts', href: '/coach/workouts' },
   { label: 'navigation.workoutBuilder', href: '/coach/workouts/new' },
   { label: 'navigation.files', href: '/coach/files' },
-  { label: 'navigation.myProfile', href: '/profile' },
 ]
 
 const previewAthleteNavigationItems: NavigationItem[] = [
@@ -45,7 +42,6 @@ const previewCoachNavigationItems: NavigationItem[] = [
   { label: 'navigation.exerciseLibrary', href: '/_preview/coach/exercises' },
   { label: 'navigation.myWorkouts', href: '/_preview/coach/workouts' },
   { label: 'navigation.workoutBuilder', href: '/_preview/coach/workouts/new' },
-  { label: 'navigation.myProfile', href: '/_preview/coach/profile' },
 ]
 
 export function getNavigationItems(role: UserRole | null | undefined, isPreview = false) {

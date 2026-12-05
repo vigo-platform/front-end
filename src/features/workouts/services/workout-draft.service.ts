@@ -1,6 +1,13 @@
 import type { WorkoutDraft, WorkoutExercise } from '../types/workout.types'
 
+import type { UserProfile } from '../../athlete-workouts/types/user.types'
+
 const DRAFT_STORAGE_KEY = 'vigo.coach.workoutDraft'
+
+export function workoutDraftOwner(user: UserProfile | null, preview?: boolean): string | null {
+  if (preview) return 'preview'
+  return user?.role === 'COACH' && user.status === 'ACTIVE' ? 'account.' + encodeURIComponent(user.user_id) : null
+}
 
 export function createEmptyWorkoutDraft(): WorkoutDraft {
   return {
@@ -11,9 +18,10 @@ export function createEmptyWorkoutDraft(): WorkoutDraft {
   }
 }
 
-export function loadWorkoutDraft(): WorkoutDraft {
+export function loadWorkoutDraft(owner: string | null): WorkoutDraft {
+  if (!owner) return createEmptyWorkoutDraft()
   try {
-    const storedDraft = localStorage.getItem(DRAFT_STORAGE_KEY)
+    const storedDraft = localStorage.getItem(DRAFT_STORAGE_KEY + '.' + owner)
     if (!storedDraft) return createEmptyWorkoutDraft()
 
     const parsed = JSON.parse(storedDraft) as Partial<WorkoutDraft>
@@ -32,12 +40,12 @@ export function loadWorkoutDraft(): WorkoutDraft {
   }
 }
 
-export function saveWorkoutDraft(draft: WorkoutDraft): WorkoutDraft {
+export function saveWorkoutDraft(owner: string | null, draft: WorkoutDraft): WorkoutDraft {
   const savedDraft: WorkoutDraft = {
     ...draft,
     updated_at: new Date().toISOString(),
   }
 
-  localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(savedDraft))
+  if (owner) localStorage.setItem(DRAFT_STORAGE_KEY + '.' + owner, JSON.stringify(savedDraft))
   return savedDraft
 }

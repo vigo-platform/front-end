@@ -3,11 +3,21 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
 import { planCopy } from './features/coaches/plan-copy'
+import { subscriptionCopy } from './features/subscriptions/subscription-copy'
 
 const resources = {
   "en": {
     "translation": {
       plans: planCopy.en,
+      subscriptions: subscriptionCopy.en,
+      coachDashboard: {
+        title: 'Coach dashboard',
+        newWorkout: 'New workout',
+        resumeWorkout: 'Continue draft',
+        untitledWorkout: 'Untitled workout',
+        noWorkoutDraft: 'No workout draft saved.',
+        localWorkoutDraft: 'Drafts are saved in this browser.',
+      },
       publicPlan: {
         title: 'Coaching plan details',
         viewDetails: 'View details',
@@ -799,6 +809,15 @@ const resources = {
   "fa": {
     "translation": {
       plans: planCopy.fa,
+      subscriptions: subscriptionCopy.fa,
+      coachDashboard: {
+        title: 'داشبورد مربی',
+        newWorkout: 'تمرین جدید',
+        resumeWorkout: 'ادامهٔ پیش‌نویس',
+        untitledWorkout: 'تمرین بدون عنوان',
+        noWorkoutDraft: 'پیش‌نویس تمرینی ذخیره نشده است.',
+        localWorkoutDraft: 'پیش‌نویس‌ها در همین مرورگر ذخیره می‌شوند.',
+      },
       publicPlan: {
         title: 'جزئیات پلن مربی‌گری',
         viewDetails: 'مشاهده جزئیات',

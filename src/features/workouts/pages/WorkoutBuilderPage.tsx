@@ -3,15 +3,16 @@ import { Link } from 'react-router-dom'
 import AppShell from '../../../shared/components/layout/AppShell'
 import { useAuth } from '../../auth/context/auth-context'
 import { exerciseLibrary } from '../data/exercises'
-import { loadWorkoutDraft, saveWorkoutDraft } from '../services/workout-draft.service'
+import { loadWorkoutDraft, saveWorkoutDraft, workoutDraftOwner } from '../services/workout-draft.service'
 import type { WorkoutDraft } from '../types/workout.types'
 import { useTranslation } from 'react-i18next'
 
 function WorkoutBuilderPage() {
   const { t } = useTranslation()
-  const { isPreview } = useAuth()
+  const { isPreview, user } = useAuth()
+  const draftOwner = workoutDraftOwner(user, isPreview)
   const coachPath = isPreview ? '/_preview/coach' : '/coach'
-  const [draft, setDraft] = useState<WorkoutDraft>(() => loadWorkoutDraft())
+  const [draft, setDraft] = useState<WorkoutDraft>(() => loadWorkoutDraft(draftOwner))
   const [saveMessage, setSaveMessage] = useState('')
 
   const selectedExercises = draft.exercises.map((item) => ({
@@ -72,7 +73,7 @@ function WorkoutBuilderPage() {
       return
     }
 
-    const savedDraft = saveWorkoutDraft(draft)
+    const savedDraft = saveWorkoutDraft(draftOwner, draft)
     setDraft(savedDraft)
     setSaveMessage(t("ui.Draft saved in this browser."))
   }
@@ -251,12 +252,7 @@ function WorkoutBuilderPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-border-default bg-surface-muted p-5">
-              <p className="text-sm font-semibold">{t("ui.Publishing is not connected yet")}</p>
-              <p className="mt-2 text-xs leading-5 text-fg-secondary">
-                {t('ui.The current repository does not include a Workout API contract. This draft is saved locally and cannot yet be published or assigned to an athlete.')}
-              </p>
-            </div>
+            <p className="px-1 text-sm text-fg-muted">{t('coachDashboard.localWorkoutDraft')}</p>
           </aside>
         </div>
       </div>

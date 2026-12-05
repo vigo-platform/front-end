@@ -19,8 +19,10 @@ type Props = {
   isPreview?: boolean
 }
 
-export default function AthleteDashboardPage({ isPreview = false }: Props) {
+export default function AthleteDashboardPage({ isPreview: showPreview = false }: Props) {
+  const isPreview = import.meta.env.DEV && showPreview
   const { accessToken, user, updateUser, signOut } = useAuth()
+  const workspaceToken = isPreview ? null : accessToken
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
@@ -35,7 +37,8 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
         ? 'profile'
         : 'overview'
 
-  const [profile, setProfile] = useState<UserProfile | null>(user)
+  const [previewProfile, setPreviewProfile] = useState<UserProfile | null>(null)
+  const profile = isPreview ? previewProfile ?? user : user
   const [files, setFiles] = useState<StoredFile[]>([])
   const [notifications, setNotifications] = useState<AthleteNotification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -44,11 +47,12 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const [readingNotificationId, setReadingNotificationId] = useState<string | null>(null)
   const [error, setError] = useState('')
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(async (signal: AbortSignal) => {
+    if (signal.aborted) return
     if (isPreview) {
       const now = Date.now()
 
-      setProfile({
+      setPreviewProfile({
         user_id: 'preview-athlete',
         email: 'niloufar@example.com',
         display_name: isPersian ? 'نیلوفر رضایی' : 'Niloufar Rezaei',
@@ -123,41 +127,38 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
       return
     }
 
-    if (!accessToken) return
+    if (!workspaceToken) return
 
     setLoading(true)
     setError('')
 
     try {
-      const [currentUser, filePage, notificationPage, unread] = await Promise.all([
-        userService.getMe(accessToken),
-        storageService.listFiles(accessToken, { page: 0, size: 20 }),
-        notificationService.list(accessToken, 0, 20),
-        notificationService.unreadCount(accessToken),
+      const [filePage, notificationPage, unread] = await Promise.all([
+        storageService.listFiles(workspaceToken, { page: 0, size: 20 }),
+        notificationService.list(workspaceToken, 0, 20),
+        notificationService.unreadCount(workspaceToken),
       ])
 
-      setProfile(currentUser)
-      updateUser(currentUser)
+      if (signal.aborted) return
       setFiles(filePage.content ?? [])
       setTotalFiles(filePage.total_elements ?? 0)
       setNotifications(notificationPage.items ?? [])
       setUnreadCount(unread)
     } catch (requestError) {
-      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+      if (!signal.aborted) setError(getUserErrorMessage(requestError, t, 'errors.action'))
     } finally {
-      setLoading(false)
+      if (!signal.aborted) setLoading(false)
     }
-  }, [accessToken, isPersian, isPreview, t, updateUser])
+  }, [workspaceToken, isPersian, isPreview, t])
 
   useEffect(() => {
-    const task = Promise.resolve().then(loadDashboard)
-    return () => {
-      void task
-    }
+    const load = new AbortController()
+    void Promise.resolve().then(() => loadDashboard(load.signal))
+    return () => load.abort()
   }, [loadDashboard])
 
   const downloadProgram = async () => {
-    if (!accessToken) {
+    if (!workspaceToken && !isPreview) {
       setError(translate('برای دریافت برنامه وارد حساب شوید.', 'Sign in to download your program.'))
       return
     }
@@ -169,12 +170,11 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   }
 
   const markNotificationAsRead = async (id: string) => {
-    if (!accessToken) return
-
+    if (!workspaceToken) return
     setReadingNotificationId(id)
 
     try {
-      await notificationService.markRead(accessToken, id)
+      await notificationService.markRead(workspaceToken, id)
       setNotifications((current) =>
         current.map((notification) =>
           notification.id === id
@@ -182,7 +182,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             : notification,
         ),
       )
-      setUnreadCount(await notificationService.unreadCount(accessToken))
+      setUnreadCount(await notificationService.unreadCount(workspaceToken))
     } catch (requestError) {
       setError(getUserErrorMessage(requestError, t, 'errors.action'))
     } finally {
@@ -196,13 +196,14 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   }
 
   const saveProfile = async (data: UpdateProfileRequest) => {
-    if (!accessToken) return
-
+    if (isPreview && profile) {
+      setPreviewProfile({ ...profile, ...data })
+      return
+    }
+    if (!workspaceToken) return
     setLoading(true)
-
     try {
-      const updatedProfile = await userService.updateMe(accessToken, data)
-      setProfile(updatedProfile)
+      const updatedProfile = await userService.updateMe(workspaceToken, data)
       updateUser(updatedProfile)
     } catch (requestError) {
       setError(getUserErrorMessage(requestError, t, 'errors.action'))
@@ -262,11 +263,11 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             busy={loading}
           />
         ) : section === 'files' ? (
-          <AthleteFilesPanel files={files} token={accessToken} onError={setError} />
+          <AthleteFilesPanel files={files} token={workspaceToken} onError={setError} />
         ) : section === 'notifications' ? (
           <AthleteNotificationsPanel
             items={notifications}
-            token={accessToken}
+            token={workspaceToken}
             onRead={markNotificationAsRead}
             busyId={readingNotificationId}
           />
