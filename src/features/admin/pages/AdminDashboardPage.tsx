@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTheme } from '../../../shared/theme/useTheme'
@@ -98,52 +98,52 @@ function AdminDashboardPage() {
   const [notice, setNotice] = useState('')
 
   const changePage = (next: Page) => { setPage(next); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  const loadSummary = useCallback(async () => {
-    if (preview || !accessToken) {
-      setTotalUsers(previewAdminUsers.length)
-      setPendingCount(previewCoachApplications.filter(x => x.status === 'PENDING').length)
-      return
-    }
-    const [u, a] = await Promise.all([
+  useEffect(() => {
+    if (preview || !accessToken) return
+    let alive = true
+    void Promise.all([
       adminService.listUsers(accessToken, { page: 0, size: 1 }),
       adminService.listCoachApplications(accessToken, { page: 0, size: 1, status: 'PENDING' }),
-    ])
-    setTotalUsers(u.total_elements); setPendingCount(a.total_elements)
-  }, [accessToken, preview])
-
-  useEffect(() => { void loadSummary().catch(e => setError(getUserErrorMessage(e, t, 'errors.loadData'))) }, [loadSummary, t])
+    ]).then(([u, a]) => {
+      if (alive) { setTotalUsers(u.total_elements); setPendingCount(a.total_elements) }
+    }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
+    return () => { alive = false }
+  }, [accessToken, preview, t])
   useEffect(() => {
     if (!accessToken || preview) return
     let alive = true
-    if (page === 'users') {
-      setLoading(true)
-      adminService.listUsers(accessToken, { page: userPage, size: 10, role, status, q: userQuery })
-        .then(result => { if (alive) setUsers(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadUsers')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'applications') {
-      setLoading(true)
-      adminService.listCoachApplications(accessToken, { page: applicationPage, size: 10, status: applicationStatus })
-        .then(result => { if (alive) setApplications(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadApplications')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'coaches') {
-      setLoading(true)
-      adminService.listCoaches(accessToken, { page: 0, size: 20 })
-        .then(result => { if (alive) setCoaches(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'files') {
-      setLoading(true)
-      storageService.listFiles(accessToken, { page: 0, size: 20 })
-        .then(result => { if (alive) setFiles(result.content ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'notifications') {
-      setLoading(true)
-      notificationService.list(accessToken, 0, 50)
-        .then(result => { if (alive) setNotifications(result.items ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'profile') {
-      setLoading(true)
-      userService.getMe(accessToken).then(result => { if (alive) setProfile(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadProfile')) }).finally(() => { if (alive) setLoading(false) })
-    }
+    void Promise.resolve().then(() => {
+      if (!alive) return
+      if (page === 'users') {
+        setLoading(true)
+        adminService.listUsers(accessToken, { page: userPage, size: 10, role, status, q: userQuery })
+          .then(result => { if (alive) setUsers(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadUsers')) })
+          .finally(() => { if (alive) setLoading(false) })
+      } else if (page === 'applications') {
+        setLoading(true)
+        adminService.listCoachApplications(accessToken, { page: applicationPage, size: 10, status: applicationStatus })
+          .then(result => { if (alive) setApplications(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadApplications')) })
+          .finally(() => { if (alive) setLoading(false) })
+      } else if (page === 'coaches') {
+        setLoading(true)
+        adminService.listCoaches(accessToken, { page: 0, size: 20 })
+          .then(result => { if (alive) setCoaches(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
+          .finally(() => { if (alive) setLoading(false) })
+      } else if (page === 'files') {
+        setLoading(true)
+        storageService.listFiles(accessToken, { page: 0, size: 20 })
+          .then(result => { if (alive) setFiles(result.content ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
+          .finally(() => { if (alive) setLoading(false) })
+      } else if (page === 'notifications') {
+        setLoading(true)
+        notificationService.list(accessToken, 0, 50)
+          .then(result => { if (alive) setNotifications(result.items ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
+          .finally(() => { if (alive) setLoading(false) })
+      } else if (page === 'profile') {
+        setLoading(true)
+        userService.getMe(accessToken).then(result => { if (alive) setProfile(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadProfile')) }).finally(() => { if (alive) setLoading(false) })
+      }
+    })
     return () => { alive = false }
   }, [accessToken, preview, page, userPage, role, status, userQuery, applicationPage, applicationStatus, t])
 

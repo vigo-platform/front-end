@@ -79,7 +79,7 @@ function AdminDetailsDialog({ user, application, loading, busyId, onClose, onRev
                     <p className="text-[10px] font-semibold text-fg">{item.title}</p>
                     {'issuer' in item && item.issuer ? <p className="mt-1 text-[9px] text-fg-muted">{item.issuer}</p> : null}
                     {'file_id' in item && item.file_id ? <p className="mt-1 break-all text-[9px] text-fg-muted">{t('ui.File ID:')} {item.file_id}</p> : null}
-                    {'fileId' in item && item.fileId ? <p className="mt-1 break-all text-[9px] text-fg-muted">{t('ui.File ID:')} {item.fileId}</p> : null}
+                    {'fileId' in item && typeof item.fileId === 'string' && item.fileId ? <p className="mt-1 break-all text-[9px] text-fg-muted">{t('ui.File ID:')} {item.fileId}</p> : null}
                   </div>
                 ))}
               </div>
