@@ -125,15 +125,6 @@ function AthleteDashboardPage({ isPreview = false }: AthleteDashboardPageProps) 
 
         <MyCoachesPanel accessToken={accessToken} preview={preview} />
 
-        {!preview && <section className="flex flex-col justify-between gap-4 rounded-[20px] border border-border-default bg-surface p-5 sm:flex-row sm:items-center sm:p-6">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-[1.4px] text-success-fg">{i18n.language.startsWith('fa') ? 'خرید و اشتراک' : 'Purchases & subscriptions'}</p>
-            <h2 className="mt-2 text-lg font-bold text-fg">{i18n.language.startsWith('fa') ? 'مدیریت سفارش‌ها و پلن‌های من' : 'Manage your orders and plans'}</h2>
-            <p className="mt-1 text-[11px] leading-5 text-fg-secondary">{i18n.language.startsWith('fa') ? 'پرداخت‌ها، اشتراک‌های فعال و سوابق اشتراک را یکجا ببینید.' : 'Review payments, active subscriptions and past access in one place.'}</p>
-          </div>
-          <Link to="/athlete/purchases" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-full border border-success-border px-5 text-[11px] font-bold text-success-fg transition hover:bg-success-surface">{i18n.language.startsWith('fa') ? 'مشاهده خریدها' : 'View purchases'} <span className="ms-2">→</span></Link>
-        </section>}
-
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>

@@ -9,7 +9,6 @@ import CoachPublicLayout from '../components/CoachPublicLayout'
 import PlanIcon from '../components/plans/PlanIcon'
 import { PublicPlanPrice, RecommendedPlanBadge } from '../components/plans/PublicPlanHighlights'
 import { planService } from '../services/plan.service'
-import PurchasePlanAction from '../../purchases/components/PurchasePlanAction'
 import type { CoachPlanField, CoachPublicPlanDetail } from '../types/coach.types'
 import { formatNumber, formatPlanDays } from '../utils/public-plan-format'
 
@@ -188,10 +187,7 @@ export default function CoachPlanDetailPage() {
             <Skeleton className="h-32 rounded-2xl" />
           </div>
         ) : current.status === 'ready' ? (
-          <>
-            <PlanDetails plan={current.plan} />
-            <PurchasePlanAction planId={current.plan.id} />
-          </>
+          <PlanDetails plan={current.plan} />
         ) : (
           <section role="alert" className="rounded-3xl border border-border-default bg-surface px-6 py-14 text-center">
             <h1 className="text-xl font-bold">{t('publicPlan.unavailable')}</h1>
