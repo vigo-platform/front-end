@@ -9,7 +9,8 @@ const athleteNavigationItems: NavigationItem[] = [
   { label: 'navigation.dashboard', href: '/athlete' },
   { label: 'navigation.myWorkouts', href: '/athlete/workouts' },
   { label: 'navigation.files', href: '/athlete/files' },
-  { label: 'navigation.purchases', href: '/athlete/purchases' },
+  { label: 'navigation.orders', href: '/athlete/orders' },
+  { label: 'navigation.subscriptions', href: '/athlete/subscriptions' },
   { label: 'navigation.discoverCoaches', href: '/coaches' },
   { label: 'navigation.myProfile', href: '/profile' },
 ]
