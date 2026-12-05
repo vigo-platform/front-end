@@ -1,0 +1,146 @@
+import { useTranslation } from 'react-i18next'
+import type { AdminPage, AdminUser } from '../types/admin.types'
+import type { UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
+
+interface Props {
+  rows: AdminUser[]
+  page: AdminPage<AdminUser>
+  loading: boolean
+  query: string
+  role: UserRole | ''
+  status: UserStatus | ''
+  pageIndex: number
+  onQueryChange: (value: string) => void
+  onRoleChange: (value: UserRole | '') => void
+  onStatusChange: (value: UserStatus | '') => void
+  onPageChange: (value: number) => void
+  onSelect: (user: AdminUser) => void
+  onToggleStatus: (user: AdminUser) => void
+  busyId: string | null
+  currentUserId?: string
+  totalCount: number
+}
+
+function formatNumber(value: number, language: string) {
+  return new Intl.NumberFormat(language === 'fa' ? 'fa-IR' : 'en-US').format(value)
+}
+
+function formatDate(value: string, language: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(language === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  }).format(date)
+}
+
+function StatusBadge({ status }: { status: UserStatus }) {
+  const { t } = useTranslation()
+  const tone = status === 'ACTIVE'
+    ? 'border-success-border bg-success-surface text-success-fg'
+    : 'border-danger-border bg-danger-surface text-danger-fg'
+  return <span className={'inline-flex rounded-full border px-3 py-1 text-[10px] font-semibold ' + tone}>{t('ui.' + status)}</span>
+}
+
+function AdminUsersPanel({
+  rows, page, loading, query, role, status, pageIndex, onQueryChange, onRoleChange,
+  onStatusChange, onPageChange, onSelect, onToggleStatus, busyId, currentUserId, totalCount,
+}: Props) {
+  const { t, i18n } = useTranslation()
+  const pages = Math.max(1, page.total_pages || 1)
+  const fieldClass = 'h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3.5 text-[11px] text-fg outline-none transition focus:border-brand focus:ring-2 focus:ring-focus-ring'
+
+  return (
+    <section className="overflow-hidden rounded-[24px] border border-border-default bg-surface p-4 sm:p-6">
+      <div className="flex flex-col gap-4 border-b border-border-default pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-[9px] font-bold uppercase tracking-[1.8px] text-fg-muted">{t('ui.Workspace')}</p>
+          <h2 className="mt-1 text-xl font-bold text-fg">{t('ui.Users')}</h2>
+          <p className="mt-1 text-[11px] text-fg-secondary">{t('ui.Manage platform accounts and review coach applications.')}</p>
+        </div>
+        <span className="w-fit rounded-full bg-surface-muted px-3 py-2 text-[10px] font-semibold text-fg-secondary">
+          {formatNumber(totalCount, i18n.language)} {t('ui.users found')}
+        </span>
+      </div>
+
+      <div className="grid gap-3 py-5 md:grid-cols-[minmax(220px,1fr)_170px_170px]">
+        <label className="block">
+          <span className="mb-2 block text-[9px] font-bold text-fg-muted">{t('ui.Search users')}</span>
+          <input className={fieldClass} value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder={t('ui.Search by name or email')} />
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-[9px] font-bold text-fg-muted">{t('ui.Role')}</span>
+          <select className={fieldClass} value={role} onChange={(event) => onRoleChange(event.target.value as UserRole | '')}>
+            <option value="">{t('ui.All roles')}</option>
+            <option value="ATHLETE">{t('ui.Athlete')}</option>
+            <option value="COACH">{t('ui.Coach')}</option>
+            <option value="ADMIN">{t('ui.Admin')}</option>
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-2 block text-[9px] font-bold text-fg-muted">{t('ui.Account status')}</span>
+          <select className={fieldClass} value={status} onChange={(event) => onStatusChange(event.target.value as UserStatus | '')}>
+            <option value="">{t('ui.All statuses')}</option>
+            <option value="ACTIVE">{t('ui.Active')}</option>
+            <option value="SUSPENDED">{t('ui.Suspended')}</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[690px] border-collapse text-start">
+          <thead>
+            <tr className="border-y border-border-default text-[9px] font-bold text-fg-muted">
+              <th className="px-3 py-4">{t('ui.User')}</th>
+              <th className="px-3 py-4">{t('ui.Role')}</th>
+              <th className="px-3 py-4">{t('ui.Status')}</th>
+              <th className="px-3 py-4">{t('ui.Joined')}</th>
+              <th className="px-3 py-4 text-end">{t('ui.Action')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && rows.length === 0 ? (
+              <tr><td colSpan={5} className="px-3 py-12 text-center text-xs text-fg-muted">{t('ui.Loading data…')}</td></tr>
+            ) : rows.map((item) => {
+              const name = item.display_name || item.email || t('ui.Unnamed user')
+              const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
+              const protectedAccount = item.role === 'ADMIN' || item.user_id === currentUserId
+              return (
+                <tr key={item.user_id} className="border-b border-border-default last:border-0">
+                  <td className="px-3 py-4">
+                    <button type="button" onClick={() => onSelect(item)} className="flex min-w-0 items-center gap-3 text-start">
+                      {item.avatar_url ? <img src={item.avatar_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[11px] font-bold text-success-fg">{initials || 'V'}</span>}
+                      <span className="min-w-0">
+                        <span className="block max-w-[220px] truncate text-[11px] font-bold text-fg">{name}</span>
+                        <span className="mt-1 block max-w-[220px] truncate text-[10px] text-fg-muted">{item.email}</span>
+                      </span>
+                    </button>
+                  </td>
+                  <td className="px-3 py-4 text-[10px] font-semibold text-fg-secondary">{t('ui.' + item.role)}</td>
+                  <td className="px-3 py-4"><StatusBadge status={item.status} /></td>
+                  <td className="px-3 py-4 text-[10px] text-fg-secondary">{formatDate(item.created_at, i18n.language)}</td>
+                  <td className="px-3 py-4 text-end">
+                    <button type="button" disabled={protectedAccount || busyId !== null} onClick={() => onToggleStatus(item)} className="inline-flex min-h-9 items-center justify-center rounded-full border border-border-default px-3.5 text-[10px] font-semibold text-fg-secondary transition hover:border-brand hover:text-fg disabled:cursor-not-allowed disabled:opacity-35">
+                      {busyId === item.user_id ? t('ui.Loading…') : item.status === 'ACTIVE' ? t('ui.Suspend') : t('ui.Activate')}
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        {!loading && rows.length === 0 && <div className="px-3 py-12 text-center text-[11px] text-fg-muted">{t('ui.No users match these filters.')}</div>}
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[10px] text-fg-muted">{t('ui.{{count}} users found', { count: formatNumber(totalCount, i18n.language) })}</p>
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={pageIndex <= 0 || loading} onClick={() => onPageChange(pageIndex - 1)} className="rounded-full border border-border-default px-3.5 py-2 text-[10px] text-fg-secondary disabled:opacity-35">{t('ui.Previous')}</button>
+          <span className="min-w-14 text-center text-[10px] text-fg-secondary">{formatNumber(pageIndex + 1, i18n.language)} / {formatNumber(pages, i18n.language)}</span>
+          <button type="button" disabled={pageIndex + 1 >= pages || loading} onClick={() => onPageChange(pageIndex + 1)} className="rounded-full border border-border-default px-3.5 py-2 text-[10px] text-fg-secondary disabled:opacity-35">{t('ui.Next')}</button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default AdminUsersPanel

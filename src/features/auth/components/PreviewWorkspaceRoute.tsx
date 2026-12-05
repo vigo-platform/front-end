@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import type { AuthContextValue } from '../context/auth-context'
 import { AuthContext } from '../context/auth-context'
-import type { UserProfile, UserRole } from '../../user/types/user.types'
+import type { UserProfile, UserRole } from '../../athlete-workouts/types/user.types'
 import { previewAthlete, previewCoach } from '../data/dashboard-preview'
 import { previewAdmin } from '../../admin/data/admin.mock'
 

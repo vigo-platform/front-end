@@ -256,3 +256,69 @@ export interface CoachApplicationSummary {
   submittedAt: string
   reviewedAt?: string | null
 }
+
+
+/** REST DTO returned by GET /api/v1/coaches/me/subscriptions. */
+export type CoachProgramDeliveryStatus = 'WAITING_FOR_PROGRAM' | 'DELIVERED'
+
+export interface CoachSubscription {
+  subscription_id: number
+  athlete_id: number
+  athlete_display_name: string
+  plan_id: number
+  plan_title: string
+  subscription_status: string
+  starts_at: string
+  ends_at: string
+  delivery_status: CoachProgramDeliveryStatus
+  program_revision: number
+  program_assigned_at: string | null
+}
+
+export interface CoachSubscriptionQuery {
+  page?: number
+  size?: number
+}
+
+export interface AssignCoachProgramRequest {
+  file_id: string
+  expected_revision: number
+}
+
+
+/** CamelCase request DTO accepted by PUT /api/v1/coaches/me. */
+export interface CoachProfileApiRequest {
+  displayName: string
+  headline?: string
+  bio: string
+  specialties: string[]
+  experienceYears: number
+  certifications?: Array<{
+    title: string
+    issuer?: string
+    year?: number
+  }>
+  instagramHandle?: string | null
+  resultImageUrls?: string[]
+}
+
+/** Documented fields returned by the authenticated coach profile endpoints. */
+export interface CoachProfileApiResponse {
+  coachId?: number
+  displayName: string
+  headline?: string | null
+  bio: string
+  specialties: string[]
+  experienceYears: number
+  certifications?: Array<{
+    title: string
+    issuer?: string
+    year?: number
+  }>
+  instagramHandle?: string | null
+  resultImageUrls?: string[]
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED'
+  rejectionReason?: string | null
+  createdAt?: string
+  updatedAt?: string
+}

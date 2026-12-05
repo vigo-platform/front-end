@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
+import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
+import type { ReactNode } from 'react'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import Spinner from '../../../shared/components/feedback/Spinner'
@@ -33,15 +35,21 @@ function saveBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+function PageShell({ isCoach, title, children }: { isCoach: boolean; title: string; children: ReactNode }) {
+  return isCoach
+    ? <AppShell title={title}>{children}</AppShell>
+    : <AthleteWorkspaceShell active="files">{children}</AthleteWorkspaceShell>
+}
+
 function FileManagementPage() {
   const { t, i18n } = useTranslation()
-  const { accessToken, user } = useAuth()
+  const { accessToken, user, isPreview } = useAuth()
   const isCoach = user?.role === 'COACH'
   const [files, setFiles] = useState<StoredFile[]>([])
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [category, setCategory] = useState<FileCategory | ''>('')
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(!isPreview)
   const [loadError, setLoadError] = useState('')
   const [selectedFile, setSelectedFile] = useState<StoredFileDetail | null>(null)
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
@@ -64,7 +72,7 @@ function FileManagementPage() {
   const [isEditing, setIsEditing] = useState(false)
 
   const loadFiles = useCallback(async () => {
-    if (!accessToken) return
+    if (!accessToken) { setIsLoading(false); return }
     setIsLoading(true)
     setLoadError('')
     try {
@@ -228,7 +236,7 @@ function FileManagementPage() {
   const title = isCoach ? t('storage.title') : t('storage.athleteTitle')
 
   return (
-    <AppShell title={title}>
+    <PageShell isCoach={isCoach} title={title}>
       <div className="mx-auto w-full max-w-[1240px] space-y-7">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -404,7 +412,7 @@ function FileManagementPage() {
           </aside>
         </section>
       </div>
-    </AppShell>
+    </PageShell>
   )
 }
 
