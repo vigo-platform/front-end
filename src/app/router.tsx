@@ -22,7 +22,6 @@ const PublicLandingPage = lazy(() => import('../features/landing/pages/PublicLan
 const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage'))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/ForgotPasswordPage'))
-const FileManagementPage = lazy(() => import('../features/storage/pages/FileManagementPage'))
 const AdminDashboardPage = lazy(() => import('../features/admin/pages/AdminDashboardPage'))
 
 function PublicOnly({ children }: { children: ReactNode }) {
