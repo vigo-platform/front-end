@@ -1,4 +1,4 @@
-import type { UserRole } from '../../features/user/types/user.types'
+import type { UserRole } from '../../features/athlete-workouts/types/user.types'
 
 export interface NavigationItem {
   label: string
@@ -9,17 +9,21 @@ const athleteNavigationItems: NavigationItem[] = [
   { label: 'navigation.dashboard', href: '/athlete' },
   { label: 'navigation.myWorkouts', href: '/athlete/workouts' },
   { label: 'navigation.files', href: '/athlete/files' },
+  { label: 'navigation.orders', href: '/athlete/orders' },
+  { label: 'navigation.subscriptions', href: '/athlete/subscriptions' },
   { label: 'navigation.discoverCoaches', href: '/coaches' },
   { label: 'navigation.myProfile', href: '/profile' },
 ]
 
 const adminNavigationItems: NavigationItem[] = [
   { label: 'navigation.overview', href: '/admin' },
+  { label: 'navigation.orders', href: '/admin/orders' },
   { label: 'navigation.myProfile', href: '/profile' },
 ]
 
 const previewAdminNavigationItems: NavigationItem[] = [
   { label: 'navigation.overview', href: '/_preview/admin' },
+  { label: 'navigation.orders', href: '/_preview/admin/orders' },
   { label: 'navigation.myProfile', href: '/_preview/admin/profile' },
 ]
 

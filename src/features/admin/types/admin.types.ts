@@ -1,4 +1,4 @@
-import type { UserProfile, UserRole, UserStatus } from '../../user/types/user.types'
+import type { UserProfile, UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
 
 export type CoachApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 export interface AdminPage<T> { page: number; size: number; total_elements: number; total_pages: number; content: T[] }

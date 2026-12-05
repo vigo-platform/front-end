@@ -1,196 +1,298 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import AppShell from '../../../shared/components/layout/AppShell'
-import { useAuth } from '../../auth/context/auth-context'
-import { coachService } from '../../coaches/services/coach.service'
-import type { CoachDirectoryItem } from '../../coaches/types/coach.types'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
+import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
-import Skeleton from '../../../shared/components/feedback/Skeleton'
-import { CoachDirectorySkeleton } from '../../../shared/components/feedback/LoadingStates'
-import MyCoachesPanel from '../../relationships/components/MyCoachesPanel'
+import { userService } from '../services/user.service'
+import { notificationService, type AthleteNotification } from '../services/notification.service'
+import { storageService } from '../../storage/services/storage.service'
+import type { StoredFile } from '../../storage/types/storage.types'
+import type { UserProfile, UpdateProfileRequest } from '../types/user.types'
+import AthleteOverview from '../components/AthleteOverview'
+import AthleteFilesPanel from '../components/AthleteFilesPanel'
+import AthleteNotificationsPanel from '../components/AthleteNotificationsPanel'
+import AthleteProfilePanel from '../components/AthleteProfilePanel'
+import Spinner from '../../../shared/components/feedback/Spinner'
 
-interface AthleteDashboardPageProps {
+type Props = {
   isPreview?: boolean
 }
 
-function formatNumber(value: number, locale = 'en') {
-  return new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US').format(value)
-}
-
-function formatDate(value?: string | null, locale = 'en') {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', { month: 'short', year: 'numeric' }).format(date)
-}
-
-function AthleteDashboardPage({ isPreview = false }: AthleteDashboardPageProps) {
+export default function AthleteDashboardPage({ isPreview = false }: Props) {
+  const { accessToken, user, updateUser, signOut } = useAuth()
+  const navigate = useNavigate()
   const { t, i18n } = useTranslation()
-  const { user, accessToken, isPreview: previewContext } = useAuth()
-  const preview = Boolean(isPreview || previewContext)
-  const [coaches, setCoaches] = useState<CoachDirectoryItem[]>([])
-  const [totalCoaches, setTotalCoaches] = useState(0)
-  const [isLoadingCoaches, setIsLoadingCoaches] = useState(true)
-  const [coachError, setCoachError] = useState('')
+  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const translate = (fa: string, en: string) => (isPersian ? fa : en)
+  const location = useLocation()
 
-  const displayName = user?.display_name?.trim() || t('ui.Athlete')
-  const firstName = displayName.split(/\\s+/)[0]
+  const section = location.pathname.endsWith('/files')
+    ? 'files'
+    : location.pathname.endsWith('/notifications')
+      ? 'notifications'
+      : location.pathname.endsWith('/profile')
+        ? 'profile'
+        : 'overview'
+
+  const [profile, setProfile] = useState<UserProfile | null>(user)
+  const [files, setFiles] = useState<StoredFile[]>([])
+  const [notifications, setNotifications] = useState<AthleteNotification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [totalFiles, setTotalFiles] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [readingNotificationId, setReadingNotificationId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  const loadDashboard = useCallback(async () => {
+    if (isPreview) {
+      const now = Date.now()
+
+      setProfile({
+        user_id: 'preview-athlete',
+        email: 'niloufar@example.com',
+        display_name: isPersian ? 'نیلوفر رضایی' : 'Niloufar Rezaei',
+        phone: '+98 912 000 0000',
+        avatar_url: null,
+        birth_date: '1998-06-18',
+        gender: 'FEMALE',
+        role: 'ATHLETE',
+        status: 'ACTIVE',
+        created_at: new Date(now - 45 * 86400000).toISOString(),
+        updated_at: new Date(now - 2 * 86400000).toISOString(),
+      })
+
+      setFiles([
+        {
+          file_id: 'preview-1',
+          coach_id: 'preview-coach',
+          athlete_id: 'preview-athlete',
+          title: isPersian ? 'برنامه استقامت · هفته چهارم' : 'Endurance plan · Week 4',
+          category: 'WORKOUT',
+          description: isPersian ? 'برنامه تمرینی به‌روزشده برای هفته چهارم.' : 'Updated training plan for week four.',
+          latest_version: 3,
+          content_type: 'application/pdf',
+          size_bytes: 524288,
+          created_at: new Date(now - 8 * 86400000).toISOString(),
+          updated_at: new Date(now - 86400000).toISOString(),
+        },
+        {
+          file_id: 'preview-2',
+          coach_id: 'preview-coach',
+          athlete_id: 'preview-athlete',
+          title: isPersian ? 'راهنمای گرم‌کردن' : 'Warm-up guide',
+          category: 'OTHER',
+          description: isPersian ? 'راهنمای آماده‌سازی بدن پیش از تمرین.' : 'A guide to preparing before training.',
+          latest_version: 1,
+          content_type: 'application/pdf',
+          size_bytes: 184320,
+          created_at: new Date(now - 7 * 86400000).toISOString(),
+          updated_at: new Date(now - 2 * 86400000).toISOString(),
+        },
+        {
+          file_id: 'preview-3',
+          coach_id: 'preview-coach',
+          athlete_id: 'preview-athlete',
+          title: isPersian ? 'چک‌لیست ریکاوری' : 'Recovery checklist',
+          category: 'OTHER',
+          description: isPersian ? 'مراحل ریکاوری بعد از تمرین.' : 'Post-workout recovery steps.',
+          latest_version: 1,
+          content_type: 'application/pdf',
+          size_bytes: 102400,
+          created_at: new Date(now - 6 * 86400000).toISOString(),
+          updated_at: new Date(now - 3 * 86400000).toISOString(),
+        },
+      ])
+      setTotalFiles(3)
+
+      setNotifications([
+        {
+          id: 'preview-note-1',
+          title: isPersian ? 'برنامه جدید آماده است' : 'Your updated plan is ready',
+          body: isPersian
+            ? 'نسخه سوم برنامه استقامت در بخش فایل‌ها قرار گرفت.'
+            : 'Revision three of your endurance plan is in My files.',
+          created_at: new Date(now - 86400000).toISOString(),
+          read_at: null,
+        },
+        {
+          id: 'preview-note-2',
+          title: isPersian ? 'راهنمای ریکاوری اضافه شد' : 'Recovery guide added',
+          body: isPersian
+            ? 'چک‌لیست ریکاوری بعد از تمرین را مرور کنید.'
+            : 'Review the checklist for post-training recovery.',
+          created_at: new Date(now - 2 * 86400000).toISOString(),
+          read_at: new Date(now - 86400000).toISOString(),
+        },
+      ])
+      setUnreadCount(1)
+      return
+    }
+
+    if (!accessToken) return
+
+    setLoading(true)
+    setError('')
+
+    try {
+      const [currentUser, filePage, notificationPage, unread] = await Promise.all([
+        userService.getMe(accessToken),
+        storageService.listFiles(accessToken, { page: 0, size: 20 }),
+        notificationService.list(accessToken, 0, 20),
+        notificationService.unreadCount(accessToken),
+      ])
+
+      setProfile(currentUser)
+      updateUser(currentUser)
+      setFiles(filePage.content ?? [])
+      setTotalFiles(filePage.total_elements ?? 0)
+      setNotifications(notificationPage.items ?? [])
+      setUnreadCount(unread)
+    } catch (requestError) {
+      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+    } finally {
+      setLoading(false)
+    }
+  }, [accessToken, isPersian, isPreview, t, updateUser])
 
   useEffect(() => {
-    let active = true
-    coachService.search({ page: 0, size: 3 })
-      .then((page) => {
-        if (!active) return
-        setCoaches(page.content ?? [])
-        setTotalCoaches(page.totalElements ?? 0)
-      })
-      .catch((requestError: unknown) => {
-        if (!active) return
-        setCoaches([])
-        setTotalCoaches(0)
-        setCoachError(getUserErrorMessage(requestError, t, 'errors.loadCoaches'))
-      })
-      .finally(() => {
-        if (active) setIsLoadingCoaches(false)
-      })
+    const task = Promise.resolve().then(loadDashboard)
+    return () => {
+      void task
+    }
+  }, [loadDashboard])
 
-    return () => { active = false }
-  }, [t])
+  const downloadProgram = async () => {
+    if (!accessToken) {
+      setError(translate('برای دریافت برنامه وارد حساب شوید.', 'Sign in to download your program.'))
+      return
+    }
 
-  const uniqueSpecialties = new Set(coaches.flatMap((coach) => coach.specialties ?? [])).size
+    setError(translate(
+      'برای دریافت برنامه، شناسه اشتراک باید از جریان اشتراک فعال تأمین شود.',
+      'An active subscription ID is required to download the assigned program.',
+    ))
+  }
+
+  const markNotificationAsRead = async (id: string) => {
+    if (!accessToken) return
+
+    setReadingNotificationId(id)
+
+    try {
+      if (!isPreview) await notificationService.markRead(accessToken, id)
+      setNotifications((current) =>
+        current.map((notification) =>
+          notification.id === id
+            ? { ...notification, read_at: new Date().toISOString() }
+            : notification,
+        ),
+      )
+      if (!isPreview) setUnreadCount(await notificationService.unreadCount(accessToken))
+      else setUnreadCount(current => Math.max(0, current - 1))
+    } catch (requestError) {
+      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+    } finally {
+      setReadingNotificationId(null)
+    }
+  }
+
+  const handleSignOut = async () => {
+    await signOut()
+    navigate('/login', { replace: true })
+  }
+
+  const saveProfile = async (data: UpdateProfileRequest) => {
+    if (isPreview) {
+      const updatedProfile = { ...(profile ?? user!), ...data, updated_at: new Date().toISOString() }
+      setProfile(updatedProfile)
+      updateUser(updatedProfile)
+      return
+    }
+    if (!accessToken) return
+
+    setLoading(true)
+
+    try {
+      const updatedProfile = await userService.updateMe(accessToken, data)
+      setProfile(updatedProfile)
+      updateUser(updatedProfile)
+    } catch (requestError) {
+      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+      throw requestError
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
-    <AppShell title={t("ui.Overview")}>
-      <div className="mx-auto w-full max-w-[1240px] space-y-8">
-        <section className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
+    <AthleteWorkspaceShell active={section}>
+      <div className="mx-auto w-full max-w-[1536px] space-y-5">
+        <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-[2px] text-fg-secondary">{t("ui.Athlete space")}</p>
-            <h1 className="mt-3 text-[32px] font-bold leading-[1.08] tracking-[-1.5px] text-fg sm:text-[42px]">
-              {t('ui.Good morning, {{name}}.', { name: firstName })}
+            <p className="mb-1 text-sm font-semibold text-brand">
+              {translate('فضای ورزشکار', 'ATHLETE WORKSPACE')}
+            </p>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              {section === 'overview'
+                ? translate('داشبورد ورزشکار', 'Athlete dashboard')
+                : section === 'files'
+                  ? translate('فایل‌های من', 'My files')
+                  : section === 'notifications'
+                    ? translate('اعلان‌ها', 'Notifications')
+                    : translate('پروفایل', 'Profile')}
             </h1>
-            <p className="mt-2 text-[13px] leading-6 text-fg-secondary">
-              {t('ui.Explore verified coaches and manage your Vigo account.')}
+            <p className="mt-2 text-sm text-fg-muted">
+              {translate(
+                'برنامه تمرینی، فایل‌ها و اعلان‌های شما در یک جا.',
+                'Your training program, files, and notifications in one place.',
+              )}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-success-border bg-success-surface px-3.5 py-2 text-[9px] font-bold uppercase tracking-[1px] text-success-fg">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-hover" />
-              {t('ui.' + (user?.status || 'Status unavailable'))}
-            </span>
-            <span className="rounded-full border border-border-default bg-surface px-3.5 py-2 text-[9px] font-semibold uppercase tracking-[1px] text-fg-secondary">
-              {t('ui.Member since')} {formatDate(user?.created_at, i18n.language)}
-            </span>
+        </header>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-border-default p-3 text-sm text-danger-fg"
+          >
+            {error}
+          </p>
+        )}
+
+        {loading && !profile && !isPreview ? (
+          <div className="flex min-h-48 items-center justify-center">
+            <Spinner size="lg" />
           </div>
-        </section>
-
-        <section className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-[18px] border border-border-default bg-surface p-5 sm:p-6">
-            <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-fg-muted">{t("ui.Available coaches")}</p>
-            <p className="mt-4 text-[30px] font-bold tracking-[-1px] text-fg">{isLoadingCoaches ? <Skeleton className="h-9 w-20" /> : formatNumber(totalCoaches, i18n.language)}</p>
-            <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Approved public profiles")}</p>
-          </article>
-          <article className="rounded-[18px] border border-border-default bg-surface p-5 sm:p-6">
-            <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-fg-muted">{t("ui.Specialties shown")}</p>
-            <p className="mt-4 text-[30px] font-bold tracking-[-1px] text-fg">{isLoadingCoaches ? <Skeleton className="h-9 w-20" /> : formatNumber(uniqueSpecialties, i18n.language)}</p>
-            <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Across the coaches loaded")}</p>
-          </article>
-          <article className="rounded-[18px] border border-border-default bg-surface p-5 sm:p-6">
-            <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-fg-muted">{t("ui.Account type")}</p>
-            <p className="mt-4 text-[25px] font-bold tracking-[-0.8px] text-fg">{t("ui.Athlete")}</p>
-            <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Your current Vigo role")}</p>
-          </article>
-        </section>
-
-        <section className="relative flex min-h-[250px] flex-col justify-between overflow-hidden rounded-[22px] bg-sidebar p-7 text-sidebar-fg sm:p-9">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-[330px] w-[330px] rounded-full border-[48px] border-sidebar-fg/[0.04]" />
-          <div className="relative max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-surface/10 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[1.2px] text-sidebar-active">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-              {t("ui.Your next step")}
-            </span>
-            <h2 className="mt-6 max-w-lg text-[29px] font-bold leading-[1.12] tracking-[-1.1px] sm:text-[36px]">
-              {t("ui.Find the coach who moves you forward.")}
-            </h2>
-            <p className="mt-3 max-w-md text-[12px] leading-6 text-sidebar-fg/60">
-              {t("ui.Browse approved coach profiles and compare their experience and specialties.")}
-            </p>
-          </div>
-          <div className="relative mt-8 flex flex-wrap gap-3">
-            <Link to="/coaches" className="inline-flex h-11 w-fit items-center gap-3 rounded-full bg-brand px-5 text-[11px] font-bold text-on-brand transition hover:bg-brand-hover">{t("ui.Explore coaches")} <span aria-hidden="true">→</span></Link>
-            <Link to="/plans" className="inline-flex h-11 w-fit items-center gap-3 rounded-full border border-sidebar-fg/20 px-5 text-[11px] font-bold text-sidebar-fg transition hover:bg-sidebar-fg/10">{t("planMarketplace.browsePlans")}</Link>
-          </div>
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-8 text-[150px] font-black leading-none tracking-[-16px] text-sidebar-fg/[0.045]">V</span>
-        </section>
-
-        <MyCoachesPanel accessToken={accessToken} preview={preview} />
-
-        <section>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-fg-muted">{t("ui.Marketplace")}</p>
-              <h2 className="mt-2 text-[22px] font-bold tracking-[-0.8px] text-fg">{t("ui.Discover coaches")}</h2>
-              <p className="mt-1 text-[12px] text-fg-secondary">{t("ui.Approved coaches currently available on Vigo.")}</p>
-            </div>
-            <Link to="/coaches" className="text-[10px] font-bold text-success-fg hover:underline">{t('ui.View all coaches →')}</Link>
-          </div>
-
-          {coachError ? (
-            <div role="alert" className="mt-4 rounded-[18px] border border-danger-border bg-danger-surface px-6 py-8 text-center">
-              <p className="text-[13px] font-semibold text-danger-fg">{t("ui.Could not load coaches")}</p>
-              <p className="mt-2 text-[11px] text-danger-fg">{coachError}</p>
-            </div>
-          ) : isLoadingCoaches ? (
-            <div className="mt-4"><CoachDirectorySkeleton count={3} /></div>
-          ) : coaches.length > 0 ? (
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
-              {coaches.map((coach) => (
-                <article key={coach.coachId} className="rounded-[18px] border border-border-default bg-surface p-5 sm:p-6">
-                  <p className="text-[9px] font-bold uppercase tracking-[1px] text-fg-secondary">{t("ui.Verified coach")}</p>
-                  <h3 className="mt-2 text-[16px] font-bold tracking-[-0.4px] text-fg">{coach.displayName}</h3>
-                  {coach.headline && <p className="mt-1 text-[11px] text-fg-secondary">{coach.headline}</p>}
-                  <p className="mt-3 text-[10px] text-fg-secondary">{formatNumber(coach.experienceYears, i18n.language)} {t('ui.years of experience')}</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {(coach.specialties ?? []).slice(0, 3).map((specialty) => (
-                      <span key={specialty} className="rounded-full bg-surface-muted px-2.5 py-1 text-[9px] text-success-fg">{specialty}</span>
-                    ))}
-                  </div>
-                  <Link to={'/coaches/' + coach.coachId} className="mt-5 inline-flex text-[10px] font-bold text-success-fg hover:underline">
-                    {t('ui.View profile →')}
-                  </Link>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-[18px] border border-dashed border-border-default bg-surface-subtle px-6 py-8 text-center">
-              <p className="text-[13px] font-semibold text-fg">{t("ui.No approved coaches are available yet")}</p>
-            </div>
-          )}
-        </section>
-
-        <section className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-          <article className="rounded-[20px] border border-border-default bg-surface p-6 sm:p-7">
-            <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-fg-muted">{t("ui.Account details")}</p>
-            <h2 className="mt-2 text-[18px] font-bold tracking-[-0.5px]">{t("ui.Your information")}</h2>
-            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="min-w-0"><dt className="text-[10px] text-fg-muted">{t("ui.Full name")}</dt><dd className="mt-1 truncate text-[12px] font-semibold text-fg">{user?.display_name || '—'}</dd></div>
-              <div className="min-w-0"><dt className="text-[10px] text-fg-muted">{t("ui.Email address")}</dt><dd className="mt-1 break-all text-[12px] font-semibold text-fg">{user?.email || '—'}</dd></div>
-              <div className="min-w-0"><dt className="text-[10px] text-fg-muted">{t("ui.Phone")}</dt><dd className="mt-1 text-[12px] font-semibold text-fg">{user?.phone || t('ui.Not provided')}</dd></div>
-              <div className="min-w-0"><dt className="text-[10px] text-fg-muted">{t("ui.Account status")}</dt><dd className="mt-1 text-[12px] font-semibold text-fg">{user?.status ? t('ui.' + user.status) : '—'}</dd></div>
-            </dl>
-          </article>
-          <article className="flex flex-col justify-between rounded-[20px] border border-border-default bg-surface-muted p-6 sm:p-7">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-success-fg">{t("ui.Training activity")}</p>
-              <h2 className="mt-3 text-[21px] font-bold tracking-[-0.7px] text-fg">{t("ui.Workout tracking is coming with the backend API.")}</h2>
-              <p className="mt-2 text-[11px] leading-5 text-fg-muted">{t("ui.Assigned workouts and result submission are not exposed by the current backend yet. This dashboard does not show demo workouts.")}</p>
-            </div>
-            <Link to={isPreview ? '/_preview/athlete/workouts' : '/athlete/workouts'} className="mt-6 inline-flex w-fit rounded-full border border-success-border bg-surface/70 px-3 py-2 text-[10px] font-bold text-success-fg transition hover:bg-surface">{t('ui.Workout API status →')}</Link>
-          </article>
-        </section>
+        ) : section === 'overview' ? (
+          <AthleteOverview
+            profile={profile}
+            files={files}
+            notifications={notifications}
+            unread={unreadCount}
+            total={totalFiles}
+            onDownload={() => void downloadProgram()}
+            busy={loading}
+          />
+        ) : section === 'files' ? (
+          <AthleteFilesPanel files={files} token={accessToken} onError={setError} />
+        ) : section === 'notifications' ? (
+          <AthleteNotificationsPanel
+            items={notifications}
+            token={accessToken}
+            onRead={markNotificationAsRead}
+            busyId={readingNotificationId}
+          />
+        ) : (
+          <AthleteProfilePanel
+            profile={profile}
+            onSave={saveProfile}
+            onLogout={handleSignOut}
+            isPreview={isPreview}
+            busy={loading}
+          />
+        )}
       </div>
-    </AppShell>
+    </AthleteWorkspaceShell>
   )
 }
-
-export default AthleteDashboardPage

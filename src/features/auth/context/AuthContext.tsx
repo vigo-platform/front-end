@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { ApiError } from '../../../shared/api/client'
 import { authService } from '../services/auth.service'
 import type { TokenPair } from '../types/auth.types'
-import { userService } from '../../user/services/user.service'
-import type { UserProfile } from '../../user/types/user.types'
+import { userService } from '../../athlete-workouts/services/user.service'
+import type { UserProfile } from '../../athlete-workouts/types/user.types'
 import { AuthContext } from './auth-context'
 
 const ACCESS_KEY = 'vigo.accessToken'
