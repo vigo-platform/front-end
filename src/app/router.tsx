@@ -9,10 +9,9 @@ import PreviewWorkspaceRoute from '../features/auth/components/PreviewWorkspaceR
 import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFallback'
 
 // Keep route screens in separate chunks and download each screen only when needed.
-const CoachDashboardPage = lazy(() => import('../features/workouts/pages/CoachDashboardPage'))
+const CoachWorkspacePage = lazy(() => import('../features/coaches/pages/CoachWorkspacePage'))
 const ExerciseLibraryPage = lazy(() => import('../features/workouts/pages/ExerciseLibraryPage'))
 const WorkoutBuilderPage = lazy(() => import('../features/workouts/pages/WorkoutBuilderPage'))
-const CoachPlansPage = lazy(() => import('../features/coaches/pages/CoachPlansPage'))
 const CoachWorkoutsPage = lazy(() => import('../features/workouts/pages/CoachWorkoutsPage'))
 const AthleteDashboardPage = lazy(() => import('../features/athlete-workouts/pages/AthleteDashboardPage'))
 const CoachDirectoryPage = lazy(() => import('../features/coaches/pages/CoachDirectoryPage'))
@@ -81,8 +80,16 @@ function AppRouter() {
               <Route path="profile" element={<Navigate to="/_preview/admin" replace />} />
             </Route>
             <Route path="/_preview/coach" element={<PreviewWorkspaceRoute role="COACH" />}>
-              <Route index element={<CoachDashboardPage isPreview />} />
-              <Route path="profile" element={<Navigate to="/_preview/coach" replace />} />
+              <Route index element={<CoachWorkspacePage isPreview />} />
+              <Route path="profile" element={<CoachWorkspacePage isPreview />} />
+              <Route path="plans" element={<CoachWorkspacePage isPreview />} />
+              <Route path="plans/new" element={<CoachWorkspacePage isPreview />} />
+              <Route path="plans/archived" element={<CoachWorkspacePage isPreview />} />
+              <Route path="subscriptions" element={<CoachWorkspacePage isPreview />} />
+              <Route path="delivery" element={<CoachWorkspacePage isPreview />} />
+              <Route path="files" element={<CoachWorkspacePage isPreview />} />
+              <Route path="notifications" element={<CoachWorkspacePage isPreview />} />
+              <Route path="settings" element={<CoachWorkspacePage isPreview />} />
               <Route path="exercises" element={<ExerciseLibraryPage />} />
               <Route path="workouts" element={<CoachWorkoutsPage />} />
               <Route path="workouts/new" element={<WorkoutBuilderPage />} />
@@ -105,8 +112,16 @@ function AppRouter() {
         <Route path="/coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage />} />
         <Route path="/coaches/apply" element={<CoachApplicationPage />} />
         <Route path="/admin" element={<RequireAuth allowedRoles={['ADMIN']}><AdminDashboardPage /></RequireAuth>} />
-        <Route path="/coach" element={<RequireAuth allowedRoles={['COACH']}><CoachDashboardPage /></RequireAuth>} />
-        <Route path="/coach/plans" element={<RequireAuth allowedRoles={['COACH']}><CoachPlansPage /></RequireAuth>} />
+        <Route path="/coach" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/profile" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/plans" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/plans/new" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/plans/archived" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/subscriptions" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/delivery" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/files" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/notifications" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/settings" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/exercises" element={<RequireAuth allowedRoles={['COACH']}><ExerciseLibraryPage /></RequireAuth>} />
         <Route path="/coach/workouts" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkoutsPage /></RequireAuth>} />
         <Route path="/coach/workouts/new" element={<RequireAuth allowedRoles={['COACH']}><WorkoutBuilderPage /></RequireAuth>} />
