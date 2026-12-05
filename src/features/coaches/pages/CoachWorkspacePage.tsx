@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiRequest } from '../../../shared/api/client'
 import { useAuth } from '../../auth/context/auth-context'
+import { useTheme } from '../../../shared/theme/useTheme'
 import { coachService } from '../services/coach.service'
 import { planService } from '../services/plan.service'
 import { coachSubscriptionService } from '../services/subscription.service'
@@ -62,13 +63,13 @@ function formatDate(value?: string | null) { return value ? new Intl.DateTimeFor
 export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: boolean }) {
   const { accessToken, user, isPreview: previewContext } = useAuth()
   const { i18n } = useTranslation()
+  const { resolvedTheme, setTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
   const preview = isPreview || previewContext
   const [page, setPage] = useState<Page>(pageFromPath(location.pathname))
   const [drawer, setDrawer] = useState(false)
   const [planMenu, setPlanMenu] = useState(true)
-  const [dark, setDark] = useState(false)
   const [profile, setProfile] = useState<CoachProfile | null>(null)
   const [account, setAccount] = useState<UserProfile>({})
   const [plans, setPlans] = useState<ManagedCoachPlan[]>(preview ? previewPlans : [])
@@ -144,7 +145,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   }
   const markAllRead = async () => { const unreadItems = notifications.filter(n => !n.read_at); if (!preview && accessToken) await Promise.allSettled(unreadItems.map(n => notificationService.markAsRead(accessToken, n.id))); setNotifications(old => old.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() }))); setUnread(0) }
 
-  return <div className="cw-canvas" data-theme={dark ? 'dark' : 'light'} dir={isFa ? 'rtl' : 'ltr'}>
+  return <div className="cw-canvas" data-theme={resolvedTheme} dir={isFa ? 'rtl' : 'ltr'}>
     <div className="cw-shell">
       <aside className={`cw-sidebar ${drawer ? 'is-open' : ''}`}>
         <div className="cw-brand"><span><Icon name="grid" size={21}/></span><div><b>VIGO</b><small>Coach workspace</small></div><button className="cw-mobile-close" onClick={() => setDrawer(false)} aria-label="بستن"><Icon name="close"/></button></div>
@@ -166,7 +167,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       </aside>
       {drawer && <button className="cw-backdrop" onClick={() => setDrawer(false)} aria-label="بستن منو"/>}
       <div className="cw-main">
-        <header className="cw-topbar"><button className="cw-menu" onClick={() => setDrawer(true)} aria-label="منو"><Icon name="menu"/></button><div className="cw-search"><Icon name="search" size={17}/><input placeholder="جست‌وجو در داشبورد..."/></div><div className="cw-top-actions"><button onClick={() => i18n.changeLanguage(isFa ? 'en' : 'fa')}><Icon name="globe" size={16}/>{isFa ? 'EN' : 'فا'}</button><button onClick={() => setDark(!dark)} aria-label="تغییر پوسته"><Icon name="moon" size={17}/></button><button onClick={() => go('notifications')} className="cw-bell"><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button><button className="cw-user" onClick={() => go('profile')}><span>{firstName.slice(0,1)}</span><b>{profile?.display_name || user?.display_name || 'پروفایل مربی'}</b></button></div></header>
+        <header className="cw-topbar"><button className="cw-menu" onClick={() => setDrawer(true)} aria-label="منو"><Icon name="menu"/></button><div className="cw-search"><Icon name="search" size={17}/><input placeholder="جست‌وجو در داشبورد..."/></div><div className="cw-top-actions"><button onClick={() => i18n.changeLanguage(isFa ? 'en' : 'fa')}><Icon name="globe" size={16}/>{isFa ? 'EN' : 'فا'}</button><button onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')} aria-label="تغییر پوسته"><Icon name="moon" size={17}/></button><button onClick={() => go('notifications')} className="cw-bell"><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button><button className="cw-user" onClick={() => go('profile')}><span>{firstName.slice(0,1)}</span><b>{profile?.display_name || user?.display_name || 'پروفایل مربی'}</b></button></div></header>
         <main className="cw-content">
           {page !== 'dashboard' && <div className="cw-page-heading"><div><p>فضای مربی</p><h1>{pageNames[page]}</h1><span>{descriptions[page]}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { setEditingPlan(null); go('create-plan') }}>ساخت پلن جدید</Button>}</div>}
           {error && <p className="cw-alert">{error}</p>}{notice && <button className="cw-notice" onClick={() => setNotice('')}>{notice} ×</button>}
@@ -179,7 +180,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
             {page === 'delivery' && <DeliveryPage item={selected} files={files} onUpload={async (file) => { if (!preview && accessToken) { const uploaded = await coachFileService.upload(accessToken, file, { title: file.name, category: 'TRAINING', athleteId: selected?.athlete_id }); await refreshFiles(); return uploaded.file_id } return 'preview-file-id' }} onAssign={async fileId => { if (!selected) return; if (preview) { setSubscriptions(old => old.map(s => s.subscription_id === selected.subscription_id ? { ...s, delivery_status: 'DELIVERED', program_revision: s.program_revision + 1, program_assigned_at: new Date().toISOString() } : s)); return } if (accessToken) { await coachSubscriptionService.assignProgram(accessToken, selected.subscription_id, { file_id: fileId, expected_revision: selected.program_revision }); setSubscriptions(await coachSubscriptionService.getMySubscriptions(accessToken, { page: 0, size: 100 })) } }}/>}
             {page === 'files' && <FilesPage files={files} preview={preview} token={accessToken ?? ''} onRefresh={refreshFiles}/>}
             {page === 'notifications' && <NotificationsPage items={notifications} onRead={markRead} onAllRead={markAllRead}/>}
-            {page === 'settings' && <SettingsPage isFa={isFa} dark={dark} setDark={setDark} setLanguage={lang => i18n.changeLanguage(lang)}/>}
+            {page === 'settings' && <SettingsPage isFa={isFa} dark={resolvedTheme === 'dark'} setDark={value => setTheme(value ? 'dark' : 'light')} setLanguage={lang => i18n.changeLanguage(lang)}/>}
           </>}
           <footer className="cw-footer"><span>VIGO · Coach workspace</span><span>داده‌ها از API مستندشده دریافت می‌شوند.</span></footer>
         </main>
