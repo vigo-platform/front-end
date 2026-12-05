@@ -66,6 +66,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     if (isPreview) {
       if (view === 'orders') {
         const filtered = previewOrders.filter((order) =>
+          (admin || order.athleteId === 101) &&
           (!filters.status || order.status === filters.status) &&
           (!filters.orderId || String(order.orderId) === filters.orderId) &&
           (!filters.purchaseReference || String(order.purchaseReference) === filters.purchaseReference) &&
