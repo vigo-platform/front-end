@@ -70,6 +70,8 @@ function AppRouter() {
               <Route path="files" element={<AthleteDashboardPage isPreview />} />
               <Route path="notifications" element={<AthleteDashboardPage isPreview />} />
               <Route path="profile" element={<AthleteDashboardPage isPreview />} />
+              <Route path="orders" element={<PurchaseHistoryPage view="orders" />} />
+              <Route path="subscriptions" element={<PurchaseHistoryPage view="subscriptions" />} />
               <Route path="workouts" element={<Navigate to="/_preview/athlete" replace />} />
               <Route path="workouts/:workoutId" element={<Navigate to="/_preview/athlete" replace />} />
               <Route path="coaches" element={<CoachDirectoryPage />} />
@@ -79,6 +81,7 @@ function AppRouter() {
             <Route path="/_preview/admin" element={<PreviewWorkspaceRoute role="ADMIN" />}>
               <Route index element={<AdminDashboardPage />} />
               <Route path="profile" element={<Navigate to="/_preview/admin" replace />} />
+              <Route path="orders" element={<PurchaseHistoryPage admin />} />
             </Route>
             <Route path="/_preview/coach" element={<PreviewWorkspaceRoute role="COACH" />}>
               <Route index element={<CoachWorkspacePage isPreview />} />
