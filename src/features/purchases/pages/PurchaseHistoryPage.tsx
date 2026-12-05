@@ -11,6 +11,18 @@ import type { OrderDetails, Subscription } from '../types/purchase.types'
 type View = 'orders' | 'subscriptions'
 type SubscriptionTab = 'active' | 'past'
 
+const previewOrders: OrderDetails[] = [
+  { orderId: 7301, purchaseReference: 98301, athleteId: 101, status: 'SETTLED', plan: { planId: 401, coachId: 202, title: 'Strength & Conditioning', amount: 1800000, currency: 'IRR', durationDays: 90 }, createdAt: '2026-11-18T10:20:00Z', settledAt: '2026-11-18T10:22:00Z', subscriptionActivationStatus: 'ACTIVATED' },
+  { orderId: 7302, purchaseReference: 98302, athleteId: 101, status: 'PROCESSING', plan: { planId: 402, coachId: 202, title: 'Mobility & Recovery', amount: 1200000, currency: 'IRR', durationDays: 60 }, createdAt: '2026-12-02T12:15:00Z', settledAt: null, subscriptionActivationStatus: 'PENDING' },
+  { orderId: 7303, purchaseReference: 98303, athleteId: 103, status: 'CANCELLED', plan: { planId: 403, coachId: 205, title: 'Core Stability', amount: 950000, currency: 'IRR', durationDays: 30 }, createdAt: '2026-10-28T08:00:00Z', settledAt: null, subscriptionActivationStatus: null },
+]
+
+const previewSubscriptions: Subscription[] = [
+  { subscriptionId: 8401, orderId: 7301, planId: 401, coachId: 202, planTitle: 'Strength & Conditioning', amount: 1800000, currency: 'IRR', durationDays: 90, status: 'ACTIVE', planArchived: false, startsAt: '2026-11-18T10:22:00Z', endsAt: '2027-02-16T10:22:00Z', createdAt: '2026-11-18T10:22:00Z' },
+  { subscriptionId: 8402, orderId: 7290, planId: 405, coachId: 202, planTitle: 'Mobility Basics', amount: 800000, currency: 'IRR', durationDays: 30, status: 'EXPIRED', planArchived: true, startsAt: '2026-08-01T09:00:00Z', endsAt: '2026-08-31T09:00:00Z', createdAt: '2026-08-01T09:00:00Z' },
+  { subscriptionId: 8403, orderId: 7284, planId: 406, coachId: 205, planTitle: 'Core Stability', amount: 950000, currency: 'IRR', durationDays: 30, status: 'CANCELLED', planArchived: false, startsAt: '2026-07-12T09:00:00Z', endsAt: '2026-08-11T09:00:00Z', createdAt: '2026-07-12T09:00:00Z' },
+]
+
 const emptyFilters = {
   status: '',
   orderId: '',
@@ -31,7 +43,7 @@ function amountLabel(amount: number | null, currency: string | null, locale: str
 
 function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boolean; view?: View }) {
   const { i18n } = useTranslation()
-  const { accessToken } = useAuth()
+  const { accessToken, isPreview } = useAuth()
   const fa = i18n.language.startsWith('fa')
   const [subscriptionTab, setSubscriptionTab] = useState<SubscriptionTab>('active')
   const [page, setPage] = useState(0)
@@ -49,6 +61,32 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     let active = true
     setLoading(true)
     setError('')
+
+    if (isPreview) {
+      if (view === 'orders') {
+        const filtered = previewOrders.filter((order) =>
+          (!filters.status || order.status === filters.status) &&
+          (!filters.orderId || String(order.orderId) === filters.orderId) &&
+          (!filters.purchaseReference || String(order.purchaseReference) === filters.purchaseReference) &&
+          (!filters.athleteId || String(order.athleteId) === filters.athleteId) &&
+          (!filters.planId || String(order.plan.planId) === filters.planId) &&
+          (!filters.coachId || String(order.plan.coachId) === filters.coachId) &&
+          (!filters.title || order.plan.title === filters.title) &&
+          (!filters.amount || String(order.plan.amount) === filters.amount) &&
+          (!filters.currency || order.plan.currency === filters.currency),
+        )
+        setOrders(filtered.slice(page * 20, page * 20 + 20))
+        setTotalElements(filtered.length)
+        setTotalPages(Math.ceil(filtered.length / 20))
+      } else {
+        const filtered = previewSubscriptions.filter((subscription) => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
+        setSubscriptions(filtered.slice(page * 20, page * 20 + 20))
+        setTotalElements(filtered.length)
+        setTotalPages(Math.ceil(filtered.length / 20))
+      }
+      setLoading(false)
+      return () => { active = false }
+    }
 
     const request = view === 'orders'
       ? purchaseService.listOrders(accessToken, page, 20, filters).then((result) => {
@@ -75,7 +113,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     })
 
     return () => { active = false }
-  }, [accessToken, view, subscriptionTab, page, fa, filters])
+  }, [accessToken, isPreview, view, subscriptionTab, page, fa, filters])
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -199,7 +237,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                     <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${order.status === 'SETTLED' && order.subscriptionActivationStatus === 'ACTIVATED' ? 'bg-success-surface text-success-fg' : 'bg-warning-surface text-warning-fg'}`}>
                       {order.subscriptionActivationStatus === 'ACTIVATED' ? (fa ? 'فعال‌شده' : 'Activated') : order.status}
                     </span>
-                    <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{fa ? 'جزئیات' : 'Details'} →</Link>
+                    {!isPreview && <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{fa ? 'جزئیات' : 'Details'} →</Link>}
                   </div>
                 </article>
               ))}
@@ -217,7 +255,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-sm font-bold text-fg">{amountLabel(subscription.amount, subscription.currency, i18n.language)}</span>
                   <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{subscription.status}</span>
-                  {subscription.orderId && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{fa ? 'مشاهده سفارش' : 'View order'} →</Link>}
+                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{fa ? 'مشاهده سفارش' : 'View order'} →</Link>}
                 </div>
               </article>
             ))}
