@@ -23,6 +23,7 @@ const adminNavigationItems: NavigationItem[] = [
 
 const previewAdminNavigationItems: NavigationItem[] = [
   { label: 'navigation.overview', href: '/_preview/admin' },
+  { label: 'navigation.orders', href: '/_preview/admin/orders' },
   { label: 'navigation.myProfile', href: '/_preview/admin/profile' },
 ]
 
