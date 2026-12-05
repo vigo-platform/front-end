@@ -1,28 +1,64 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import AppShell from '../../../shared/components/layout/AppShell'
-import { useAuth } from '../../auth/context/auth-context'
-import { previewCoachPlans, previewCoachRelations } from '../../auth/data/dashboard-preview'
-import { loadWorkoutDraft } from '../services/workout-draft.service'
-import { planService } from '../../coaches/services/plan.service'
-import type { ManagedCoachPlan } from '../../coaches/types/coach.types'
-import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { useTranslation } from 'react-i18next'
-import CoachAthletesPanel from '../../relationships/components/CoachAthletesPanel'
+import AppShell from '../../../shared/components/layout/AppShell'
+import Button from '../../../shared/components/ui/Button'
+import { useAuth } from '../../auth/context/auth-context'
+import { previewCoachPlans, previewCoachProfile, previewCoachRelations } from '../../auth/data/dashboard-preview'
+import { coachService } from '../../coaches/services/coach.service'
+import { planService } from '../../coaches/services/plan.service'
+import { coachSubscriptionService } from '../../coaches/services/subscription.service'
+import type { CoachProfile, CoachSubscription, ManagedCoachPlan } from '../../coaches/types/coach.types'
+import { notificationService } from '../../notifications/services/notification.service'
+import type { NotificationItem } from '../../notifications/types/notification.types'
+import './coach-dashboard.css'
 
-interface CoachDashboardPageProps {
-  isPreview?: boolean
+type DashboardPlan = Pick<ManagedCoachPlan,
+  'planId' | 'title' | 'summary' | 'description' | 'price' | 'compareAtPrice' |
+  'currency' | 'durationDays' | 'isActive' | 'isArchived' | 'createdAt' | 'includes'>
+
+const previewSubscriptions: CoachSubscription[] = [
+  { subscription_id: 501, athlete_id: 102, athlete_display_name: 'Taylor Reed', plan_id: 401, plan_title: 'Strength & Conditioning', subscription_status: 'ACTIVE', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-12-30T23:59:59Z', delivery_status: 'DELIVERED', program_revision: 2, program_assigned_at: '2026-10-02T10:00:00Z' },
+  { subscription_id: 502, athlete_id: 103, athlete_display_name: 'Casey Lee', plan_id: 402, plan_title: 'Mobility & Recovery', subscription_status: 'ACTIVE', starts_at: '2026-10-12T00:00:00Z', ends_at: '2027-01-12T23:59:59Z', delivery_status: 'WAITING_FOR_PROGRAM', program_revision: 0, program_assigned_at: null },
+]
+
+const previewNotifications: NotificationItem[] = [
+  { id: 1, title: 'New athlete subscription', body: 'Taylor Reed joined Strength & Conditioning.', created_at: '2026-12-04T10:00:00Z', read_at: null },
+  { id: 2, title: 'Program delivered', body: 'The latest program revision was assigned successfully.', created_at: '2026-12-03T08:30:00Z', read_at: '2026-12-03T09:00:00Z' },
+]
+
+const iconPaths: Record<string, ReactNode> = {
+  plans: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h7M9 11h5"/></>,
+  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+  bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,
+  plus: <path d="M12 5v14M5 12h14"/>,
+  upload: <><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M20 15v5H4v-5"/></>,
+  edit: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></>,
+  chevron: <path d="m9 18 6-6-6-6"/>,
+  check: <path d="m5 12 4 4L19 6"/>,
 }
 
-function formatNumber(value: number, locale = 'en') {
+function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{iconPaths[name]}</svg>
+}
+
+function formatNumber(value: number, locale: string) {
   return new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US').format(value)
 }
 
-function formatCurrency(value: number, currency: string, locale = 'en') {
+function formatDate(value: string | null | undefined, locale: string) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'medium' }).format(date)
+}
+
+function formatPrice(value: number, currency: string, locale: string) {
   try {
     return new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US', {
       style: 'currency',
-      currency,
+      currency: currency || 'IRR',
       maximumFractionDigits: 0,
     }).format(value)
   } catch {
@@ -30,75 +66,30 @@ function formatCurrency(value: number, currency: string, locale = 'en') {
   }
 }
 
-interface DashboardPlan {
-  id: string | number
-  title: string
-  summary: string | null
-  description: string | null
-  price: number
-  compareAtPrice: number | null
-  currency: string
-  durationDays: number
-  isActive: boolean
-  isArchived: boolean
-  features: Array<{ id: number; label: string }>
-  includes: string[]
-  createdAt?: string
+function StatCard({ icon, value, label, note, warning = false }: { icon: string; value: number; label: string; note: string; warning?: boolean }) {
+  return (
+    <article className="cd-stat-card">
+      <span className={`cd-stat-icon ${warning ? 'is-warning' : ''}`}><Icon name={icon} /></span>
+      <div>
+        <strong>{value.toLocaleString()}</strong>
+        <b>{label}</b>
+        <small>{note}</small>
+      </div>
+    </article>
+  )
 }
 
-function formatDate(value?: string | null, locale = 'en') {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', { month: 'short', year: 'numeric' }).format(date)
-}
-
-function CoachDashboardPage({ isPreview = false }: CoachDashboardPageProps) {
+function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
   const { t, i18n } = useTranslation()
   const { user, accessToken, isPreview: previewContext } = useAuth()
   const preview = Boolean(isPreview || previewContext)
+  const isFa = i18n.language.startsWith('fa')
+  const locale = isFa ? 'fa' : 'en'
   const coachPath = preview ? '/_preview/coach' : '/coach'
-  const firstName = user?.display_name?.trim().split(/\s+/)[0] || t('ui.Coach')
-  const draft = loadWorkoutDraft()
-  const activeAthletes = preview ? previewCoachRelations.filter((item) => item.status === 'ACTIVE') : []
-  const [athleteCount, setAthleteCount] = useState<number | null>(preview ? activeAthletes.length : null)
-  const [plans, setPlans] = useState<ManagedCoachPlan[]>([])
-  const [isLoadingPlans, setIsLoadingPlans] = useState(!preview)
-  const [planError, setPlanError] = useState('')
-
-  useEffect(() => {
-    if (preview || !accessToken) return
-
-    let active = true
-
-    Promise.resolve()
-      .then(() => {
-        if (!active) return undefined
-        setIsLoadingPlans(true)
-        setPlanError('')
-        setPlans([])
-        return planService.getMyPlans(accessToken)
-      })
-      .then((result) => {
-        if (active && result) setPlans(result)
-      })
-      .catch((error: unknown) => {
-        if (!active) return
-        setPlans([])
-        setPlanError(getUserErrorMessage(error, t, 'errors.loadData'))
-      })
-      .finally(() => {
-        if (active) setIsLoadingPlans(false)
-      })
-
-    return () => { active = false }
-  }, [accessToken, preview, t])
-
-  const visiblePlanError = preview || !accessToken ? '' : planError
-  const visibleIsLoadingPlans = !preview && Boolean(accessToken) && isLoadingPlans
-  const displayPlans: DashboardPlan[] = preview
+  const [profile, setProfile] = useState<CoachProfile | null>(preview ? previewCoachProfile : null)
+  const [plans, setPlans] = useState<DashboardPlan[]>(preview
     ? previewCoachPlans.map((plan) => ({
-        id: plan.plan_id,
+        planId: Number(plan.plan_id),
         title: plan.title,
         summary: null,
         description: plan.description,
@@ -108,221 +99,185 @@ function CoachDashboardPage({ isPreview = false }: CoachDashboardPageProps) {
         durationDays: plan.duration_days,
         isActive: plan.status === 'ACTIVE',
         isArchived: false,
-        features: [],
+        createdAt: undefined,
         includes: [...plan.includes],
       }))
-    : plans.map((plan) => ({
-        id: plan.planId,
-        title: plan.title,
-        summary: plan.summary,
-        description: plan.description,
-        price: plan.price,
-        compareAtPrice: plan.compareAtPrice,
-        currency: plan.currency,
-        durationDays: plan.durationDays,
-        isActive: plan.isActive,
-        isArchived: plan.isArchived,
-        features: plan.features,
-        includes: plan.includes,
-        createdAt: plan.createdAt,
-      }))
-  const activePlans = displayPlans.filter((plan) => plan.isActive && !plan.isArchived)
-  const archivedPlansCount = displayPlans.filter((plan) => plan.isArchived).length
+    : [])
+  const [subscriptions, setSubscriptions] = useState<CoachSubscription[]>(preview ? previewSubscriptions : [])
+  const [notifications, setNotifications] = useState<NotificationItem[]>(preview ? previewNotifications : [])
+  const [unreadCount, setUnreadCount] = useState(preview ? previewNotifications.filter((item) => !item.read_at).length : 0)
+  const [loading, setLoading] = useState(!preview)
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    if (preview || !accessToken) return
+    let active = true
+
+    async function loadDashboard() {
+      setLoading(true)
+      setLoadError('')
+      const [profileResult, plansResult, subscriptionsResult, notificationsResult, unreadResult] = await Promise.allSettled([
+        coachService.getMyProfile(accessToken),
+        planService.getMyPlans(accessToken),
+        coachSubscriptionService.getMySubscriptions(accessToken, { page: 0, size: 20 }),
+        notificationService.getNotifications(accessToken, 0, 3),
+        notificationService.getUnreadCount(accessToken),
+      ])
+
+      if (!active) return
+
+      if (profileResult.status === 'fulfilled') setProfile(profileResult.value)
+      if (plansResult.status === 'fulfilled') {
+        setPlans(plansResult.value.map((plan) => ({
+          planId: plan.planId,
+          title: plan.title,
+          summary: plan.summary,
+          description: plan.description,
+          price: plan.price,
+          compareAtPrice: plan.compareAtPrice,
+          currency: plan.currency,
+          durationDays: plan.durationDays,
+          isActive: plan.isActive,
+          isArchived: plan.isArchived,
+          createdAt: plan.createdAt,
+          includes: plan.includes,
+        })))
+      } else {
+        setLoadError(t('errors.loadData'))
+      }
+      if (subscriptionsResult.status === 'fulfilled') setSubscriptions(subscriptionsResult.value)
+      if (notificationsResult.status === 'fulfilled') setNotifications(notificationsResult.value.items ?? [])
+      if (unreadResult.status === 'fulfilled') setUnreadCount(unreadResult.value.unread_count ?? 0)
+      setLoading(false)
+    }
+
+    void loadDashboard()
+    return () => { active = false }
+  }, [accessToken, preview, t])
+
+  const activePlans = useMemo(() => plans.filter((plan) => plan.isActive && !plan.isArchived), [plans])
+  const activeSubscriptions = useMemo(() => subscriptions.filter((item) => item.subscription_status === 'ACTIVE'), [subscriptions])
+  const waitingSubscriptions = useMemo(() => subscriptions.filter((item) => item.delivery_status === 'WAITING_FOR_PROGRAM'), [subscriptions])
+  const activeAthletes = useMemo(() => new Set(activeSubscriptions.map((item) => item.athlete_id)).size, [activeSubscriptions])
+  const firstName = (profile?.display_name || user?.display_name || t('ui.Coach')).trim().split(/\s+/)[0]
+  const profileStatus = profile?.status || 'PENDING'
+  const profileStatusLabel = profileStatus === 'APPROVED'
+    ? (isFa ? 'پروفایل تأیید شده' : 'Profile approved')
+    : profileStatus === 'REJECTED'
+      ? (isFa ? 'نیازمند بازبینی' : 'Needs review')
+      : (isFa ? 'در انتظار تأیید' : 'Pending approval')
+  const today = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(new Date())
+
+  const openPlans = () => { window.location.href = coachPath + '/plans' }
+  const openFiles = () => { window.location.href = coachPath + '/files' }
 
   return (
-    <AppShell title={t("ui.Overview")}>
-      <div className="mx-auto w-full max-w-[1240px] space-y-8">
-        <section className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
+    <AppShell title={t('ui.Overview')}>
+      <div className="cd-dashboard" dir={isFa ? 'rtl' : 'ltr'}>
+        <div className="cd-heading">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-[2px] text-fg-secondary">{t("ui.Coach workspace")}</p>
-            <h1 className="mt-3 text-[32px] font-bold leading-[1.08] tracking-[-1.5px] text-fg sm:text-[42px]">
-              {t('ui.Welcome back, {{name}}.', { name: firstName })}
-            </h1>
-            <p className="mt-2 text-[13px] leading-6 text-fg-secondary">{t("ui.Your athletes, coaching plans, and content workspace.")}</p>
+            <p>{today}</p>
+            <h1>{isFa ? `سلام ${firstName}، آماده‌ای؟` : `Welcome back, ${firstName}`}</h1>
+            <span>{isFa ? 'این هم خلاصه‌ای از وضعیت امروز فضای مربیگری شما.' : 'Here is what is happening in your coaching workspace today.'}</span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-success-border bg-success-surface px-3.5 py-2 text-[9px] font-bold uppercase tracking-[1px] text-success-fg">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-hover" />{t('ui.' + (user?.status || 'Status unavailable'))}
-            </span>
-            <span className="rounded-full border border-border-default bg-surface px-3.5 py-2 text-[9px] font-semibold uppercase tracking-[1px] text-fg-secondary">
-              {t('ui.Member since')} {formatDate(user?.created_at, i18n.language)}
-            </span>
-          </div>
-        </section>
+          <Button size="md" onClick={openPlans} className="cd-create-button"><Icon name="plus" size={17} />{isFa ? 'ساخت پلن جدید' : 'Create new plan'}</Button>
+        </div>
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <article className="rounded-[18px] border border-border-default bg-surface p-5">
-            <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-fg-muted">{t("ui.Athlete relationships")}</p>
-            <p className="mt-4 text-[30px] font-bold tracking-[-1px] text-fg">{athleteCount === null ? '—' : formatNumber(athleteCount, i18n.language)}</p>
-            <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Coach relationships")}</p>
-          </article>
-          <article className="rounded-[18px] border border-border-default bg-surface p-5">
-            <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-fg-muted">{t("ui.Active plans")}</p>
-            <p className="mt-4 text-[30px] font-bold tracking-[-1px] text-fg">{visibleIsLoadingPlans ? t('ui.Loading...') : visiblePlanError ? '—' : formatNumber(activePlans.length, i18n.language)}</p>
-            <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Published coaching plans")}</p>
-          </article>
-          <article className="rounded-[18px] border border-border-default bg-surface p-5">
-            <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-fg-muted">{t("ui.Workout draft")}</p>
-            <p className="mt-4 text-[30px] font-bold tracking-[-1px] text-fg">{formatNumber(draft.exercises.length, i18n.language)}</p>
-            <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Exercises in this browser")}</p>
-          </article>
-          <article className="rounded-[18px] border border-border-default bg-surface p-5">
-            <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-fg-muted">{t("ui.Account role")}</p>
-            <p className="mt-4 text-[25px] font-bold tracking-[-0.8px] text-fg">{t("ui.Coach")}</p>
-            <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Your current Vigo role")}</p>
-          </article>
-        </section>
-
-        <section className="relative flex min-h-[270px] flex-col justify-between overflow-hidden rounded-[22px] bg-sidebar p-7 text-sidebar-fg sm:p-9">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-[330px] w-[330px] rounded-full border-[48px] border-sidebar-fg/[0.04]" />
-          <div className="relative max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-surface/10 px-3 py-1.5 text-[9px] font-bold uppercase tracking-[1.2px] text-sidebar-active">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand" />{t("ui.Your coaching workspace")}
-            </span>
-            <h2 className="mt-6 max-w-lg text-[29px] font-bold leading-[1.12] tracking-[-1.1px] sm:text-[36px]">{t("ui.Build a better plan for every athlete.")}</h2>
-            <p className="mt-3 max-w-md text-[12px] leading-6 text-sidebar-fg/60">{t("ui.Organize your exercise resources and prepare structured workout drafts for your coaching workflow.")}</p>
-          </div>
-          <Link to={coachPath + '/workouts/new'} className="relative mt-8 inline-flex h-11 w-fit items-center gap-3 rounded-full bg-brand px-5 text-[11px] font-bold text-on-brand transition hover:bg-brand-hover">
-            {t("ui.Create workout draft")} <span aria-hidden="true">→</span>
-          </Link>
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-8 text-[150px] font-black leading-none tracking-[-16px] text-sidebar-fg/[0.045]">V</span>
-        </section>
-
-        <section className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-          <CoachAthletesPanel accessToken={accessToken} preview={preview} onTotalChange={setAthleteCount} />
-
-          <article className="rounded-[20px] border border-border-default bg-surface p-6 sm:p-7">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-fg-muted">{t("ui.Plan management")}</p>
-                <h2 className="mt-2 text-[21px] font-bold tracking-[-0.7px]">{t("ui.Your plans")}</h2>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[9px] font-semibold text-fg-muted">
-                {!preview && <Link to="/coach/plans" className="rounded-full bg-brand px-4 py-2 text-xs font-bold text-on-brand hover:bg-brand-hover">{t('plans.manage')}</Link>}
-                <span>{t("ui.{{count}} total plans", { count: displayPlans.length })}</span>
-                <span className="rounded-full bg-success-surface px-2.5 py-1 text-success-fg">
-                  {t("ui.{{count}} active", { count: activePlans.length })}
-                </span>
-                {archivedPlansCount > 0 && (
-                  <span className="rounded-full bg-surface-muted px-2.5 py-1">
-                    {t("ui.{{count}} archived", { count: archivedPlansCount })}
-                  </span>
-                )}
-              </div>
+        <section className="cd-hero">
+          <div className="cd-hero-art" aria-hidden="true"><span>V</span></div>
+          <div className="cd-hero-copy">
+            <span className="cd-hero-badge"><i />{profileStatusLabel}</span>
+            <h2>{isFa ? 'هر ورزشکار، یک مسیر اختصاصی.' : 'A personal path for every athlete.'}</h2>
+            <p>{isFa ? 'برنامه‌ها را به‌موقع تحویل دهید و ارتباط حرفه‌ای‌تری با ورزشکاران خود بسازید.' : 'Deliver programs on time and build stronger relationships with your athletes.'}</p>
+            <div className="cd-hero-actions">
+              <Button onClick={openFiles} className="cd-hero-primary"><Icon name="upload" size={17} />{isFa ? 'مدیریت فایل‌ها' : 'Manage files'}</Button>
+              <Link to={coachPath + '/workouts/new'} className="cd-hero-secondary">{isFa ? 'ساخت برنامه تمرینی' : 'Create workout'}</Link>
             </div>
-            {visiblePlanError ? (
-              <div role="alert" className="mt-5 rounded-xl border border-danger-border bg-danger-surface px-5 py-6 text-center">
-                <p className="text-[12px] font-semibold text-danger-fg">{t('errors.loadData')}</p>
-                <p className="mt-1 text-[10px] text-danger-fg">{visiblePlanError}</p>
-              </div>
-            ) : visibleIsLoadingPlans ? (
-              <div className="mt-5 rounded-xl border border-border-default bg-surface-subtle px-5 py-7 text-center text-[11px] text-fg-muted">
-                {t('ui.Loading...')}
-              </div>
-            ) : displayPlans.length > 0 ? (
-              <div className="mt-5 space-y-3">
-                {displayPlans.map((plan) => {
-                  const statusLabel = plan.isArchived ? 'ARCHIVED' : plan.isActive ? 'ACTIVE' : 'INACTIVE'
-                  const planFeatures = [
-                    ...plan.features.map((feature) => feature.label),
-                    ...plan.includes,
-                  ]
-                  return (
-                    <div key={plan.id} className="rounded-xl border border-border-default bg-surface-subtle p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="text-[13px] font-bold text-fg">{plan.title}</h3>
-                          {(plan.summary || plan.description) && (
-                            <p className="mt-1 line-clamp-2 text-[10px] leading-5 text-fg-muted">
-                              {plan.summary || plan.description}
-                            </p>
-                          )}
-                        </div>
-                        <span className={`rounded-full px-2.5 py-1 text-[8px] font-bold uppercase tracking-wide ${
-                          plan.isArchived
-                            ? 'bg-surface-muted text-fg-muted'
-                            : plan.isActive
-                              ? 'bg-success-surface text-success-fg'
-                              : 'bg-warning-surface text-warning-fg'
-                        }`}>
-                          {t(`ui.${statusLabel}`)}
-                        </span>
-                      </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold text-fg-secondary">
-                        <span>{formatCurrency(plan.price, plan.currency, i18n.language)}</span>
-                        {plan.compareAtPrice != null && plan.compareAtPrice > plan.price && (
-                          <span className="text-fg-muted line-through">
-                            {formatCurrency(plan.compareAtPrice, plan.currency, i18n.language)}
-                          </span>
-                        )}
-                        <span aria-hidden="true">·</span>
-                        <span>{t('ui.{{count}} days', { count: formatNumber(plan.durationDays, i18n.language) })}</span>
-                        {plan.createdAt && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>{t('ui.Created')} {formatDate(plan.createdAt, i18n.language)}</span>
-                          </>
-                        )}
-                      </div>
-                      {planFeatures.length > 0 && (
-                        <ul className="mt-3 flex flex-wrap gap-1.5">
-                          {planFeatures.map((feature, index) => (
-                            <li key={feature + index} className="rounded-full border border-border-default bg-surface px-2.5 py-1 text-[9px] text-fg-secondary">
-                              {feature}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+          </div>
+          <div className="cd-profile-status" aria-label={profileStatusLabel}>
+            <span><Icon name="check" size={23} /></span>
+            <b>{isFa ? 'وضعیت پروفایل' : 'Profile status'}</b>
+            <small>{profileStatusLabel}</small>
+          </div>
+        </section>
+
+        <section className="cd-stat-grid" aria-label={isFa ? 'آمار داشبورد' : 'Dashboard statistics'}>
+          <StatCard icon="plans" value={activePlans.length} label={isFa ? 'پلن فعال' : 'Active plans'} note={isFa ? 'قابل مشاهده برای ورزشکاران' : 'Visible to athletes'} />
+          <StatCard icon="users" value={activeSubscriptions.length} label={isFa ? 'اشتراک فعال' : 'Active subscriptions'} note={isFa ? 'بر اساس اشتراک‌های شما' : 'Based on your subscriptions'} />
+          <StatCard icon="clock" value={waitingSubscriptions.length} label={isFa ? 'در انتظار برنامه' : 'Awaiting program'} note={isFa ? 'نیازمند اقدام شما' : 'Needs your action'} warning />
+          <StatCard icon="bell" value={unreadCount} label={isFa ? 'اعلان خوانده‌نشده' : 'Unread notifications'} note={isFa ? 'در مرکز اعلان‌ها' : 'In notification center'} />
+        </section>
+
+        {loadError && <p role="status" className="cd-load-note">{loadError}</p>}
+
+        <div className="cd-dashboard-grid">
+          <section className="cd-card cd-delivery-card" id="program-delivery">
+            <div className="cd-section-title">
+              <h2>{isFa ? 'تحویل برنامه‌ها' : 'Program delivery'}</h2>
+              <button type="button" onClick={openFiles} className="cd-text-button">{isFa ? 'مدیریت فایل‌ها' : 'Manage files'}<Icon name="chevron" size={14} /></button>
+            </div>
+            {loading ? (
+              <div className="cd-empty">{isFa ? 'در حال دریافت اطلاعات...' : 'Loading dashboard data...'}</div>
+            ) : subscriptions.length ? (
+              <div className="cd-delivery-list">
+                {subscriptions.slice(0, 3).map((item) => (
+                  <div className="cd-delivery-row" key={item.subscription_id}>
+                    <span className="cd-athlete-avatar">{item.athlete_display_name?.slice(0, 1) || 'A'}</span>
+                    <div className="cd-athlete-info">
+                      <b>{item.athlete_display_name}</b>
+                      <small>{item.plan_title}</small>
                     </div>
-                  )
-                })}
+                    <span className={`cd-badge ${item.delivery_status === 'DELIVERED' ? 'is-success' : 'is-warning'}`}>
+                      {item.delivery_status === 'DELIVERED' ? (isFa ? 'تحویل شده' : 'Delivered') : (isFa ? 'در انتظار برنامه' : 'Waiting for program')}
+                    </span>
+                    <span className="cd-row-date">{formatDate(item.delivery_status === 'DELIVERED' ? item.program_assigned_at : item.starts_at, locale)}</span>
+                    <button type="button" className="cd-round-arrow" onClick={openFiles} aria-label={isFa ? 'مدیریت فایل برنامه' : 'Manage program files'}><Icon name="chevron" size={15} /></button>
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="mt-5 rounded-xl border border-dashed border-border-default bg-surface-subtle px-5 py-7 text-center">
-                <p className="text-[12px] font-semibold text-fg">{t("ui.No coaching plans yet")}</p>
-                <p className="mt-1 text-[10px] text-fg-muted">{t("ui.Create your first coaching plan to manage it here.")}</p>
-              </div>
+              <div className="cd-empty">{isFa ? 'هنوز اشتراکی برای نمایش وجود ندارد.' : 'No subscriptions to show yet.'}</div>
             )}
-          </article>
-        </section>
+          </section>
 
-        <section>
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-fg-muted">{t("ui.Workspace tools")}</p>
-            <h2 className="mt-2 text-[22px] font-bold tracking-[-0.8px] text-fg">{t("ui.Create and organize")}</h2>
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <Link to={coachPath + '/exercises'} className="group rounded-[18px] border border-border-default bg-surface p-5 transition hover:-translate-y-1 hover:border-success-border hover:shadow-[0_14px_32px_rgba(35,42,23,0.06)]">
-              <span className="text-[9px] font-bold tracking-[1.5px] text-fg-muted">{t('ui.01 / LIBRARY')}</span>
-              <h3 className="mt-5 text-[15px] font-bold text-fg">{t("ui.Exercise library")}</h3>
-              <p className="mt-2 text-[10px] leading-5 text-fg-secondary">{t("ui.Browse the current exercise interface and sample movement catalog.")}</p>
-              <span className="mt-5 inline-flex gap-2 text-[10px] font-bold text-success-fg group-hover:gap-3">{t('ui.Open library →')}</span>
-            </Link>
-            <Link to={coachPath + '/workouts/new'} className="group rounded-[18px] border border-border-default bg-surface p-5 transition hover:-translate-y-1 hover:border-success-border hover:shadow-[0_14px_32px_rgba(35,42,23,0.06)]">
-              <span className="text-[9px] font-bold tracking-[1.5px] text-fg-muted">{t('ui.02 / BUILDER')}</span>
-              <h3 className="mt-5 text-[15px] font-bold text-fg">{t("ui.Workout builder")}</h3>
-              <p className="mt-2 text-[10px] leading-5 text-fg-secondary">{t("ui.Arrange exercises, sets, reps, and rest periods in a local draft.")}</p>
-              <span className="mt-5 inline-flex gap-2 text-[10px] font-bold text-success-fg group-hover:gap-3">{t('ui.Build a workout →')}</span>
-            </Link>
-            <Link to={coachPath + '/workouts'} className="group rounded-[18px] border border-border-default bg-surface p-5 transition hover:-translate-y-1 hover:border-success-border hover:shadow-[0_14px_32px_rgba(35,42,23,0.06)]">
-              <span className="text-[9px] font-bold tracking-[1.5px] text-fg-muted">{t('ui.03 / DRAFTS')}</span>
-              <h3 className="mt-5 text-[15px] font-bold text-fg">{t("ui.My workouts")}</h3>
-              <p className="mt-2 text-[10px] leading-5 text-fg-secondary">{t("ui.Continue editing workout drafts saved in this browser.")}</p>
-              <span className="mt-5 inline-flex gap-2 text-[10px] font-bold text-success-fg group-hover:gap-3">{t('ui.View drafts →')}</span>
-            </Link>
-          </div>
-        </section>
-
-        <section className="rounded-[20px] border border-border-default bg-surface-muted p-6 sm:p-7">
-          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-success-fg">{t('ui.Account')}</p>
-              <h2 className="mt-2 text-[17px] font-bold text-fg">{user?.display_name || t('ui.Coach profile')}</h2>
-              <p className="mt-1 text-[11px] text-fg-muted">{user?.email || t('ui.Email not available')} · {user?.phone || t('ui.No phone number')}</p>
+          <section className="cd-card cd-quick-card">
+            <div className="cd-section-title"><h2>{isFa ? 'دسترسی سریع' : 'Quick actions'}</h2></div>
+            <div className="cd-quick-grid">
+              <Link to={coachPath + '/plans'} className="cd-quick-action"><span><Icon name="plus" /></span><b>{isFa ? 'مدیریت پلن‌ها' : 'Manage plans'}</b><Icon name="chevron" size={14} /></Link>
+              <Link to={coachPath + '/workouts/new'} className="cd-quick-action"><span><Icon name="edit" /></span><b>{isFa ? 'ساخت برنامه تمرینی' : 'Build workout'}</b><Icon name="chevron" size={14} /></Link>
+              <Link to={coachPath + '/files'} className="cd-quick-action"><span><Icon name="upload" /></span><b>{isFa ? 'مدیریت فایل‌ها' : 'Manage files'}</b><Icon name="chevron" size={14} /></Link>
+              <Link to={coachPath + '/exercises'} className="cd-quick-action"><span><Icon name="plans" /></span><b>{isFa ? 'کتابخانه تمرین' : 'Exercise library'}</b><Icon name="chevron" size={14} /></Link>
             </div>
-            <span className="inline-flex w-fit rounded-full border border-success-border bg-surface/70 px-3 py-1.5 text-[8px] font-bold uppercase tracking-[1px] text-success-fg">{t('ui.' + (user?.status || 'Status unavailable'))}</span>
+          </section>
+
+          <section className="cd-card cd-notification-card">
+            <div className="cd-section-title"><h2>{isFa ? 'اعلان‌های اخیر' : 'Recent notifications'}</h2></div>
+            {notifications.length ? notifications.slice(0, 2).map((item) => (
+              <div className="cd-mini-note" key={item.id}>
+                <span className={`cd-note-dot ${item.read_at ? '' : 'is-unread'}`} />
+                <div><b>{item.title}</b><p>{item.body}</p><small>{formatDate(item.created_at, locale)}</small></div>
+              </div>
+            )) : (
+              <div className="cd-empty cd-notification-empty">{isFa ? 'اعلان جدیدی وجود ندارد.' : 'No recent notifications.'}</div>
+            )}
+          </section>
+        </div>
+
+        <section className="cd-plan-strip">
+          <div>
+            <span>{isFa ? 'مدیریت پلن‌ها' : 'PLAN MANAGEMENT'}</span>
+            <h2>{isFa ? 'پلن‌های مربیگری شما' : 'Your coaching plans'}</h2>
+          </div>
+          <div className="cd-plan-strip-meta">
+            <b>{formatNumber(plans.length, locale)} {isFa ? 'پلن' : 'plans'}</b>
+            <span>{formatNumber(activePlans.length, locale)} {isFa ? 'فعال' : 'active'}</span>
+            <Link to={coachPath + '/plans'}>{isFa ? 'مشاهده پلن‌ها' : 'View plans'} <Icon name="chevron" size={14} /></Link>
           </div>
         </section>
+
+        {profile?.rejection_reason && <p className="cd-rejection-note">{profile.rejection_reason}</p>}
       </div>
     </AppShell>
   )
