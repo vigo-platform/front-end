@@ -8,7 +8,7 @@ import { previewCoachPlans, previewCoachProfile } from '../../auth/data/dashboar
 import { coachService } from '../../coaches/services/coach.service'
 import { planService } from '../../coaches/services/plan.service'
 import { coachSubscriptionService } from '../../coaches/services/subscription.service'
-import type { CoachProfile, CoachSubscription, ManagedCoachPlan } from '../../coaches/types/coach.types'
+import type { CoachProfile, CoachSubscription } from '../../coaches/types/coach.types'
 import { notificationService } from '../../notifications/services/notification.service'
 import type { NotificationItem } from '../../notifications/types/notification.types'
 import './coach-dashboard.css'
