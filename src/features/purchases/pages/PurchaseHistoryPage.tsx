@@ -157,7 +157,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                   min={min ?? undefined}
                   step={min !== null ? 1 : undefined}
                   maxLength={key === 'title' ? 100 : key === 'currency' ? 3 : undefined}
-                  max={key === 'currency' ? undefined : undefined}
+                  pattern={key === 'currency' ? '[A-Z]{3}' : undefined}
                   placeholder={key === 'currency' ? 'IRR' : undefined}
                   className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-xs text-fg"
                 />
