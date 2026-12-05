@@ -66,7 +66,7 @@ function OrderCheckoutPage({ admin = false }: { admin?: boolean }) {
 
   const content = (
       <div className="mx-auto w-full max-w-3xl space-y-6">
-        <Link to={admin ? '/admin/orders' : '/athlete/purchases'} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-fg-secondary hover:text-fg">
+        <Link to={admin ? '/admin/orders' : '/athlete/orders'} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-fg-secondary hover:text-fg">
           <span aria-hidden="true">←</span>{fa ? 'بازگشت به سفارش‌ها' : 'Back to orders'}
         </Link>
         <header>
@@ -100,7 +100,7 @@ function OrderCheckoutPage({ admin = false }: { admin?: boolean }) {
               <section className="rounded-3xl border border-success-border bg-success-surface p-6 sm:p-8">
                 <h2 className="text-lg font-bold text-fg">{fa ? 'خرید با موفقیت تکمیل شد' : 'Purchase completed'}</h2>
                 <p className="mt-2 text-sm leading-6 text-fg-secondary">{fa ? 'پرداخت تسویه شده و سرویس User فعال‌شدن دسترسی اشتراک را تأیید کرده است.' : 'Payment is settled and the User service confirmed subscription access.'}</p>
-                {!admin && <Link to="/athlete/purchases" className="mt-4 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-on-brand">{fa ? 'مشاهده اشتراک‌ها' : 'View subscriptions'}</Link>}
+                {!admin && <Link to="/athlete/subscriptions" className="mt-4 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-on-brand">{fa ? 'مشاهده اشتراک‌ها' : 'View subscriptions'}</Link>}
               </section>
             ) : !admin ? (
               <section className="rounded-3xl border border-border-default bg-surface p-6 sm:p-8">
@@ -113,7 +113,7 @@ function OrderCheckoutPage({ admin = false }: { admin?: boolean }) {
         ) : null}
       </div>
     )
-    return admin ? <AppShell title={fa ? 'پرداخت سفارش' : 'Order checkout'}>{content}</AppShell> : <AthleteWorkspaceShell active="purchases">{content}</AthleteWorkspaceShell>
+    return admin ? <AppShell title={fa ? 'پرداخت سفارش' : 'Order checkout'}>{content}</AppShell> : <AthleteWorkspaceShell active="orders">{content}</AthleteWorkspaceShell>
 }
 
 export default OrderCheckoutPage
