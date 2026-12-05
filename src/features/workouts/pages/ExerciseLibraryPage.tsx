@@ -5,6 +5,9 @@ import { useAuth } from '../../auth/context/auth-context'
 import { exerciseLibrary } from '../data/exercises'
 import { loadWorkoutDraft, saveWorkoutDraft } from '../services/workout-draft.service'
 import type { ExerciseCategory } from '../types/workout.types'
+import PageHeader from '../../../shared/components/PageHeader'
+import Icon from '../../../shared/components/Icon'
+import { EmptyState, NoticeBanner } from '../../../shared/components/ui'
 
 type CategoryFilter = 'ALL' | ExerciseCategory
 
@@ -14,6 +17,14 @@ const categoryLabels: Record<CategoryFilter, string> = {
   CARDIO: 'Cardio',
   MOBILITY: 'Mobility',
   CORE: 'Core',
+}
+
+const categoryIcons: Record<CategoryFilter, 'dumbbell' | 'activity' | 'layers' | 'target' | 'grid'> = {
+  ALL: 'grid',
+  STRENGTH: 'dumbbell',
+  CARDIO: 'activity',
+  MOBILITY: 'layers',
+  CORE: 'target',
 }
 
 function ExerciseLibraryPage() {
@@ -63,101 +74,125 @@ function ExerciseLibraryPage() {
 
   return (
     <AppShell title="Exercise library">
-      <div className="mx-auto w-full max-w-6xl space-y-7">
-        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <Link to={coachPath} className="text-sm font-medium text-muted hover:text-ink">
-              ← Coach workspace
+      <div className="mx-auto w-full max-w-[1280px] space-y-6">
+        <PageHeader
+          backTo={{ href: coachPath, label: 'Coach workspace' }}
+          eyebrow="Movement catalogue"
+          title="Exercise library"
+          description="Find movements and add them to your current workout draft."
+          actions={
+            <Link to={coachPath + '/workouts/new'} className="btn btn-dark btn-sm">
+              <Icon name="builder" size={15} />
+              Open workout builder
+              <span className="ms-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold text-ink">
+                {selectedIds.length}
+              </span>
             </Link>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight">
-              Exercise library
-            </h2>
-            <p className="mt-2 text-sm text-muted">
-              Find movements and add them to your current workout draft.
-            </p>
-          </div>
-          <Link
-            to={coachPath + '/workouts/new'}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-white transition hover:bg-[#30352a]"
-          >
-            Open workout builder ({selectedIds.length})
-          </Link>
-        </section>
+          }
+        />
 
-        <section className="rounded-2xl border border-[#e5e8dc] bg-[#f0f5e8] px-4 py-3 text-xs leading-5 text-[#5d6651]">
-          Sample exercise catalog for frontend development. It is not yet
-          connected to the backend exercise service.
-        </section>
+        <NoticeBanner tone="info">
+          Sample exercise catalog for frontend development. It is not yet connected to the backend
+          exercise service.
+        </NoticeBanner>
 
-        <section className="flex flex-col gap-3 sm:flex-row">
-          <label className="flex-1">
+        {/* ------------------------------------------------------------ Filters */}
+        <section className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+          <label className="relative flex-1">
             <span className="sr-only">Search exercises</span>
+            <Icon
+              name="search"
+              size={16}
+              className="pointer-events-none absolute inset-y-0 start-3 my-auto text-faint"
+            />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by exercise, muscle group, or equipment"
-              className="h-12 w-full rounded-xl border border-border bg-white px-4 text-sm outline-none transition focus:border-[#8da85d]"
+              className="field ps-9"
             />
           </label>
-          <label>
-            <span className="sr-only">Filter by category</span>
-            <select
-              value={category}
-              onChange={(event) =>
-                setCategory(event.target.value as CategoryFilter)
-              }
-              className="h-12 w-full rounded-xl border border-border bg-white px-4 text-sm outline-none focus:border-[#8da85d] sm:min-w-48"
-            >
-              {Object.entries(categoryLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+
+          <div className="hide-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5">
+            {(Object.keys(categoryLabels) as CategoryFilter[]).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={category === value}
+                onClick={() => setCategory(value)}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition ${
+                  category === value
+                    ? 'border-ink bg-ink text-paper'
+                    : 'border-line bg-paper text-muted hover:border-ink/40 hover:text-ink'
+                }`}
+              >
+                <Icon name={categoryIcons[value]} size={13} />
+                {categoryLabels[value]}
+              </button>
+            ))}
+          </div>
         </section>
 
+        {/* ------------------------------------------------------------ Results */}
         {filteredExercises.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-14 text-center">
-            <h3 className="font-semibold">No exercises found</h3>
-            <p className="mt-2 text-sm text-muted">
-              Try another search term or category.
-            </p>
-          </div>
+          <EmptyState
+            icon="search"
+            title="No exercises found"
+            description="Try another search term or category."
+          />
         ) : (
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {filteredExercises.map((exercise) => {
               const isSelected = selectedIds.includes(exercise.id)
 
               return (
                 <article
                   key={exercise.id}
-                  className="flex min-h-56 flex-col rounded-2xl border border-border bg-white p-5"
+                  className={`group flex min-h-[228px] flex-col rounded-[18px] border p-5 transition duration-300 ${
+                    isSelected
+                      ? 'border-accent-deep/60 bg-accent/[0.08]'
+                      : 'border-line bg-paper hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-[0_16px_36px_-24px_rgba(12,17,14,0.5)]'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="rounded-full bg-[#f0f5e8] px-3 py-1 text-[11px] font-semibold text-[#607b38]">
-                      {categoryLabels[exercise.category]}
+                    <span
+                      className={`grid h-9 w-9 place-items-center rounded-[10px] ${
+                        isSelected ? 'bg-accent text-ink' : 'bg-soft-gray text-ink'
+                      }`}
+                    >
+                      <Icon name={categoryIcons[exercise.category]} size={16} />
                     </span>
-                    <span className="text-xs text-muted">{exercise.equipment}</span>
+                    <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-faint">
+                      {exercise.equipment}
+                    </span>
                   </div>
-                  <h3 className="mt-5 text-lg font-semibold">{exercise.name}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted">
+
+                  <h3 className="mt-4 text-[16px] font-extrabold tracking-[-0.015em] text-ink">
+                    {exercise.name}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-[1.8] text-muted">
                     {exercise.description}
                   </p>
-                  <div className="mt-auto flex items-center justify-between gap-3 pt-6">
-                    <span className="text-xs font-medium text-muted">
-                      {exercise.muscle_group}
-                    </span>
+
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/80 pt-4">
+                    <div className="min-w-0">
+                      <p className="truncate text-[10.5px] font-bold text-ink">{exercise.muscle_group}</p>
+                      <p className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-faint">
+                        {categoryLabels[exercise.category]}
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => toggleExercise(exercise.id)}
-                      className={
+                      aria-pressed={isSelected}
+                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold transition ${
                         isSelected
-                          ? 'rounded-full border border-[#d8e4c5] bg-[#f0f5e8] px-4 py-2 text-xs font-semibold text-[#607b38]'
-                          : 'rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#30352a]'
-                      }
+                          ? 'border border-ink/15 bg-paper text-ink hover:border-danger/40 hover:text-danger'
+                          : 'bg-ink text-paper hover:bg-forest'
+                      }`}
                     >
-                      {isSelected ? 'Remove' : 'Add to workout'}
+                      <Icon name={isSelected ? 'check' : 'plus'} size={13} strokeWidth={2.2} />
+                      {isSelected ? 'Added' : 'Add'}
                     </button>
                   </div>
                 </article>

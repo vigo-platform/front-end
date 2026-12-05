@@ -6,14 +6,17 @@ import { previewCoachProfile as defaultPreviewCoachProfile } from '../../auth/da
 import type { CoachProfile, CoachProfileRequest } from '../../coaches/types/coach.types'
 import { userService } from '../services/user.service'
 import type { Gender, UpdateProfileRequest } from '../types/user.types'
+import PageHeader from '../../../shared/components/PageHeader'
+import Icon from '../../../shared/components/Icon'
+import { Avatar, NoticeBanner } from '../../../shared/components/ui'
 
 interface ProfilePageProps {
   isPreview?: boolean
   previewCoachProfile?: CoachProfile
 }
 
-const fieldClass = 'mt-2 w-full rounded-xl border border-[#e2e3dc] bg-[#fbfbf9] px-4 py-3 text-[12px] text-[#24251f] outline-none transition placeholder:text-[#a1a298] focus:border-[#a8c76d] focus:bg-white focus:ring-2 focus:ring-[#c7f36b]/20'
-const labelClass = 'text-[10px] font-semibold uppercase tracking-[1px] text-[#77796f]'
+const fieldClass = 'field mt-2'
+const labelClass = 'label'
 
 function ProfilePage({ isPreview = false, previewCoachProfile }: ProfilePageProps) {
   const { accessToken, user, updateUser, isPreview: previewContext } = useAuth()
@@ -146,48 +149,75 @@ function ProfilePage({ isPreview = false, previewCoachProfile }: ProfilePageProp
 
   return (
     <AppShell title="My profile">
-      <div className="mx-auto w-full max-w-[1040px] space-y-7">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-[2px] text-[#82975e]">Account settings</p>
-            <h1 className="mt-3 text-[34px] font-bold leading-tight tracking-[-1.4px] text-[#171815] sm:text-[40px]">Your profile</h1>
-            <p className="mt-2 max-w-xl text-[12px] leading-6 text-[#77786f]">Keep your account details up to date. Your verified contact information is managed separately.</p>
-          </div>
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#e2e2db] bg-white px-3.5 py-2 text-[9px] font-bold uppercase tracking-[1px] text-[#77786f]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#9bcf43]" />{user?.role ?? 'Member'} account
-          </span>
-        </header>
+      <div className="mx-auto w-full max-w-[1120px] space-y-6">
+        <PageHeader
+          eyebrow="Account settings"
+          title="Your profile"
+          description="Keep your account details up to date. Your verified contact information is managed separately."
+          actions={
+            <span className="chip chip-lime">
+              <span className="h-1.5 w-1.5 rounded-full bg-current" />
+              {user?.role ?? 'Member'} account
+            </span>
+          }
+        />
 
-        <form onSubmit={handleSubmit} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <form onSubmit={handleSubmit} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_312px]">
           <div className="space-y-5">
-            <section className="rounded-[20px] border border-[#e1e1da] bg-white p-6 sm:p-8">
-              <div className="border-b border-[#edede8] pb-5">
-                <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#82975e]">Personal information</p>
-                <h2 className="mt-2 text-[19px] font-bold tracking-[-0.5px] text-[#20211d]">Basic details</h2>
-                <p className="mt-1 text-[11px] text-[#85867d]">These fields are shared across your Vigo account.</p>
+            {/* --------------------------------------------- Personal details */}
+            <section className="card p-5 sm:p-7">
+              <div className="flex items-center gap-2.5 border-b border-line pb-4">
+                <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-soft-gray text-ink">
+                  <Icon name="user" size={15} />
+                </span>
+                <div>
+                  <h2 className="text-[14px] font-extrabold text-ink">Basic details</h2>
+                  <p className="mt-0.5 text-[10.5px] text-muted">These fields are shared across your Vigo account.</p>
+                </div>
               </div>
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <label className="sm:col-span-2">
                   <span className={labelClass}>Full name</span>
-                  <input className={fieldClass} value={displayName} onChange={(event) => setDisplayName(event.target.value)} minLength={2} maxLength={60} required />
+                  <input
+                    className={fieldClass}
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    minLength={2}
+                    maxLength={60}
+                    required
+                  />
                 </label>
+
                 <label>
                   <span className={labelClass}>Email address</span>
-                  <input className={fieldClass + ' cursor-not-allowed bg-[#f3f3ef] text-[#92938a]'} value={user?.email ?? ''} readOnly />
-                  <span className="mt-1.5 block text-[10px] text-[#92938a]">Email is managed by Authentication.</span>
+                  <input className={fieldClass} value={user?.email ?? ''} readOnly />
+                  <span className="mt-1.5 block text-[10px] text-faint">Email is managed by Authentication.</span>
                 </label>
+
                 <label>
                   <span className={labelClass}>Phone number</span>
-                  <input className={fieldClass + ' cursor-not-allowed bg-[#f3f3ef] text-[#92938a]'} value={user?.phone ?? 'Not provided'} readOnly />
-                  <span className="mt-1.5 block text-[10px] text-[#92938a]">Verified phone number cannot be changed here.</span>
+                  <input className={fieldClass} value={user?.phone ?? 'Not provided'} readOnly />
+                  <span className="mt-1.5 block text-[10px] text-faint">Verified phone number cannot be changed here.</span>
                 </label>
+
                 <label>
                   <span className={labelClass}>Date of birth</span>
-                  <input className={fieldClass} type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+                  <input
+                    className={fieldClass}
+                    type="date"
+                    value={birthDate}
+                    onChange={(event) => setBirthDate(event.target.value)}
+                  />
                 </label>
+
                 <label>
                   <span className={labelClass}>Gender</span>
-                  <select className={fieldClass} value={gender} onChange={(event) => setGender(event.target.value as Gender | '')}>
+                  <select
+                    className={fieldClass}
+                    value={gender}
+                    onChange={(event) => setGender(event.target.value as Gender | '')}
+                  >
                     <option value="">Prefer not to say</option>
                     <option value="FEMALE">Female</option>
                     <option value="MALE">Male</option>
@@ -197,48 +227,102 @@ function ProfilePage({ isPreview = false, previewCoachProfile }: ProfilePageProp
               </div>
             </section>
 
+            {/* ------------------------------------------------ Coach profile */}
             {isCoach && (
-              <section className="rounded-[20px] border border-[#e1e1da] bg-white p-6 sm:p-8">
-                <div className="border-b border-[#edede8] pb-5">
-                  <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-[#82975e]">Coach profile</p>
-                  <h2 className="mt-2 text-[19px] font-bold tracking-[-0.5px] text-[#20211d]">Your coaching identity</h2>
-                  <p className="mt-1 text-[11px] text-[#85867d]">This information is used on your public coach profile.</p>
+              <section className="card p-5 sm:p-7">
+                <div className="flex items-center gap-2.5 border-b border-line pb-4">
+                  <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-ink text-accent">
+                    <Icon name="coach" size={15} />
+                  </span>
+                  <div>
+                    <h2 className="text-[14px] font-extrabold text-ink">Your coaching identity</h2>
+                    <p className="mt-0.5 text-[10.5px] text-muted">
+                      This information is used on your public coach profile.
+                    </p>
+                  </div>
                 </div>
+
                 {isLoadingCoach ? (
-                  <p className="py-8 text-[12px] text-[#85867d]">Loading coach profile…</p>
+                  <p className="py-8 text-[12px] text-muted">Loading coach profile…</p>
                 ) : (
-                  <div className="mt-6 grid gap-5">
+                  <div className="mt-5 grid gap-4">
                     <label>
                       <span className={labelClass}>Professional headline</span>
-                      <input className={fieldClass} value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={120} placeholder="e.g. Strength and conditioning coach" />
+                      <input
+                        className={fieldClass}
+                        value={headline}
+                        onChange={(event) => setHeadline(event.target.value)}
+                        maxLength={120}
+                        placeholder="e.g. Strength and conditioning coach"
+                      />
                     </label>
+
                     <label>
                       <span className={labelClass}>Biography</span>
-                      <textarea className={fieldClass + ' min-h-[140px] resize-y'} value={bio} onChange={(event) => setBio(event.target.value)} minLength={20} maxLength={3000} required placeholder="Tell athletes about your coaching approach and experience…" />
-                      <span className="mt-1.5 block text-right text-[10px] text-[#92938a]">{bio.length}/3000</span>
+                      <textarea
+                        className={fieldClass + ' min-h-[140px] resize-y'}
+                        value={bio}
+                        onChange={(event) => setBio(event.target.value)}
+                        minLength={20}
+                        maxLength={3000}
+                        required
+                        placeholder="Tell athletes about your coaching approach and experience…"
+                      />
+                      <span className="mt-1.5 block text-end text-[10px] text-faint">{bio.length}/3000</span>
                     </label>
+
                     <label>
                       <span className={labelClass}>Specialties</span>
-                      <input className={fieldClass} value={specialties} onChange={(event) => setSpecialties(event.target.value)} required placeholder="Strength, Mobility, Conditioning" />
-                      <span className="mt-1.5 block text-[10px] text-[#92938a]">Separate specialties with commas (up to 10).</span>
+                      <input
+                        className={fieldClass}
+                        value={specialties}
+                        onChange={(event) => setSpecialties(event.target.value)}
+                        required
+                        placeholder="Strength, Mobility, Conditioning"
+                      />
+                      <span className="mt-1.5 block text-[10px] text-faint">
+                        Separate specialties with commas (up to 10).
+                      </span>
                     </label>
-                    <div className="grid gap-5 sm:grid-cols-2">
+
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <label>
                         <span className={labelClass}>Years of experience</span>
-                        <input className={fieldClass} type="number" min={0} max={60} step={1} value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} required />
+                        <input
+                          className={fieldClass}
+                          type="number"
+                          min={0}
+                          max={60}
+                          step={1}
+                          value={experienceYears}
+                          onChange={(event) => setExperienceYears(event.target.value)}
+                          required
+                        />
                       </label>
+
                       <label>
                         <span className={labelClass}>Instagram username</span>
                         <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[12px] text-[#92938a]">@</span>
-                          <input className={fieldClass + ' pl-8'} value={instagram} onChange={(event) => setInstagram(event.target.value.replace(/^@/, ''))} maxLength={30} placeholder="your.profile" />
+                          <span className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-[12px] text-faint">
+                            @
+                          </span>
+                          <input
+                            className={fieldClass + ' ps-8'}
+                            value={instagram}
+                            onChange={(event) => setInstagram(event.target.value.replace(/^@/, ''))}
+                            maxLength={30}
+                            placeholder="your.profile"
+                          />
                         </div>
                       </label>
                     </div>
+
                     {coachProfile?.status && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f5f6f1] px-4 py-3">
-                        <span className="text-[10px] font-semibold uppercase tracking-[1px] text-[#77796f]">Profile review status</span>
-                        <span className="rounded-full bg-white px-3 py-1.5 text-[9px] font-bold uppercase text-[#526a2e]">{coachProfile.status}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-canvas/50 px-4 py-3">
+                        <span className="text-[9.5px] font-extrabold uppercase tracking-[0.12em] text-faint">
+                          Profile review status
+                        </span>
+                        <span className="chip chip-lime">{coachProfile.status}</span>
                       </div>
                     )}
                   </div>
@@ -247,23 +331,57 @@ function ProfilePage({ isPreview = false, previewCoachProfile }: ProfilePageProp
             )}
           </div>
 
+          {/* ---------------------------------------------------------- Aside */}
           <aside className="flex flex-col gap-4">
-            <section className="rounded-[20px] border border-[#e1e1da] bg-[#171916] p-6 text-white">
-              <span className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-[8px] font-bold uppercase tracking-[1.2px] text-[#d8e9bc]">Profile visibility</span>
-              <h2 className="mt-5 text-[20px] font-bold leading-tight tracking-[-0.6px]">{isCoach ? 'Make your profile count.' : 'Your account, up to date.'}</h2>
-              <p className="mt-2 text-[11px] leading-5 text-white/60">{isCoach ? 'Your headline, bio, and specialties help athletes understand your coaching approach.' : 'Your personal details help keep your Vigo account accurate.'}</p>
+            <section className="card-dark p-5">
+              <div className="relative z-10">
+                <Avatar name={user?.display_name || 'Vigo'} src={user?.avatar_url} size="lg" className="ring-2 ring-white/15" />
+                <p className="mt-4 text-[9px] font-extrabold uppercase tracking-[0.16em] text-accent">
+                  Profile visibility
+                </p>
+                <h2 className="mt-2 text-[19px] font-extrabold leading-[1.2] tracking-[-0.02em] text-white">
+                  {isCoach ? 'Make your profile count.' : 'Your account, up to date.'}
+                </h2>
+                <p className="mt-2 text-[11px] leading-5 text-white/50">
+                  {isCoach
+                    ? 'Your headline, bio, and specialties help athletes understand your coaching approach.'
+                    : 'Your personal details help keep your Vigo account accurate.'}
+                </p>
+              </div>
             </section>
-            <section className="rounded-[20px] border border-[#e1e1da] bg-white p-5">
-              <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-[#888980]">Account status</p>
-              <p className="mt-3 text-[15px] font-bold text-[#20211d]">{user?.status ?? 'Unavailable'}</p>
-              <p className="mt-1 text-[10px] text-[#85867d]">Your role: {user?.role ?? '—'}</p>
+
+            <section className="card p-5">
+              <p className="eyebrow">Account status</p>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <p className="text-[15px] font-extrabold text-ink">{user?.status ?? 'Unavailable'}</p>
+                <span className="chip">{user?.role ?? '—'}</span>
+              </div>
+              <p className="mt-1.5 text-[10.5px] text-muted">Signed in to your Vigo workspace.</p>
             </section>
-            {error && <p role="alert" className="rounded-xl border border-[#f0d2cb] bg-[#fff6f3] px-4 py-3 text-[11px] leading-5 text-[#a34d3d]">{error}</p>}
-            {success && <p role="status" className="rounded-xl border border-[#dce8c8] bg-[#f2f8e8] px-4 py-3 text-[11px] leading-5 text-[#526a2e]">{success}</p>}
-            <button type="submit" disabled={isSaving || isLoadingCoach} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#c7f36b] px-5 text-[11px] font-bold text-[#171914] transition hover:bg-[#d4fa83] disabled:cursor-not-allowed disabled:opacity-60">
-              {isSaving ? 'Saving changes…' : 'Save changes'} <span aria-hidden="true">→</span>
+
+            {error && (
+              <div role="alert">
+                <NoticeBanner tone="danger">{error}</NoticeBanner>
+              </div>
+            )}
+            {success && (
+              <div role="status">
+                <NoticeBanner tone="success">{success}</NoticeBanner>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSaving || isLoadingCoach}
+              className="btn btn-primary w-full"
+            >
+              {isSaving ? 'Saving changes…' : 'Save changes'}
+              {!isSaving && <Icon name="check" size={15} strokeWidth={2.4} />}
             </button>
-            <p className="text-center text-[9px] leading-4 text-[#92938a]">Only fields supported by your current API contracts are editable here.</p>
+
+            <p className="px-2 text-center text-[9.5px] leading-4 text-faint">
+              Only fields supported by your current API contracts are editable here.
+            </p>
           </aside>
         </form>
       </div>

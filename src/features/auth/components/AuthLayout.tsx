@@ -1,103 +1,94 @@
-
 import type { ReactNode } from 'react'
+import Logo from '../../../shared/components/Logo'
+import Icon from '../../../shared/components/Icon'
+import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 
 interface AuthLayoutProps {
   children: ReactNode
 }
 
+const rail = [
+  { index: '01', label: 'Plan', detail: 'A coach builds the structure.' },
+  { index: '02', label: 'Train', detail: 'You follow it, set by set.' },
+  { index: '03', label: 'Progress', detail: 'Both of you see the result.' },
+]
+
 function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <main className="grid min-h-screen grid-cols-1 gap-6 bg-canvas p-3 lg:grid-cols-[minmax(0,1fr)_440px]">
-      {/* Main Section */}
-      <section className="relative flex min-h-[calc(100vh-24px)] flex-col bg-white px-6 py-8 sm:px-11">
-        {/* Logo */}
-        <header>
-          <a
-            href="/login"
-            className="inline-flex items-center gap-2 text-2xl font-bold text-ink no-underline"
-          >
-            Vigo
-            <span className="size-[7px] rounded-full bg-accent" />
-          </a>
+    <main className="grid min-h-screen bg-paper lg:grid-cols-[minmax(0,1fr)_480px]">
+      {/* --------------------------------------------------------- Form side */}
+      <section className="relative flex min-h-screen flex-col px-6 py-7 sm:px-11">
+        <header className="flex items-center justify-between gap-4">
+          <Logo size="md" />
+          <LanguageSwitcher />
         </header>
 
-        {/* Form Content */}
-        <div className="my-auto flex w-full justify-center py-12">
-          <div className="w-full max-w-[355px]">{children}</div>
+        <div className="flex w-full flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-[368px]">{children}</div>
         </div>
 
-        {/* Footer */}
-        <footer className="flex items-center gap-2 text-[11px] text-muted">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            className="size-4 shrink-0"
-            aria-hidden="true"
-          >
-            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="10" cy="7" r="4" />
-            <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
+        <footer className="flex items-center gap-2 text-[10.5px] text-faint">
+          <Icon name="athlete" size={14} />
           <span>A shared space for athletes and coaches.</span>
         </footer>
       </section>
 
-      {/* Brand Section */}
-      <aside className="relative flex min-h-[calc(100vh-24px)] flex-col overflow-hidden rounded-[18px] border border-border bg-canvas p-8 sm:p-10">
-        {/* Label */}
-        <div className="flex items-center gap-2 text-[10px] text-[#45453f]">
-          <span className="h-[2px] w-5 bg-accent" />
-          TRAIN WITH CLARITY
+      {/* -------------------------------------------------------- Brand side */}
+      <aside className="relative hidden overflow-hidden bg-pitch p-9 text-white lg:flex lg:flex-col">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid-lines opacity-40" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -end-32 -top-24 h-[380px] w-[380px] rounded-full border-[54px] border-accent/10"
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -start-20 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
+
+        <div className="relative flex items-center gap-2.5 text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-accent">
+          <span className="h-[2px] w-6 bg-accent" />
+          Train with clarity
         </div>
 
-        {/* Visual */}
-        <div className="relative mx-auto mt-12 h-[370px] w-full max-w-[290px] shrink-0">
-          {/* Orbits */}
-          <div className="absolute left-1/2 top-1/2 h-[230px] w-[160px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-[#e5e5df]" />
-          <div className="absolute left-1/2 top-1/2 h-[260px] w-[190px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-[#e5e5df]" />
-          <div className="absolute left-1/2 top-1/2 h-[290px] w-[220px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-[#e5e5df]" />
-          <div className="absolute left-1/2 top-1/2 h-[320px] w-[250px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-[#e5e5df]" />
-
-          {/* Orbit Dots */}
-          <span className="absolute left-[8%] top-[28%] size-2 rounded-full bg-accent" />
-          <span className="absolute bottom-[29%] right-[5%] size-2 rounded-full bg-ink" />
-
-          {/* Center */}
-          <div className="absolute left-1/2 top-1/2 flex size-[118px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-[52px] font-bold text-ink">
-            V
-          </div>
-
-          {/* Steps */}
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between text-[11px] text-muted">
-            <span>Plan</span>
-            <i className="h-px w-8 bg-border" />
-            <strong className="font-medium text-ink">Train</strong>
-            <i className="h-px w-8 bg-border" />
-            <span>Progress</span>
+        <div className="relative my-auto py-10">
+          <div className="relative ps-2">
+            <span
+              aria-hidden="true"
+              className="absolute bottom-3 start-[15px] top-3 w-px border-s border-dashed border-white/15"
+            />
+            <ul className="space-y-7">
+              {rail.map((item) => (
+                <li key={item.index} className="relative flex items-start gap-4">
+                  <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/15 bg-pitch text-[9px] font-extrabold text-accent">
+                    {item.index}
+                  </span>
+                  <div className="pt-0.5">
+                    <p className="text-[13px] font-extrabold tracking-[-0.01em] text-white">{item.label}</p>
+                    <p className="mt-1 text-[11.5px] leading-5 text-white/45">{item.detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
-        {/* Brand Message */}
-        <div className="mt-auto">
-          <h2 className="mb-3 text-[30px] leading-[1.25] font-bold tracking-[-1px] text-ink">
+        <div className="relative">
+          <h2 className="display text-[34px] text-white">
             Move with
             <br />
-            purpose.
+            <span className="text-accent">purpose.</span>
           </h2>
-
-          <p className="text-[13px] leading-relaxed text-[#62625c]">
-            Clear plans. Stronger connections.
-            <br />
-            One place to bring your training together.
+          <p className="mt-3 max-w-[280px] text-[12.5px] leading-[1.85] text-white/55">
+            Clear plans. Stronger connections. One place to bring your training together.
           </p>
-        </div>
 
-        {/* Footer */}
-        <div className="mt-16 flex items-center justify-between text-[11px] text-muted">
-          <span>Built for your next step.</span>
-          <span className="size-[7px] rounded-full bg-accent" />
+          <div className="mt-10 flex items-center justify-between border-t border-white/10 pt-5">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">
+              Built for your next step
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+            </span>
+          </div>
         </div>
       </aside>
     </main>

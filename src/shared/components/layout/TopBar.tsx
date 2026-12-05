@@ -1,52 +1,76 @@
-import { useAuth } from '../../../features/auth/context/auth-context'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '../../../features/auth/context/auth-context'
+import Icon from '../../components/Icon'
+import Logo from '../../components/Logo'
+import LanguageSwitcher from '../../components/LanguageSwitcher'
+import { Avatar } from '../../components/ui'
 
 interface TopBarProps {
   title: string
 }
 
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-}
-
 function TopBar({ title }: TopBarProps) {
-  const { user } = useAuth()
+  const { user, isPreview, signOut } = useAuth()
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const displayName = user?.display_name || user?.email || t('workspace.memberName')
-  const initials = getInitials(user?.display_name || user?.email || 'V')
-  const roleLabel = user?.role === 'ADMIN'
-    ? t('workspace.administrator')
-    : user?.role === 'COACH'
-      ? t('workspace.coachAccount')
-      : user?.role === 'ATHLETE'
-        ? t('workspace.athleteAccount')
-        : t('workspace.account')
+  const roleLabel =
+    user?.role === 'ADMIN'
+      ? t('workspace.administrator')
+      : user?.role === 'COACH'
+        ? t('workspace.coachAccount')
+        : user?.role === 'ATHLETE'
+          ? t('workspace.athleteAccount')
+          : t('workspace.account')
+
+  const workspacePath = isPreview
+    ? `/_preview/${user?.role === 'ADMIN' ? 'admin' : user?.role === 'COACH' ? 'coach' : 'athlete'}`
+    : '/dashboard'
+
+  async function handleLogout() {
+    if (isPreview) {
+      navigate(workspacePath, { replace: true })
+      return
+    }
+    await signOut()
+    navigate('/login', { replace: true })
+  }
 
   return (
-    <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-4 border-b border-[#e8e8e1] bg-[#fbfbf9] px-5 py-3 sm:px-8 lg:px-10">
-      <div className="min-w-0">
-        <p className="text-[9px] font-medium uppercase tracking-[1.5px] text-[#96968e]">
-          {t('workspace.title')} <span className="px-1.5 text-[#c5c5bc]">/</span> {t(title)}
-        </p>
+    <header className="sticky top-0 z-30 flex min-h-16 shrink-0 items-center justify-between gap-4 border-b border-line bg-canvas/85 px-4 py-2.5 backdrop-blur-xl sm:px-6 lg:px-10">
+      <div className="flex min-w-0 items-center gap-4">
+        <Logo to={workspacePath} compact size="sm" className="md:hidden" />
+        <div className="hidden min-w-0 items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-faint sm:flex">
+          <span className="truncate">{t('workspace.title')}</span>
+          <span aria-hidden="true" className="text-line">
+            /
+          </span>
+          <span className="truncate text-ink">{t(title)}</span>
+        </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="hidden text-right sm:block">
-          <p className="max-w-40 truncate text-[10px] font-semibold text-[#292a25]">{displayName}</p>
-          <p className="mt-0.5 text-[9px] text-[#92928a]">{roleLabel}</p>
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        <LanguageSwitcher />
+
+        <span aria-hidden="true" className="hidden h-6 w-px bg-line sm:block" />
+
+        <div className="hidden text-end sm:block">
+          <p className="max-w-40 truncate text-[11px] font-bold text-ink">{displayName}</p>
+          <p className="mt-0.5 text-[9.5px] text-muted">{roleLabel}</p>
         </div>
-        {user?.avatar_url ? (
-          <img src={user.avatar_url} alt="" className="h-8 w-8 rounded-full border border-[#e6e6df] object-cover" />
-        ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e9e9e2] text-[9px] font-bold text-[#44453e]">
-            {initials || 'V'}
-          </span>
-        )}
+
+        <Avatar name={displayName} src={user?.avatar_url} size="sm" className="ring-1 ring-line" />
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          aria-label={isPreview ? t('workspace.backToOverview') : t('workspace.signOut')}
+          title={isPreview ? t('workspace.backToOverview') : t('workspace.signOut')}
+          className="grid h-9 w-9 place-items-center rounded-full border border-line text-muted transition hover:border-ink hover:text-ink md:hidden"
+        >
+          <Icon name={isPreview ? 'arrow-left' : 'logout'} size={15} className="rtl:-scale-x-100" />
+        </button>
       </div>
     </header>
   )

@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../shared/api/client'
 import { useAuth } from '../context/auth-context'
 import { authService } from '../services/auth.service'
+import Icon from '../../../shared/components/Icon'
+import { NoticeBanner } from '../../../shared/components/ui'
 
 type Step = 'CREDENTIALS' | 'VERIFY' | 'NEW_PASSWORD'
 
@@ -12,10 +14,6 @@ interface PasswordLoginFormProps {
   configError: string
   onUseOtp: () => void
 }
-
-const inputClassName =
-  'h-11 w-full rounded-md border border-border bg-white px-3 text-[13px] text-ink outline-none transition placeholder:text-[#999991] focus:border-ink'
-const labelClassName = 'text-[11px] font-medium text-ink'
 
 function PasswordLoginForm({
   isConfigLoading,
@@ -147,14 +145,15 @@ function PasswordLoginForm({
   return (
     <div className="w-full">
       <div className="mb-7">
-        <h1 className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.5px] text-ink">
+        <p className="eyebrow">Sign in</p>
+        <h1 className="display mt-3 text-[28px] text-ink">
           {step === 'CREDENTIALS'
             ? 'Log in with your password'
             : step === 'VERIFY'
               ? 'Verify your identity'
               : 'Update your password'}
         </h1>
-        <p className="text-[13px] leading-[1.6] text-[#55554f]">
+        <p className="mt-2 text-[13px] leading-6 text-muted">
           {step === 'CREDENTIALS'
             ? 'Enter your email or phone number and password.'
             : step === 'VERIFY'
@@ -165,62 +164,63 @@ function PasswordLoginForm({
 
       {step === 'CREDENTIALS' && (
         isConfigLoading ? (
-          <p className="text-[12px] text-[#77776f]">Loading login options...</p>
+          <p className="text-[12px] text-muted">Loading login options...</p>
         ) : isLoginDisabled ? (
-          <p role="status" className="rounded-md bg-[#f3f3ef] px-3 py-3 text-[12px] text-[#55554f]">
+          <NoticeBanner tone="info">
             {configError || 'Login is currently disabled. Please try again later.'}
-          </p>
+          </NoticeBanner>
         ) : (
-        <form onSubmit={handleCredentials} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="password-login-identifier" className={labelClassName}>
-              Email or phone number
-            </label>
-            <input
-              id="password-login-identifier"
-              type="text"
-              autoComplete="username"
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
-              required
-              className={inputClassName}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="password-login-password" className={labelClassName}>
-              Password
-            </label>
-            <input
-              id="password-login-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              maxLength={72}
-              className={inputClassName}
-            />
-          </div>
-          {errorMessage && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-[12px] text-red-700">
-              {errorMessage}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="flex h-11 w-full items-center justify-center rounded-lg bg-accent text-[13px] font-semibold text-ink transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isLoading ? 'Signing in...' : 'Log in'}
-          </button>
-        </form>
+          <form onSubmit={handleCredentials} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="password-login-identifier" className="label">
+                Email or phone number
+              </label>
+              <input
+                id="password-login-identifier"
+                type="text"
+                autoComplete="username"
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                required
+                className="field"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor="password-login-password" className="label">
+                  Password
+                </label>
+                <Link to="/forgot-password" className="text-[11px] font-semibold text-muted hover:text-ink hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
+              <input
+                id="password-login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                maxLength={72}
+                className="field"
+              />
+            </div>
+
+            {errorMessage && <NoticeBanner tone="danger">{errorMessage}</NoticeBanner>}
+
+            <button type="submit" disabled={isLoading} className="btn btn-primary mt-1 w-full">
+              {isLoading ? 'Signing in...' : 'Log in'}
+              {!isLoading && <Icon name="arrow-right" size={15} className="rtl:-scale-x-100" />}
+            </button>
+          </form>
         )
       )}
 
       {step === 'VERIFY' && (
         <form onSubmit={handleVerify} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <label htmlFor="password-login-otp" className={labelClassName}>
+            <label htmlFor="password-login-otp" className="label">
               Verification code
             </label>
             <input
@@ -234,22 +234,21 @@ function PasswordLoginForm({
               maxLength={6}
               pattern="[0-9]{6}"
               required
-              className={inputClassName}
+              className="field tracking-[0.4em]"
             />
           </div>
-          {errorMessage && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-[12px] text-red-700">
-              {errorMessage}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="flex h-11 w-full items-center justify-center rounded-lg bg-accent text-[13px] font-semibold text-ink transition hover:bg-accent-deep disabled:opacity-60"
-          >
+
+          {errorMessage && <NoticeBanner tone="danger">{errorMessage}</NoticeBanner>}
+
+          <button type="submit" disabled={isLoading} className="btn btn-primary w-full">
             {isLoading ? 'Verifying...' : 'Verify'}
           </button>
-          <button type="button" onClick={() => setStep('CREDENTIALS')} className="h-8 text-[11px] text-ink hover:underline">
+          <button
+            type="button"
+            onClick={() => setStep('CREDENTIALS')}
+            className="inline-flex items-center justify-center gap-1.5 text-[11.5px] font-semibold text-muted hover:text-ink"
+          >
+            <Icon name="arrow-left" size={13} className="rtl:-scale-x-100" />
             Back
           </button>
         </form>
@@ -258,7 +257,7 @@ function PasswordLoginForm({
       {step === 'NEW_PASSWORD' && (
         <form onSubmit={handlePasswordUpdate} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <label htmlFor="expired-new-password" className={labelClassName}>
+            <label htmlFor="expired-new-password" className="label">
               New password
             </label>
             <input
@@ -270,29 +269,23 @@ function PasswordLoginForm({
               minLength={8}
               maxLength={72}
               required
-              className={inputClassName}
+              className="field"
             />
           </div>
-          {errorMessage && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-[12px] text-red-700">
-              {errorMessage}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="flex h-11 w-full items-center justify-center rounded-lg bg-accent text-[13px] font-semibold text-ink transition hover:bg-accent-deep disabled:opacity-60"
-          >
+
+          {errorMessage && <NoticeBanner tone="danger">{errorMessage}</NoticeBanner>}
+
+          <button type="submit" disabled={isLoading} className="btn btn-primary w-full">
             {isLoading ? 'Updating...' : 'Update password'}
           </button>
         </form>
       )}
 
-      <div className="mt-5 flex flex-col items-center gap-3 text-center text-[11px]">
-        <button type="button" onClick={onUseOtp} className="font-medium text-ink hover:underline">
+      <div className="mt-6 flex flex-col items-center gap-2 text-center">
+        <button type="button" onClick={onUseOtp} className="text-[11.5px] font-semibold text-ink hover:underline">
           Use a verification code instead
         </button>
-        <Link to="/forgot-password" className="font-medium text-ink hover:underline">
+        <Link to="/forgot-password" className="text-[11.5px] font-medium text-muted hover:text-ink hover:underline">
           Forgot password?
         </Link>
       </div>

@@ -1,23 +1,47 @@
 import { useTranslation } from 'react-i18next'
+import Icon from './Icon'
 
-function LanguageSwitcher() {
+function LanguageSwitcher({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
   const { i18n, t } = useTranslation()
   const language = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
+  const dark = tone === 'dark'
 
   return (
-    <div className="fixed end-4 top-4 z-[100]">
-      <label className="inline-flex items-center gap-2 text-xs font-medium text-[#62625c]">
-        <span className="sr-only">{t('language.switch')}</span>
-        <select
-          aria-label={t('language.switch')}
-          value={language}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
-          className="h-9 rounded-full border border-[#e4e4dc] bg-white/95 px-3 text-xs font-semibold text-[#292a25] shadow-sm outline-none backdrop-blur transition hover:border-[#b9c99b] focus-visible:ring-2 focus-visible:ring-[#c7f36b]"
-        >
-          <option value="en">{t('language.english')}</option>
-          <option value="fa">{t('language.persian')}</option>
-        </select>
-      </label>
+    <div
+      role="group"
+      aria-label={t('language.switch')}
+      className={`inline-flex items-center gap-0.5 rounded-full border p-0.5 ${
+        dark ? 'border-white/15 bg-white/[0.06]' : 'border-line bg-paper'
+      }`}
+    >
+      <Icon
+        name="globe"
+        size={13}
+        className={`ms-1.5 me-0.5 ${dark ? 'text-white/40' : 'text-faint'}`}
+      />
+      {(['en', 'fa'] as const).map((code) => {
+        const active = language === code
+        return (
+          <button
+            key={code}
+            type="button"
+            onClick={() => void i18n.changeLanguage(code)}
+            aria-pressed={active}
+            title={code === 'en' ? t('language.english') : t('language.persian')}
+            className={`h-6 rounded-full px-2.5 text-[10px] font-extrabold uppercase tracking-[0.1em] transition ${
+              active
+                ? dark
+                  ? 'bg-accent text-ink'
+                  : 'bg-ink text-paper'
+                : dark
+                  ? 'text-white/45 hover:text-white'
+                  : 'text-muted hover:text-ink'
+            }`}
+          >
+            {code === 'en' ? 'EN' : 'FA'}
+          </button>
+        )
+      })}
     </div>
   )
 }

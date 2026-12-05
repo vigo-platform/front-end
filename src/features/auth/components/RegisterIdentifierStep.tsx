@@ -2,6 +2,8 @@ import type { FormEventHandler } from 'react'
 import { Link } from 'react-router-dom'
 import OtpChannelSelector from './OtpChannelSelector'
 import type { OtpChannel } from '../types/auth-config.types'
+import Icon from '../../../shared/components/Icon'
+import { NoticeBanner } from '../../../shared/components/ui'
 
 interface RegisterIdentifierStepProps {
   availableChannels: OtpChannel[]
@@ -31,36 +33,27 @@ function RegisterIdentifierStep({
   onSubmit,
 }: RegisterIdentifierStepProps) {
   const isEmail = activeChannel === 'EMAIL'
-  const inputClassName =
-    'h-11 w-full rounded-md border border-border bg-white px-3 text-[13px] text-ink outline-none transition placeholder:text-[#999991] focus:border-ink'
-  const labelClassName = 'text-[11px] font-medium text-ink'
+  const inputClassName = 'field'
+  const labelClassName = 'label'
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="mb-2 text-[25px] leading-tight font-bold tracking-[-0.5px] text-ink">
-          Create your account
-        </h1>
-        <p className="text-[12px] leading-relaxed text-[#55554f]">
+      <div className="mb-7">
+        <p className="eyebrow">New account</p>
+        <h1 className="display mt-3 text-[28px] text-ink">Create your account</h1>
+        <p className="mt-2 text-[13px] leading-6 text-muted">
           Join Vigo to bring your training and coaching together.
         </p>
       </div>
 
       {isConfigLoading ? (
-        <p className="text-[12px] text-[#77776f]">
-          Loading registration options...
-        </p>
+        <p className="text-[12px] text-muted">Loading registration options...</p>
       ) : isRegistrationDisabled ? (
-        <p role="status" className="rounded-md bg-[#f3f3ef] px-3 py-3 text-[12px] text-[#55554f]">
+        <NoticeBanner tone="info">
           {configError || 'Registration is currently disabled. Please try again later.'}
-        </p>
+        </NoticeBanner>
       ) : availableChannels.length === 0 ? (
-        <p
-          role="status"
-          className="rounded-md bg-[#f3f3ef] px-3 py-3 text-[12px] leading-relaxed text-[#55554f]"
-        >
-          Registration is currently unavailable. Please try again later.
-        </p>
+        <NoticeBanner tone="info">Registration is currently unavailable. Please try again later.</NoticeBanner>
       ) : (
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <OtpChannelSelector
@@ -84,45 +77,26 @@ function RegisterIdentifierStep({
               required
               className={inputClassName}
             />
+            <p className="text-[11px] leading-5 text-faint">
+              {isEmail
+                ? "We'll send a verification code to this email address."
+                : "We'll use this phone number for your registration."}
+            </p>
           </div>
 
-          <p className="-mt-1 text-[12px] text-[#62625c]">
-            {isEmail
-              ? "We'll send a verification code to this email address."
-              : "We'll use this phone number for your registration."}
-          </p>
+          {configError && <NoticeBanner tone="danger">{configError}</NoticeBanner>}
+          {errorMessage && <NoticeBanner tone="danger">{errorMessage}</NoticeBanner>}
 
-          {configError && (
-            <p role="alert" className="text-[12px] text-red-600">
-              {configError}
-            </p>
-          )}
-
-          {errorMessage && (
-            <p
-              role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-[12px] leading-relaxed text-red-700"
-            >
-              {errorMessage}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="flex h-10 w-full items-center justify-center rounded-lg bg-accent text-[13px] font-semibold text-ink transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <button type="submit" disabled={isLoading} className="btn btn-primary w-full">
             {isLoading ? 'Please wait...' : 'Continue'}
+            {!isLoading && <Icon name="arrow-right" size={15} className="rtl:-scale-x-100" />}
           </button>
         </form>
       )}
 
-      <p className="mt-6 text-center text-[11px] text-[#33332f]">
+      <p className="mt-8 border-t border-line pt-6 text-center text-[11.5px] text-muted">
         Already have an account?{' '}
-        <Link
-          to="/login"
-          className="ml-1 font-medium text-ink no-underline hover:underline"
-        >
+        <Link to="/login" className="font-bold text-ink hover:underline">
           Log in
         </Link>
       </p>

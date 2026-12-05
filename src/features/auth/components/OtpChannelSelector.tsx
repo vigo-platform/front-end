@@ -1,4 +1,5 @@
 import type { OtpChannel } from '../types/auth-config.types'
+import Icon from '../../../shared/components/Icon'
 
 interface OtpChannelSelectorProps {
   channels: OtpChannel[]
@@ -6,22 +7,15 @@ interface OtpChannelSelectorProps {
   onChange: (channel: OtpChannel) => void
 }
 
-function OtpChannelSelector({
-  channels,
-  value,
-  onChange,
-}: OtpChannelSelectorProps) {
+function OtpChannelSelector({ channels, value, onChange }: OtpChannelSelectorProps) {
   if (channels.length <= 1) {
     return null
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[11px] font-medium text-ink">
-        Continue with
-      </span>
-
-      <div className="grid grid-cols-2 gap-2 rounded-lg bg-soft-gray p-1">
+      <span className="label">Continue with</span>
+      <div className="grid grid-cols-2 gap-1 rounded-full border border-line bg-soft-gray/70 p-1">
         {channels.map((channel) => {
           const isSelected = value === channel
 
@@ -31,12 +25,11 @@ function OtpChannelSelector({
               type="button"
               onClick={() => onChange(channel)}
               aria-pressed={isSelected}
-              className={`h-9 rounded-md text-[12px] font-medium transition ${
-                isSelected
-                  ? 'bg-white text-ink shadow-sm'
-                  : 'text-[#77776f] hover:text-ink'
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-[12px] font-bold transition ${
+                isSelected ? 'bg-ink text-paper shadow-sm' : 'text-muted hover:text-ink'
               }`}
             >
+              <Icon name={channel === 'EMAIL' ? 'mail' : 'phone'} size={13} />
               {channel === 'EMAIL' ? 'Email' : 'Phone'}
             </button>
           )

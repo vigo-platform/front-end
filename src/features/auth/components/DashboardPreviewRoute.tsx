@@ -31,7 +31,7 @@ function DashboardPreviewRoute({ role }: DashboardPreviewRouteProps) {
 
   return (
     <AuthContext.Provider value={previewAuth}>
-      <div className="fixed bottom-4 right-4 z-[100] rounded-full border border-[#dce8c8] bg-[#f2f8e8] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[1px] text-[#526a2e] shadow-sm">
+      <div className="pointer-events-none fixed bottom-20 end-3 z-[100] inline-flex items-center gap-1 rounded-full border border-ink/10 bg-paper/90 px-2.5 py-1 text-[8px] font-extrabold uppercase tracking-[0.12em] text-muted shadow-[0_8px_24px_-14px_rgba(12,17,14,0.45)] backdrop-blur md:bottom-4 md:end-4 md:text-[9px]">
         Preview data · Not connected to API
       </div>
       {dashboard}

@@ -1,32 +1,38 @@
-import { NavLink, Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../../features/auth/context/auth-context'
-import { getNavigationItems } from '../../../app/config/navigation'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-}
+import { useAuth } from '../../../features/auth/context/auth-context'
+import { getNavigationItems, isExactNavigationHref } from '../../../app/config/navigation'
+import Icon from '../../components/Icon'
+import Logo from '../../components/Logo'
+import { Avatar } from '../../components/ui'
 
 function Sidebar() {
   const { signOut, user, isPreview } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const navigationItems = getNavigationItems(user?.role, isPreview)
-  const workspacePath = isPreview ? `/_preview/${user?.role === 'ADMIN' ? 'admin' : user?.role === 'COACH' ? 'coach' : 'athlete'}` : '/dashboard'
+  const workspacePath = isPreview
+    ? `/_preview/${user?.role === 'ADMIN' ? 'admin' : user?.role === 'COACH' ? 'coach' : 'athlete'}`
+    : '/dashboard'
   const displayName = user?.display_name || user?.email || t('workspace.memberName')
-  const initials = getInitials(user?.display_name || user?.email || 'V')
-  const workspaceLabel = user?.role === 'ADMIN'
-    ? t('workspace.admin')
-    : user?.role === 'COACH'
-      ? t('workspace.coach')
-      : user?.role === 'ATHLETE'
-        ? t('workspace.athlete')
-        : t('workspace.member')
+
+  const workspaceLabel =
+    user?.role === 'ADMIN'
+      ? t('workspace.admin')
+      : user?.role === 'COACH'
+        ? t('workspace.coach')
+        : user?.role === 'ATHLETE'
+          ? t('workspace.athlete')
+          : t('workspace.member')
+
+  const roleLabel =
+    user?.role === 'ADMIN'
+      ? t('workspace.administrator')
+      : user?.role === 'COACH'
+        ? t('workspace.coachAccount')
+        : user?.role === 'ATHLETE'
+          ? t('workspace.athleteAccount')
+          : t('workspace.memberRole')
 
   async function handleLogout() {
     if (isPreview) {
@@ -38,70 +44,98 @@ function Sidebar() {
   }
 
   return (
-    <aside className="hidden min-h-screen w-[252px] shrink-0 flex-col bg-[#111210] px-5 py-7 text-white md:sticky md:top-0 md:flex md:h-screen">
-      <Link to={isPreview ? workspacePath : '/'} className="inline-flex w-fit items-center gap-2 px-1 text-[25px] font-bold tracking-[-1.2px]">
-        Vigo
-        <span className="mt-1 h-2 w-2 rounded-full bg-[#c7f36b]" />
-      </Link>
+    <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col overflow-hidden bg-pitch text-white md:flex">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid-lines opacity-40" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-24 -top-24 h-64 w-64 rounded-full bg-accent/10 blur-3xl"
+      />
 
-      <div className="mt-8 border-b border-white/10 pb-6">
-        <p className="px-1 text-[9px] font-semibold uppercase tracking-[1.8px] text-white/40">
-          {workspaceLabel}
-        </p>
-      </div>
+      <div className="relative flex h-full flex-col px-5 py-6">
+        <Logo to={isPreview ? workspacePath : '/'} onDark />
 
-      <nav aria-label={t('navigation.main')} className="mt-5 flex flex-col gap-1.5">
-        {navigationItems.map((item, index) => (
-          <NavLink
-            key={item.href}
-            to={item.href}
-            end={item.href === '/athlete' || item.href === '/coach' || item.href === '/_preview/athlete' || item.href === '/_preview/coach' || item.href === '/admin' || item.href === '/_preview/admin' || item.href.endsWith('/workouts')}
-            className={({ isActive }) =>
-              [
-                'group flex min-h-11 items-center gap-3 rounded-xl px-3 text-[12px] font-semibold transition-colors',
-                isActive
-                  ? 'bg-[#c7f36b] text-[#171914]'
-                  : 'text-white/60 hover:bg-white/[0.07] hover:text-white',
-              ].join(' ')
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/[0.09] text-[9px] font-bold text-white/55">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span>{t(item.label)}</span>
-                {isActive && <span className="ms-auto h-1.5 w-1.5 rounded-full bg-[#171914]" />}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
+        <div className="mt-7 flex items-center gap-2">
+          <span className="h-px flex-1 bg-white/10" />
+          <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.16em] text-white/50">
+            {workspaceLabel}
+          </span>
+          <span className="h-px flex-1 bg-white/10" />
+        </div>
 
-      <div className="mt-auto border-t border-white/10 pt-5">
-        <div className="flex min-w-0 items-center gap-3 px-1">
-          {user?.avatar_url ? (
-            <img src={user.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-[10px] font-bold text-white">
-              {initials || 'V'}
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-[11px] font-semibold text-white">{displayName}</p>
-            <p className="mt-0.5 text-[10px] capitalize text-white/40">
-              {user?.role === 'ADMIN' ? t('workspace.administrator') : user?.role === 'COACH' ? t('workspace.coachAccount') : user?.role === 'ATHLETE' ? t('workspace.athleteAccount') : t('workspace.memberRole')}
+        <nav aria-label={t('navigation.main')} className="mt-6 flex flex-col gap-1">
+          {navigationItems.map((item) => (
+            <NavLink
+              key={item.href}
+              to={item.href}
+              end={isExactNavigationHref(item.href)}
+              className="nav-item group"
+            >
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-[8px] transition ${
+                      isActive
+                        ? 'bg-accent text-ink'
+                        : 'bg-white/[0.06] text-white/45 group-hover:text-white/80'
+                    }`}
+                  >
+                    <Icon name={item.icon} size={15} strokeWidth={1.9} />
+                  </span>
+                  <span className="truncate">{t(item.label)}</span>
+                  <Icon
+                    name="chevron-right"
+                    size={14}
+                    className="ms-auto text-white/0 transition group-hover:text-white/25 rtl:-scale-x-100"
+                  />
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mt-auto space-y-3 pt-6">
+          <div className="rounded-[14px] border border-white/10 bg-white/[0.04] p-3.5">
+            <div className="flex items-center gap-2">
+              <span className="pulse-dot" />
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-accent">
+                {isPreview ? 'Preview mode' : 'Live workspace'}
+              </p>
+            </div>
+            <p className="mt-2 text-[11px] leading-5 text-white/50">
+              {isPreview
+                ? 'Sample data is shown. Changes stay in this browser.'
+                : roleLabel}
             </p>
           </div>
+
+          <div className="border-t border-white/10 pt-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={displayName} src={user?.avatar_url} size="sm" className="ring-1 ring-white/15" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12px] font-bold text-white">{displayName}</p>
+                <p className="mt-0.5 truncate text-[10px] text-white/40">{roleLabel}</p>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-1.5">
+              <Link
+                to={isPreview ? workspacePath + '/profile' : '/profile'}
+                className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 text-[10px] font-bold text-white/55 transition hover:border-white/25 hover:text-white"
+              >
+                <Icon name="user" size={12} />
+                {t('navigation.myProfile')}
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label={isPreview ? t('workspace.backToOverview') : t('workspace.signOut')}
+                title={isPreview ? t('workspace.backToOverview') : t('workspace.signOut')}
+                className="grid h-8 w-8 place-items-center rounded-lg border border-white/10 text-white/55 transition hover:border-blaze/50 hover:text-blaze"
+              >
+                <Icon name={isPreview ? 'arrow-left' : 'logout'} size={13} className="rtl:-scale-x-100" />
+              </button>
+            </div>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="mt-5 flex w-full items-center justify-between rounded-lg px-2 py-2 text-start text-[11px] font-medium text-white/45 transition hover:bg-white/[0.06] hover:text-white"
-        >
-          {isPreview ? t('workspace.backToOverview') : t('workspace.signOut')}
-          <span aria-hidden="true">↗</span>
-        </button>
       </div>
     </aside>
   )

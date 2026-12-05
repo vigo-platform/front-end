@@ -1,112 +1,165 @@
 import ArrowIcon from './ArrowIcon'
+import Icon from '../../../shared/components/Icon'
 
+/**
+ * Hero product shot: a session board that shows how a workout
+ * moves from plan → execution inside Vigo.
+ */
 function WorkoutPreview() {
+  const week = [
+    { day: 'M', state: 'done' },
+    { day: 'T', state: 'done' },
+    { day: 'W', state: 'today' },
+    { day: 'T', state: 'next' },
+    { day: 'F', state: 'next' },
+    { day: 'S', state: 'rest' },
+    { day: 'S', state: 'rest' },
+  ]
+
+  const rows = [
+    { index: '01', name: 'Incline press', detail: '4 sets · 8 reps · 90s', state: 'done' },
+    { index: '02', name: 'Chest-supported row', detail: '4 sets · 10 reps · 75s', state: 'active' },
+    { index: '03', name: 'Cable lateral raise', detail: '3 sets · 15 reps · 45s', state: 'todo' },
+  ]
+
   return (
-    <div className="relative mx-auto w-full max-w-[560px]">
-      <div className="absolute -right-7 -top-7 h-36 w-36 rounded-full bg-accent/50 blur-3xl" />
-      <div className="absolute -bottom-8 -left-8 h-40 w-40 rounded-full bg-[#d9e8c1] blur-3xl" />
+    <figure className="relative mx-auto w-full max-w-[540px]">
+      {/* Offset frame gives the board a printed, layered feel. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -rotate-2 rounded-[26px] border border-line bg-paper/60"
+      />
 
-      <div className="relative rounded-[28px] border border-white/80 bg-white p-4 shadow-[0_28px_90px_rgba(24,32,15,0.13)] sm:p-6">
-        <div className="flex items-center justify-between border-b border-[#eeeee9] pb-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eff5e5] text-ink">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+      <div className="card-dark relative rounded-[24px] p-4 shadow-[0_40px_80px_-40px_rgba(12,17,14,0.55)] sm:p-5">
+        <div className="relative z-10">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="pulse-dot" />
+              <span className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-accent">
+                Session 03
+              </span>
+            </div>
+            <span className="rounded-full border border-white/15 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white/55">
+              Week 06
             </span>
+          </div>
+
+          <div className="mt-4 flex items-end justify-between gap-4">
             <div>
-              <p className="text-[12px] font-bold text-ink">Training overview</p>
-              <p className="mt-0.5 text-[10px] text-muted">Your week, in one place</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">Today</p>
+              <h3 className="mt-1.5 text-[24px] font-extrabold leading-none tracking-[-0.04em] text-white sm:text-[28px]">
+                Upper body
+                <br />
+                <span className="text-accent">strength</span>
+              </h3>
+            </div>
+            <div className="text-end">
+              <p className="numeral text-[30px] text-white">45</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/40">minutes</p>
             </div>
           </div>
-          <span className="rounded-full bg-[#f4f5f0] px-3 py-1.5 text-[10px] font-semibold text-[#66685f]">
-            WEEKLY PLAN
-          </span>
-        </div>
 
-        <div className="grid grid-cols-3 gap-2.5 py-5">
-          <div className="rounded-2xl bg-canvas p-3">
-            <p className="text-[10px] text-muted">Sessions</p>
-            <p className="mt-1 text-[23px] font-bold tracking-tight text-ink">04</p>
+          <div className="mt-5 grid grid-cols-7 gap-1.5">
+            {week.map((item, index) => (
+              <div
+                key={`${item.day}-${index}`}
+                className={`flex flex-col items-center gap-1.5 rounded-lg border py-2 ${
+                  item.state === 'today'
+                    ? 'border-accent bg-accent text-ink'
+                    : item.state === 'done'
+                      ? 'border-white/15 bg-white/[0.08] text-white/80'
+                      : 'border-white/10 bg-transparent text-white/35'
+                }`}
+              >
+                <span className="text-[9px] font-extrabold uppercase">{item.day}</span>
+                <span
+                  className={`h-1 w-1 rounded-full ${
+                    item.state === 'today'
+                      ? 'bg-ink'
+                      : item.state === 'done'
+                        ? 'bg-accent'
+                        : 'bg-white/20'
+                  }`}
+                />
+              </div>
+            ))}
           </div>
-          <div className="rounded-2xl bg-canvas p-3">
-            <p className="text-[10px] text-muted">Completed</p>
-            <p className="mt-1 text-[23px] font-bold tracking-tight text-ink">02</p>
-          </div>
-          <div className="rounded-2xl bg-canvas p-3">
-            <p className="text-[10px] text-muted">Up next</p>
-            <p className="mt-1 text-[17px] font-bold tracking-tight text-ink">Today</p>
-          </div>
-        </div>
 
-        <div className="flex items-center justify-between pb-3">
-          <p className="text-[12px] font-bold text-ink">Your workouts</p>
-          <span className="text-[10px] font-medium text-muted">THIS WEEK</span>
-        </div>
+          <div className="mt-4 space-y-1.5">
+            {rows.map((row) => (
+              <div
+                key={row.index}
+                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition ${
+                  row.state === 'active'
+                    ? 'border-accent/40 bg-accent/[0.09]'
+                    : 'border-white/[0.08] bg-white/[0.03]'
+                }`}
+              >
+                <span
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-md text-[9px] font-extrabold ${
+                    row.state === 'done'
+                      ? 'bg-accent text-ink'
+                      : row.state === 'active'
+                        ? 'bg-white text-ink'
+                        : 'bg-white/[0.07] text-white/50'
+                  }`}
+                >
+                  {row.state === 'done' ? <Icon name="check" size={13} strokeWidth={2.6} /> : row.index}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className={`truncate text-[12px] font-bold ${row.state === 'todo' ? 'text-white/55' : 'text-white'}`}>
+                    {row.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-[10px] text-white/40">{row.detail}</p>
+                </div>
+                {row.state === 'active' && (
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.1em] text-ink">
+                    Now
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
 
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-3 rounded-2xl border border-[#e9ebdf] p-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaf2dc] text-[11px] font-bold text-[#566b35]">
-              MON
-            </div>
+          <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-bold text-ink">Upper body</p>
-              <p className="mt-1 text-[10px] text-muted">5 exercises · Strength</p>
+              <div className="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.12em]">
+                <span className="text-white/40">Session progress</span>
+                <span className="text-white">42%</span>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full w-[42%] rounded-full bg-accent" />
+              </div>
             </div>
-            <span className="rounded-full bg-[#edf5e2] px-2.5 py-1 text-[9px] font-semibold text-[#607b38]">
-              DONE
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-ink">
+              <ArrowIcon />
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#e9ebdf] bg-[#fbfcf8] p-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-[11px] font-bold text-ink">
-              WED
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-bold text-ink">Lower body</p>
-              <p className="mt-1 text-[10px] text-muted">6 exercises · Strength</p>
-            </div>
-            <span className="rounded-full bg-[#f3f3ef] px-2.5 py-1 text-[9px] font-semibold text-[#77776e]">
-              NEXT
-            </span>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#e9ebdf] p-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f1f0eb] text-[11px] font-bold text-[#77776e]">
-              FRI
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-bold text-ink">Full body</p>
-              <p className="mt-1 text-[10px] text-muted">4 exercises · Strength</p>
-            </div>
-            <span className="text-[9px] font-medium text-muted">UPCOMING</span>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-ink p-3.5 text-white">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-accent">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-              <path d="M12 3v18M3 12h18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-            </svg>
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold">A connected training routine</p>
-            <p className="mt-1 text-[9px] text-white/55">Plan · Execute · Review</p>
-          </div>
-          <span className="text-accent"><ArrowIcon diagonal /></span>
         </div>
       </div>
 
-      <div className="absolute -bottom-7 -right-3 hidden items-center gap-2 rounded-2xl border border-[#e8eadf] bg-white px-4 py-3 shadow-xl sm:flex">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-ink">
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
-            <path d="m5 12 4 4L19 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+      {/* Floating proof card */}
+      <div className="absolute -bottom-6 -start-3 hidden items-center gap-2.5 rounded-2xl border border-line bg-paper px-3.5 py-2.5 shadow-[0_18px_40px_-20px_rgba(12,17,14,0.45)] sm:flex">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-ink">
+          <Icon name="trend" size={15} strokeWidth={2} />
         </span>
         <div>
-          <p className="text-[10px] font-bold text-ink">Stay on track</p>
-          <p className="text-[9px] text-muted">One shared training space</p>
+          <p className="text-[11px] font-extrabold text-ink">Coach feedback</p>
+          <p className="text-[9.5px] text-muted">Reviewed 12 min ago</p>
         </div>
       </div>
-    </div>
+
+      <div className="absolute -end-2 -top-5 hidden rounded-xl border border-line bg-paper px-3 py-2 shadow-[0_14px_30px_-18px_rgba(12,17,14,0.4)] md:block">
+        <p className="text-[8px] font-extrabold uppercase tracking-[0.14em] text-muted">Total volume</p>
+        <p className="numeral mt-1 text-[18px] text-ink">
+          12.4<span className="ms-0.5 text-[10px] font-bold text-muted">t</span>
+        </p>
+      </div>
+
+      <figcaption className="sr-only">
+        Example of a Vigo training session: weekly plan, exercise list and progress.
+      </figcaption>
+    </figure>
   )
 }
 

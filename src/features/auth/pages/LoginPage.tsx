@@ -141,10 +141,9 @@ function LoginPage() {
     setStep('IDENTIFIER')
   }
 
-  const inputClassName =
-    'h-11 w-full rounded-md border border-border bg-white px-3 text-[13px] text-ink outline-none transition placeholder:text-[#999991] focus:border-ink'
+  const inputClassName = 'field'
 
-  const labelClassName = 'text-[11px] font-medium text-ink'
+  const labelClassName = 'label'
 
   const isEmail = activeChannel === 'EMAIL'
 
@@ -180,21 +179,18 @@ function LoginPage() {
 
         {step === 'VERIFY' && (
           <>
-            <div className="mb-6">
-              <h1 className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.5px] text-ink">
+            <div className="mb-7">
+              <p className="eyebrow">Verification</p>
+              <h1 className="display mt-3 text-[28px] text-ink">
                 Verify your {isEmail ? 'email' : 'phone'}
               </h1>
-
-              <p className="text-[13px] leading-relaxed text-[#55554f]">
+              <p className="mt-2 text-[13px] leading-6 text-muted">
                 Enter the verification code sent to your{' '}
                 {isEmail ? 'email address' : 'phone number'}.
               </p>
             </div>
 
-            <form
-              onSubmit={handleVerifyOtp}
-              className="flex flex-col gap-5"
-            >
+            <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
                 <label htmlFor="otp" className={labelClassName}>
                   Verification code
@@ -211,31 +207,27 @@ function LoginPage() {
                   minLength={5}
                   maxLength={6}
                   required
-                  className={inputClassName}
+                  className={inputClassName + ' tracking-[0.4em]'}
                 />
               </div>
 
               {errorMessage && (
                 <p
                   role="alert"
-                  className="rounded-md bg-red-50 px-3 py-2 text-[12px] leading-relaxed text-red-700"
+                  className="rounded-[12px] border border-[#ecc9bd] bg-[#fdf1ec] px-3.5 py-3 text-[12px] leading-5 text-[#8f2e17]"
                 >
                   {errorMessage}
                 </p>
               )}
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="flex h-11 w-full items-center justify-center rounded-lg bg-accent text-[13px] font-semibold text-ink transition hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-60"
-              >
+              <button type="submit" disabled={isLoading} className="btn btn-primary w-full">
                 {isLoading ? 'Verifying...' : 'Verify'}
               </button>
 
               <button
                 type="button"
                 onClick={goBack}
-                className="h-8 text-[11px] text-ink hover:underline"
+                className="inline-flex items-center justify-center gap-1.5 text-[11.5px] font-semibold text-muted transition hover:text-ink"
               >
                 Back
               </button>
@@ -244,11 +236,10 @@ function LoginPage() {
         )}
       {step === 'NEW_PASSWORD' && (
         <>
-          <div className="mb-6">
-            <h1 className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.5px] text-ink">
-              Update your password
-            </h1>
-            <p className="text-[13px] leading-relaxed text-[#55554f]">
+          <div className="mb-7">
+            <p className="eyebrow">Security</p>
+            <h1 className="display mt-3 text-[28px] text-ink">Update your password</h1>
+            <p className="mt-2 text-[13px] leading-6 text-muted">
               Your current password has expired. Choose a new password to continue.
             </p>
           </div>
@@ -268,11 +259,11 @@ function LoginPage() {
               />
             </div>
             {errorMessage && (
-              <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-[12px] text-red-700">
+              <p role="alert" className="rounded-[12px] border border-[#ecc9bd] bg-[#fdf1ec] px-3.5 py-3 text-[12px] text-[#8f2e17]">
                 {errorMessage}
               </p>
             )}
-            <button type="submit" disabled={isLoading} className="flex h-11 w-full items-center justify-center rounded-lg bg-accent text-[13px] font-semibold text-ink transition hover:bg-accent-deep disabled:opacity-60">
+            <button type="submit" disabled={isLoading} className="btn btn-primary w-full">
               {isLoading ? 'Updating...' : 'Update password'}
             </button>
           </form>
