@@ -158,7 +158,6 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
   const activePlans = useMemo(() => plans.filter((plan) => plan.isActive && !plan.isArchived), [plans])
   const activeSubscriptions = useMemo(() => subscriptions.filter((item) => item.subscription_status === 'ACTIVE'), [subscriptions])
   const waitingSubscriptions = useMemo(() => subscriptions.filter((item) => item.delivery_status === 'WAITING_FOR_PROGRAM'), [subscriptions])
-  const activeAthletes = useMemo(() => new Set(activeSubscriptions.map((item) => item.athlete_id)).size, [activeSubscriptions])
   const firstName = (profile?.display_name || user?.display_name || t('ui.Coach')).trim().split(/\s+/)[0]
   const profileStatus = profile?.status || 'PENDING'
   const profileStatusLabel = profileStatus === 'APPROVED'
