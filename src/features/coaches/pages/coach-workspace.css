@@ -21,3 +21,28 @@
 .cw-empty{padding:45px 20px;text-align:center}.cw-empty>svg{color:var(--muted)}.cw-empty h2{font-size:15px}.cw-empty p{color:var(--muted);font-size:11px}.cw-alert,.cw-notice{margin:0 0 14px;padding:10px 13px;border:1px solid #e8c88c;border-radius:10px;background:#fff7e7;color:#805719;font-size:11px}.cw-notice{width:100%;text-align:start}.cw-loading{padding:35px;text-align:center;color:var(--muted);font-size:12px}.cw-footer{display:flex;justify-content:space-between;gap:10px;margin-top:28px;padding-top:15px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}
 @media(max-width:1100px){.cw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cw-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cw-content{padding:22px}.cw-profile-layout{grid-template-columns:230px minmax(0,1fr)}.cw-create-layout{grid-template-columns:1fr}.cw-preview-plan{position:static}.cw-upload-form{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.cw-canvas{padding:0}.cw-shell{min-height:100vh;display:block;border:0;border-radius:0}.cw-sidebar{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:60;width:275px;display:flex;transform:translateX(110%);transition:transform .25s ease;box-shadow:0 0 50px #0003}.cw-canvas[dir=ltr] .cw-sidebar{transform:translateX(-110%)}.cw-sidebar.is-open{transform:translateX(0)!important}.cw-mobile-close{display:grid}.cw-backdrop{position:fixed;inset:0;z-index:50;border:0;background:#0006}.cw-topbar{height:64px;padding:0 14px;gap:8px}.cw-menu{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.cw-search{display:none}.cw-top-actions{gap:5px}.cw-top-actions>button{height:35px;padding:0 8px}.cw-top-actions .cw-user{display:none}.cw-content{padding:18px 14px 25px}.cw-dashboard-heading,.cw-page-heading{align-items:flex-start}.cw-dashboard-heading h1,.cw-page-heading h1{font-size:22px}.cw-dashboard-heading>.cw-btn{display:none}.cw-hero{min-height:370px;align-items:flex-end}.cw-hero:before{inset:0 0 32%;background-position:center}.cw-hero-copy{width:100%;padding:22px}.cw-hero-copy h2{font-size:25px}.cw-hero-mark{display:none}.cw-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cw-stat{padding:12px;gap:8px}.cw-stat>span{width:35px;height:35px}.cw-stat strong{font-size:20px}.cw-stat small{font-size:8px}.cw-dashboard-grid,.cw-profile-layout,.cw-delivery-layout,.cw-settings-grid{grid-template-columns:1fr}.cw-dashboard-grid>.cw-card:first-child{grid-row:auto}.cw-plan-grid{grid-template-columns:1fr}.cw-form-grid,.cw-form-grid.three{grid-template-columns:1fr}.cw-profile-summary{max-width:none}.cw-option-grid{grid-template-columns:1fr}.cw-upload-form{grid-template-columns:1fr}.cw-page-heading>.cw-btn{display:none}.cw-footer{flex-direction:column}.cw-notifications article{flex-wrap:wrap}.cw-notifications article>div{min-width:calc(100% - 55px)}.cw-table-scroll{margin:0}.cw-card{padding:15px}.cw-upload-card{padding:15px}.cw-hero-copy>div{flex-wrap:wrap}}
+
+/* Responsive typography for the coach workspace. */
+@media(max-width:760px){
+ .cw-canvas{font-size:14px}
+ .cw-content h1,.cw-dashboard-heading h1,.cw-page-heading h1{font-size:clamp(1.4rem,5.8vw,1.7rem);line-height:1.35}
+ .cw-content h2,.cw-dashboard-heading h2,.cw-page-heading h2{font-size:clamp(1.05rem,4.4vw,1.28rem);line-height:1.4}
+ .cw-content h3{font-size:clamp(.92rem,3.8vw,1.08rem);line-height:1.45}
+ .cw-content p{font-size:clamp(.78rem,3.2vw,.9rem);line-height:1.7}
+ .cw-content button,.cw-content a,.cw-content input,.cw-content select,.cw-content textarea{font-size:clamp(.76rem,3vw,.875rem)}
+ .cw-content small{font-size:clamp(.68rem,2.8vw,.78rem)}
+ .cw-card{padding:clamp(13px,3.8vw,16px)}
+ .cw-section-title h2{font-size:clamp(.98rem,4vw,1.15rem)}
+ .cw-stat strong{font-size:clamp(1.15rem,5vw,1.35rem)}
+ .cw-hero-copy h2{font-size:clamp(1.2rem,5vw,1.55rem)}
+}
+@media(max-width:390px){
+ .cw-content{padding-inline:11px}
+ .cw-content h1,.cw-dashboard-heading h1,.cw-page-heading h1{font-size:1.32rem}
+ .cw-content h2,.cw-dashboard-heading h2,.cw-page-heading h2{font-size:1rem}
+ .cw-content p{font-size:.76rem}
+ .cw-card{border-radius:16px}
+ .cw-stat{padding:10px}
+ .cw-stat strong{font-size:1.1rem}
+ .cw-btn{padding-inline:10px}
+}
