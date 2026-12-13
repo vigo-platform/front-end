@@ -99,7 +99,7 @@ function AdminDashboardPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const changePage = (next: Page) => { setPage(next); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const changePage = (next: Page) => { setPage(next); setDrawer(false); document.querySelector('.admin-vigo-content')?.scrollTo({ top: 0, behavior: 'smooth' }) }
   useEffect(() => {
     if (preview || !accessToken) return
 
