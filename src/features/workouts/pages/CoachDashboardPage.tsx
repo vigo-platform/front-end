@@ -114,15 +114,15 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
     if (preview || !token) return
     let active = true
 
-    async function loadDashboard() {
+    async function loadDashboard(authToken: string) {
       setLoading(true)
       setLoadError('')
       const [profileResult, plansResult, subscriptionsResult, notificationsResult, unreadResult] = await Promise.allSettled([
-        coachService.getMyProfile(token),
-        planService.getMyPlans(token),
-        coachSubscriptionService.getMySubscriptions(token, { page: 0, size: 20 }),
-        notificationService.getNotifications(token, 0, 3),
-        notificationService.getUnreadCount(token),
+        coachService.getMyProfile(authToken),
+        planService.getMyPlans(authToken),
+        coachSubscriptionService.getMySubscriptions(authToken, { page: 0, size: 20 }),
+        notificationService.getNotifications(authToken, 0, 3),
+        notificationService.getUnreadCount(authToken),
       ])
 
       if (!active) return
@@ -152,7 +152,7 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
       setLoading(false)
     }
 
-    void loadDashboard()
+    void loadDashboard(token)
     return () => { active = false }
   }, [accessToken, preview, t])
 
