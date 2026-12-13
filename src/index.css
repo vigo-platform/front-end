@@ -69,3 +69,23 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
  .athlete-footer{margin:0 14px}
  .athlete-sidebar{height:100dvh;min-height:100dvh}
 }
+
+/* Responsive typography for the athlete dashboard. */
+@media(max-width:760px){
+ .athlete-content{font-size:14px}
+ .athlete-content h1{font-size:clamp(1.45rem,6vw,1.8rem);line-height:1.35}
+ .athlete-content h2{font-size:clamp(1.05rem,4.4vw,1.3rem);line-height:1.4}
+ .athlete-content h3{font-size:clamp(.92rem,3.8vw,1.08rem);line-height:1.45}
+ .athlete-content p{font-size:clamp(.78rem,3.2vw,.9rem);line-height:1.7}
+ .athlete-content button,.athlete-content a,.athlete-content label,.athlete-content input,.athlete-content select,.athlete-content textarea{font-size:clamp(.76rem,3.1vw,.875rem)}
+ .athlete-content small{font-size:clamp(.68rem,2.8vw,.78rem)}
+ .athlete-topbar{font-size:13px}
+}
+@media(max-width:390px){
+ .athlete-content{font-size:13px}
+ .athlete-content h1{font-size:1.4rem}
+ .athlete-content h2{font-size:1rem}
+ .athlete-content p{font-size:.76rem}
+ .athlete-content button,.athlete-content a{font-size:.74rem}
+ .athlete-content{padding-inline:11px}
+}
