@@ -100,28 +100,27 @@ function AdminDashboardPage() {
   const [notice, setNotice] = useState('')
 
   const changePage = (next: Page) => { setPage(next); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  const loadSummary = useCallback(async () => {
-    if (preview || !accessToken) {
-      setTotalUsers(previewAdminUsers.length)
-      setPendingCount(previewCoachApplications.filter(x => x.status === 'PENDING').length)
-      return
-    }
-    try {
-      const [u, a] = await Promise.all([
-        adminService.listUsers(accessToken, { page: 0, size: 1 }),
-        adminService.listCoachApplications(accessToken, { page: 0, size: 1, status: 'PENDING' }),
-      ])
-      setTotalUsers(u.total_elements)
-      setPendingCount(a.total_elements)
-    } catch (e) {
-      setError(getUserErrorMessage(e, t, 'errors.loadData'))
-    }
-  }, [accessToken, preview, t])
-
   useEffect(() => {
     if (preview || !accessToken) return
+
+    let alive = true
+    const loadSummary = async () => {
+      try {
+        const [u, a] = await Promise.all([
+          adminService.listUsers(accessToken, { page: 0, size: 1 }),
+          adminService.listCoachApplications(accessToken, { page: 0, size: 1, status: 'PENDING' }),
+        ])
+        if (!alive) return
+        setTotalUsers(u.total_elements)
+        setPendingCount(a.total_elements)
+      } catch (e) {
+        if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData'))
+      }
+    }
+
     void loadSummary()
-  }, [loadSummary, preview, accessToken])
+    return () => { alive = false }
+  }, [accessToken, preview, t])
   useEffect(() => {
     if (!accessToken || preview) return
     let alive = true
