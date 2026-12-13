@@ -22,3 +22,17 @@ html[data-theme="dark"] .admin-vigo-root{--av-bg:#0d1410;--av-surface:#151e18;--
 @media(max-width:520px){.admin-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vigo-metric{min-height:130px;padding:14px}.vigo-metric strong{font-size:23px;margin-top:23px}.metric-icon{width:30px;height:30px;top:12px;inset-inline-end:12px}.vigo-metric small{font-size:9px}.vigo-metric p{font-size:8px}.admin-hero-copy h2{font-size:21px}.admin-hero-copy p{font-size:10px}.admin-profile-fields{grid-template-columns:1fr}.admin-setting-row{align-items:flex-start;flex-direction:column}.admin-vigo-footer{flex-direction:column}.admin-top-actions{gap:6px}.admin-language{padding:0 9px}.admin-profile-chip{display:none}}
 
 .admin-row-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+
+/* Keep the admin workspace frame fixed; only its content area scrolls. */
+.admin-vigo-root{position:fixed;inset:0;z-index:1;height:100dvh;min-height:0;overflow:hidden;padding:18px}
+.admin-vigo-shell{height:100%;min-height:0;overflow:hidden}
+.admin-vigo-sidebar{height:100%;min-height:0;position:relative;top:auto;overflow-y:auto}
+.admin-vigo-main{display:flex;min-height:0;height:100%;flex-direction:column;overflow:hidden}
+.admin-vigo-content{width:100%;min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:760px){
+ .admin-vigo-root{padding:10px}
+ .admin-vigo-shell{height:100%;min-height:0;border:1px solid rgba(255,255,255,.4);border-radius:20px}
+ .admin-vigo-content{padding:20px 14px 24px}
+ .admin-vigo-sidebar{position:fixed;inset-block:10px;inset-inline-start:10px;height:calc(100dvh - 20px);min-height:0;border-radius:18px}
+}
