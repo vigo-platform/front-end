@@ -17,10 +17,10 @@ function AppShell({ children, title }: AppShellProps) {
   const navigationItems = getNavigationItems(user?.role, isPreview)
 
   return (
-    <div className="flex min-h-screen flex-col bg-page text-fg md:flex-row">
+    <div className="workspace-frame" data-workspace-frame>
       <Sidebar />
 
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+      <div className="workspace-main">
         <TopBar title={title} />
 
         <nav
@@ -41,9 +41,9 @@ function AppShell({ children, title }: AppShellProps) {
           ))}
         </nav>
 
-        <main className="min-w-0 flex-1 px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
+        <div className="workspace-scroll"><main className="min-w-0 px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
           {children}
-        </main>
+        </main></div>
       </div>
     </div>
   )
