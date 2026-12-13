@@ -38,7 +38,7 @@ function Sidebar() {
   }
 
   return (
-    <aside className="hidden min-h-screen w-[252px] shrink-0 flex-col bg-sidebar px-5 py-7 text-sidebar-fg md:sticky md:top-0 md:flex md:h-screen">
+    <aside className="workspace-sidebar hidden min-h-screen w-[252px] shrink-0 flex-col bg-sidebar px-5 py-7 text-sidebar-fg md:sticky md:top-0 md:flex md:h-screen">
       <Link to={isPreview ? workspacePath : '/'} aria-label="Vigo home" className="inline-flex w-fit items-center px-1">
         <img src="/vigo-logo.svg" alt="Vigo" className="h-9 w-auto max-w-[112px] object-contain invert" />
       </Link>
