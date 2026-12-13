@@ -106,14 +106,22 @@ function AdminDashboardPage() {
       setPendingCount(previewCoachApplications.filter(x => x.status === 'PENDING').length)
       return
     }
-    const [u, a] = await Promise.all([
-      adminService.listUsers(accessToken, { page: 0, size: 1 }),
-      adminService.listCoachApplications(accessToken, { page: 0, size: 1, status: 'PENDING' }),
-    ])
-    setTotalUsers(u.total_elements); setPendingCount(a.total_elements)
-  }, [accessToken, preview])
+    try {
+      const [u, a] = await Promise.all([
+        adminService.listUsers(accessToken, { page: 0, size: 1 }),
+        adminService.listCoachApplications(accessToken, { page: 0, size: 1, status: 'PENDING' }),
+      ])
+      setTotalUsers(u.total_elements)
+      setPendingCount(a.total_elements)
+    } catch (e) {
+      setError(getUserErrorMessage(e, t, 'errors.loadData'))
+    }
+  }, [accessToken, preview, t])
 
-  useEffect(() => { if (preview || !accessToken) return; void loadSummary().catch(e => setError(getUserErrorMessage(e, t, 'errors.loadData'))) }, [loadSummary, preview, accessToken, t])
+  useEffect(() => {
+    if (preview || !accessToken) return
+    void loadSummary()
+  }, [loadSummary, preview, accessToken])
   useEffect(() => {
     if (!accessToken || preview) return
     let alive = true
