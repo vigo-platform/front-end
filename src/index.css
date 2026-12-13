@@ -54,3 +54,18 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
  .workspace-frame .workspace-scroll>main{padding:18px 14px 24px}
 }
 @media(prefers-reduced-motion:reduce){.workspace-frame *{scroll-behavior:auto!important}}
+
+/* Athlete workspace uses the same fixed outer frame and internal scroll area. */
+.athlete-workspace{position:fixed;inset:0;z-index:1;height:100dvh;min-height:0;overflow:hidden;padding:18px}
+.athlete-shell{height:100%;min-height:0;overflow:hidden}
+.athlete-sidebar{height:100%;min-height:0;overflow-y:auto}
+.athlete-main{height:100%;min-height:0;overflow:hidden}
+.athlete-content{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+@media(max-width:760px){
+ .athlete-workspace{padding:10px}
+ .athlete-shell{height:100%;min-height:0;border:1px solid rgba(255,255,255,.4);border-radius:20px}
+ .athlete-main{height:100%;min-height:0}
+ .athlete-content{padding:18px 14px 24px}
+ .athlete-footer{margin:0 14px}
+ .athlete-sidebar{height:100dvh;min-height:100dvh}
+}
