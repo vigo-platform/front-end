@@ -36,3 +36,32 @@ html[data-theme="dark"] .admin-vigo-root{--av-bg:#0d1410;--av-surface:#151e18;--
  .admin-vigo-content{padding:20px 14px 24px}
  .admin-vigo-sidebar{position:fixed;inset-block:10px;inset-inline-start:10px;height:calc(100dvh - 20px);min-height:0;border-radius:18px}
 }
+
+/* Responsive type scale for the admin dashboard. */
+@media(max-width:760px){
+ .admin-vigo-root{font-size:14px}
+ .admin-vigo-content h1{font-size:clamp(1.45rem,6vw,1.75rem);line-height:1.35}
+ .admin-vigo-content h2{font-size:clamp(1.05rem,4.4vw,1.28rem);line-height:1.4}
+ .admin-vigo-content h3{font-size:clamp(.92rem,3.8vw,1.08rem);line-height:1.45}
+ .admin-vigo-content p,.admin-vigo-content>div>span{font-size:clamp(.78rem,3.2vw,.9rem);line-height:1.7}
+ .admin-vigo-content button,.admin-vigo-content input,.admin-vigo-content select,.admin-vigo-content textarea{font-size:clamp(.76rem,3vw,.875rem)}
+ .admin-vigo-content small{font-size:clamp(.68rem,2.8vw,.78rem)}
+ .admin-panel{padding:clamp(13px,3.8vw,18px)}
+ .admin-dashboard-heading h1{font-size:clamp(1.4rem,5.8vw,1.65rem)}
+ .admin-hero-copy h2{font-size:clamp(1.15rem,4.8vw,1.4rem)}
+ .admin-panel-title h2{font-size:clamp(.95rem,3.8vw,1.1rem)}
+ .admin-table{font-size:12px}
+ .admin-table th,.admin-table td{padding:10px 9px}
+}
+@media(max-width:390px){
+ .admin-vigo-content{padding-inline:11px}
+ .admin-vigo-content h1{font-size:1.35rem}
+ .admin-vigo-content h2{font-size:1rem}
+ .admin-vigo-content p{font-size:.76rem}
+ .admin-panel{border-radius:16px}
+ .admin-primary-btn,.admin-hero-secondary,.admin-table-action{padding-inline:9px}
+ .admin-metric-grid{gap:7px}
+ .vigo-metric{padding:11px}
+ .vigo-metric strong{font-size:1.25rem}
+ .vigo-metric small{font-size:.68rem}
+}
