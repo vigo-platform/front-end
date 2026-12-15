@@ -145,8 +145,8 @@ function CoachProfilePage() {
 
             {coach.result_image_urls && coach.result_image_urls.length > 0 && (
               <section className="rounded-3xl border border-border-default bg-surface p-6 sm:p-8">
-                <h2 className="text-lg font-semibold">{t('ui.Coaching results')}</h2>
-                <p className="mt-2 text-sm text-fg-secondary">{t('ui.Results shared by this coach')}</p>
+                <h2 className="text-lg font-semibold">{t('coachProfile.resultsTitle')}</h2>
+                <p className="mt-2 text-sm text-fg-secondary">{t('coachProfile.resultsDescription')}</p>
                 <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {coach.result_image_urls.map((imageUrl, index) => (
                     <a
@@ -158,7 +158,7 @@ function CoachProfilePage() {
                     >
                       <img
                         src={imageUrl}
-                        alt={t('ui.Coaching result {{number}}', { number: index + 1 })}
+                        alt={t('coachProfile.resultNumber', { number: index + 1 })}
                         loading="lazy"
                         className="aspect-square w-full object-cover transition duration-200 group-hover:scale-105"
                       />
