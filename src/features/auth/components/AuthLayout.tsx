@@ -49,18 +49,7 @@ function AuthLayout({ children }: AuthLayoutProps) {
         className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-[18px] border border-border-default bg-page bg-cover bg-center p-7 sm:min-h-[calc(100vh-40px)] sm:p-10"
         style={{ backgroundImage: 'var(--auth-visual-background, none)' }}
       >
-        <div className="mx-auto w-full max-w-[520px]">
-          <h2 className="mb-3 text-[30px] leading-[1.25] font-bold tracking-[-1px] text-fg">
-            {t("ui.Move with")}
-            <br />
-            {t("ui.purpose.")}
-          </h2>
-          <p className="text-[13px] leading-relaxed text-fg-secondary">
-            {t("ui.Clear plans. Stronger connections.")}
-            <br />
-            {t("ui.One place to bring your training together.")}
-          </p>
-        </div>
+        
       </aside>
     </main>
   )

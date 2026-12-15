@@ -109,3 +109,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
     background-position: 58% center;
   }
 }
+
+:root {
+  --auth-visual-background: url('/auth-background.png');
+}
