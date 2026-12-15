@@ -126,7 +126,7 @@ function CoachApplicationPage() {
       })
       setResult({
         applicationId: response.applicationId,
-        lookupToken: response.lookupToken,
+        lookupToken: response.lookupToken ?? null,
         submittedAt: response.submittedAt,
       })
     } catch (requestError) {
