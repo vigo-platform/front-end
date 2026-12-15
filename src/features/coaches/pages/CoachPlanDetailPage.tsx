@@ -198,7 +198,7 @@ export default function CoachPlanDetailPage() {
         ) : current.status === 'ready' ? (
           <>
             <PlanDetails plan={current.plan} />
-            <div className="sticky bottom-3 z-20 rounded-2xl border border-border-default bg-surface/95 p-3 shadow-xl backdrop-blur sm:p-4">
+            <div className="rounded-2xl border border-border-default bg-surface p-3 sm:p-4">
               <PurchasePlanAction planId={current.plan.id} />
             </div>
           </>
