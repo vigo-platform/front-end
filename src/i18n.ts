@@ -978,6 +978,7 @@ const resources = {
         "changeFilters": "عبارت جستجو یا فیلترها را تغییر دهید.",
         "coachesFound": "مربی پیدا شد",
         "approvedOnly": "فقط مربیان تاییدشده و فعال نمایش داده می‌شوند.",
+        "plansAvailable": "دارای پلن فعال",
         "page": "صفحه",
         "of": "از"
       },
