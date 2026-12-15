@@ -58,7 +58,7 @@ const steps = [
 function PublicLandingPage() {
   const { t } = useTranslation()
   return (
-    <main className="overflow-hidden bg-page text-fg">
+    <main className="overflow-x-clip bg-page text-fg">
       <PublicNavbar />
 
       <section className="landing-hero relative flex min-h-[calc(100svh-76px)] items-center overflow-hidden text-white">
