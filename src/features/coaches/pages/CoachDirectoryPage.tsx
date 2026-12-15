@@ -173,13 +173,13 @@ function CoachDirectoryPage() {
                             </span>
                             {hasPlans && (
                               <span className="rounded-full bg-brand/10 px-2.5 py-1 text-[10px] font-semibold text-fg-secondary">
-                                {t('ui.Plans available')}
+                                {t('coachDirectory.plansAvailable')}
                               </span>
                             )}
                           </div>
                           <h2 className="truncate text-lg font-bold tracking-tight text-fg">{coach.displayName}</h2>
                           <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-fg-muted">
-                            {coach.headline || coach.specialties.join(' · ') || t('ui.Coach')}
+                            {coach.headline || coach.specialties.join(' · ') || '—'}
                           </p>
                         </div>
                       </div>
