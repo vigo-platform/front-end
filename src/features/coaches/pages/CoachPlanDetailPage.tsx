@@ -58,7 +58,7 @@ function PlanDetails({ plan }: { plan: CoachPublicPlanDetail }) {
 
   return (
     <article className="space-y-6">
-      <header className="relative isolate overflow-hidden rounded-[2rem] bg-fg text-fg-inverse shadow-xl">
+      <header className="relative isolate overflow-hidden rounded-[2rem] bg-sidebar text-sidebar-fg shadow-xl">
         <div aria-hidden="true" className="absolute -end-20 -top-28 -z-10 size-80 rounded-full border-[3rem] border-brand/10" />
         <div aria-hidden="true" className="absolute bottom-0 start-0 -z-10 h-32 w-full bg-gradient-to-t from-brand/10 to-transparent" />
         <div className="grid gap-7 p-6 sm:p-9 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:p-11">
@@ -66,10 +66,10 @@ function PlanDetails({ plan }: { plan: CoachPublicPlanDetail }) {
             {plan.is_recommended && <div className="mb-4"><RecommendedPlanBadge /></div>}
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-brand">{t('publicPlan.title')}</p>
             <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{plan.title}</h1>
-            {summary && <p className="mt-4 max-w-2xl whitespace-pre-line text-sm leading-8 text-fg-inverse/70 sm:text-base">{summary}</p>}
+            {summary && <p className="mt-4 max-w-2xl whitespace-pre-line text-sm leading-8 text-sidebar-fg/75 sm:text-base">{summary}</p>}
             <div className="mt-6 flex flex-wrap gap-2">
               {plan.includes.map((service) => (
-                <span key={service.id} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-fg-inverse/85">
+                <span key={service.id} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-sidebar-fg/85">
                   <span className="size-1.5 rounded-full bg-brand" />{service.label}
                 </span>
               ))}
