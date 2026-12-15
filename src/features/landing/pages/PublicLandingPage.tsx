@@ -11,7 +11,7 @@ const features = [
     description:
       'Explore coach profiles, compare their specialties, and start a coaching relationship that fits your goals.',
     tag: 'Coach discovery',
-    image: '/images/landing/feature-coach-discovery.jpg',
+    image: '/images/landing/feature-coach-discovery.png',
   },
   {
     number: '02',
@@ -19,7 +19,7 @@ const features = [
     description:
       'Coaches can organize training with sections, rounds, exercises, and sets in one clear workout builder.',
     tag: 'Workout builder',
-    image: '/images/landing/feature-workout-builder.jpg',
+    image: '/images/landing/feature-workout-builder.png',
   },
   {
     number: '03',
@@ -27,7 +27,7 @@ const features = [
     description:
       'Athletes follow their assigned workouts and record what they actually completed.',
     tag: 'Workout execution',
-    image: '/images/landing/feature-workout-execution.jpg',
+    image: '/images/landing/feature-workout-execution.png',
   },
   {
     number: '04',
@@ -35,7 +35,7 @@ const features = [
     description:
       'Bring planned exercises and completed results into the same coaching workflow.',
     tag: 'Training feedback',
-    image: '/images/landing/feature-training-feedback.jpg',
+    image: '/images/landing/feature-training-feedback.png',
   },
 ]
 
@@ -45,21 +45,21 @@ const steps = [
     title: 'Discover',
     description:
       'Athletes explore coach profiles and find a training partner who matches their needs.',
-    image: '/images/landing/process-discover.jpg',
+    image: '/images/landing/process-discover.png',
   },
   {
     number: '02',
     title: 'Plan',
     description:
       'Coaches create structured workouts and share them with the athletes they work with.',
-    image: '/images/landing/process-planning.jpg',
+    image: '/images/landing/process-planning.png',
   },
   {
     number: '03',
     title: 'Train',
     description:
       'Athletes follow the plan, record their results, and keep the training process organized.',
-    image: '/images/landing/process-training.jpg',
+    image: '/images/landing/process-training.png',
   },
 ]
 
@@ -230,7 +230,7 @@ function PublicLandingPage() {
       <section className="px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
         <div
           className="relative mx-auto max-w-[1240px] overflow-hidden rounded-[30px] bg-cover bg-center px-7 py-14 text-center text-white sm:px-12 sm:py-20"
-          style={{ backgroundImage: 'linear-gradient(90deg, rgba(8, 13, 18, 0.82), rgba(8, 13, 18, 0.58)), url("/images/landing/connected-training-experience.jpg")' }}
+          style={{ backgroundImage: 'linear-gradient(90deg, rgba(8, 13, 18, 0.82), rgba(8, 13, 18, 0.58)), url("/images/landing/connected-training-experience.png")' }}
         >
           <div className="pointer-events-none absolute -left-20 -top-36 h-80 w-80 rounded-full bg-brand-hover/15 blur-[80px]" />
           <div className="pointer-events-none absolute -bottom-40 -right-20 h-80 w-80 rounded-full bg-brand-hover/10 blur-[80px]" />
