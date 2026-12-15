@@ -1,12 +1,7 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ArrowIcon from '../components/ArrowIcon'
-import BrandMark from '../components/BrandMark'
-import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
-import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
+import PublicNavbar from '../components/PublicNavbar'
 import { useTranslation } from 'react-i18next'
-
-const navigation = [{ label: 'Product introduction', href: '#product' }]
 
 const features = [
   {
@@ -62,87 +57,9 @@ const steps = [
 
 function PublicLandingPage() {
   const { t } = useTranslation()
-  const [menuOpen, setMenuOpen] = useState(false)
-
-  const closeMenu = () => setMenuOpen(false)
-
   return (
     <main className="overflow-hidden bg-page text-fg">
-      <header className="relative z-20 border-b border-border-default bg-page/95">
-        <div className="mx-auto flex min-h-[76px] max-w-[1240px] items-center justify-between px-5 sm:px-8 lg:px-10">
-          <BrandMark />
-
-          <nav aria-label={t("ui.Main navigation")} className="hidden items-center gap-8 md:flex">
-            {navigation.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-[12px] font-medium text-fg-secondary transition hover:text-fg"
-              >
-                {t('ui.' + item.label)}
-              </a>
-            ))}
-          </nav>
-
-          <div className="hidden items-center gap-5 md:flex">
-            <Link to="/coaches" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">
-              {t("ui.Find a coach")}
-            </Link>
-            <Link to="/coaches/apply" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">
-              {t("ui.Apply to become a coach")}
-            </Link>
-            <Link to="/login" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">
-              {t("ui.Log in")}
-            </Link>
-            <Link
-              to="/register"
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-[12px] font-semibold text-on-brand transition hover:bg-brand-hover"
-            >
-              {t("ui.Get started")} <ArrowIcon />
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-            <button
-            type="button"
-            aria-label={menuOpen ? t('ui.Close navigation menu') : t('ui.Open navigation menu')}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-default text-fg md:hidden"
-          >
-            {menuOpen ? (
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            )}
-            </button>
-          </div>
-        </div>
-
-        {menuOpen && (
-          <nav aria-label={t("ui.Mobile navigation")} className="border-t border-border-default bg-page px-5 py-4 md:hidden">
-            <div className="flex flex-col gap-4">
-              {navigation.map((item) => (
-                <a key={item.href} href={item.href} onClick={closeMenu} className="text-sm font-medium text-fg-secondary">
-                  {t('ui.' + item.label)}
-                </a>
-              ))}
-              <div className="flex flex-wrap gap-4 border-t border-border-default pt-4">
-                <Link to="/coaches" onClick={closeMenu} className="text-sm font-semibold text-success-fg">{t("ui.Find a coach")}</Link>
-                <Link to="/coaches/apply" onClick={closeMenu} className="text-sm font-semibold text-success-fg">{t("ui.Apply to become a coach")}</Link>
-                <Link to="/login" onClick={closeMenu} className="text-sm font-semibold">{t("ui.Log in")}</Link>
-                <Link to="/register" onClick={closeMenu} className="text-sm font-semibold text-success-fg">{t("ui.Get started")}</Link>
-              </div>
-            </div>
-          </nav>
-        )}
-      </header>
+      <PublicNavbar />
 
       <section className="landing-hero relative flex min-h-[calc(100svh-76px)] items-center overflow-hidden text-white">
         <div className="mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-8 sm:py-28 lg:px-10">
