@@ -162,7 +162,8 @@ function CoachApplicationPage() {
     <CoachPublicLayout title={t('ui.Apply to become a coach')}>
       <div className="mx-auto w-full max-w-6xl">
         {tracking ? (
-          <section className={panelClass + ' mx-auto max-w-2xl overflow-hidden'}>
+          <>
+            <section className={panelClass + ' mx-auto max-w-2xl overflow-hidden'}>
             <div className="p-5 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">{t('ui.Track your application')}</p>
               <h1 className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{t('ui.Coach application status')}</h1>
@@ -264,6 +265,7 @@ function CoachApplicationPage() {
               {t('ui.Submit a new application')} <span aria-hidden="true">→</span>
             </button>
           </div>
+          </>
         ) : result ? (
           <section role="status" className={panelClass + ' mx-auto max-w-2xl p-6 text-center sm:p-10'}>
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-surface text-3xl text-success-fg">✓</div>
