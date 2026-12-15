@@ -11,6 +11,7 @@ const features = [
     description:
       'Explore coach profiles, compare their specialties, and start a coaching relationship that fits your goals.',
     tag: 'Coach discovery',
+    image: '/images/landing/feature-coach-discovery.jpg',
   },
   {
     number: '02',
@@ -18,6 +19,7 @@ const features = [
     description:
       'Coaches can organize training with sections, rounds, exercises, and sets in one clear workout builder.',
     tag: 'Workout builder',
+    image: '/images/landing/feature-workout-builder.jpg',
   },
   {
     number: '03',
@@ -25,6 +27,7 @@ const features = [
     description:
       'Athletes follow their assigned workouts and record what they actually completed.',
     tag: 'Workout execution',
+    image: '/images/landing/feature-workout-execution.jpg',
   },
   {
     number: '04',
@@ -32,6 +35,7 @@ const features = [
     description:
       'Bring planned exercises and completed results into the same coaching workflow.',
     tag: 'Training feedback',
+    image: '/images/landing/feature-training-feedback.jpg',
   },
 ]
 
@@ -41,18 +45,21 @@ const steps = [
     title: 'Discover',
     description:
       'Athletes explore coach profiles and find a training partner who matches their needs.',
+    image: '/images/landing/process-discover.jpg',
   },
   {
     number: '02',
     title: 'Plan',
     description:
       'Coaches create structured workouts and share them with the athletes they work with.',
+    image: '/images/landing/process-planning.jpg',
   },
   {
     number: '03',
     title: 'Train',
     description:
       'Athletes follow the plan, record their results, and keep the training process organized.',
+    image: '/images/landing/process-training.jpg',
   },
 ]
 
@@ -107,7 +114,7 @@ function PublicLandingPage() {
               <h2 className="mt-5 max-w-[430px] text-[36px] leading-[1.13] font-bold tracking-[-1.8px] sm:text-[48px]">
                 {t("ui.Your training, connected.")}
               </h2>
-              <p className="mt-5 max-w-[390px] text-[13px] leading-[1.9] text-sidebar-muted">
+              <p className="mt-5 max-w-[390px] text-[13px] leading-[1.9] text-white/75">
                 {t('ui.Less time managing scattered information. More clarity around the work that happens between coach and athlete.')}
               </p>
             </div>
@@ -166,12 +173,16 @@ function PublicLandingPage() {
           <div className="relative mt-16 grid gap-5 md:grid-cols-3">
             <div className="absolute left-[16.5%] right-[16.5%] top-8 hidden border-t border-dashed border-border-strong md:block" />
             {steps.map((step) => (
-              <article key={step.number} className="relative rounded-[24px] border border-border-default bg-surface p-7 sm:p-8">
-                <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[6px] border-page bg-brand text-[14px] font-extrabold text-on-brand">
+              <article
+                key={step.number}
+                className="relative isolate overflow-hidden rounded-[24px] border border-border-default bg-cover bg-center p-7 text-white sm:p-8"
+                style={{ backgroundImage: `linear-gradient(180deg, rgba(10, 15, 20, 0.48), rgba(10, 15, 20, 0.88)), url("${step.image}")` }}
+              >
+                <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[6px] border-white/20 bg-brand text-[14px] font-extrabold text-on-brand">
                   {step.number}
                 </div>
                 <h3 className="mt-7 text-[20px] font-bold tracking-[-0.6px]">{t('ui.' + step.title)}</h3>
-                <p className="mt-3 text-[12px] leading-[1.9] text-fg-secondary">{t('ui.' + step.description)}</p>
+                <p className="mt-3 text-[12px] leading-[1.9] text-white/80">{t('ui.' + step.description)}</p>
               </article>
             ))}
           </div>
@@ -194,17 +205,21 @@ function PublicLandingPage() {
 
           <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((feature) => (
-              <article key={feature.number} className="group flex min-h-[250px] flex-col rounded-[22px] border border-border-default bg-surface p-6 transition hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(35,42,23,0.07)]">
+              <article
+                key={feature.number}
+                className="group relative isolate flex min-h-[280px] flex-col overflow-hidden rounded-[22px] border border-border-default bg-cover bg-center p-6 text-white transition hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(35,42,23,0.18)]"
+                style={{ backgroundImage: `linear-gradient(180deg, rgba(10, 15, 20, 0.38), rgba(10, 15, 20, 0.9)), url("${feature.image}")` }}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold tracking-[1px] text-fg-muted">{feature.number}</span>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-muted text-success-fg transition group-hover:bg-brand group-hover:text-fg">
+                  <span className="text-[11px] font-bold tracking-[1px] text-white/75">{feature.number}</span>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition group-hover:bg-brand group-hover:text-fg">
                     <ArrowIcon diagonal />
                   </span>
                 </div>
                 <div className="mt-auto pt-10">
-                  <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-success-fg">{t('ui.' + feature.tag)}</p>
+                  <p className="text-[9px] font-bold uppercase tracking-[1.2px] text-brand">{t('ui.' + feature.tag)}</p>
                   <h3 className="mt-2 text-[17px] font-bold tracking-[-0.4px]">{t('ui.' + feature.title)}</h3>
-                  <p className="mt-3 text-[11px] leading-[1.85] text-fg-secondary">{t('ui.' + feature.description)}</p>
+                  <p className="mt-3 text-[11px] leading-[1.85] text-white/80">{t('ui.' + feature.description)}</p>
                 </div>
               </article>
             ))}
@@ -213,7 +228,10 @@ function PublicLandingPage() {
       </section>
 
       <section className="px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
-        <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-[30px] bg-sidebar px-7 py-14 text-center text-sidebar-fg sm:px-12 sm:py-20">
+        <div
+          className="relative mx-auto max-w-[1240px] overflow-hidden rounded-[30px] bg-cover bg-center px-7 py-14 text-center text-white sm:px-12 sm:py-20"
+          style={{ backgroundImage: 'linear-gradient(90deg, rgba(8, 13, 18, 0.82), rgba(8, 13, 18, 0.58)), url("/images/landing/connected-training-experience.jpg")' }}
+        >
           <div className="pointer-events-none absolute -left-20 -top-36 h-80 w-80 rounded-full bg-brand-hover/15 blur-[80px]" />
           <div className="pointer-events-none absolute -bottom-40 -right-20 h-80 w-80 rounded-full bg-brand-hover/10 blur-[80px]" />
           <div className="relative mx-auto max-w-[680px]">
