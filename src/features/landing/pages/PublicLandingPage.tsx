@@ -45,21 +45,18 @@ const steps = [
     title: 'Discover',
     description:
       'Athletes explore coach profiles and find a training partner who matches their needs.',
-    image: '/images/landing/process-discover.png',
   },
   {
     number: '02',
     title: 'Plan',
     description:
       'Coaches create structured workouts and share them with the athletes they work with.',
-    image: '/images/landing/process-planning.png',
   },
   {
     number: '03',
     title: 'Train',
     description:
       'Athletes follow the plan, record their results, and keep the training process organized.',
-    image: '/images/landing/process-training.png',
   },
 ]
 
@@ -158,7 +155,11 @@ function PublicLandingPage() {
         </div>
       </section>
 
-      <section id="how-it-works" className="py-20 sm:py-28">
+      <section
+        id="how-it-works"
+        className="bg-cover bg-center py-20 sm:py-28"
+        style={{ backgroundImage: 'url("/images/landing/training-cycle-background.jpg")' }}
+      >
         <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[620px] text-center">
             <p className="text-[10px] font-bold uppercase tracking-[2px] text-success-fg">{t("ui.A simple training cycle")}</p>
@@ -175,8 +176,7 @@ function PublicLandingPage() {
             {steps.map((step) => (
               <article
                 key={step.number}
-                className="relative isolate overflow-hidden rounded-[24px] border border-border-default bg-cover bg-center p-7 text-white sm:p-8"
-                style={{ backgroundImage: `linear-gradient(180deg, rgba(10, 15, 20, 0.48), rgba(10, 15, 20, 0.88)), url("${step.image}")` }}
+                className="relative rounded-[24px] border border-border-default bg-surface p-7 text-fg sm:p-8"
               >
                 <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[6px] border-white/20 bg-brand text-[14px] font-extrabold text-on-brand">
                   {step.number}
