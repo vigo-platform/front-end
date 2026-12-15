@@ -16,7 +16,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 [dir='rtl']{text-align:start}[dir='rtl'] .text-left{text-align:right}[dir='rtl'] .text-right{text-align:left}[dir='rtl'] .ml-auto{margin-left:0;margin-right:auto}[dir='rtl'] .mr-auto{margin-right:0;margin-left:auto}[dir='rtl'] input,[dir='rtl'] textarea,[dir='rtl'] select{text-align:start}[dir='rtl'] input[type='email'],[dir='rtl'] input[type='url'],[dir='rtl'] input[type='number'],[dir='rtl'] input[type='tel']{direction:ltr;text-align:right}
 @keyframes skeleton-shimmer{100%{transform:translateX(100%)}}.skeleton-shimmer{position:relative;overflow:hidden;background:var(--skeleton-base)}.skeleton-shimmer::after{position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--skeleton-highlight),transparent);animation:skeleton-shimmer 1.6s ease-in-out infinite;content:''}[dir='rtl'] .skeleton-shimmer::after{animation-direction:reverse}
 .training-card{--muted:#e1eadc;--accent:#c5f56c;--soft:#213025;--accent-soft:#213025;position:relative;isolation:isolate;overflow:hidden;background:#0b1510;color:#f6f9ef}
-.training-card .training-photo{position:absolute;inset-block:0;inset-inline-end:0;z-index:0;width:70%;background-image:url('/tennis.jpg');background-position:center;background-repeat:no-repeat;background-size:cover;filter:saturate(.9) brightness(1.02)}
+.training-card .training-photo{position:absolute;inset-block:0;inset-inline-end:0;z-index:0;width:70%;background-image:url('/tennis.webp');background-position:center;background-repeat:no-repeat;background-size:cover;filter:saturate(.9) brightness(1.02)}
 .training-card::before{position:absolute;inset:0;z-index:1;content:'';pointer-events:none;background:linear-gradient(90deg,#0b1510 0%,rgb(11 21 16 / 94%) 18%,rgb(11 21 16 / 72%) 34%,rgb(11 21 16 / 34%) 52%,rgb(11 21 16 / 8%) 76%,transparent 100%)}
 .training-card::after{position:absolute;inset:0;z-index:2;content:'';pointer-events:none;background:linear-gradient(0deg,rgb(11 21 16 / 22%) 0%,transparent 62%)}
 .training-card>:not(.training-photo){position:relative;z-index:3}
@@ -95,14 +95,14 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
   background-color: #101713;
   background-image:
     linear-gradient(90deg, rgb(8 15 11 / 88%) 0%, rgb(8 15 11 / 72%) 42%, rgb(8 15 11 / 18%) 100%),
-    url('/landing-hero.png');
+    url('/landing-hero.webp');
   background-position: center;
   background-size: cover;
 }
 [dir='rtl'] .landing-hero {
   background-image:
     linear-gradient(270deg, rgb(8 15 11 / 88%) 0%, rgb(8 15 11 / 72%) 42%, rgb(8 15 11 / 18%) 100%),
-    url('/landing-hero.png');
+    url('/landing-hero.webp');
 }
 @media (max-width: 640px) {
   .landing-hero {
