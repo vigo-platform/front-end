@@ -56,16 +56,16 @@ function CoachProfilePage() {
           </section>
         ) : (
           <>
-            <section className="relative isolate overflow-hidden rounded-[2rem] bg-fg text-fg-inverse shadow-xl">
+            <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-fg text-fg-inverse shadow-lg">
               <div aria-hidden="true" className="absolute -end-20 -top-32 -z-10 size-96 rounded-full border-[3.5rem] border-brand/10" />
               <div aria-hidden="true" className="absolute bottom-0 start-0 -z-10 h-40 w-full bg-gradient-to-t from-brand/10 to-transparent" />
               <div className="p-6 sm:p-9 lg:p-11">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
                   <div className="relative mx-auto shrink-0 sm:mx-0">
                     {avatarUrl ? (
-                      <img src={avatarUrl} alt={coach.display_name} className="size-32 rounded-[2rem] object-cover ring-4 ring-white/10 sm:size-36" />
+                      <img src={avatarUrl} alt={coach.display_name} className="size-40 rounded-[1.5rem] object-cover ring-4 ring-white/10 sm:size-48" />
                     ) : (
-                      <div className="flex size-32 items-center justify-center rounded-[2rem] bg-brand text-5xl font-extrabold text-on-brand ring-4 ring-white/10 sm:size-36">{coach.display_name.charAt(0).toUpperCase()}</div>
+                      <div className="flex size-40 items-center justify-center rounded-[1.5rem] bg-brand text-5xl font-extrabold text-on-brand ring-4 ring-white/10 sm:size-48">{coach.display_name.charAt(0).toUpperCase()}</div>
                     )}
                     <span className="absolute -bottom-2 -end-2 flex size-8 items-center justify-center rounded-full border-4 border-fg bg-success-surface text-sm font-black text-success-fg">✓</span>
                   </div>
@@ -103,7 +103,7 @@ function CoachProfilePage() {
               </div>
             </section>
 
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,.82fr)]">
+            <div className="grid items-start gap-6">
               <div className="min-w-0 space-y-6">
                 <section className="rounded-[1.75rem] border border-border-default bg-surface p-6 sm:p-7">
                   <div className="flex items-center gap-3">
@@ -152,7 +152,7 @@ function CoachProfilePage() {
                 )}
               </div>
 
-              <aside className="min-w-0 lg:sticky lg:top-6">
+              <aside className="min-w-0">
                 <section className="overflow-hidden rounded-[1.75rem] border border-border-default bg-surface shadow-sm">
                   <div className="flex items-end justify-between gap-3 bg-surface-muted px-5 py-5">
                     <div>
@@ -161,7 +161,7 @@ function CoachProfilePage() {
                     </div>
                     <span className="rounded-xl bg-surface px-3 py-2 text-sm font-bold">{formatNumber(sortedPlans.length, i18n.language)}</span>
                   </div>
-                  <div className="space-y-3 p-4 sm:p-5">
+                  <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
                     {sortedPlans.length > 0 ? (
                       sortedPlans.map((plan, index) => (
                         <div key={plan.id} className="relative">
