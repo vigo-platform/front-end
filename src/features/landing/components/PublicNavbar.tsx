@@ -22,7 +22,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
           <img src="/vigo-logo.svg" alt="Vigo" className="vigo-logo h-10 w-auto max-w-[132px] object-contain" />
         </Link>
 
-        <nav aria-label={t('ui.Main navigation')} className="hidden items-center gap-5 lg:flex">
+        <nav aria-label={t('ui.Main navigation')} className="hidden items-center gap-5 md:flex">
           {dashboardPath ? (
             <Link to={dashboardPath} className="text-[12px] font-semibold text-fg transition hover:text-success-fg">
               {t('ui.Back to dashboard')}
@@ -47,7 +47,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
             aria-label={menuOpen ? t('ui.Close navigation menu') : t('ui.Open navigation menu')}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(open => !open)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-default text-fg lg:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-default text-fg md:hidden"
           >
             {menuOpen ? (
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
@@ -63,7 +63,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
       </div>
 
       {menuOpen && (
-        <nav aria-label={t('ui.Mobile navigation')} className="border-t border-border-default/60 bg-page/90 px-5 py-4 backdrop-blur-xl lg:hidden">
+        <nav aria-label={t('ui.Mobile navigation')} className="border-t border-border-default/60 bg-page/90 px-5 py-4 backdrop-blur-xl md:hidden">
           <div className="flex flex-col gap-4">
             {dashboardPath ? (
               <Link to={dashboardPath} onClick={closeMenu} className="text-sm font-semibold text-fg">{t('ui.Back to dashboard')}</Link>
