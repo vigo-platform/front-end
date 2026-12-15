@@ -19,7 +19,6 @@ function CoachPublicLayout({ children, title }: CoachPublicLayoutProps) {
         : user?.role === 'ADMIN'
           ? '/admin'
           : '/athlete'
-  const coachesPath = isPreview ? '/_preview/athlete/coaches' : '/coaches'
   return (
     <div className="min-h-screen bg-page text-fg">
       <PublicNavbar homePath={homePath} dashboardPath={isAuthenticated ? homePath : undefined} />
