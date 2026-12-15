@@ -239,7 +239,7 @@ function PublicLandingPage() {
             <h2 className="mt-5 text-[36px] leading-[1.12] font-bold tracking-[-1.8px] sm:text-[52px]">
               {t("ui.Your training. Your coach. One connected experience.")}
             </h2>
-            <p className="mx-auto mt-5 max-w-[480px] text-[12px] leading-[1.9] text-sidebar-muted">
+            <p className="mx-auto mt-5 max-w-[480px] text-[12px] leading-[1.9] text-white/75">
               {t('ui.Bring more structure to the way you coach and the way you train. Start building your Vigo experience.')}
             </p>
             <Link to="/register" className="mt-8 inline-flex h-[52px] items-center gap-3 rounded-full bg-brand px-7 text-[12px] font-bold text-on-brand transition hover:-translate-y-0.5 hover:bg-brand-hover">
