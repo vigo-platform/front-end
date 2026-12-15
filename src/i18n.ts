@@ -23,6 +23,7 @@ const resources = {
         originalPrice: 'Original price',
         duration: 'Plan duration',
         firstDelivery: 'First delivery',
+        included: 'Included',
       },
       athleteDashboard: {
         brand: 'Athlete workspace', overview: 'Overview', myFiles: 'My files', notifications: 'Notifications', profile: 'Profile',
@@ -87,6 +88,7 @@ const resources = {
         "viewProfile": "View profile",
         "browseCoaches": "Browse coaches",
         "noResults": "No results found",
+        "clear": "Clear",
         "cancel": "Cancel",
         "save": "Save",
         "edit": "Edit",
@@ -112,6 +114,7 @@ const resources = {
         "changeFilters": "Try changing your search terms or filters.",
         "coachesFound": "coaches found",
         "approvedOnly": "Only approved and active coaches are listed.",
+        "plansAvailable": "Plans available",
         "page": "Page",
         "of": "of"
       },
@@ -125,6 +128,9 @@ const resources = {
         "startingPlanPrice": "Starting plan price",
         "notAvailable": "Not available yet",
         "certifications": "Certifications",
+        "resultsTitle": "Coaching results",
+        "resultsDescription": "Results shared by this coach",
+        "resultNumber": "Coaching result {{number}}",
         "years": "years"
       },
       "relationships": {
@@ -880,6 +886,7 @@ const resources = {
         originalPrice: 'قیمت پیش از تخفیف',
         duration: 'مدت پلن',
         firstDelivery: 'زمان اولین تحویل',
+        included: 'شامل می‌شود',
       },
       athleteDashboard: {
         brand: 'فضای ورزشکار', overview: 'نمای کلی', myFiles: 'فایل‌های من', notifications: 'اعلان‌ها', profile: 'پروفایل',
@@ -945,6 +952,7 @@ const resources = {
         "viewProfile": "مشاهده پروفایل",
         "browseCoaches": "مشاهده مربیان",
         "noResults": "نتیجه‌ای پیدا نشد",
+        "clear": "پاک کردن",
         "cancel": "لغو",
         "save": "ذخیره",
         "edit": "ویرایش",
@@ -983,6 +991,9 @@ const resources = {
         "startingPlanPrice": "قیمت شروع برنامه",
         "notAvailable": "هنوز در دسترس نیست",
         "certifications": "گواهینامه‌ها",
+        "resultsTitle": "نمونه نتایج مربی",
+        "resultsDescription": "تصاویر نتایج به‌اشتراک‌گذاشته‌شده توسط مربی",
+        "resultNumber": "نمونه نتیجه شماره {{number}}",
         "years": "سال"
       },
       "relationships": {
