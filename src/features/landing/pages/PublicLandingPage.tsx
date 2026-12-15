@@ -45,21 +45,18 @@ const steps = [
     title: 'Discover',
     description:
       'Athletes explore coach profiles and find a training partner who matches their needs.',
-    image: '/images/landing/process-discover.jpg',
   },
   {
     number: '02',
     title: 'Plan',
     description:
       'Coaches create structured workouts and share them with the athletes they work with.',
-    image: '/images/landing/process-planning.jpg',
   },
   {
     number: '03',
     title: 'Train',
     description:
       'Athletes follow the plan, record their results, and keep the training process organized.',
-    image: '/images/landing/process-training.jpg',
   },
 ]
 
@@ -158,31 +155,32 @@ function PublicLandingPage() {
         </div>
       </section>
 
-      <section id="how-it-works" className="py-20 sm:py-28">
-        <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10">
+      <section
+        id="how-it-works"
+        className="relative isolate overflow-hidden bg-cover bg-center py-20 text-white sm:py-28"
+        style={{ backgroundImage: 'url("/images/landing/training-cycle-background.jpg")' }}
+      >
+        <div className="pointer-events-none absolute inset-0 bg-slate-950/75" />
+        <div className="relative z-10 mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[620px] text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[2px] text-success-fg">{t("ui.A simple training cycle")}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[2px] text-brand">{t("ui.A simple training cycle")}</p>
             <h2 className="mt-4 text-[36px] leading-tight font-bold tracking-[-1.8px] sm:text-[48px]">
               {t("ui.From first connection to every rep.")}
             </h2>
-            <p className="mt-5 text-[13px] leading-[1.9] text-fg-secondary">
+            <p className="mt-5 text-[13px] leading-[1.9] text-white/80">
               {t('ui.Keep the coaching journey in sequence, with a shared place for the plan and the work completed along the way.')}
             </p>
           </div>
 
           <div className="relative mt-16 grid gap-5 md:grid-cols-3">
-            <div className="absolute left-[16.5%] right-[16.5%] top-8 hidden border-t border-dashed border-border-strong md:block" />
+            <div className="absolute left-[16.5%] right-[16.5%] top-8 hidden border-t border-dashed border-white/30 md:block" />
             {steps.map((step) => (
-              <article
-                key={step.number}
-                className="relative isolate overflow-hidden rounded-[24px] border border-border-default bg-cover bg-center p-7 text-white sm:p-8"
-                style={{ backgroundImage: `linear-gradient(180deg, rgba(10, 15, 20, 0.48), rgba(10, 15, 20, 0.88)), url("${step.image}")` }}
-              >
-                <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[6px] border-white/20 bg-brand text-[14px] font-extrabold text-on-brand">
+              <article key={step.number} className="relative rounded-[24px] border border-border-default bg-surface p-7 text-fg sm:p-8">
+                <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border-[6px] border-page bg-brand text-[14px] font-extrabold text-on-brand">
                   {step.number}
                 </div>
                 <h3 className="mt-7 text-[20px] font-bold tracking-[-0.6px]">{t('ui.' + step.title)}</h3>
-                <p className="mt-3 text-[12px] leading-[1.9] text-white/80">{t('ui.' + step.description)}</p>
+                <p className="mt-3 text-[12px] leading-[1.9] text-fg-secondary">{t('ui.' + step.description)}</p>
               </article>
             ))}
           </div>
