@@ -164,16 +164,16 @@ function CoachDirectoryPage() {
                   <article key={coach.coachId} className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-border-default bg-surface transition duration-300 hover:-translate-y-1 hover:border-brand hover:shadow-lg">
                     
                     <div className="flex flex-1 flex-col p-5">
-                      <div className="flex items-start gap-4">
-                        <div className="relative shrink-0">
+                      <div className="flex flex-col gap-4">
+                        <div className="relative w-full shrink-0">
                           {avatarUrl ? (
-                            <img src={avatarUrl} alt={coach.displayName} className="size-24 rounded-2xl object-cover ring-4 ring-surface-muted sm:size-28" />
+                            <img src={avatarUrl} alt={coach.displayName} className="h-56 w-full rounded-2xl object-cover ring-4 ring-surface-muted" />
                           ) : (
-                            <div className="flex size-24 items-center justify-center rounded-2xl bg-brand text-3xl font-extrabold text-on-brand ring-4 ring-surface-muted sm:size-28">
+                            <div className="flex h-56 w-full items-center justify-center rounded-2xl bg-brand text-5xl font-extrabold text-on-brand ring-4 ring-surface-muted">
                               {coach.displayName.charAt(0).toUpperCase()}
                             </div>
                           )}
-                          <span className="absolute -bottom-2 -end-2 flex size-6 items-center justify-center rounded-full border-2 border-surface bg-success-surface text-xs font-black text-success-fg">✓</span>
+                          <span className="absolute bottom-3 end-3 flex size-7 items-center justify-center rounded-full border-2 border-surface bg-success-surface text-xs font-black text-success-fg">✓</span>
                         </div>
                         <div className="min-w-0 flex-1 pt-1">
                           <div className="flex flex-wrap items-center gap-1.5">
