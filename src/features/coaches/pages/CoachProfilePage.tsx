@@ -56,7 +56,7 @@ function CoachProfilePage() {
           </section>
         ) : (
           <>
-            <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-fg text-fg-inverse shadow-lg">
+            <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-sidebar text-sidebar-fg shadow-lg">
               <div aria-hidden="true" className="absolute -end-20 -top-32 -z-10 size-96 rounded-full border-[3.5rem] border-brand/10" />
               <div aria-hidden="true" className="absolute bottom-0 start-0 -z-10 h-40 w-full bg-gradient-to-t from-brand/10 to-transparent" />
               <div className="p-6 sm:p-9 lg:p-11">
@@ -67,12 +67,12 @@ function CoachProfilePage() {
                     ) : (
                       <div className="flex size-40 items-center justify-center rounded-[1.5rem] bg-brand text-5xl font-extrabold text-on-brand ring-4 ring-white/10 sm:size-48">{coach.display_name.charAt(0).toUpperCase()}</div>
                     )}
-                    <span className="absolute -bottom-2 -end-2 flex size-8 items-center justify-center rounded-full border-4 border-fg bg-success-surface text-sm font-black text-success-fg">✓</span>
+                    <span className="absolute -bottom-2 -end-2 flex size-8 items-center justify-center rounded-full border-4 border-sidebar bg-success-surface text-sm font-black text-success-fg">✓</span>
                   </div>
                   <div className="min-w-0 flex-1 text-center sm:text-start">
                     <p className="text-[11px] font-bold uppercase tracking-[.2em] text-brand">{t('ui.Vigo coach')}</p>
                     <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{coach.display_name}</h1>
-                    {coach.headline && <p className="mt-3 text-sm leading-6 text-fg-inverse/70 sm:text-base">{coach.headline}</p>}
+                    {coach.headline && <p className="mt-3 text-sm leading-6 text-sidebar-fg/75 sm:text-base">{coach.headline}</p>}
                     {coach.instagram_handle && (
                       <a href={`https://www.instagram.com/${coach.instagram_handle.replace(/^@/, '')}/`} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-fg-inverse transition hover:border-brand hover:text-brand">
                         <span aria-hidden="true">◎</span>@{coach.instagram_handle.replace(/^@/, '')}
@@ -88,15 +88,15 @@ function CoachProfilePage() {
 
                 <div className="mt-9 grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-3">
                   <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-xs text-fg-inverse/55">{t('ui.Experience')}</p>
-                    <p className="mt-2 text-2xl font-extrabold">{formatNumber(coach.experience_years, i18n.language)} <span className="text-xs font-medium text-fg-inverse/60">{t('ui.years')}</span></p>
+                    <p className="text-xs text-sidebar-fg/65">{t('ui.Experience')}</p>
+                    <p className="mt-2 text-2xl font-extrabold">{formatNumber(coach.experience_years, i18n.language)} <span className="text-xs font-medium text-sidebar-fg/70">{t('ui.years')}</span></p>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-xs text-fg-inverse/55">{t('coachProfile.activeAthletes')}</p>
+                    <p className="text-xs text-sidebar-fg/65">{t('coachProfile.activeAthletes')}</p>
                     <p className="mt-2 text-2xl font-extrabold">{coach.active_athletes_count == null ? '—' : formatNumber(coach.active_athletes_count, i18n.language)}</p>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-xs text-fg-inverse/55">{t('coachProfile.startingPlanPrice')}</p>
+                    <p className="text-xs text-sidebar-fg/65">{t('coachProfile.startingPlanPrice')}</p>
                     <p className="mt-2 text-2xl font-extrabold">{startingPrice == null ? t('coachProfile.notAvailable') : formatPrice(startingPrice, coach.currency ?? null, i18n.language)}</p>
                   </div>
                 </div>
