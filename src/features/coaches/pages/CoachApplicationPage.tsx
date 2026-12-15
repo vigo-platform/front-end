@@ -160,44 +160,104 @@ function CoachApplicationPage() {
 
   return (
     <CoachPublicLayout title={t('ui.Apply to become a coach')}>
-      <div className="mx-auto w-full max-w-6xl">
-{tracking && (
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">{t('ui.VIGO / COACH NETWORK')}</p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{t('ui.Track your application')}</h1>
-            </div>
-            <button type="button" onClick={() => { setTracking(false); setError(''); setTrackedStatus(null) }} className="rounded-full border border-border-default px-4 py-2.5 text-sm font-semibold text-fg-secondary transition hover:bg-surface-muted">
-              {t('ui.Submit a new application')}
-            </button>
-          </div>
-        )}
+      <div className="mx-auto w-full max-w-6xl">        {tracking ? (
+          <section className={panelClass + ' mx-auto max-w-2xl overflow-hidden'}>
+            <div className="p-5 sm:p-8">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">{t('ui.Track your application')}</p>
+              <h1 className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{t('ui.Coach application status')}</h1>
+              <p className="mt-3 text-sm leading-7 text-fg-secondary">{t('ui.Enter the private lookup token from your application confirmation.')}</p>
 
-        {tracking ? (
-          <section className={panelClass + ' mx-auto max-w-2xl p-5 sm:p-8'}>
-            <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10 text-xl text-brand">↗</div>
-            <h2 className="text-xl font-bold text-fg">{t('ui.Application status')}</h2>
-            <p className="mt-2 text-sm leading-6 text-fg-secondary">{t('ui.Enter the private lookup token from your application confirmation.')}</p>
-            <form onSubmit={handleTrack} className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="lookupToken" className={labelClass}>{t('ui.Lookup token')}</label>
-                <Input id="lookupToken" value={lookupToken} onChange={(event) => setLookupToken(event.target.value)} required dir="ltr" placeholder="..." className={inputClass} />
-              </div>
-              {error && <p role="alert" className="rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg">{error}</p>}
-              <Button type="submit" size="lg" loading={isChecking} className="w-full rounded-full">{t('ui.Check application status')}</Button>
-            </form>
-            {trackedStatus && (
-              <div role="status" className="mt-6 rounded-2xl border border-border-default bg-surface-muted p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-fg-muted">{t('ui.Application status')}</span>
-                  <span className="rounded-full bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand">{statusLabel(trackedStatus.status)}</span>
+              <form onSubmit={handleTrack} className="mt-6 space-y-4">
+                <div>
+                  <label htmlFor="lookupToken" className={labelClass}>{t('ui.Lookup token')}</label>
+                  <Input
+                    id="lookupToken"
+                    value={lookupToken}
+                    onChange={(event) => setLookupToken(event.target.value)}
+                    required
+                    dir="ltr"
+                    autoComplete="off"
+                    placeholder="vg_app_..."
+                    className={inputClass}
+                  />
                 </div>
-                <p className="mt-4 text-sm text-fg-secondary">{t('ui.Application ID')}: <b dir="ltr" className="text-fg">{trackedStatus.applicationId}</b></p>
-                <p className="mt-2 text-sm text-fg-secondary">{t('ui.Submitted')}: <b dir="ltr" className="text-fg">{new Date(trackedStatus.submittedAt).toLocaleString(isPersian ? 'fa-IR' : 'en-US')}</b></p>
-                {trackedStatus.reviewedAt && <p className="mt-2 text-sm text-fg-secondary">{t('ui.Reviewed')}: <b dir="ltr" className="text-fg">{new Date(trackedStatus.reviewedAt).toLocaleString(isPersian ? 'fa-IR' : 'en-US')}</b></p>}
+                {error && <p role="alert" className="rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg">{error}</p>}
+                <Button type="submit" size="lg" loading={isChecking} disabled={!lookupToken.trim()} className="w-full rounded-full">
+                  {t('ui.Check application status')} <span aria-hidden="true">→</span>
+                </Button>
+              </form>
+            </div>
+
+            {trackedStatus && (
+              <div role="status" className="border-t border-border-default bg-surface-muted/50 p-5 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-muted">{t('ui.Application status')}</p>
+                    <p className="mt-1 text-lg font-bold text-fg">{statusLabel(trackedStatus.status)}</p>
+                  </div>
+                  <span className="rounded-full border border-brand/20 bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand">
+                    {statusLabel(trackedStatus.status)}
+                  </span>
+                </div>
+
+                <div className="mt-7">
+                  <div className="flex gap-3">
+                    <div className="flex shrink-0 flex-col items-center">
+                      <span className="grid h-8 w-8 place-items-center rounded-full border border-success-border bg-success-surface text-sm font-bold text-success-fg">✓</span>
+                      <span className="my-1 min-h-8 w-px bg-success-border" />
+                    </div>
+                    <div className="min-w-0 pb-5">
+                      <p className="text-sm font-bold text-fg">{t('ui.Application submitted')}</p>
+                      <p className="mt-1 text-xs text-fg-muted">{new Date(trackedStatus.submittedAt).toLocaleDateString(isPersian ? 'fa-IR' : 'en-US')}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <div className="flex shrink-0 flex-col items-center">
+                      <span className={`grid h-8 w-8 place-items-center rounded-full border text-sm font-bold ${trackedStatus.status === 'PENDING' ? 'border-brand bg-brand text-on-brand' : 'border-success-border bg-success-surface text-success-fg'}`}>
+                        {trackedStatus.status === 'PENDING' ? '2' : '✓'}
+                      </span>
+                      <span className={`my-1 min-h-8 w-px ${trackedStatus.status === 'PENDING' ? 'bg-border-default' : 'bg-success-border'}`} />
+                    </div>
+                    <div className="min-w-0 pb-5">
+                      <p className="text-sm font-bold text-fg">{t('ui.Under Vigo review')}</p>
+                      <p className="mt-1 text-xs text-fg-muted">
+                        {trackedStatus.status === 'PENDING'
+                          ? t('ui.Pending review')
+                          : trackedStatus.reviewedAt
+                            ? `${t('ui.Reviewed')}: ${new Date(trackedStatus.reviewedAt).toLocaleDateString(isPersian ? 'fa-IR' : 'en-US')}`
+                            : t('ui.Review completed')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <div className="flex shrink-0 flex-col items-center">
+                      <span className={`grid h-8 w-8 place-items-center rounded-full border text-sm font-bold ${trackedStatus.status === 'PENDING' ? 'border-border-default bg-surface text-fg-muted' : 'border-brand bg-brand text-on-brand'}`}>
+                        {trackedStatus.status === 'PENDING' ? '3' : '✓'}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className={`text-sm font-bold ${trackedStatus.status === 'PENDING' ? 'text-fg-muted' : 'text-fg'}`}>{t('ui.Final decision')}</p>
+                      <p className="mt-1 text-xs text-fg-muted">
+                        {trackedStatus.status === 'PENDING' ? t('ui.Awaiting final decision') : statusLabel(trackedStatus.status)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-7 rounded-2xl border border-border-default bg-surface p-4">
+                  <p className="text-xs text-fg-muted">{t('ui.Application ID')}</p>
+                  <p dir="ltr" className="mt-1 break-all font-mono text-sm font-semibold text-fg">{trackedStatus.applicationId}</p>
+                </div>
               </div>
             )}
           </section>
+          <div className="mt-5 text-center">
+            <button type="button" onClick={() => { setTracking(false); setError(''); setTrackedStatus(null) }} className="text-sm font-semibold text-brand hover:underline">
+              {t('ui.Submit a new application')} <span aria-hidden="true">→</span>
+            </button>
+          </div>
         ) : result ? (
           <section role="status" className={panelClass + ' mx-auto max-w-2xl p-6 text-center sm:p-10'}>
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-surface text-3xl text-success-fg">✓</div>
