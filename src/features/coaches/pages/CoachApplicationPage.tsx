@@ -3,82 +3,132 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CoachPublicLayout from '../components/CoachPublicLayout'
 import { coachApplicationService } from '../services/coach-application.service'
+import type { CoachApplicationCertificate, CoachApplicationExperience } from '../types/coach.types'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { Button, Input } from '../../../shared/components/ui'
 import { useAuth } from '../../auth/context/auth-context'
+
+type CertificateDraft = CoachApplicationCertificate & { id: number }
+type ExperienceDraft = CoachApplicationExperience & { id: number }
 
 function toE164Phone(value: string): string | null {
   const trimmed = value.trim()
   if (!trimmed) return null
 
   let digits = trimmed.replace(/\D/g, '')
-
-  if (digits.startsWith('0098')) {
-    digits = digits.slice(4)
-  } else if (digits.startsWith('98')) {
-    digits = digits.slice(2)
-  }
-
+  if (digits.startsWith('0098')) digits = digits.slice(4)
+  else if (digits.startsWith('98')) digits = digits.slice(2)
   digits = digits.replace(/^0+/, '')
-
   return digits ? `+98${digits}` : null
 }
+
+const panelClass = 'rounded-3xl border border-border-default bg-surface'
+const inputClass = 'min-h-11 w-full rounded-xl border border-border-default bg-surface-muted px-3.5 py-2.5 text-sm text-fg outline-none transition placeholder:text-fg-muted focus:border-brand focus-visible:ring-2 focus-visible:ring-focus-ring'
+const labelClass = 'mb-2 block text-xs font-semibold text-fg'
 
 function CoachApplicationPage() {
   const { t, i18n } = useTranslation()
   const { isAuthenticated } = useAuth()
+  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const [step, setStep] = useState(1)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const [headline, setHeadline] = useState('')
   const [bio, setBio] = useState('')
-  const [specialties, setSpecialties] = useState('')
+  const [specialties, setSpecialties] = useState<string[]>([])
+  const [specialtyInput, setSpecialtyInput] = useState('')
   const [experienceYears, setExperienceYears] = useState('0')
   const [instagramHandle, setInstagramHandle] = useState('')
+  const [profileImageFileId, setProfileImageFileId] = useState('')
+  const [certificates, setCertificates] = useState<CertificateDraft[]>([])
+  const [experiences, setExperiences] = useState<ExperienceDraft[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [result, setResult] = useState<{ applicationId: string; lookupToken: string | null; submittedAt: string } | null>(null)
+  const [tracking, setTracking] = useState(false)
+  const [lookupToken, setLookupToken] = useState('')
+  const [trackedStatus, setTrackedStatus] = useState<{ applicationId: string; status: string; submittedAt: string; reviewedAt: string | null } | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
+
+  const steps = [
+    t('ui.Personal information'),
+    t('ui.Experience and specialties'),
+    t('ui.Certifications and work history'),
+    t('ui.Review application'),
+  ]
+
+  function updateCertificate(id: number, patch: Partial<CertificateDraft>) {
+    setCertificates((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item))
+  }
+
+  function updateExperience(id: number, patch: Partial<ExperienceDraft>) {
+    setExperiences((current) => current.map((item) => item.id === id ? { ...item, ...patch } : item))
+  }
+
+  function validateStep() {
+    if (step === 1 && (!firstName.trim() || !lastName.trim() || !email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+      setError(t('ui.Check your name and email address.'))
+      return false
+    }
+    if (step === 2) {
+      const years = Number(experienceYears)
+      if (!bio.trim() || bio.trim().length < 20 || specialties.length < 1 || !Number.isInteger(years) || years < 0 || years > 60) {
+        setError(t('ui.Add a biography, at least one specialty, and valid experience years.'))
+        return false
+      }
+    }
+    if (step === 3 && certificates.some((item) => item.title.trim() && !item.fileId.trim())) {
+      setError(t('ui.Add a file ID for each certificate or remove the incomplete certificate.'))
+      return false
+    }
+    setError('')
+    return true
+  }
+
+  function nextStep() {
+    if (validateStep()) setStep((current) => Math.min(4, current + 1))
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!validateStep()) return
     setError('')
-
-    const parsedSpecialties = specialties.split(',').map((item) => item.trim()).filter(Boolean)
-    const years = Number(experienceYears)
-    const normalizedInstagram = instagramHandle.trim().replace(/^@/, '')
-
-    if (parsedSpecialties.length < 1 || parsedSpecialties.length > 10) {
-      setError(t('ui.Enter between 1 and 10 specialties, separated by commas.'))
-      return
-    }
-
-    if (!Number.isInteger(years) || years < 0 || years > 60) {
-      setError(t('ui.Experience must be a whole number between 0 and 60.'))
-      return
-    }
-
-    if (normalizedInstagram && !/^[A-Za-z0-9._]{1,30}$/.test(normalizedInstagram)) {
-      setError(t('ui.Enter an Instagram username without the @ symbol.'))
-      return
-    }
-
     setIsSubmitting(true)
     try {
-      await coachApplicationService.submit({
+      const response = await coachApplicationService.submit({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
         phone: toE164Phone(phone),
         headline: headline.trim() || null,
         bio: bio.trim(),
-        specialties: parsedSpecialties,
-        experienceYears: years,
-        instagramHandle: normalizedInstagram || null,
-        locale: i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en',
+        specialties,
+        experienceYears: Number(experienceYears),
+        profileImageFileId: profileImageFileId.trim() || null,
+        certificates: certificates.filter((item) => item.title.trim()).map((item) => ({
+          category: item.category,
+          title: item.title,
+          issuer: item.issuer,
+          fieldOfStudy: item.fieldOfStudy,
+          degree: item.degree,
+          fileId: item.fileId,
+        })),
+        experiences: experiences.filter((item) => item.title.trim()).map((item) => ({
+          title: item.title,
+          organization: item.organization,
+          description: item.description,
+          durationMonths: item.durationMonths,
+        })),
+        instagramHandle: instagramHandle.trim().replace(/^@/, '') || null,
+        locale: isPersian ? 'fa' : 'en',
       })
-      setSubmitted(true)
+      setResult({
+        applicationId: response.applicationId,
+        lookupToken: response.lookupToken,
+        submittedAt: response.submittedAt,
+      })
     } catch (requestError) {
       setError(getUserErrorMessage(requestError, t, 'errors.action'))
     } finally {
@@ -86,80 +136,226 @@ function CoachApplicationPage() {
     }
   }
 
-  const inputClassName = 'min-h-11 w-full rounded-xl border border-border-default bg-surface px-3.5 py-2.5 text-sm text-fg outline-none transition placeholder:text-fg-muted focus:border-brand focus-visible:ring-2 focus-visible:ring-focus-ring'
-  const labelClassName = 'text-xs font-semibold text-fg'
+  async function handleTrack(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!lookupToken.trim()) return
+    setError('')
+    setIsChecking(true)
+    try {
+      const response = await coachApplicationService.getStatus(lookupToken.trim())
+      setTrackedStatus(response)
+    } catch (requestError) {
+      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+      setTrackedStatus(null)
+    } finally {
+      setIsChecking(false)
+    }
+  }
+
+  const statusLabel = (status: string) => {
+    if (status === 'APPROVED') return t('ui.Approved')
+    if (status === 'REJECTED') return t('ui.Rejected')
+    return t('ui.Pending review')
+  }
 
   return (
     <CoachPublicLayout title={t('ui.Apply to become a coach')}>
-      <div className="mx-auto grid w-full max-w-5xl gap-8 lg:grid-cols-[0.78fr_1.22fr] lg:items-start">
-        <section className="rounded-3xl border border-border-default bg-surface-muted p-6 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[1.6px] text-success-fg">{t('ui.Coach application')}</p>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-fg">{t('ui.Apply to become a coach')}</h1>
-          <p className="mt-4 text-sm leading-7 text-fg-secondary">{t('ui.Share your coaching background and submit an application for review. You do not need a Vigo account.')}</p>
-          <div className="mt-7 space-y-3 text-sm text-fg-secondary">
-            <p className="flex gap-3"><span className="text-success-fg">✓</span>{t('ui.Submit your details without signing in.')}</p>
-            <p className="flex gap-3"><span className="text-success-fg">✓</span>{t('ui.Provide your experience and coaching specialties.')}</p>
-            <p className="flex gap-3"><span className="text-success-fg">✓</span>{t('ui.Your application will be reviewed by the Vigo team.')}</p>
+      <div className="mx-auto w-full max-w-6xl">
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">{t('ui.VIGO / COACH NETWORK')}</p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{tracking ? t('ui.Track your application') : t('ui.Join the Vigo coaching team')}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-secondary">{tracking ? t('ui.Enter the private lookup token from your application confirmation.') : t('ui.Tell us about your coaching experience. Your application will be reviewed by the Vigo team.')}</p>
           </div>
-          <Link to="/coaches" className="mt-8 inline-flex text-sm font-semibold text-success-fg hover:underline">{t('ui.Browse coaches')} →</Link>
-        </section>
+          <button type="button" onClick={() => { setTracking((value) => !value); setError(''); setTrackedStatus(null) }} className="rounded-full border border-border-default px-4 py-2.5 text-sm font-semibold text-fg-secondary transition hover:bg-surface-muted">
+            {tracking ? t('ui.Submit a new application') : t('ui.Already applied? Track status')}
+          </button>
+        </div>
 
-        <section className="rounded-3xl border border-border-default bg-surface p-5 shadow-sm sm:p-8">
-          {submitted ? (
-            <div role="status" className="py-8 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success-surface text-2xl text-success-fg">✓</div>
-              <h2 className="mt-5 text-xl font-bold text-fg">{t('ui.Application submitted')}</h2>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-fg-secondary">{t('ui.Your coach application has been received. The Vigo team will review it.')}</p>
-              <Link to="/" className="mt-7 inline-flex rounded-full bg-fg px-5 py-3 text-sm font-semibold text-fg-inverse">{t('ui.Back to home')}</Link>
+        {tracking ? (
+          <section className={panelClass + ' mx-auto max-w-2xl p-5 sm:p-8'}>
+            <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10 text-xl text-brand">↗</div>
+            <h2 className="text-xl font-bold text-fg">{t('ui.Application status')}</h2>
+            <p className="mt-2 text-sm leading-6 text-fg-secondary">{t('ui.Your lookup token is private. Anyone with this token can view the limited status of the application.')}</p>
+            <form onSubmit={handleTrack} className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="lookupToken" className={labelClass}>{t('ui.Lookup token')}</label>
+                <Input id="lookupToken" value={lookupToken} onChange={(event) => setLookupToken(event.target.value)} required dir="ltr" placeholder="..." className={inputClass} />
+              </div>
+              {error && <p role="alert" className="rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg">{error}</p>}
+              <Button type="submit" size="lg" loading={isChecking} className="w-full rounded-full">{t('ui.Check application status')}</Button>
+            </form>
+            {trackedStatus && (
+              <div role="status" className="mt-6 rounded-2xl border border-border-default bg-surface-muted p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-fg-muted">{t('ui.Application status')}</span>
+                  <span className="rounded-full bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand">{statusLabel(trackedStatus.status)}</span>
+                </div>
+                <p className="mt-4 text-sm text-fg-secondary">{t('ui.Application ID')}: <b dir="ltr" className="text-fg">{trackedStatus.applicationId}</b></p>
+                <p className="mt-2 text-sm text-fg-secondary">{t('ui.Submitted')}: <b dir="ltr" className="text-fg">{new Date(trackedStatus.submittedAt).toLocaleString(isPersian ? 'fa-IR' : 'en-US')}</b></p>
+                {trackedStatus.reviewedAt && <p className="mt-2 text-sm text-fg-secondary">{t('ui.Reviewed')}: <b dir="ltr" className="text-fg">{new Date(trackedStatus.reviewedAt).toLocaleString(isPersian ? 'fa-IR' : 'en-US')}</b></p>}
+              </div>
+            )}
+          </section>
+        ) : result ? (
+          <section role="status" className={panelClass + ' mx-auto max-w-2xl p-6 text-center sm:p-10'}>
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-surface text-3xl text-success-fg">✓</div>
+            <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-success-fg">{t('ui.Application received')}</p>
+            <h2 className="mt-3 text-2xl font-bold text-fg">{t('ui.Thank you for applying')}</h2>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-fg-secondary">{t('ui.We have received your application. Keep your lookup token to check its status later.')}</p>
+            <div className="mt-6 rounded-2xl border border-border-default bg-surface-muted p-4 text-start">
+              <p className="text-xs text-fg-muted">{t('ui.Application ID')}</p>
+              <p dir="ltr" className="mt-1 break-all font-mono text-sm text-fg">{result.applicationId}</p>
+              <p className="mt-4 text-xs text-fg-muted">{t('ui.Lookup token')}</p>
+              <p dir="ltr" className="mt-1 break-all font-mono text-sm text-fg">{result.lookupToken ?? t('ui.Not provided by the server')}</p>
             </div>
-          ) : (
-            <>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              {result.lookupToken && <Button onClick={() => { setLookupToken(result.lookupToken ?? ''); setTracking(true) }} className="rounded-full">{t('ui.Track application')}</Button>}
+              <Link to="/" className="inline-flex items-center rounded-full border border-border-default px-5 py-3 text-sm font-semibold text-fg hover:bg-surface-muted">{t('ui.Back to home')}</Link>
+            </div>
+          </section>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-[0.72fr_1.28fr] lg:items-stretch">
+            <aside className="relative overflow-hidden rounded-3xl border border-border-default bg-surface-muted p-6 sm:p-8">
+              <div className="pointer-events-none absolute -end-24 -top-24 h-64 w-64 rounded-full bg-brand/10 blur-3xl" />
+              <div className="relative">
+                <div className="flex items-center gap-2 text-sm font-black tracking-[0.18em] text-fg"><span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-on-brand">V.</span> VIGO</div>
+                <p className="mt-10 text-xs font-bold uppercase tracking-[0.18em] text-brand">{t('ui.COACH APPLICATION')}</p>
+                <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg">{t('ui.Share your expertise. Inspire progress.')}</h2>
+                <p className="mt-4 text-sm leading-7 text-fg-secondary">{t('ui.Join a network built around better coaching and meaningful athlete progress.')}</p>
+                <div className="mt-9 space-y-4">
+                  {steps.map((item, index) => (
+                    <div key={item} className="flex items-center gap-3">
+                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-xs font-bold ${step === index + 1 ? 'border-brand bg-brand text-on-brand' : step > index + 1 ? 'border-success-border bg-success-surface text-success-fg' : 'border-border-default bg-surface text-fg-muted'}`}>
+                        {step > index + 1 ? '✓' : String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span className={`text-sm ${step === index + 1 ? 'font-bold text-fg' : 'text-fg-muted'}`}>{item}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-10 rounded-2xl border border-border-default bg-surface/70 p-4">
+                  <p className="text-sm font-semibold text-fg">{t('ui.No account required')}</p>
+                  <p className="mt-1 text-xs leading-6 text-fg-secondary">{t('ui.Submit your application publicly. The review team will contact you using the details you provide.')}</p>
+                </div>
+                <Link to="/coaches" className="mt-7 inline-flex text-sm font-semibold text-brand hover:underline">{t('common.browseCoaches')} →</Link>
+              </div>
+            </aside>
+
+            <section className={panelClass + ' min-w-0 p-5 shadow-sm sm:p-8'}>
               <div className="mb-7">
-                <h2 className="text-xl font-bold text-fg">{t('ui.Application details')}</h2>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-bold text-brand">{t('ui.STEP')} {step} / 04</span>
+                  <span className="text-xs text-fg-muted">{Math.round(step * 25)}% {t('ui.complete')}</span>
+                </div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                  <div className="h-full rounded-full bg-brand transition-all duration-300" style={{ width: `${step * 25}%` }} />
+                </div>
+                <h2 className="mt-7 text-xl font-bold text-fg sm:text-2xl">{steps[step - 1]}</h2>
                 <p className="mt-2 text-sm leading-6 text-fg-muted">{t('ui.Fields marked with * are required.')}</p>
               </div>
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input id="firstName" label={t('ui.First name') + ' *'} labelClassName={labelClassName} autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} required maxLength={60} className={inputClassName} />
-                  <Input id="lastName" label={t('ui.Last name') + ' *'} labelClassName={labelClassName} autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} required maxLength={60} className={inputClassName} />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input id="email" type="email" label={t('ui.Email address') + ' *'} labelClassName={labelClassName} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} className={inputClassName} />
-                  <Input
-                    id="phone"
-                    type="tel"
-                    label={t('ui.Phone number')}
-                    labelClassName={labelClassName}
-                    autoComplete="tel"
-                    inputMode="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    maxLength={30}
-                    placeholder={isPersian ? 'مثلاً 09121234567' : 'e.g. 09121234567'}
-                    className={inputClassName}
-                  />
-                </div>
-                <Input id="headline" label={t('ui.Professional headline')} labelClassName={labelClassName} value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={120} placeholder={t('ui.e.g. Strength and conditioning coach')} className={inputClassName} />
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="bio" className={labelClassName}>{t('ui.Biography')} *</label>
-                  <textarea id="bio" value={bio} onChange={(event) => setBio(event.target.value)} required minLength={20} maxLength={3000} rows={5} placeholder={t('ui.Tell athletes about your coaching approach and experience…')} className={inputClassName + ' resize-y'} />
-                  <p className="text-xs text-fg-muted">{t('ui.Your bio must contain between 20 and 3000 characters.')}</p>
-                </div>
-                <Input id="specialties" label={t('ui.Specialties') + ' *'} labelClassName={labelClassName} value={specialties} onChange={(event) => setSpecialties(event.target.value)} required placeholder={t('ui.Strength, Mobility, Conditioning')} hint={t('ui.Separate specialties with commas (up to 10).')} className={inputClassName} />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input id="experienceYears" type="number" label={t('ui.Years of experience') + ' *'} labelClassName={labelClassName} value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} min={0} max={60} step={1} required className={inputClassName} />
-                  <Input id="instagramHandle" label={t('ui.Instagram username')} labelClassName={labelClassName} value={instagramHandle} onChange={(event) => setInstagramHandle(event.target.value)} maxLength={31} placeholder="@username" className={inputClassName} />
-                </div>
 
-                {isAuthenticated && <p className="text-xs text-fg-muted">{t('ui.This is a public application form and is separate from your signed-in profile.')}</p>}
+              <form onSubmit={step === 4 ? handleSubmit : (event) => { event.preventDefault(); nextStep() }} className="space-y-6">
+                {step === 1 && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Input id="firstName" label={t('ui.First name') + ' *'} value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
+                    <Input id="lastName" label={t('ui.Last name') + ' *'} value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
+                    <Input id="email" type="email" label={t('ui.Email address') + ' *'} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required maxLength={254} dir="ltr" className={inputClass} labelClassName={labelClass} />
+                    <Input id="phone" type="tel" label={t('ui.Phone number')} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" inputMode="tel" maxLength={30} dir="ltr" placeholder={isPersian ? 'مثلاً 09121234567' : 'e.g. 09121234567'} className={inputClass} labelClassName={labelClass} />
+                    <div className="sm:col-span-2">
+                      <Input id="headline" label={t('ui.Professional headline')} value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={120} placeholder={t('ui.e.g. Strength and conditioning coach')} className={inputClass} labelClassName={labelClass} />
+                    </div>
+                  </div>
+                )}
+
+                {step === 2 && (
+                  <div className="space-y-5">
+                    <div>
+                      <label htmlFor="specialtyInput" className={labelClass}>{t('ui.Coaching specialties')} *</label>
+                      <div className="flex gap-2">
+                        <Input id="specialtyInput" value={specialtyInput} onChange={(event) => setSpecialtyInput(event.target.value)} maxLength={60} placeholder={t('ui.Add a specialty')} className={inputClass} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); const value = specialtyInput.trim(); if (value && specialties.length < 10 && !specialties.some((item) => item.toLocaleLowerCase() === value.toLocaleLowerCase())) { setSpecialties((current) => [...current, value]); setSpecialtyInput('') } } }} />
+                        <Button type="button" variant="secondary" disabled={!specialtyInput.trim() || specialties.length >= 10} onClick={() => { const value = specialtyInput.trim(); if (value && !specialties.some((item) => item.toLocaleLowerCase() === value.toLocaleLowerCase())) { setSpecialties((current) => [...current, value]); setSpecialtyInput('') } }}>{t('ui.Add')}</Button>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {specialties.map((item) => <button key={item} type="button" onClick={() => setSpecialties((current) => current.filter((value) => value !== item))} className="rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand">{item} ×</button>)}
+                      </div>
+                      <p className="mt-2 text-xs text-fg-muted">{t('ui.Add between 1 and 10 specialties. Select a tag to remove it.')}</p>
+                    </div>
+                    <Input id="experienceYears" type="number" label={t('ui.Years of experience') + ' *'} value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} min={0} max={60} step={1} required className={inputClass} labelClassName={labelClass} />
+                    <div>
+                      <label htmlFor="bio" className={labelClass}>{t('ui.Professional biography')} *</label>
+                      <textarea id="bio" value={bio} onChange={(event) => setBio(event.target.value)} required minLength={20} maxLength={3000} rows={6} placeholder={t('ui.Tell athletes about your coaching approach and experience…')} className={inputClass + ' resize-y'} />
+                      <p className="mt-2 text-xs text-fg-muted">{t('ui.Your bio must contain between 20 and 3000 characters.')}</p>
+                    </div>
+                    <Input id="instagramHandle" label={t('ui.Instagram username')} value={instagramHandle} onChange={(event) => setInstagramHandle(event.target.value)} maxLength={31} placeholder="@username" dir="ltr" className={inputClass} labelClassName={labelClass} />
+                  </div>
+                )}
+
+                {step === 3 && (
+                  <div className="space-y-5">
+                    <div className="rounded-2xl border border-dashed border-border-default bg-surface-muted p-4">
+                      <p className="text-sm font-semibold text-fg">{t('ui.Profile image file ID')}</p>
+                      <p className="mt-1 text-xs leading-6 text-fg-muted">{t('ui.The application API accepts a previously uploaded file ID. Public file upload details are not currently documented.')}</p>
+                      <Input id="profileImageFileId" label={t('ui.File ID')} value={profileImageFileId} onChange={(event) => setProfileImageFileId(event.target.value)} dir="ltr" placeholder="UUID" className={inputClass + ' mt-2'} labelClassName={labelClass} />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div><h3 className="text-sm font-bold text-fg">{t('ui.Certifications')}</h3><p className="mt-1 text-xs text-fg-muted">{t('ui.Add certificates that support your qualifications.')}</p></div>
+                      <Button type="button" variant="secondary" onClick={() => setCertificates((current) => [...current, { id: Date.now(), category: 'SKILL', title: '', issuer: '', fieldOfStudy: '', degree: '', fileId: '' }])}>{t('ui.Add certificate')}</Button>
+                    </div>
+                    {certificates.map((certificate) => (
+                      <div key={certificate.id} className="grid gap-3 rounded-2xl border border-border-default bg-surface-muted p-4 sm:grid-cols-2">
+                        <div><label className={labelClass} htmlFor={`certificate-category-${certificate.id}`}>{t('ui.Category')}</label><select id={`certificate-category-${certificate.id}`} value={certificate.category} onChange={(event) => updateCertificate(certificate.id, { category: event.target.value as CoachApplicationCertificate['category'] })} className={inputClass}><option value="UNIVERSITY">{t('ui.University')}</option><option value="FEDERATION">{t('ui.Federation')}</option><option value="SKILL">{t('ui.Skill')}</option></select></div>
+                        <Input id={`certificate-title-${certificate.id}`} label={t('ui.Certificate title')} value={certificate.title} onChange={(event) => updateCertificate(certificate.id, { title: event.target.value })} className={inputClass} labelClassName={labelClass} />
+                        <Input id={`certificate-issuer-${certificate.id}`} label={t('ui.Issuer')} value={certificate.issuer ?? ''} onChange={(event) => updateCertificate(certificate.id, { issuer: event.target.value })} className={inputClass} labelClassName={labelClass} />
+                        <Input id={`certificate-file-${certificate.id}`} label={t('ui.Certificate file ID') + ' *'} value={certificate.fileId} onChange={(event) => updateCertificate(certificate.id, { fileId: event.target.value })} dir="ltr" className={inputClass} labelClassName={labelClass} />
+                        <div className="sm:col-span-2 flex justify-end"><button type="button" onClick={() => setCertificates((current) => current.filter((item) => item.id !== certificate.id))} className="text-xs font-semibold text-danger-fg hover:underline">{t('ui.Remove certificate')}</button></div>
+                      </div>
+                    ))}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-5">
+                      <div><h3 className="text-sm font-bold text-fg">{t('ui.Work experience')}</h3><p className="mt-1 text-xs text-fg-muted">{t('ui.Add relevant coaching roles or work history.')}</p></div>
+                      <Button type="button" variant="secondary" onClick={() => setExperiences((current) => [...current, { id: Date.now(), title: '', organization: '', description: '', durationMonths: 0 }])}>{t('ui.Add experience')}</Button>
+                    </div>
+                    {experiences.map((experience) => (
+                      <div key={experience.id} className="grid gap-3 rounded-2xl border border-border-default bg-surface-muted p-4 sm:grid-cols-2">
+                        <Input id={`experience-title-${experience.id}`} label={t('ui.Role or title')} value={experience.title} onChange={(event) => updateExperience(experience.id, { title: event.target.value })} className={inputClass} labelClassName={labelClass} />
+                        <Input id={`experience-org-${experience.id}`} label={t('ui.Organization')} value={experience.organization ?? ''} onChange={(event) => updateExperience(experience.id, { organization: event.target.value })} className={inputClass} labelClassName={labelClass} />
+                        <Input id={`experience-duration-${experience.id}`} type="number" min={0} label={t('ui.Duration in months')} value={experience.durationMonths ?? 0} onChange={(event) => updateExperience(experience.id, { durationMonths: Number(event.target.value) })} className={inputClass} labelClassName={labelClass} />
+                        <Input id={`experience-description-${experience.id}`} label={t('ui.Description')} value={experience.description ?? ''} onChange={(event) => updateExperience(experience.id, { description: event.target.value })} className={inputClass} labelClassName={labelClass} />
+                        <div className="sm:col-span-2 flex justify-end"><button type="button" onClick={() => setExperiences((current) => current.filter((item) => item.id !== experience.id))} className="text-xs font-semibold text-danger-fg hover:underline">{t('ui.Remove experience')}</button></div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {step === 4 && (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-border-default bg-surface-muted p-5">
+                      <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-bold text-fg">{t('ui.Personal information')}</h3><button type="button" onClick={() => setStep(1)} className="text-xs font-semibold text-brand">{t('ui.Edit')}</button></div>
+                      <div className="grid gap-3 text-sm sm:grid-cols-2"><p><span className="text-fg-muted">{t('ui.Name')}: </span><b className="text-fg">{firstName} {lastName}</b></p><p><span className="text-fg-muted">{t('ui.Email address')}: </span><b dir="ltr" className="text-fg">{email}</b></p><p><span className="text-fg-muted">{t('ui.Phone number')}: </span><b dir="ltr" className="text-fg">{phone || '—'}</b></p><p><span className="text-fg-muted">{t('ui.Professional headline')}: </span><b className="text-fg">{headline || '—'}</b></p></div>
+                    </div>
+                    <div className="rounded-2xl border border-border-default bg-surface-muted p-5">
+                      <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-bold text-fg">{t('ui.Experience and specialties')}</h3><button type="button" onClick={() => setStep(2)} className="text-xs font-semibold text-brand">{t('ui.Edit')}</button></div>
+                      <p className="text-sm text-fg-secondary">{t('ui.Years of experience')}: <b className="text-fg">{experienceYears}</b></p>
+                      <div className="mt-3 flex flex-wrap gap-2">{specialties.map((item) => <span key={item} className="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">{item}</span>)}</div>
+                      <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-fg-secondary">{bio}</p>
+                    </div>
+                    <div className="rounded-2xl border border-border-default bg-surface-muted p-5">
+                      <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-bold text-fg">{t('ui.Certifications and work history')}</h3><button type="button" onClick={() => setStep(3)} className="text-xs font-semibold text-brand">{t('ui.Edit')}</button></div>
+                      <p className="text-sm text-fg-secondary">{t('ui.Certifications')}: {certificates.filter((item) => item.title.trim()).length} · {t('ui.Work experience')}: {experiences.filter((item) => item.title.trim()).length}</p>
+                    </div>
+                    <p className="text-xs leading-6 text-fg-muted">{t('ui.By submitting, you confirm that the information is accurate.')}</p>
+                  </div>
+                )}
+
                 {error && <p role="alert" className="rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg">{error}</p>}
-
-                <Button type="submit" size="lg" loading={isSubmitting} className="w-full rounded-full">{t('ui.Submit application')}</Button>
-                <p className="text-center text-xs leading-6 text-fg-muted">{t('ui.By submitting, you confirm that the information is accurate.')}</p>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-5">
+                  <Button type="button" variant="ghost" disabled={step === 1 || isSubmitting} onClick={() => { setError(''); setStep((current) => Math.max(1, current - 1)) }}>{t('ui.Back')}</Button>
+                  <Button type="submit" size="lg" loading={isSubmitting} className="min-w-36 rounded-full">{step === 4 ? t('ui.Submit application') : t('ui.Continue')} {step < 4 && <span aria-hidden="true">→</span>}</Button>
+                </div>
               </form>
-            </>
-          )}
-        </section>
+              {isAuthenticated && <p className="mt-5 text-xs text-fg-muted">{t('ui.This is a public application form and is separate from your signed-in profile.')}</p>}
+            </section>
+          </div>
+        )}
       </div>
     </CoachPublicLayout>
   )
