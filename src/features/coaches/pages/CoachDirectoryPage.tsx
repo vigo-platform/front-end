@@ -74,7 +74,7 @@ function CoachDirectoryPage() {
   return (
     <CoachPublicLayout title={t('coachDirectory.title')}>
       <div className="mx-auto w-full max-w-6xl space-y-8">
-        <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-fg px-6 py-10 text-fg-inverse shadow-lg sm:px-10 sm:py-14 lg:px-14">
+        <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-sidebar px-6 py-10 text-sidebar-fg shadow-lg sm:px-10 sm:py-14 lg:px-14">
           <div aria-hidden="true" className="absolute -end-16 -top-28 -z-10 size-80 rounded-full border-[42px] border-brand/15" />
           <div aria-hidden="true" className="absolute -bottom-28 start-[38%] -z-10 size-64 rounded-full bg-brand/10 blur-2xl" />
           <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -86,7 +86,7 @@ function CoachDirectoryPage() {
               <h1 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
                 {t('coachDirectory.title')}
               </h1>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-fg-inverse/70 sm:text-base">
+              <p className="mt-4 max-w-xl text-sm leading-7 text-sidebar-fg/75 sm:text-base">
                 {t('ui.Explore coach profiles, compare their specialties, and start a coaching relationship that fits your goals.')}
               </p>
             </div>
