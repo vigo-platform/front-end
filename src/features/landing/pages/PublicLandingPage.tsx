@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import ArrowIcon from '../components/ArrowIcon'
+import BrandMark from '../components/BrandMark'
 import PublicNavbar from '../components/PublicNavbar'
 import { useTranslation } from 'react-i18next'
 
