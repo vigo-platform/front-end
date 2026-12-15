@@ -19,27 +19,44 @@ type PlanResult = { key: string } & (
 )
 
 function PlanFieldValues({ fields }: { fields: CoachPlanField[] }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const locale = i18n.language
   const list = new Intl.ListFormat(locale)
-  const entries = fields.flatMap((field) => {
-    const options = field.selected_options?.map((option) => option.label) ?? []
-    const values = options.length > 0 ? options : [field.value].flat()
-    const formatted = values.flatMap((value) => {
+  const entries = fields.map((field) => {
+    const selectedOptions = field.selected_options?.map((option) => option.label).filter(Boolean) ?? []
+    const rawValues = selectedOptions.length > 0
+      ? selectedOptions
+      : Array.isArray(field.value)
+        ? field.value
+        : [field.value]
+
+    const formatted = rawValues.flatMap((value) => {
+      if (value === true) return [t('publicPlan.included')]
+      if (value === false || value == null || value === '') return []
       if (typeof value === 'number') return [formatNumber(value, locale)]
-      return typeof value === 'string' && value.trim() ? [value] : []
+      if (typeof value === 'string') return [value]
+      if (typeof value === 'object') return [JSON.stringify(value)]
+      return []
     })
 
-    return formatted.length > 0 ? [{ id: field.id, label: field.label, value: list.format(formatted) }] : []
+    return {
+      id: field.id,
+      label: field.label,
+      value: formatted.length > 0 ? list.format(formatted) : '—',
+      helpText: field.help_text,
+    }
   })
 
   if (entries.length === 0) return null
 
   return (
     <dl className="mt-3 divide-y divide-border-default">
-      {entries.map(({ id, label, value }) => (
+      {entries.map(({ id, label, value, helpText }) => (
         <div key={id} className="grid gap-1 py-3 text-sm leading-6 sm:grid-cols-2 sm:gap-4">
-          <dt className="wrap-break-word text-fg-secondary">{label}</dt>
+          <div className="min-w-0">
+            <dt className="wrap-break-word text-fg-secondary">{label}</dt>
+            {helpText && <p className="mt-1 text-xs leading-5 text-fg-muted">{helpText}</p>}
+          </div>
           <dd className="font-semibold wrap-break-word whitespace-pre-line text-fg">{value}</dd>
         </div>
       ))}
@@ -126,6 +143,7 @@ function PlanDetails({ plan }: { plan: CoachPublicPlanDetail }) {
           <ul className="mt-4 grid gap-4 md:grid-cols-2">
             {plan.features.map((feature) => (
               <li key={feature.id} className="min-w-0 rounded-2xl border border-border-default bg-surface-subtle p-4 sm:p-5">
+                {feature.category && <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-success-fg">{feature.category}</p>}
                 <h3 className="text-base font-bold wrap-break-word">{feature.label}</h3>
                 {feature.description && (
                   <p className="mt-1.5 text-sm leading-7 wrap-break-word whitespace-pre-line text-fg-secondary">{feature.description}</p>
