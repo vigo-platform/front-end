@@ -161,22 +161,23 @@ function CoachApplicationPage() {
   return (
     <CoachPublicLayout title={t('ui.Apply to become a coach')}>
       <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">{t('ui.VIGO / COACH NETWORK')}</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{tracking ? t('ui.Track your application') : t('ui.Join the Vigo coaching team')}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-secondary">{tracking ? t('ui.Enter the private lookup token from your application confirmation.') : t('ui.Tell us about your coaching experience. Your application will be reviewed by the Vigo team.')}</p>
+{tracking && (
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">{t('ui.VIGO / COACH NETWORK')}</p>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{t('ui.Track your application')}</h1>
+            </div>
+            <button type="button" onClick={() => { setTracking(false); setError(''); setTrackedStatus(null) }} className="rounded-full border border-border-default px-4 py-2.5 text-sm font-semibold text-fg-secondary transition hover:bg-surface-muted">
+              {t('ui.Submit a new application')}
+            </button>
           </div>
-          <button type="button" onClick={() => { setTracking((value) => !value); setError(''); setTrackedStatus(null) }} className="rounded-full border border-border-default px-4 py-2.5 text-sm font-semibold text-fg-secondary transition hover:bg-surface-muted">
-            {tracking ? t('ui.Submit a new application') : t('ui.Already applied? Track status')}
-          </button>
-        </div>
+        )}
 
         {tracking ? (
           <section className={panelClass + ' mx-auto max-w-2xl p-5 sm:p-8'}>
             <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/10 text-xl text-brand">↗</div>
             <h2 className="text-xl font-bold text-fg">{t('ui.Application status')}</h2>
-            <p className="mt-2 text-sm leading-6 text-fg-secondary">{t('ui.Your lookup token is private. Anyone with this token can view the limited status of the application.')}</p>
+            <p className="mt-2 text-sm leading-6 text-fg-secondary">{t('ui.Enter the private lookup token from your application confirmation.')}</p>
             <form onSubmit={handleTrack} className="mt-6 space-y-4">
               <div>
                 <label htmlFor="lookupToken" className={labelClass}>{t('ui.Lookup token')}</label>
@@ -221,8 +222,8 @@ function CoachApplicationPage() {
               <div className="relative">
                 <div className="flex items-center gap-2 text-sm font-black tracking-[0.18em] text-fg"><span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-on-brand">V.</span> VIGO</div>
                 <p className="mt-10 text-xs font-bold uppercase tracking-[0.18em] text-brand">{t('ui.COACH APPLICATION')}</p>
-                <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg">{t('ui.Share your expertise. Inspire progress.')}</h2>
-                <p className="mt-4 text-sm leading-7 text-fg-secondary">{t('ui.Join a network built around better coaching and meaningful athlete progress.')}</p>
+                <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg">{t('ui.Join the Vigo coaching team')}</h2>
+                <p className="mt-4 text-sm leading-7 text-fg-secondary">{t('ui.Share your expertise with athletes ready to change.')}</p>
                 <div className="mt-9 space-y-4">
                   {steps.map((item, index) => (
                     <div key={item} className="flex items-center gap-3">
@@ -233,11 +234,9 @@ function CoachApplicationPage() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-10 rounded-2xl border border-border-default bg-surface/70 p-4">
-                  <p className="text-sm font-semibold text-fg">{t('ui.No account required')}</p>
-                  <p className="mt-1 text-xs leading-6 text-fg-secondary">{t('ui.Submit your application publicly. The review team will contact you using the details you provide.')}</p>
-                </div>
-                <Link to="/coaches" className="mt-7 inline-flex text-sm font-semibold text-brand hover:underline">{t('common.browseCoaches')} →</Link>
+                <button type="button" onClick={() => { setTracking(true); setError(''); setTrackedStatus(null) }} className="mt-10 inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:gap-3 hover:underline">
+                  {t('ui.I already applied; track status')} <span aria-hidden="true">→</span>
+                </button>
               </div>
             </aside>
 
