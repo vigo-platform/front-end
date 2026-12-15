@@ -52,7 +52,7 @@ function CoachProfilePage() {
           <section role="alert" className="rounded-[2rem] border border-border-default bg-surface px-6 py-16 text-center">
             <h1 className="text-xl font-bold">{t('ui.Coach profile unavailable')}</h1>
             <p className="mt-2 text-sm text-fg-secondary">{error || t('ui.This coach profile could not be found.')}</p>
-            <Link to={coachesPath} className="mt-5 inline-flex rounded-xl bg-fg px-5 py-3 text-sm font-bold text-fg-inverse">{t('ui.Browse coaches')}</Link>
+            <Link to={coachesPath} className="mt-5 inline-flex rounded-xl bg-fg px-5 py-3 text-sm font-bold text-sidebar-fg">{t('ui.Browse coaches')}</Link>
           </section>
         ) : (
           <>
@@ -74,13 +74,13 @@ function CoachProfilePage() {
                     <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{coach.display_name}</h1>
                     {coach.headline && <p className="mt-3 text-sm leading-6 text-sidebar-fg/75 sm:text-base">{coach.headline}</p>}
                     {coach.instagram_handle && (
-                      <a href={`https://www.instagram.com/${coach.instagram_handle.replace(/^@/, '')}/`} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-fg-inverse transition hover:border-brand hover:text-brand">
+                      <a href={`https://www.instagram.com/${coach.instagram_handle.replace(/^@/, '')}/`} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-sidebar-fg transition hover:border-brand hover:text-brand">
                         <span aria-hidden="true">◎</span>@{coach.instagram_handle.replace(/^@/, '')}
                       </a>
                     )}
                     {coach.specialties.length > 0 && (
                       <div className="mt-5 flex flex-wrap justify-center gap-2 sm:justify-start">
-                        {coach.specialties.map((item) => <span key={item} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-fg-inverse/80">{item}</span>)}
+                        {coach.specialties.map((item) => <span key={item} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-sidebar-fg/80">{item}</span>)}
                       </div>
                     )}
                   </div>
