@@ -82,6 +82,16 @@ function CoachProfilePage() {
                   <p className="text-xs font-semibold uppercase tracking-[1.6px] text-fg-secondary">{t("ui.Vigo coach")}</p>
                   <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{coach.display_name}</h1>
                   {coach.headline && <p className="mt-2 text-sm text-fg-secondary">{coach.headline}</p>}
+                  {coach.instagram_handle && (
+                    <a
+                      href={`https://www.instagram.com/${coach.instagram_handle.replace(/^@/, '')}/`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 inline-flex text-sm font-semibold text-success-fg hover:underline"
+                    >
+                      @{coach.instagram_handle.replace(/^@/, '')}
+                    </a>
+                  )}
                   <div className="mt-4 flex flex-wrap gap-2">
                     {coach.specialties.map((item) => (
                       <span key={item} className="rounded-full bg-surface-muted px-3 py-1.5 text-xs font-semibold text-fg-secondary">{item}</span>
@@ -118,17 +128,43 @@ function CoachProfilePage() {
             {coach.certifications && coach.certifications.length > 0 && (
               <section className="rounded-3xl border border-border-default bg-surface p-6 sm:p-8">
                 <h2 className="text-lg font-semibold">{t("ui.Certifications")}</h2>
-                <ul className="mt-4 space-y-3">
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                   {coach.certifications.map((certification, index) => (
-                    <li key={certification.title + index} className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default pb-3 last:border-0 last:pb-0">
-                      <div>
-                        <p className="text-sm font-semibold">{certification.title}</p>
+                    <li key={certification.title + index} className="flex min-w-0 items-start gap-3 rounded-2xl bg-surface-subtle p-4">
+                      <span aria-hidden="true" className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-success-surface text-sm font-bold text-success-fg">✓</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold wrap-break-word">{certification.title}</p>
                         {certification.issuer && <p className="mt-1 text-xs text-fg-secondary">{certification.issuer}</p>}
+                        {certification.year && <p className="mt-1 text-xs text-fg-muted">{formatNumber(certification.year, i18n.language)}</p>}
                       </div>
-                      {certification.year && <span className="text-xs text-fg-secondary">{certification.year}</span>}
                     </li>
                   ))}
                 </ul>
+              </section>
+            )}
+
+            {coach.result_image_urls && coach.result_image_urls.length > 0 && (
+              <section className="rounded-3xl border border-border-default bg-surface p-6 sm:p-8">
+                <h2 className="text-lg font-semibold">{t('ui.Coaching results')}</h2>
+                <p className="mt-2 text-sm text-fg-secondary">{t('ui.Results shared by this coach')}</p>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {coach.result_image_urls.map((imageUrl, index) => (
+                    <a
+                      key={imageUrl + index}
+                      href={imageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group overflow-hidden rounded-2xl border border-border-default bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      <img
+                        src={imageUrl}
+                        alt={t('ui.Coaching result {{number}}', { number: index + 1 })}
+                        loading="lazy"
+                        className="aspect-square w-full object-cover transition duration-200 group-hover:scale-105"
+                      />
+                    </a>
+                  ))}
+                </div>
               </section>
             )}
 
