@@ -780,7 +780,7 @@ const resources = {
         "Join the Vigo coaching team": "Join the Vigo coaching team",
         "Tell us about your coaching experience. Your application will be reviewed by the Vigo team.": "Tell us about your coaching experience. Your application will be reviewed by the Vigo team.",
         "Submit a new application": "Submit a new application",
-        "I already applied; track status": "Already applied? Track status",
+        "I already applied; track status": "I already applied; track status",
         "Your lookup token is private. Anyone with this token can view the limited status of the application.": "Enter the lookup token you received when you submitted your application.",
         "Check application status": "Check application status",
         "Pending review": "Pending review",
