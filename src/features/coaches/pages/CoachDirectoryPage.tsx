@@ -74,7 +74,7 @@ function CoachDirectoryPage() {
   return (
     <CoachPublicLayout title={t('coachDirectory.title')}>
       <div className="mx-auto w-full max-w-6xl space-y-8">
-        <section className="relative isolate overflow-hidden rounded-[2rem] bg-fg px-6 py-9 text-fg-inverse shadow-xl sm:px-10 sm:py-12 lg:px-14">
+        <section className="relative isolate overflow-hidden rounded-[1.75rem] bg-fg px-6 py-10 text-fg-inverse shadow-lg sm:px-10 sm:py-14 lg:px-14">
           <div aria-hidden="true" className="absolute -end-16 -top-28 -z-10 size-80 rounded-full border-[42px] border-brand/15" />
           <div aria-hidden="true" className="absolute -bottom-28 start-[38%] -z-10 size-64 rounded-full bg-brand/10 blur-2xl" />
           <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -156,20 +156,20 @@ function CoachDirectoryPage() {
               <p className="text-xs text-fg-muted">{formatNumber(filteredCoaches.length, i18n.language)} {t('coachDirectory.coachesFound')}</p>
             </div>
 
-            <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {filteredCoaches.map((coach) => {
                 const avatarUrl = getAvatarUrl(coach.avatarUrl)
                 const startingPrice = coach.minPlanPrice ?? coach.price
                 return (
-                  <article key={coach.coachId} className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-border-default bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/50 hover:shadow-xl">
-                    <div className="h-1.5 bg-gradient-to-r from-brand via-brand/50 to-transparent" />
-                    <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <article key={coach.coachId} className="group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-border-default bg-surface transition duration-300 hover:-translate-y-1 hover:border-brand hover:shadow-lg">
+                    
+                    <div className="flex flex-1 flex-col p-5">
                       <div className="flex items-start gap-4">
                         <div className="relative shrink-0">
                           {avatarUrl ? (
-                            <img src={avatarUrl} alt={coach.displayName} className="size-[4.75rem] rounded-2xl object-cover ring-4 ring-surface-muted" />
+                            <img src={avatarUrl} alt={coach.displayName} className="size-24 rounded-2xl object-cover ring-4 ring-surface-muted sm:size-28" />
                           ) : (
-                            <div className="flex size-[4.75rem] items-center justify-center rounded-2xl bg-brand text-2xl font-extrabold text-on-brand ring-4 ring-surface-muted">
+                            <div className="flex size-24 items-center justify-center rounded-2xl bg-brand text-3xl font-extrabold text-on-brand ring-4 ring-surface-muted sm:size-28">
                               {coach.displayName.charAt(0).toUpperCase()}
                             </div>
                           )}
@@ -185,7 +185,7 @@ function CoachDirectoryPage() {
                         </div>
                       </div>
 
-                      <p className="mt-5 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-fg-secondary">{coach.bio || '—'}</p>
+                      <p className="mt-4 line-clamp-3 min-h-[4.5rem] text-sm leading-7 text-fg-secondary">{coach.bio || '—'}</p>
 
                       {coach.specialties.length > 0 && (
                         <div className="mt-4 flex min-h-8 flex-wrap gap-2">
@@ -196,7 +196,7 @@ function CoachDirectoryPage() {
                         </div>
                       )}
 
-                      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border-default pt-5">
+                      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-border-default pt-4">
                         <div className="rounded-xl bg-surface-subtle p-3">
                           <p className="text-[10px] font-medium text-fg-muted">{t('common.experience')}</p>
                           <p className="mt-1 text-sm font-bold text-fg">{formatNumber(coach.experienceYears, i18n.language)} {t('common.years')}</p>
@@ -207,7 +207,7 @@ function CoachDirectoryPage() {
                         </div>
                       </div>
 
-                      <Link to={coachesPath + '/' + coach.coachId} className="mt-4 inline-flex h-12 items-center justify-between rounded-xl bg-fg px-4 text-sm font-bold text-fg-inverse transition group-hover:bg-brand group-hover:text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                      <Link to={coachesPath + '/' + coach.coachId} className="mt-4 inline-flex h-11 items-center justify-between rounded-xl bg-brand px-4 text-sm font-bold text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                         <span>{t('common.viewProfile')}</span>
                         <span aria-hidden="true" className="text-lg transition-transform group-hover:-translate-x-1 rtl:group-hover:translate-x-1">↗</span>
                       </Link>
