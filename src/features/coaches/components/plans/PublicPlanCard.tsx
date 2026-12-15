@@ -16,7 +16,7 @@ export default function PublicPlanCard({ plan, to }: { plan: CoachPublicPlanSumm
       to={to}
       aria-labelledby={titleId}
       aria-describedby={badgeId}
-      className={`group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-success-fg ${plan.is_recommended ? 'border-success-border bg-success-surface' : 'border-border-default bg-surface'}`}
+      className={`group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border p-5 transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-success-fg ${plan.is_recommended ? 'border-success-border bg-success-surface' : 'border-border-default bg-surface'}`}
     >
       <div className={`absolute inset-x-0 top-0 h-1 ${plan.is_recommended ? 'bg-brand' : 'bg-border-strong'}`} />
       <div className="flex items-start justify-between gap-3 pt-1">
@@ -39,12 +39,12 @@ export default function PublicPlanCard({ plan, to }: { plan: CoachPublicPlanSumm
         <div className="flex items-end justify-between gap-3 border-t border-border-default pt-4">
           <div className="min-w-0">
             <p className="text-[10px] font-medium text-fg-muted">{t('publicPlan.price')}</p>
-            <div className="mt-1 text-xl font-extrabold"><PublicPlanPrice plan={plan} /></div>
+            <div className="mt-1 text-2xl font-extrabold tracking-tight"><PublicPlanPrice plan={plan} /></div>
             <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-fg-secondary">
               <PlanIcon name="clock" size={14} />{formatPlanDays(plan.duration_days, i18n.language, t)}
             </p>
           </div>
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-fg text-fg-inverse transition group-hover:bg-brand group-hover:text-on-brand">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand transition group-hover:bg-brand-hover group-hover:text-on-brand">
             <PlanIcon name="arrow" size={18} />
           </span>
         </div>
