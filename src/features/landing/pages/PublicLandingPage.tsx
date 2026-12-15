@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ArrowIcon from '../components/ArrowIcon'
 import BrandMark from '../components/BrandMark'
-import WorkoutPreview from '../components/WorkoutPreview'
 import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
 import { useTranslation } from 'react-i18next'
@@ -145,61 +144,39 @@ function PublicLandingPage() {
         )}
       </header>
 
-      <section className="relative">
-        <div className="pointer-events-none absolute -right-36 top-10 h-[500px] w-[500px] rounded-full bg-surface-muted blur-[100px]" />
-        <div className="mx-auto grid max-w-[1240px] items-center gap-14 px-5 pb-24 pt-16 sm:px-8 sm:pt-24 lg:grid-cols-[0.92fr_1.08fr] lg:gap-16 lg:px-10 lg:pb-32 lg:pt-28">
-          <div className="relative z-10">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-success-border bg-surface/75 px-3.5 py-2">
-              <span className="h-2 w-2 rounded-full bg-brand-hover" />
-              <span className="text-[10px] font-semibold uppercase tracking-[1.6px] text-success-fg">
-                {t("ui.A better way to train together")}
-              </span>
-            </div>
+      <section className="landing-hero relative flex min-h-[calc(100svh-76px)] items-center overflow-hidden text-white">
+        <div className="mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-8 sm:py-28 lg:px-10">
+          <div className="max-w-[680px]">
+            <p className="mb-6 text-[11px] font-semibold uppercase tracking-[2px] text-white/75">
+              {t("ui.A better way to train together")}
+            </p>
 
-            <h1 className="max-w-[650px] text-[clamp(42px,5.7vw,72px)] leading-[1.04] font-extrabold tracking-[-3.8px] text-fg">
+            <h1 className="max-w-[650px] text-[clamp(44px,6.2vw,78px)] leading-[1.06] font-extrabold tracking-[-3px]">
               {t("ui.Better coaching.")}
               <br />
-              <span className="relative inline-block">
-                {t("ui.Smarter training.")}
-                <span className="absolute -bottom-1 left-0 -z-10 h-3 w-full rounded-full bg-brand/80" />
-              </span>
+              {t("ui.Smarter training.")}
               <br />
-              {t("ui.Stronger progress.")}
+              <span className="text-brand">{t("ui.Stronger progress.")}</span>
             </h1>
 
-            <p className="mt-7 max-w-[490px] text-[15px] leading-[1.9] text-fg-secondary sm:text-[16px]">
+            <p className="mt-7 max-w-[510px] text-[15px] leading-[1.9] text-white/80 sm:text-[17px]">
               {t('ui.Vigo brings coaches and athletes into one connected space — from finding the right coach to planning, completing, and reviewing every workout.')}
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link
                 to="/register"
-                className="inline-flex h-[54px] items-center justify-center gap-3 rounded-full bg-brand px-7 text-[13px] font-bold text-on-brand shadow-[0_8px_24px_rgba(167,211,81,0.22)] transition hover:-translate-y-0.5 hover:bg-brand-hover"
+                className="inline-flex h-[54px] items-center justify-center gap-3 rounded-full bg-brand px-7 text-[13px] font-bold text-on-brand transition hover:-translate-y-0.5 hover:bg-brand-hover"
               >
                 {t("ui.Start your journey")} <ArrowIcon />
               </Link>
               <a
                 href="#how-it-works"
-                className="inline-flex h-[54px] items-center justify-center gap-2 rounded-full border border-border-strong bg-surface/70 px-7 text-[13px] font-semibold text-fg transition hover:border-fg"
+                className="inline-flex h-[54px] items-center justify-center gap-2 rounded-full border border-white/40 px-7 text-[13px] font-semibold text-white transition hover:border-white hover:bg-white/10"
               >
                 {t("ui.Explore how it works")} <ArrowIcon diagonal />
               </a>
             </div>
-
-            <div className="mt-12 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-border-default pt-6">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-fg-secondary">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-surface-muted text-success-fg">✓</span>
-                {t("ui.Built for coaches")}
-              </div>
-              <div className="flex items-center gap-2 text-[11px] font-medium text-fg-secondary">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-surface-muted text-success-fg">✓</span>
-                {t("ui.Designed for athletes")}
-              </div>
-            </div>
-          </div>
-
-          <div className="relative z-10 lg:pl-2">
-            <WorkoutPreview />
           </div>
         </div>
       </section>
