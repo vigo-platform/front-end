@@ -93,11 +93,11 @@ function CoachDirectoryPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
                 <p className="text-2xl font-bold text-brand">{formatNumber(page?.totalElements ?? 0, i18n.language)}</p>
-                <p className="mt-1 text-xs text-fg-inverse/65">{t('coachDirectory.coachesFound')}</p>
+                <p className="mt-1 text-xs text-sidebar-fg/65">{t('coachDirectory.coachesFound')}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
                 <p className="text-2xl font-bold text-brand">✓</p>
-                <p className="mt-1 text-xs text-fg-inverse/65">{t('coachDirectory.approvedOnly')}</p>
+                <p className="mt-1 text-xs text-sidebar-fg/65">{t('coachDirectory.approvedOnly')}</p>
               </div>
             </div>
           </div>
