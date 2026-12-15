@@ -160,7 +160,8 @@ function CoachApplicationPage() {
 
   return (
     <CoachPublicLayout title={t('ui.Apply to become a coach')}>
-      <div className="mx-auto w-full max-w-6xl">        {tracking ? (
+      <div className="mx-auto w-full max-w-6xl">
+        {tracking ? (
           <section className={panelClass + ' mx-auto max-w-2xl overflow-hidden'}>
             <div className="p-5 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">{t('ui.Track your application')}</p>
@@ -193,9 +194,14 @@ function CoachApplicationPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-muted">{t('ui.Application status')}</p>
-                    <p className="mt-1 text-lg font-bold text-fg">{statusLabel(trackedStatus.status)}</p>
                   </div>
-                  <span className="rounded-full border border-brand/20 bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand">
+                  <span className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
+                    trackedStatus.status === 'APPROVED'
+                      ? 'border-success-border bg-success-surface text-success-fg'
+                      : trackedStatus.status === 'REJECTED'
+                        ? 'border-danger-border bg-danger-surface text-danger-fg'
+                        : 'border-brand/20 bg-brand/10 text-brand'
+                  }`}>
                     {statusLabel(trackedStatus.status)}
                   </span>
                 </div>
