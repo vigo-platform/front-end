@@ -26,8 +26,7 @@ function PublicCoachingExperience() {
   const [pageNumber, setPageNumber] = useState(0)
   const [query, setQuery] = useState('')
   const [specialty, setSpecialty] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [requestState, setRequestState] = useState({ key: '', done: false, error: '' })
   const [retry, setRetry] = useState(0)
   const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
   const locale = fa ? 'fa-IR' : 'en-US'
@@ -35,34 +34,54 @@ function PublicCoachingExperience() {
   const coachesPath = isPreview ? '/_preview/athlete/coaches' : '/coaches'
   const number = (value: number) => formatNumber(value, locale)
 
+  const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${pageNumber}-${retry}`
+  const loading = requestState.key !== requestKey || !requestState.done
+  const error = requestState.key === requestKey ? requestState.error : ''
+
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError('')
+    const finish = (errorMessage = '') => {
+      if (active) setRequestState({ key: requestKey, done: true, error: errorMessage })
+    }
+
     if (!coachId) {
       coachService.search({ page: pageNumber, size: PAGE_SIZE })
-        .then(result => { if (active) setPage(result) })
-        .catch(err => { if (active) setError(getUserErrorMessage(err, t, 'errors.loadCoaches')) })
-        .finally(() => { if (active) setLoading(false) })
+        .then(result => {
+          if (active) setPage(result)
+          finish()
+        })
+        .catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoaches')))
     } else if (!planId) {
       coachService.getProfile(coachId)
-        .then(result => { if (active) setCoach(result) })
-        .catch(err => { if (active) setError(getUserErrorMessage(err, t, 'errors.loadCoachProfile')) })
-        .finally(() => { if (active) setLoading(false) })
+        .then(result => {
+          if (active) setCoach(result)
+          finish()
+        })
+        .catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile')))
     } else {
       const controller = new AbortController()
       planService.getPublicPlan(coachId, planId, controller.signal)
-        .then(result => { if (active) setPlan(result) })
-        .catch(err => { if (active && !controller.signal.aborted) setError(getUserErrorMessage(err, t, 'publicPlan.loadError')) })
-        .finally(() => { if (active) setLoading(false) })
-      return () => { active = false; controller.abort() }
+        .then(result => {
+          if (active) setPlan(result)
+          finish()
+        })
+        .catch(err => {
+          if (active && !controller.signal.aborted) {
+            finish(getUserErrorMessage(err, t, 'publicPlan.loadError'))
+          }
+        })
+      return () => {
+        active = false
+        controller.abort()
+      }
     }
+
     return () => { active = false }
-  }, [coachId, planId, pageNumber, retry, t])
+  }, [coachId, planId, pageNumber, retry, t, requestKey])
 
   useEffect(() => { window.scrollTo(0, 0) }, [coachId, planId])
 
-  const coaches = page?.content ?? []
+  const coaches = useMemo(() => page?.content ?? [], [page])
   const specialties = useMemo(() => [...new Set(coaches.flatMap(item => item.specialties ?? []))], [coaches])
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase(i18n.language)
@@ -142,7 +161,7 @@ function PublicCoachingExperience() {
         ) : (
           <>
             <Link to={coachesPath} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-default bg-surface px-4 text-sm font-bold text-fg-secondary hover:border-brand">← {tr('Back to coaches', 'بازگشت به مربیان')}</Link>
-            {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
+            {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
           </>
         )}
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default pt-4 text-xs font-semibold text-fg-muted"><span>{tr('VIGO · Coaching', 'ویگو · مربیگری')}</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>
