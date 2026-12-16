@@ -318,7 +318,7 @@ function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPubli
     </div>
     <div className="flex flex-1 flex-col p-5 sm:p-6">
       {!!plan.features?.length && <><p className="text-sm font-extrabold">{t('Plan highlights', 'ویژگی‌های برنامه')}</p><ul className="mt-3 mb-5 grid gap-2.5 text-sm">{plan.features.map(feature => <li key={feature.id} className="flex items-start gap-2 break-words"><span className="mt-0.5 text-accent"><Icon name="check" size={16} /></span>{feature.label || feature.code}</li>)}</ul></>}
-      <Link className={`${plan.is_recommended ? action : outline} mt-auto w-full justify-between`} to={`${coachesPath}/${coachId}/plan/${plan.id}`} aria-label={`${t('View plan', 'مشاهده برنامه')}: ${title}`}>{t('View plan', 'مشاهده برنامه')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
+      <Link className={`${plan.is_recommended ? action : outline} mt-auto w-full justify-between`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${t('View plan', 'مشاهده برنامه')}: ${title}`}>{t('View plan', 'مشاهده برنامه')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
     </div>
   </article>
 }
