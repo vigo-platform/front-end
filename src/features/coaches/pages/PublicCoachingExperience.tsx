@@ -177,10 +177,10 @@ const panel = 'rounded-[22px] border border-edge bg-panel'
 const arrow = 'inline-flex rtl:rotate-180'
 const tones = {
   plain: 'border-edge bg-panel text-ink',
-  sage: 'border-edge bg-sage text-ink',
-  moss: 'border-edge bg-moss text-ink',
-  forest: 'border-transparent bg-forest text-on-forest',
-  lime: 'border-transparent bg-lime text-on-lime',
+  sage: 'border-edge bg-surface-muted text-fg',
+  moss: 'border-edge bg-brand/10 text-fg',
+  forest: 'border-transparent bg-sidebar text-sidebar-fg',
+  lime: 'border-transparent bg-brand text-on-brand',
 }
 const tile = 'min-w-0 rounded-2xl border'
 
@@ -190,8 +190,8 @@ function Photo({ src, alt, className, fallback }: { src?: string | null; alt: st
 }
 
 function Block({ tone = 'plain', className = '', title, children }: { tone?: keyof typeof tones; className?: string; title?: string; children: ReactNode }) {
-  return <section className={`${tile} ${tones[tone]} p-4 sm:p-6 ${className}`}>
-    {title && <h2 className="mb-3 text-xl leading-tight font-extrabold">{title}</h2>}{children}
+  return <section className={`${tile} ${tones[tone]} flex flex-col items-stretch justify-start p-4 sm:p-6 ${className}`}>
+    {title && <h2 className="mb-3 self-start text-xl leading-tight font-extrabold">{title}</h2>}{children}
   </section>
 }
 
@@ -252,7 +252,7 @@ function OfferBadges({ plan, tr, locale }: { plan: CoachPublicPlanSummary | Coac
 function CoachCard({ coach, t, locale, index, coachesPath }: { coach: CoachPage['content'][number]; t: Translate; locale: string; index: number; coachesPath: string }) {
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const price = coach.price ?? coach.minPlanPrice
-  return <article className={`${tile} ${tones.plain} flex flex-col overflow-hidden`}>
+  return <article className={`${tile} ${tones.plain} group flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:border-brand/70 hover:shadow-[0_14px_36px_color-mix(in_srgb,var(--brand)_16%,transparent)]`}>
     <div className="relative">
       <CoachPhoto coach={coach} className="aspect-[1.75] min-h-[156px]" />
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-[#121915] to-transparent px-4 pt-8 pb-3">
@@ -305,7 +305,7 @@ function Fields({ fields, t, locale, embedded }: { fields?: CoachPlanField[] | n
 function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPublicPlanSummary; coachId: string; t: Translate; locale: string; coachesPath: string }) {
   const number = new Intl.NumberFormat(locale)
   const title = plan.title || t('Coaching plan', 'برنامه مربیگری')
-  return <article className={`${tile} flex flex-col overflow-hidden ${plan.is_recommended ? 'border-accent bg-panel' : tones.plain}`}>
+  return <article className={`${tile} group flex flex-col overflow-hidden bg-panel text-fg transition-all duration-200 hover:-translate-y-1 hover:border-brand/70 hover:shadow-[0_14px_36px_color-mix(in_srgb,var(--brand)_16%,transparent)] ${plan.is_recommended ? 'border-brand' : 'border-edge'}`}>
     <div className={`flex flex-1 flex-col border-b border-edge p-5 sm:p-6 ${plan.is_recommended ? 'bg-forest text-on-forest' : 'bg-sage text-ink'}`}>
       <OfferBadges plan={plan} tr={t} locale={locale} />
       <h3 dir="auto" className="mt-2 text-2xl font-extrabold break-words">{title}</h3>
@@ -318,7 +318,7 @@ function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPubli
     </div>
     <div className="flex flex-1 flex-col p-5 sm:p-6">
       {!!plan.features?.length && <><p className="text-sm font-extrabold">{t('Plan highlights', 'ویژگی‌های برنامه')}</p><ul className="mt-3 mb-5 grid gap-2.5 text-sm">{plan.features.map(feature => <li key={feature.id} className="flex items-start gap-2 break-words"><span className="mt-0.5 text-accent"><Icon name="check" size={16} /></span>{feature.label || feature.code}</li>)}</ul></>}
-      <Link className={`${plan.is_recommended ? action : outline} mt-auto w-full justify-between`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${t('View plan', 'مشاهده برنامه')}: ${title}`}>{t('View plan', 'مشاهده برنامه')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
+      <Link className={`${action} mt-auto w-full justify-between transition-transform hover:-translate-y-0.5`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${t('View plan', 'مشاهده برنامه')}: ${title}`}>{t('View plan', 'مشاهده برنامه')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
     </div>
   </article>
 }
@@ -347,7 +347,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
     </section>
     <div className={`grid gap-3 sm:gap-4 ${certs?.length ? 'md:grid-cols-[3fr_2fr]' : ''}`}>
       <Block tone="plain" title={tr('About the coach', 'درباره مربی')}>
-        <p dir="auto" className="max-w-prose text-sm leading-7 break-words whitespace-pre-line text-muted">{coach.bio || tr('No biography has been added.', 'هنوز بیوگرافی ثبت نشده است.')}</p>
+        <p dir="auto" className="w-full self-start text-start text-sm leading-7 break-words whitespace-pre-line text-muted">{coach.bio || tr('No biography has been added.', 'هنوز بیوگرافی ثبت نشده است.')}</p>
       </Block>
       {!!certs?.length && <Block tone="sage" title={tr('Certifications', 'مدارک و گواهی‌ها')}><ul className="grid gap-2">{certs.map((cert, i) => <li key={i} className="flex items-center gap-2 text-sm font-bold break-words"><Icon name="medal" size={16} />{cert}</li>)}</ul></Block>}
     </div>
@@ -379,7 +379,7 @@ function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale
       <h1 dir="auto" className="text-3xl leading-tight font-extrabold break-words sm:text-5xl">{title}</h1>
       {plan.summary && <p dir="auto" className="mt-3 max-w-prose leading-7 break-words">{plan.summary}</p>}
     </section>
-    <aside aria-label={tr('Plan summary', 'خلاصه برنامه')} className={`${tile} ${tones.plain} self-start overflow-hidden lg:sticky lg:top-5 lg:col-start-2 lg:row-start-1 ${hasOverview || hasDetails ? 'lg:row-span-2' : ''}`}>
+    <aside aria-label={tr('Plan summary', 'خلاصه برنامه')} className={`${tile} ${tones.plain} self-start overflow-y-auto overscroll-contain lg:sticky lg:top-[92px] lg:max-h-[calc(100dvh-108px)] lg:col-start-2 lg:row-start-1 ${hasOverview || hasDetails ? 'lg:row-span-2' : ''}`}>
       <div className="border-b border-edge bg-sage p-5 sm:p-6">
         <OfferBadges plan={plan} tr={tr} locale={locale} />
         <p className="mt-2 mb-1 text-sm font-bold">{tr('Total plan price', 'قیمت کل برنامه')}</p>
