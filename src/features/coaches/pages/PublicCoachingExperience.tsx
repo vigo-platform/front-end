@@ -217,12 +217,13 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function PlanCard({ plan, to, locale, tr }: { plan: CoachPublicPlanSummary; to: string; locale: string; tr: Translate }) {
+  const saving = plan.compare_at_price != null && plan.compare_at_price > plan.price ? Math.floor((1 - plan.price / plan.compare_at_price) * 100) : 0
   return <article className={`flex flex-col overflow-hidden rounded-2xl border ${plan.is_recommended ? 'border-brand' : 'border-border-default'} bg-surface`}>
     <div className={`flex flex-1 flex-col p-5 ${plan.is_recommended ? 'bg-sidebar text-sidebar-fg' : 'bg-surface-muted text-fg'}`}>
-      {plan.is_recommended && <span className="mb-2 w-fit rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-on-brand">{tr('Recommended', 'پیشنهادی')}</span>}
+      {(plan.is_recommended || saving > 0) && <div className="mb-2 flex flex-wrap gap-2">{plan.is_recommended && <span className="w-fit rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-on-brand">{tr('Recommended', 'پیشنهادی')}</span>}{saving > 0 && <span className="w-fit rounded-full border border-border-default px-3 py-1 text-xs font-extrabold">{tr(`Save ${saving}%`, `${saving}٪ تخفیف`)}</span>}</div>}
       <h3 dir="auto" className="text-2xl font-extrabold">{plan.title}</h3>
       {plan.summary && <p dir="auto" className="mt-2 text-sm leading-6 opacity-80">{plan.summary}</p>}
-      <div className="mt-auto pt-5"><p className="text-xs font-bold opacity-70">{tr('Total plan price', 'قیمت کل برنامه')}</p><p className="mt-1 text-2xl font-extrabold">{formatNumber(plan.price, locale)} {plan.currency === 'IRR' && locale === 'fa-IR' ? 'ریال' : plan.currency}</p>{plan.duration_days != null && <p className="mt-2 text-sm font-bold">{formatNumber(plan.duration_days, locale)} {tr('days', 'روز')}</p>}</div>
+      <div className="mt-auto pt-5"><p className="text-xs font-bold opacity-70">{tr('Total plan price', 'قیمت کل برنامه')}</p><p className="mt-1 text-2xl font-extrabold">{formatNumber(plan.price, locale)} {plan.currency === 'IRR' && locale === 'fa-IR' ? 'ریال' : plan.currency}</p>{saving > 0 && <del className="mt-1 block text-xs opacity-70">{formatNumber(plan.compare_at_price!, locale)} {plan.currency === 'IRR' && locale === 'fa-IR' ? 'ریال' : plan.currency}</del>}{plan.duration_days != null && <p className="mt-2 text-sm font-bold">{formatNumber(plan.duration_days, locale)} {tr('days', 'روز')}</p>}</div>
     </div>
     <div className="p-5"><ul className="mb-5 grid gap-2 text-sm">{plan.features?.map(feature => <li key={feature.id} className="flex items-start gap-2"><span className="text-brand">✓</span>{feature.label || feature.code}</li>)}</ul><Link to={to} className="flex min-h-11 items-center justify-between rounded-xl bg-brand px-4 text-sm font-extrabold text-on-brand hover:bg-brand-hover">{tr('View plan', 'مشاهده برنامه')} <span>↗</span></Link></div>
   </article>
