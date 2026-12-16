@@ -76,7 +76,7 @@ function PublicCoachingExperience() {
     )
   }, [coaches, query, specialty, locale])
 
-  const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:bg-accent-hover">{tr('Try again', 'تلاش دوباره')}</button>
+  const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
   const previewBadge = <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-sage px-2.5 py-1 text-xs font-extrabold text-muted"><span className="size-1.5 rounded-full bg-accent" />{tr('Live coach data', 'اطلاعات مربیان')}</span>
 
@@ -92,8 +92,8 @@ function PublicCoachingExperience() {
                   <Studs />
                 </div>
                 <h1 className="mt-3 text-[clamp(2.9rem,6.6vw,5.5rem)] leading-[.97] font-extrabold tracking-[-.06em]">{tr('Train with', 'با برنامه')}<br /><span className="text-accent">{tr('a plan.', 'تمرین کن.')}</span></h1>
-                <p className="mt-4 max-w-[23rem] text-base leading-7 font-medium text-ink-secondary">{tr('Find a coach who knows your sport, understands your goals, and builds a plan around you.', 'مربی‌ای پیدا کن که ورزش تو را می‌شناسد و برنامه‌ای متناسب با هدف و شرایطت می‌سازد.')}</p>
-                <a href="#coach-directory" className="mt-5 inline-flex min-h-11 items-center gap-3 rounded-md bg-accent px-4 text-sm font-extrabold text-on-accent hover:bg-accent-hover">{tr('Meet the coaches', 'آشنایی با مربی‌ها')}<Icon name="down" size={17} /></a>
+                <p className="mt-4 max-w-[23rem] text-base leading-7 font-medium text-muted">{tr('Find a coach who knows your sport, understands your goals, and builds a plan around you.', 'مربی‌ای پیدا کن که ورزش تو را می‌شناسد و برنامه‌ای متناسب با هدف و شرایطت می‌سازد.')}</p>
+                <a href="#coach-directory" className="mt-5 inline-flex min-h-11 items-center gap-3 rounded-md bg-accent px-4 text-sm font-extrabold text-on-accent hover:brightness-110">{tr('Meet the coaches', 'آشنایی با مربی‌ها')}<Icon name="down" size={17} /></a>
               </div>
               <div className="relative isolate min-h-[220px] overflow-hidden rounded-2xl bg-forest md:min-h-[360px]">
                 <Photo src="/images/hero.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover object-[87%_40%]" fallback={<div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#33583e,transparent_70%)]" />} />
@@ -108,7 +108,7 @@ function PublicCoachingExperience() {
                   <div className="flex flex-wrap items-center justify-between gap-2.5"><h2 className="text-3xl leading-tight font-extrabold tracking-tight">{tr('Find a coach', 'پیدا کردن مربی')}</h2>{previewBadge}</div>
                   <p className="mt-1.5 text-sm font-semibold text-muted">{tr('See how they coach, who they work with, and what their plans include.', 'با تخصص، تجربه و برنامه‌های مربی‌ها آشنا شو.')}</p>
                   <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                    <label className="flex min-h-11 flex-1 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-muted focus-within:border-brand">
+                    <label className="flex min-h-11 flex-1 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-muted focus-within:border-accent">
                       <Icon name="search" /><span className="sr-only">{tr('Search coaches', 'جستجوی مربیان')}</span>
                       <input type="search" placeholder={tr('Search by name or specialty…', 'جستجو بر اساس نام یا تخصص…')} value={query} onChange={event => setQuery(event.target.value)} className="w-full min-w-0 self-stretch rounded bg-transparent text-sm font-semibold text-ink placeholder:text-muted" />
                     </label>
@@ -306,7 +306,7 @@ function Fields({ fields, t, locale, embedded }: { fields?: CoachPlanField[] | n
 function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPublicPlanSummary; coachId: string; t: Translate; locale: string; coachesPath: string }) {
   const number = new Intl.NumberFormat(locale)
   const title = plan.title || t('Coaching plan', 'برنامه مربیگری')
-  return <article className={`${tile} flex flex-col overflow-hidden ${plan.is_recommended ? 'border-brand bg-panel' : tones.plain}`}>
+  return <article className={`${tile} flex flex-col overflow-hidden ${plan.is_recommended ? 'border-accent bg-panel' : tones.plain}`}>
     <div className={`flex flex-1 flex-col border-b border-edge p-5 sm:p-6 ${plan.is_recommended ? 'bg-forest text-on-forest' : 'bg-sage text-ink'}`}>
       <OfferBadges plan={plan} t={t} locale={locale} />
       <h3 dir="auto" className="mt-2 text-2xl font-extrabold break-words">{title}</h3>
@@ -357,7 +357,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
       {plans.length ? <><p className="mt-1 mb-4 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p><div className={`grid gap-4 ${plans.length > 1 ? 'md:grid-cols-2' : ''}`}>{plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} coachesPath={coachesPath} />)}</div></> : <Block tone="plain" className="mt-3"><p className="text-sm text-muted">{tr('This coach has no active plans right now.', 'این مربی در حال حاضر برنامه فعالی ندارد.')}</p></Block>}
     </section>
     {!!coach.result_image_urls?.length && <Block tone="sage" title={tr('Athlete results', 'نتایج ورزشکاران')}>
-      <div className="grid gap-3 sm:grid-cols-3">{coach.result_image_urls.map((src, i) => <div key={`${src}-${i}`} className="aspect-[4/3] overflow-hidden rounded-xl bg-sage"><Photo src={src} alt={tr(`Athlete result ${i + 1}`, `نتیجه ورزشکار ${i + 1}`)} className="size-full object-cover" fallback={<div className="flex size-full items-center justify-center gap-2 text-sm text-muted"><Icon name="image" />{tr('Image unavailable', 'تصویر در دسترس نیست')}</div>} /></div>)}</div>
+      <div className="grid gap-3 sm:grid-cols-3">{coach.result_image_urls.map((src, i) => <div key={`${src}-${i}`} className="aspect-[4/3] overflow-hidden rounded-xl bg-soft"><Photo src={src} alt={tr(`Athlete result ${i + 1}`, `نتیجه ورزشکار ${i + 1}`)} className="size-full object-cover" fallback={<div className="flex size-full items-center justify-center gap-2 text-sm text-muted"><Icon name="image" />{tr('Image unavailable', 'تصویر در دسترس نیست')}</div>} /></div>)}</div>
     </Block>}
   </div>
 }
@@ -375,7 +375,7 @@ function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale
   const hasDetails = !!(plan.features?.length || plan.general_fields?.length)
   return <div className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)] ${hasOverview || hasDetails ? 'lg:grid-rows-[auto_1fr]' : ''}`}>
     <section className={`${tile} ${tones.forest} relative isolate flex min-h-60 flex-col justify-end overflow-hidden p-5 sm:p-8`}>
-      <svg aria-hidden="true" className="pointer-events-none absolute -end-12 -top-14 -z-10 size-72 text-accent opacity-15 sm:size-96" viewBox="0 0 200 200" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="78" /><circle cx="100" cy="100" r="58" /><circle cx="100" cy="100" r="38" /><path d="M100 7v186M7 100h186" /></svg>
+      <svg aria-hidden="true" className="pointer-events-none absolute -end-12 -top-14 -z-10 size-72 text-lime opacity-15 sm:size-96" viewBox="0 0 200 200" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="78" /><circle cx="100" cy="100" r="58" /><circle cx="100" cy="100" r="38" /><path d="M100 7v186M7 100h186" /></svg>
       <div className="mb-auto flex items-center gap-2 pb-6 text-sm font-extrabold text-lime"><Icon name="pulse" />{tr('VIGO coaching plan', 'برنامه مربیگری ویگو')}</div>
       <h1 dir="auto" className="text-3xl leading-tight font-extrabold break-words sm:text-5xl">{title}</h1>
       {plan.summary && <p dir="auto" className="mt-3 max-w-prose leading-7 break-words">{plan.summary}</p>}
