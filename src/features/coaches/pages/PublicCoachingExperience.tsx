@@ -136,7 +136,7 @@ function PublicCoachingExperience() {
         ) : planId ? (
           <>
             <Link to={`${coachesPath}/${coachId}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-default bg-surface px-4 text-sm font-bold text-fg-secondary hover:border-brand">← {tr('Back to coach', 'بازگشت به مربی')}</Link>
-            {loading ? <div className="grid gap-4 lg:grid-cols-[1fr_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} /> : null}
+            {loading ? <div className="grid gap-4 lg:grid-cols-[1fr_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} /> : null}
             {plan && !loading && <div className="rounded-2xl border border-border-default bg-surface p-4"><PurchasePlanAction planId={plan.id} /></div>}
           </>
         ) : (
@@ -233,7 +233,7 @@ function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale
   return <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
     <section className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-sidebar p-6 text-sidebar-fg sm:p-9">
       <div className="absolute -end-10 -top-20 -z-10 size-72 rounded-full border-[3rem] border-brand/10" />
-      <p className="mb-auto text-sm font-extrabold text-brand">VIGO COACHING PLAN</p>
+      <p className="mb-auto text-sm font-extrabold text-brand">{tr('VIGO COACHING PLAN', 'برنامه مربیگری ویگو')}</p>
       <h1 dir="auto" className="mt-8 text-3xl font-extrabold sm:text-5xl">{plan.title}</h1>
       {plan.summary && <p dir="auto" className="mt-3 max-w-prose text-sm leading-7 text-sidebar-muted">{plan.summary}</p>}
       <div className="mt-5 flex flex-wrap gap-2">{plan.includes?.map(item => <span key={item.id} className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold">{item.label}</span>)}</div>
@@ -261,8 +261,8 @@ function Fields({ fields, locale, tr, title }: { fields: CoachPlanField[]; local
   return <section className="rounded-2xl border border-border-default bg-surface p-6">{title && <h2 className="text-xl font-extrabold">{title}</h2>}<dl className="mt-4 grid gap-2 sm:grid-cols-2">{fields.map(field => <div key={field.id} className="rounded-xl bg-surface-muted p-4"><dt className="text-xs font-semibold text-fg-muted">{field.label || field.code}</dt><dd className="mt-2 text-sm font-extrabold">{valueOf(field)}</dd>{field.help_text && <p className="mt-1 text-xs leading-5 text-fg-muted">{field.help_text}</p>}</div>)}</dl></section>
 }
 
-function ErrorPanel({ message, retry }: { message: string; retry: ReactNode }) {
-  return <section role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-6 text-sm text-danger-fg"><h2 className="font-extrabold">Could not load these details.</h2><p className="mt-2">{message}</p>{retry}</section>
+function ErrorPanel({ message, retry, tr }: { message: string; retry: ReactNode; tr: Translate }) {
+  return <section role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-6 text-sm text-danger-fg"><h2 className="font-extrabold">{tr('Could not load these details.', 'بارگیری جزئیات انجام نشد.')}</h2><p className="mt-2">{message}</p>{retry}</section>
 }
 
 export default PublicCoachingExperience
