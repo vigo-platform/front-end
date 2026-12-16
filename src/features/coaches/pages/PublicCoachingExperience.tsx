@@ -128,7 +128,7 @@ function PublicCoachingExperience() {
                     <div ref={specialtyMenuRef} className="relative min-w-0 sm:w-56">
                       <button
                         type="button"
-                        aria-haspopup="menu"
+                        aria-haspopup="true"
                         aria-expanded={specialtyOpen}
                         aria-controls="coach-specialty-menu"
                         onClick={() => setSpecialtyOpen(open => !open)}
@@ -136,16 +136,15 @@ function PublicCoachingExperience() {
                       >
                         <Icon name="filter" size={17} />
                         <span className="min-w-0 flex-1 truncate">{specialty || tr('All specialties', 'همه تخصص‌ها')}</span>
-                        {specialty && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand/10 text-xs text-brand">{specialties.length ? '1' : ''}</span>}
                         <span className={`shrink-0 text-muted transition-transform ${specialtyOpen ? 'rotate-180' : ''}`}><Icon name="down" size={15} /></span>
                       </button>
                       {specialtyOpen && (
-                        <div id="coach-specialty-menu" role="menu" aria-label={tr('Filter by specialty', 'فیلتر بر اساس تخصص')} className="absolute inset-x-0 top-[calc(100%+8px)] z-30 max-h-64 overflow-y-auto rounded-xl border border-edge bg-panel p-1.5 shadow-[0_16px_40px_rgb(0_0_0/18%)]">
-                          <button type="button" role="menuitemradio" aria-checked={!specialty} onClick={() => { setSpecialty(''); setSpecialtyOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition-colors ${!specialty ? 'bg-brand/10 font-extrabold text-brand' : 'text-ink hover:bg-surface-muted'}`}>
+                        <div id="coach-specialty-menu" role="group" aria-label={tr('Filter by specialty', 'فیلتر بر اساس تخصص')} className="absolute inset-x-0 top-[calc(100%+8px)] z-30 max-h-64 overflow-y-auto rounded-xl border border-edge bg-panel p-1.5 shadow-[0_16px_40px_rgb(0_0_0/18%)]">
+                          <button type="button" aria-pressed={!specialty} onClick={() => { setSpecialty(''); setSpecialtyOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition-colors ${!specialty ? 'bg-brand/10 font-extrabold text-brand' : 'text-ink hover:bg-surface-muted'}`}>
                             <span>{tr('All specialties', 'همه تخصص‌ها')}</span>{!specialty && <Icon name="check" size={16} />}
                           </button>
                           {specialties.map(tag => (
-                            <button key={tag} type="button" role="menuitemradio" aria-checked={specialty === tag} onClick={() => { setSpecialty(tag); setSpecialtyOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition-colors ${specialty === tag ? 'bg-brand/10 font-extrabold text-brand' : 'text-ink hover:bg-surface-muted'}`}>
+                            <button key={tag} type="button" aria-pressed={specialty === tag} onClick={() => { setSpecialty(tag); setSpecialtyOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition-colors ${specialty === tag ? 'bg-brand/10 font-extrabold text-brand' : 'text-ink hover:bg-surface-muted'}`}>
                               <span className="min-w-0 break-words">{tag}</span>{specialty === tag && <Icon name="check" size={16} />}
                             </button>
                           ))}
