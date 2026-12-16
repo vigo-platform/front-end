@@ -123,7 +123,7 @@ function PublicCoachingExperience() {
               {error && <div role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-5 text-sm text-danger-fg">{tr('Could not load coaches.', 'بارگیری مربیان انجام نشد.')}{retryAction}</div>}
               {loading ? <CoachDirectorySkeleton count={6} /> : !error && visible.length ? (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {visible.map((item, index) => <CoachCard key={item.coachId} coach={item} index={pageNumber * PAGE_SIZE + index + 1} locale={locale} tr={tr} />)}
+                  {visible.map((item, index) => <CoachCard key={item.coachId} coach={item} index={pageNumber * PAGE_SIZE + index + 1} locale={locale} tr={tr} coachesPath={coachesPath} />)}
                 </div>
               ) : !error ? <div className="rounded-2xl border border-dashed border-border-default bg-surface p-10 text-center text-sm text-fg-secondary">{tr('No coaches match your search on this page.', 'در این صفحه مربی مطابق جستجوی شما پیدا نشد.')}</div> : null}
               {!!page && page.totalPages > 1 && <nav aria-label={tr('Pagination', 'صفحه‌بندی')} className="flex items-center justify-between gap-3">
@@ -153,7 +153,7 @@ function PublicCoachingExperience() {
 
 type Translate = (en: string, fa: string) => string
 
-function CoachCard({ coach, index, locale, tr }: { coach: CoachDirectoryItem; index: number; locale: string; tr: Translate }) {
+function CoachCard({ coach, index, locale, tr, coachesPath }: { coach: CoachDirectoryItem; index: number; locale: string; tr: Translate; coachesPath: string }) {
   const avatar = getAvatarUrl(coach.avatarUrl)
   const price = coach.minPlanPrice ?? coach.price
   return <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border-default bg-surface transition duration-300 hover:-translate-y-1 hover:border-brand hover:shadow-xl">
@@ -171,7 +171,7 @@ function CoachCard({ coach, index, locale, tr }: { coach: CoachDirectoryItem; in
       </div>
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border-default pt-4">
         <div><p className="text-xs text-fg-muted">{tr('Starting from', 'شروع از')}</p><strong className="text-sm font-extrabold">{price == null ? tr('Price unavailable', 'قیمت اعلام نشده') : `${formatNumber(price, locale)} ${coach.currency === 'IRR' && locale === 'fa-IR' ? 'ریال' : coach.currency ?? ''}`}</strong></div>
-        <Link to={`/coaches/${coach.coachId}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-brand underline-offset-4 hover:underline">{tr('View profile', 'مشاهده پروفایل')} <span aria-hidden="true">↗</span></Link>
+        <Link to={`${coachesPath}/${coach.coachId}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-brand underline-offset-4 hover:underline">{tr('View profile', 'مشاهده پروفایل')} <span aria-hidden="true">↗</span></Link>
       </div>
     </div>
   </article>
