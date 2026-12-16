@@ -22,12 +22,12 @@ function CoachPublicLayout({ children, title }: CoachPublicLayoutProps) {
   return (
     <div className="min-h-screen bg-page text-fg">
       <PublicNavbar homePath={homePath} dashboardPath={isAuthenticated ? homePath : undefined} />
-      <main className="px-4 py-7 sm:px-6 sm:py-10">
-        <div className="mx-auto w-full max-w-6xl">
+      <div className="px-4 pt-6 pb-5 sm:px-7 sm:pt-8">
+        <div className="mx-auto w-full max-w-[1224px]">
           <p className="sr-only">{title}</p>
           {children}
         </div>
-      </main>
+      </div>
     </div>
   )
 }
