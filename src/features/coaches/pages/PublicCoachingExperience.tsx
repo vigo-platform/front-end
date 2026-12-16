@@ -25,6 +25,8 @@ function PublicCoachingExperience() {
   const [pageNumber, setPageNumber] = useState(0)
   const [query, setQuery] = useState('')
   const [specialty, setSpecialty] = useState('')
+  const [specialtyOpen, setSpecialtyOpen] = useState(false)
+  const specialtyMenuRef = useRef<HTMLDivElement>(null)
   const [requestState, setRequestState] = useState({ key: '', done: false, error: '' })
   const [retry, setRetry] = useState(0)
   const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
@@ -65,6 +67,22 @@ function PublicCoachingExperience() {
 
   useEffect(() => { window.scrollTo(0, 0) }, [coachId, planId])
 
+  useEffect(() => {
+    if (!specialtyOpen) return
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !specialtyMenuRef.current?.contains(event.target)) setSpecialtyOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSpecialtyOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [specialtyOpen])
+
   const coaches = useMemo(() => page?.content ?? [], [page])
   const specialties = useMemo(() => [...new Set(coaches.flatMap(item => item.specialties ?? []))], [coaches])
   const visible = useMemo(() => {
@@ -85,14 +103,11 @@ function PublicCoachingExperience() {
         {!coachId ? (
           <>
             <section className="grid gap-3 sm:gap-4 md:grid-cols-[0.9fr_1.1fr]">
-              <div className={`${tile} ${tones.sage} flex flex-col items-start justify-center px-5 py-7 sm:px-8 md:py-9 lg:px-10`}>
-                <div className="flex w-full items-start justify-between gap-3 text-accent">
-                  <p className="flex items-center gap-2 text-sm font-extrabold tracking-[.14em]"><span aria-hidden="true" className="h-0.5 w-6 bg-current" />{tr('Vigo coaching', 'مربیگری ویگو')}</p>
-                  <Studs />
-                </div>
-                <h1 className="mt-3 text-[clamp(2.9rem,6.6vw,5.5rem)] leading-[.97] font-extrabold tracking-[-.06em]">{tr('Train with', 'با برنامه')}<br /><span className="text-accent">{tr('a plan.', 'تمرین کن.')}</span></h1>
-                <p className="mt-4 max-w-[23rem] text-base leading-7 font-medium text-muted">{tr('Find a coach who knows your sport, understands your goals, and builds a plan around you.', 'مربی‌ای پیدا کن که ورزش تو را می‌شناسد و برنامه‌ای متناسب با هدف و شرایطت می‌سازد.')}</p>
-                <a href="#coach-directory" className="mt-5 inline-flex min-h-11 items-center gap-3 rounded-md bg-accent px-4 text-sm font-extrabold text-on-accent hover:brightness-110">{tr('Meet the coaches', 'آشنایی با مربی‌ها')}<Icon name="down" size={17} /></a>
+              <div className={`${tile} ${tones.sage} relative isolate flex flex-col items-start justify-center overflow-hidden px-5 py-7 sm:px-8 md:py-9 lg:px-10`}>
+                <div aria-hidden="true" className="pointer-events-none absolute -end-24 -top-24 h-72 w-72 rounded-full bg-brand/15 blur-3xl" />
+                <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -start-20 h-56 w-56 rounded-full bg-brand/10 blur-3xl" />
+                <h1 className="relative text-[clamp(2.9rem,6.6vw,5.5rem)] leading-[.97] font-extrabold tracking-[-.06em]">{tr('Train with', 'با برنامه')}<br /><span className="text-accent">{tr('a plan.', 'تمرین کن.')}</span></h1>
+                <p className="relative mt-4 max-w-[23rem] text-base leading-7 font-medium text-muted">{tr('Find a coach who knows your sport, understands your goals, and builds a plan around you.', 'مربی‌ای پیدا کن که ورزش تو را می‌شناسد و برنامه‌ای متناسب با هدف و شرایطت می‌سازد.')}</p>
               </div>
               <div className="relative isolate min-h-[220px] overflow-hidden rounded-2xl bg-forest md:min-h-[360px]">
                 <Photo src={`${import.meta.env.BASE_URL}images/hero.webp`} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[87%_40%]" fallback={<div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#33583e,transparent_70%)]" />} />
@@ -105,17 +120,39 @@ function PublicCoachingExperience() {
               <div className="mb-3 grid gap-3 sm:mb-4 sm:gap-4 lg:grid-cols-[3fr_1fr]">
                 <div className={`${tile} ${tones.plain} p-4 sm:p-5`}>
                   <div className="flex flex-wrap items-center justify-between gap-2.5"><h2 className="text-3xl leading-tight font-extrabold tracking-tight">{tr('Find a coach', 'پیدا کردن مربی')}</h2></div>
-                  <p className="mt-1.5 text-sm font-semibold text-muted">{tr('See how they coach, who they work with, and what their plans include.', 'با تخصص، تجربه و برنامه‌های مربی‌ها آشنا شو.')}</p>
                   <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                    <label className="flex min-h-11 flex-1 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-muted focus-within:border-accent">
+                    <label className="flex min-h-12 flex-1 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-muted transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-focus-ring">
                       <Icon name="search" /><span className="sr-only">{tr('Search coaches', 'جستجوی مربیان')}</span>
                       <input type="search" placeholder={tr('Search by name or specialty…', 'جستجو بر اساس نام یا تخصص…')} value={query} onChange={event => setQuery(event.target.value)} className="w-full min-w-0 self-stretch rounded bg-transparent text-sm font-semibold text-ink placeholder:text-muted" />
                     </label>
-                    <label className="relative flex min-h-11 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-ink">
-                      <Icon name="filter" size={17} /><span className="sr-only">{tr('Filter by specialty', 'فیلتر بر اساس تخصص')}</span>
-                      <select value={specialty} onChange={event => setSpecialty(event.target.value)} className="min-h-11 w-full appearance-none rounded bg-panel pe-8 text-sm font-bold sm:w-auto"><option value="">{tr('All specialties', 'همه تخصص‌ها')}</option>{specialties.map(tag => <option key={tag} value={tag}>{tag}</option>)}</select>
-                      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2"><Icon name="down" size={15} /></span>
-                    </label>
+                    <div ref={specialtyMenuRef} className="relative min-w-0 sm:w-56">
+                      <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={specialtyOpen}
+                        aria-controls="coach-specialty-menu"
+                        onClick={() => setSpecialtyOpen(open => !open)}
+                        className={`flex min-h-12 w-full items-center gap-2.5 rounded-xl border bg-panel px-3.5 text-start text-sm font-bold text-ink transition-all hover:border-brand/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${specialtyOpen ? 'border-brand ring-2 ring-focus-ring' : 'border-edge'}`}
+                      >
+                        <Icon name="filter" size={17} />
+                        <span className="min-w-0 flex-1 truncate">{specialty || tr('All specialties', 'همه تخصص‌ها')}</span>
+                        {specialty && <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand/10 text-xs text-brand">{specialties.length ? '1' : ''}</span>}
+                        <span className={`shrink-0 text-muted transition-transform ${specialtyOpen ? 'rotate-180' : ''}`}><Icon name="down" size={15} /></span>
+                      </button>
+                      {specialtyOpen && (
+                        <div id="coach-specialty-menu" role="menu" aria-label={tr('Filter by specialty', 'فیلتر بر اساس تخصص')} className="absolute inset-x-0 top-[calc(100%+8px)] z-30 max-h-64 overflow-y-auto rounded-xl border border-edge bg-panel p-1.5 shadow-[0_16px_40px_rgb(0_0_0/18%)]">
+                          <button type="button" role="menuitemradio" aria-checked={!specialty} onClick={() => { setSpecialty(''); setSpecialtyOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition-colors ${!specialty ? 'bg-brand/10 font-extrabold text-brand' : 'text-ink hover:bg-surface-muted'}`}>
+                            <span>{tr('All specialties', 'همه تخصص‌ها')}</span>{!specialty && <Icon name="check" size={16} />}
+                          </button>
+                          {specialties.map(tag => (
+                            <button key={tag} type="button" role="menuitemradio" aria-checked={specialty === tag} onClick={() => { setSpecialty(tag); setSpecialtyOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition-colors ${specialty === tag ? 'bg-brand/10 font-extrabold text-brand' : 'text-ink hover:bg-surface-muted'}`}>
+                              <span className="min-w-0 break-words">{tag}</span>{specialty === tag && <Icon name="check" size={16} />}
+                            </button>
+                          ))}
+                          {!specialties.length && <p className="px-3 py-3 text-xs text-muted">{tr('No specialties available yet.', 'هنوز تخصصی ثبت نشده است.')}</p>}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div role="status" className={`${tile} ${tones.moss} flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5`}>
