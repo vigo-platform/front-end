@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CoachPublicLayout from '../components/CoachPublicLayout'
 import { coachService } from '../services/coach.service'
 import { planService } from '../services/plan.service'
 import { getAvatarUrl } from '../utils/avatar'
-import { formatNumber, formatPlanDays } from '../utils/public-plan-format'
+import { formatNumber } from '../utils/public-plan-format'
 import type { CoachDirectoryItem, CoachDirectoryPage as CoachPage, CoachProfile, CoachPublicPlanDetail, CoachPublicPlanSummary, CoachPlanField } from '../types/coach.types'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
-import { ApiError } from '../../../shared/api/client'
 import { CoachDirectorySkeleton, CoachProfileSkeleton } from '../../../shared/components/feedback/LoadingStates'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 import PurchasePlanAction from '../../purchases/components/PurchasePlanAction'
@@ -222,14 +222,14 @@ function PlanCard({ plan, to, locale, tr }: { plan: CoachPublicPlanSummary; to: 
       {plan.is_recommended && <span className="mb-2 w-fit rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-on-brand">{tr('Recommended', 'پیشنهادی')}</span>}
       <h3 dir="auto" className="text-2xl font-extrabold">{plan.title}</h3>
       {plan.summary && <p dir="auto" className="mt-2 text-sm leading-6 opacity-80">{plan.summary}</p>}
-      <div className="mt-auto pt-5"><p className="text-xs font-bold opacity-70">{tr('Total plan price', 'قیمت کل برنامه')}</p><p className="mt-1 text-2xl font-extrabold">{formatNumber(plan.price, locale)} {plan.currency === 'IRR' && locale === 'fa-IR' ? 'ریال' : plan.currency}</p>{plan.duration_days != null && <p className="mt-2 text-sm font-bold">{formatPlanDays(plan.duration_days, locale, (key, options) => tr(key, key) as never)}</p>}</div>
+      <div className="mt-auto pt-5"><p className="text-xs font-bold opacity-70">{tr('Total plan price', 'قیمت کل برنامه')}</p><p className="mt-1 text-2xl font-extrabold">{formatNumber(plan.price, locale)} {plan.currency === 'IRR' && locale === 'fa-IR' ? 'ریال' : plan.currency}</p>{plan.duration_days != null && <p className="mt-2 text-sm font-bold">{formatNumber(plan.duration_days, locale)} {tr('days', 'روز')}</p>}</div>
     </div>
     <div className="p-5"><ul className="mb-5 grid gap-2 text-sm">{plan.features?.map(feature => <li key={feature.id} className="flex items-start gap-2"><span className="text-brand">✓</span>{feature.label || feature.code}</li>)}</ul><Link to={to} className="flex min-h-11 items-center justify-between rounded-xl bg-brand px-4 text-sm font-extrabold text-on-brand hover:bg-brand-hover">{tr('View plan', 'مشاهده برنامه')} <span>↗</span></Link></div>
   </article>
 }
 
 function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale: string; tr: Translate }) {
-  const day = (value: number) => formatPlanDays(value, locale, (key) => key === 'plans.day' ? tr('day', 'روز') : tr('days', 'روز'))
+  const day = (value: number) => `${formatNumber(value, locale)} ${tr('days', 'روز')}`
   return <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
     <section className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden rounded-2xl bg-sidebar p-6 text-sidebar-fg sm:p-9">
       <div className="absolute -end-10 -top-20 -z-10 size-72 rounded-full border-[3rem] border-brand/10" />
@@ -261,7 +261,7 @@ function Fields({ fields, locale, tr, title }: { fields: CoachPlanField[]; local
   return <section className="rounded-2xl border border-border-default bg-surface p-6">{title && <h2 className="text-xl font-extrabold">{title}</h2>}<dl className="mt-4 grid gap-2 sm:grid-cols-2">{fields.map(field => <div key={field.id} className="rounded-xl bg-surface-muted p-4"><dt className="text-xs font-semibold text-fg-muted">{field.label || field.code}</dt><dd className="mt-2 text-sm font-extrabold">{valueOf(field)}</dd>{field.help_text && <p className="mt-1 text-xs leading-5 text-fg-muted">{field.help_text}</p>}</div>)}</dl></section>
 }
 
-function ErrorPanel({ message, retry }: { message: string; retry: React.ReactNode }) {
+function ErrorPanel({ message, retry }: { message: string; retry: ReactNode }) {
   return <section role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-6 text-sm text-danger-fg"><h2 className="font-extrabold">Could not load these details.</h2><p className="mt-2">{message}</p>{retry}</section>
 }
 
