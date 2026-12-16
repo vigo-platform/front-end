@@ -208,7 +208,7 @@ function Studs() {
 
 function CoachPhoto({ coach, className }: { coach: CoachProfile | CoachPage['content'][number]; className: string }) {
   const name = 'display_name' in coach ? coach.display_name : coach.displayName
-  const avatar = 'avatar_url' in coach ? coach.avatar_url : coach.avatarUrl
+  const avatar = 'avatarUrl' in coach ? coach.avatarUrl : coach.avatar_url
   const initials = (name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
   return <div className={`relative overflow-hidden bg-[#293d2d] text-[#d8edc5] ${className}`}>
     <Photo src={getAvatarUrl(avatar)} alt="" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="grid size-full place-items-center bg-[radial-gradient(ellipse_at_top,#47614b,transparent_80%)] text-4xl font-extrabold">{initials || <Icon name="people" size={36} />}</div>} />
@@ -307,12 +307,12 @@ function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPubli
   const title = plan.title || t('Coaching plan', 'برنامه مربیگری')
   return <article className={`${tile} flex flex-col overflow-hidden ${plan.is_recommended ? 'border-accent bg-panel' : tones.plain}`}>
     <div className={`flex flex-1 flex-col border-b border-edge p-5 sm:p-6 ${plan.is_recommended ? 'bg-forest text-on-forest' : 'bg-sage text-ink'}`}>
-      <OfferBadges plan={plan} t={t} locale={locale} />
+      <OfferBadges plan={plan} tr={t} locale={locale} />
       <h3 dir="auto" className="mt-2 text-2xl font-extrabold break-words">{title}</h3>
       {plan.summary && <p dir="auto" className="mt-2 mb-4 text-sm leading-6 break-words">{plan.summary}</p>}
       <div className="mt-auto pt-3">
         <p className="mb-1 text-sm font-bold">{t('Total plan price', 'قیمت کل برنامه')}</p>
-        <PlanMoney plan={plan} t={t} locale={locale} large />
+        <PlanMoney plan={plan} tr={t} locale={locale} large />
         {plan.duration_days != null && <p className="mt-2 flex items-center gap-2 text-sm font-bold"><Icon name="clock" size={16} />{t(`${number.format(plan.duration_days)} days of coaching`, `${number.format(plan.duration_days)} روز مربیگری`)}</p>}
       </div>
     </div>
@@ -381,9 +381,9 @@ function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale
     </section>
     <aside aria-label={tr('Plan summary', 'خلاصه برنامه')} className={`${tile} ${tones.plain} self-start overflow-hidden lg:sticky lg:top-5 lg:col-start-2 lg:row-start-1 ${hasOverview || hasDetails ? 'lg:row-span-2' : ''}`}>
       <div className="border-b border-edge bg-sage p-5 sm:p-6">
-        <OfferBadges plan={plan} t={tr} locale={locale} />
+        <OfferBadges plan={plan} tr={tr} locale={locale} />
         <p className="mt-2 mb-1 text-sm font-bold">{tr('Total plan price', 'قیمت کل برنامه')}</p>
-        <PlanMoney plan={plan} t={tr} locale={locale} large />
+        <PlanMoney plan={plan} tr={tr} locale={locale} large />
       </div>
       <div className="p-5 sm:p-6">
         {(plan.duration_days != null || plan.first_delivery_days != null) && <dl className="mb-4 grid divide-y divide-border-default">{timing.map(item => item.value != null && <div key={item.icon} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
@@ -412,7 +412,7 @@ function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale
     </div>}
     <dialog ref={review} aria-labelledby="plan-review-title" className="m-auto w-[min(32rem,calc(100%_-_2rem))] rounded-2xl border border-edge bg-panel p-5 text-ink backdrop:bg-black/65 sm:p-6">
       <h2 id="plan-review-title" className="text-xl font-extrabold">{tr('Review your plan', 'بررسی نهایی برنامه')}</h2>
-      <div className="mt-4 rounded-xl bg-sage p-4"><h3 dir="auto" className="mb-2 font-extrabold break-words">{title}</h3><PlanMoney plan={plan} t={tr} locale={locale} />
+      <div className="mt-4 rounded-xl bg-sage p-4"><h3 dir="auto" className="mb-2 font-extrabold break-words">{title}</h3><PlanMoney plan={plan} tr={tr} locale={locale} />
         {timing.map(item => item.value != null && <p key={item.icon} className="mt-2 text-sm text-muted">{item.label}: {days(item.value)}</p>)}
       </div>
       <p className="mt-3 text-sm leading-6 text-muted">{tr('This is a preview. No order has been placed and you won’t be charged.', 'این فقط پیش‌نمایش است. سفارشی ثبت نشده و مبلغی پرداخت نمی‌شود.')}</p>
