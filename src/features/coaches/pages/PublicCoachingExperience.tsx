@@ -78,7 +78,6 @@ function PublicCoachingExperience() {
 
   const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
-  const previewBadge = <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-sage px-2.5 py-1 text-xs font-extrabold text-muted"><span className="size-1.5 rounded-full bg-accent" />{tr('Live coach data', 'اطلاعات مربیان')}</span>
 
   return (
     <CoachPublicLayout title={pageTitle}>
@@ -96,7 +95,7 @@ function PublicCoachingExperience() {
                 <a href="#coach-directory" className="mt-5 inline-flex min-h-11 items-center gap-3 rounded-md bg-accent px-4 text-sm font-extrabold text-on-accent hover:brightness-110">{tr('Meet the coaches', 'آشنایی با مربی‌ها')}<Icon name="down" size={17} /></a>
               </div>
               <div className="relative isolate min-h-[220px] overflow-hidden rounded-2xl bg-forest md:min-h-[360px]">
-                <Photo src="/images/hero.webp" alt="" className="absolute inset-0 -z-10 size-full object-cover object-[87%_40%]" fallback={<div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#33583e,transparent_70%)]" />} />
+                <Photo src={`${import.meta.env.BASE_URL}images/hero.webp`} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[87%_40%]" fallback={<div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#33583e,transparent_70%)]" />} />
                 <svg aria-hidden="true" className="absolute start-4 top-4 size-9 text-lime sm:start-6 sm:top-6" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 18h26M18 5v26M5 11V5h6m14 0h6v6m0 14v6h-6M11 31H5v-6" /></svg>
                 <span className="absolute end-0 bottom-0 inline-flex items-center gap-2 bg-accent px-4 py-2.5 text-sm font-extrabold text-on-accent tracking-[.12em]"><Icon name="pulse" size={18} />{tr('The training floor', 'سالن تمرین')}</span>
               </div>
@@ -105,7 +104,7 @@ function PublicCoachingExperience() {
             <section id="coach-directory" className="scroll-mt-24">
               <div className="mb-3 grid gap-3 sm:mb-4 sm:gap-4 lg:grid-cols-[3fr_1fr]">
                 <div className={`${tile} ${tones.plain} p-4 sm:p-5`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2.5"><h2 className="text-3xl leading-tight font-extrabold tracking-tight">{tr('Find a coach', 'پیدا کردن مربی')}</h2>{previewBadge}</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2.5"><h2 className="text-3xl leading-tight font-extrabold tracking-tight">{tr('Find a coach', 'پیدا کردن مربی')}</h2></div>
                   <p className="mt-1.5 text-sm font-semibold text-muted">{tr('See how they coach, who they work with, and what their plans include.', 'با تخصص، تجربه و برنامه‌های مربی‌ها آشنا شو.')}</p>
                   <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                     <label className="flex min-h-11 flex-1 items-center gap-2.5 rounded-xl border border-edge bg-panel px-3.5 text-muted focus-within:border-accent">
