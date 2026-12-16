@@ -126,7 +126,7 @@ function PublicCoachingExperience() {
               </div>
               {error ? <div role="alert" className={`${panel} mt-4 p-6 text-sm`}>{tr('Could not load coaches.', 'بارگیری مربیان انجام نشد.')}<br />{retryAction}</div>
                 : loading ? <CoachDirectorySkeleton count={6} />
-                : visible.length > 0 ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visible.map(item => <CoachCard key={item.coachId} coach={item} t={tr} locale={locale} index={pageNumber * PAGE_SIZE + coaches.indexOf(item) + 1} />)}</div>
+                : visible.length > 0 ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visible.map(item => <CoachCard key={item.coachId} coach={item} t={tr} locale={locale} index={pageNumber * PAGE_SIZE + coaches.indexOf(item) + 1} coachesPath={coachesPath} />)}</div>
                 : <div className={`${panel} p-6 text-sm text-fg-secondary`}>{query || specialty ? tr('No coaches match your search on this page.', 'در این صفحه مربی مطابق جستجوی شما پیدا نشد.') : tr('No coaches are listed on this page.', 'مربی‌ای در این صفحه فهرست نشده است.')}{(query || specialty) && <button type="button" className="ms-3 text-brand underline" onClick={() => { setQuery(''); setSpecialty('') }}>{tr('Clear filters', 'پاک کردن فیلترها')}</button>}</div>}
               {!!page && page.totalPages > 1 && <nav aria-label={tr('Pagination', 'صفحه‌بندی')} className="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <button type="button" className={outline} disabled={pageNumber <= 0} onClick={() => setPageNumber(value => value - 1)}>{tr('Previous', 'قبلی')}</button>
@@ -143,7 +143,7 @@ function PublicCoachingExperience() {
         ) : (
           <>
             <Link to={coachesPath} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coaches', 'بازگشت به مربیان')}</Link>
-            {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} /> : null}
+            {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
           </>
         )}
         <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border-default pt-3 text-sm font-semibold text-fg-muted"><span>VIGO · Coaching</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>
@@ -251,7 +251,7 @@ function OfferBadges({ plan, tr, locale }: { plan: CoachPublicPlanSummary | Coac
   </div>
 }
 
-function CoachCard({ coach, t, locale, index }: { coach: CoachPage['content'][number]; t: Translate; locale: string; index: number }) {
+function CoachCard({ coach, t, locale, index, coachesPath }: { coach: CoachPage['content'][number]; t: Translate; locale: string; index: number; coachesPath: string }) {
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const price = coach.price ?? coach.minPlanPrice
   return <article className={`${tile} ${tones.plain} flex flex-col overflow-hidden`}>
@@ -273,7 +273,7 @@ function CoachCard({ coach, t, locale, index }: { coach: CoachPage['content'][nu
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-default py-3">
           <div><p className="text-sm font-semibold text-fg-secondary">{price != null ? t('Starting from', 'شروع از') : t('Plan pricing', 'قیمت برنامه')}</p><Money price={price} compare={coach.price != null ? coach.compare_at_price : null} currency={coach.currency} tr={t} locale={locale} /></div>
-          <Link to={`/coaches/${coach.coachId}`} className="inline-flex min-h-11 items-center gap-2 rounded-sm px-1 text-sm font-extrabold text-brand underline-offset-4 hover:underline" aria-label={`${t('View profile', 'مشاهده پروفایل')}: ${coach.displayName}`}>{t('View profile', 'مشاهده پروفایل')}<span className={arrow}><Icon name="right" size={18} /></span></Link>
+          <Link to={`${coachesPath}/${coach.coachId}`} className="inline-flex min-h-11 items-center gap-2 rounded-sm px-1 text-sm font-extrabold text-brand underline-offset-4 hover:underline" aria-label={`${t('View profile', 'مشاهده پروفایل')}: ${coach.displayName}`}>{t('View profile', 'مشاهده پروفایل')}<span className={arrow}><Icon name="right" size={18} /></span></Link>
         </div>
       </div>
     </div>
@@ -304,7 +304,7 @@ function Fields({ fields, t, locale, embedded }: { fields?: CoachPlanField[] | n
   })}</dl>
 }
 
-function PlanOffer({ plan, coachId, t, locale }: { plan: CoachPublicPlanSummary; coachId: string; t: Translate; locale: string }) {
+function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPublicPlanSummary; coachId: string; t: Translate; locale: string; coachesPath: string }) {
   const number = new Intl.NumberFormat(locale)
   const title = plan.title || t('Coaching plan', 'برنامه مربیگری')
   return <article className={`${tile} flex flex-col overflow-hidden ${plan.is_recommended ? 'border-brand bg-surface' : tones.plain}`}>
@@ -320,12 +320,12 @@ function PlanOffer({ plan, coachId, t, locale }: { plan: CoachPublicPlanSummary;
     </div>
     <div className="flex flex-1 flex-col p-5 sm:p-6">
       {!!plan.features?.length && <><p className="text-sm font-extrabold">{t('Plan highlights', 'ویژگی‌های برنامه')}</p><ul className="mt-3 mb-5 grid gap-2.5 text-sm">{plan.features.map(feature => <li key={feature.id} className="flex items-start gap-2 break-words"><span className="mt-0.5 text-brand"><Icon name="check" size={16} /></span>{feature.label || feature.code}</li>)}</ul></>}
-      <Link className={`${plan.is_recommended ? action : outline} mt-auto w-full justify-between`} to={`/coaches/${coachId}/plan/${plan.id}`} aria-label={`${t('View plan', 'مشاهده برنامه')}: ${title}`}>{t('View plan', 'مشاهده برنامه')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
+      <Link className={`${plan.is_recommended ? action : outline} mt-auto w-full justify-between`} to={`${coachesPath}/${coachId}/plan/${plan.id}`} aria-label={`${t('View plan', 'مشاهده برنامه')}: ${title}`}>{t('View plan', 'مشاهده برنامه')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
     </div>
   </article>
 }
 
-function CoachDetails({ coach, locale, tr }: { coach: CoachProfile; locale: string; tr: Translate }) {
+function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile; locale: string; tr: Translate; coachesPath: string }) {
   const plans = [...(coach.plans ?? [])].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
   const certs = coach.certifications?.map(cert => displayValue(cert, tr, locale)).filter(Boolean)
   const handle = coach.instagram_handle?.trim().replace(/^@/, '')
@@ -355,7 +355,7 @@ function CoachDetails({ coach, locale, tr }: { coach: CoachProfile; locale: stri
     </div>
     <section className="mt-2">
       <h2 className="text-2xl font-extrabold">{tr('Coaching plans', 'برنامه‌های مربیگری')}</h2>
-      {plans.length ? <><p className="mt-1 mb-4 text-sm text-fg-secondary">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p><div className={`grid gap-4 ${plans.length > 1 ? 'md:grid-cols-2' : ''}`}>{plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} />)}</div></> : <Block tone="plain" className="mt-3"><p className="text-sm text-fg-secondary">{tr('This coach has no active plans right now.', 'این مربی در حال حاضر برنامه فعالی ندارد.')}</p></Block>}
+      {plans.length ? <><p className="mt-1 mb-4 text-sm text-fg-secondary">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p><div className={`grid gap-4 ${plans.length > 1 ? 'md:grid-cols-2' : ''}`}>{plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} coachesPath={coachesPath} />)}</div></> : <Block tone="plain" className="mt-3"><p className="text-sm text-fg-secondary">{tr('This coach has no active plans right now.', 'این مربی در حال حاضر برنامه فعالی ندارد.')}</p></Block>}
     </section>
     {!!coach.result_image_urls?.length && <Block tone="sage" title={tr('Athlete results', 'نتایج ورزشکاران')}>
       <div className="grid gap-3 sm:grid-cols-3">{coach.result_image_urls.map((src, i) => <div key={`${src}-${i}`} className="aspect-[4/3] overflow-hidden rounded-xl bg-surface-muted"><Photo src={src} alt={tr(`Athlete result ${i + 1}`, `نتیجه ورزشکار ${i + 1}`)} className="size-full object-cover" fallback={<div className="flex size-full items-center justify-center gap-2 text-sm text-fg-secondary"><Icon name="image" />{tr('Image unavailable', 'تصویر در دسترس نیست')}</div>} /></div>)}</div>
