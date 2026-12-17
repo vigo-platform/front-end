@@ -986,3 +986,86 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
     align-items: stretch;
   }
 }
+
+/* Coach directory cards: restore coach details within the redesigned card layout. */
+.coach-directory-page .coach-meta {
+  min-height: 0;
+  padding: 20px 14px 18px;
+}
+.coach-directory-page .coach-meta h3,
+.coach-directory-page .coach-meta .coach-headline,
+.coach-directory-page .coach-meta .coach-bio,
+.coach-directory-page .coach-meta .coach-price {
+  padding-inline-end: 48px;
+}
+.coach-directory-page .coach-meta .coach-headline {
+  margin-top: 5px;
+  color: var(--directory-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.coach-directory-page .coach-specialties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 13px;
+  padding-inline-end: 44px;
+}
+.coach-directory-page .coach-specialties span {
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--directory-line);
+  border-radius: 6px;
+  color: var(--directory-text);
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-meta .coach-bio {
+  display: -webkit-box;
+  margin-top: 12px;
+  color: var(--directory-muted);
+  font-size: 12px;
+  line-height: 1.9;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.coach-directory-page .coach-card-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding-inline-end: 44px;
+}
+.coach-directory-page .coach-card-details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--directory-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.coach-directory-page .coach-card-details svg {
+  color: var(--directory-acid);
+}
+.coach-directory-page .coach-certifications {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding-inline-end: 44px;
+}
+.coach-directory-page .coach-certifications span {
+  color: var(--directory-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-meta .coach-price {
+  margin-top: 14px;
+  font-size: 12px;
+}
+.coach-directory-page .coach-card-arrow {
+  bottom: 20px;
+}
