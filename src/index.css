@@ -1392,13 +1392,13 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 }
 .coach-public-design .landing-hero {
   background-image:
-    radial-gradient(circle at 78% 24%, rgb(242 199 68 / 18%), transparent 32%),
+    radial-gradient(circle at 78% 24%, rgb(223 255 0 / 18%), transparent 32%),
     linear-gradient(90deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
     url('/landing-hero.webp');
 }
 [dir='rtl'] .coach-public-design .landing-hero {
   background-image:
-    radial-gradient(circle at 22% 24%, rgb(242 199 68 / 18%), transparent 32%),
+    radial-gradient(circle at 22% 24%, rgb(223 255 0 / 18%), transparent 32%),
     linear-gradient(270deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
     url('/landing-hero.webp');
 }
@@ -1419,26 +1419,26 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
   }
 }
 
-/* Keep public-facing accents consistently yellow in both color schemes. */
+/* Match the authentication button's exact brand colors. */
 .coach-public-design {
-  --brand: #f2c744;
-  --brand-hover: #ffda63;
-  --on-brand: #17140a;
-  --sidebar-active: #f2c744;
-  --on-sidebar-active: #17140a;
-  --focus-ring: rgb(242 199 68 / 30%);
-  --success-surface: rgb(242 199 68 / 10%);
-  --success-border: rgb(242 199 68 / 28%);
-  --success-foreground: #d7ad32;
+  --brand: #dfff00;
+  --brand-hover: #edff70;
+  --on-brand: #0a0b08;
+  --sidebar-active: #dfff00;
+  --on-sidebar-active: #0a0b08;
+  --focus-ring: rgb(223 255 0 / 28%);
+  --success-surface: rgb(223 255 0 / 9%);
+  --success-border: rgb(223 255 0 / 25%);
+  --success-foreground: #dfff00;
 }
 :root[data-theme='light'] .coach-public-design {
-  --brand: #d6aa24;
-  --brand-hover: #e6bb3c;
-  --on-brand: #17140a;
-  --sidebar-active: #f2c744;
-  --on-sidebar-active: #17140a;
-  --focus-ring: rgb(214 170 36 / 26%);
-  --success-surface: rgb(214 170 36 / 10%);
-  --success-border: rgb(214 170 36 / 28%);
-  --success-foreground: #8c6b12;
+  --brand: #91a900;
+  --brand-hover: #788e00;
+  --on-brand: #0a0b08;
+  --sidebar-active: #dfff00;
+  --on-sidebar-active: #0a0b08;
+  --focus-ring: rgb(145 169 0 / 24%);
+  --success-surface: rgb(145 169 0 / 9%);
+  --success-border: rgb(145 169 0 / 25%);
+  --success-foreground: #647600;
 }
