@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next'
 
 /** A compact, shared language toggle used by every application shell. */
 function LanguageSwitcher() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
   const nextLanguage = language === 'fa' ? 'en' : 'fa'
-  const label = language === 'fa' ? 'Switch language to English' : 'تغییر زبان به فارسی'
+  const label = language === 'fa' ? t('language.switchToEnglish') : t('language.switchToPersian')
 
   return (
     <button

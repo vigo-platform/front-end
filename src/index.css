@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manrope:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 @theme inline {
  --font-manrope:Manrope,sans-serif; --font-vazirmatn:Vazirmatn,sans-serif;
@@ -8,27 +8,122 @@
  --color-sidebar:var(--sidebar); --color-sidebar-hover:var(--sidebar-hover); --color-sidebar-fg:var(--sidebar-foreground); --color-sidebar-muted:var(--sidebar-muted); --color-sidebar-active:var(--sidebar-active); --color-on-sidebar-active:var(--on-sidebar-active);
  --color-success-surface:var(--success-surface); --color-success-border:var(--success-border); --color-success-fg:var(--success-foreground); --color-warning-surface:var(--warning-surface); --color-warning-border:var(--warning-border); --color-warning-fg:var(--warning-foreground); --color-danger-surface:var(--danger-surface); --color-danger-border:var(--danger-border); --color-danger-fg:var(--danger-foreground); --color-focus-ring:var(--focus-ring);
 }
-:root{color-scheme:light;--sage:#e1edda;--moss:#c8dec1;--shell:#eff2e9;--card:#fafbf6;--ink:#111a14;--muted:#435043;--line:#c6cec0;--soft:#e5ebdc;--summary:#c5f56c;--accent:#34521e;--accent-soft:#e2f5c5;--page:var(--shell);--surface:var(--card);--surface-subtle:var(--shell);--surface-muted:var(--soft);--foreground:var(--ink);--foreground-secondary:var(--muted);--foreground-muted:#687565;--foreground-inverse:#f6f9ef;--border-default:var(--line);--border-strong:#aab6a5;--brand:var(--accent);--brand-hover:#496d2d;--on-brand:#f6f9ef;--sidebar:#101613;--sidebar-foreground:#f6f9ef;--sidebar-muted:rgb(246 249 239 / 68%);--sidebar-active:var(--summary);--on-sidebar-active:#111a14;--success-surface:var(--accent-soft);--success-border:#c5dda7;--success-foreground:#34521e;--warning-surface:#f8f0d9;--warning-border:#e7d8a8;--warning-foreground:#80621e;--danger-surface:#f9e9e5;--danger-border:#e8c5bb;--danger-foreground:#984a3d;--focus-ring:rgb(52 82 30 / 24%);--sidebar-hover:#243126;--skeleton-base:#e5ebdc;--skeleton-highlight:rgb(255 255 255 / 76%);font-family:Inter,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;color:var(--foreground);background:var(--page)}
-:root[data-theme='dark']{color-scheme:dark;--sage:#2a4032;--moss:#3b5740;--shell:#101613;--card:#1b241d;--ink:#f6f9ef;--muted:#c8d4c6;--line:#4e5c50;--soft:#2c392e;--summary:#c5f56c;--accent:#c5f56c;--accent-soft:#243823;--page:var(--shell);--surface:var(--card);--surface-subtle:#151d18;--surface-muted:var(--soft);--foreground:var(--ink);--foreground-secondary:var(--muted);--foreground-muted:#9aa998;--foreground-inverse:#101613;--border-default:var(--line);--border-strong:#68796a;--brand:var(--accent);--brand-hover:#d3fa91;--on-brand:#14200f;--sidebar:#0b110d;--sidebar-foreground:#f6f9ef;--sidebar-muted:rgb(246 249 239 / 68%);--sidebar-active:var(--summary);--on-sidebar-active:#111a14;--success-surface:#243823;--success-border:#496444;--success-foreground:#c5f56c;--warning-surface:#3a3423;--warning-border:#625638;--warning-foreground:#f1d58d;--danger-surface:#3b2925;--danger-border:#68443c;--danger-foreground:#f0b0a1;--focus-ring:rgb(197 245 108 / 34%);--sidebar-hover:#243126;--skeleton-base:#2c392e;--skeleton-highlight:rgb(255 255 255 / 9%)}
+:root {
+  color-scheme: light;
+  --page: #f3f4ef;
+  --surface: #fff;
+  --surface-subtle: #f3f4ef;
+  --surface-muted: #e9ebe4;
+  --foreground: #111310;
+  --foreground-secondary: #454a42;
+  --foreground-muted: #62675e;
+  --foreground-inverse: #f3f4ef;
+  --border-default: rgb(15 18 15 / 14%);
+  --border-strong: rgb(15 18 15 / 24%);
+  --brand: #91a900;
+  --brand-hover: #788e00;
+  --on-brand: #0a0b08;
+  --sidebar: #101210;
+  --sidebar-foreground: #f7f8f4;
+  --sidebar-muted: #9da19a;
+  --sidebar-active: #dfff00;
+  --on-sidebar-active: #0a0b08;
+  --sidebar-hover: #242820;
+  --success-surface: rgb(145 169 0 / 9%);
+  --success-border: rgb(145 169 0 / 25%);
+  --success-foreground: #647600;
+  --warning-surface: #f8f0d9;
+  --warning-border: #e7d8a8;
+  --warning-foreground: #80621e;
+  --danger-surface: #f9e9e5;
+  --danger-border: #e8c5bb;
+  --danger-foreground: #984a3d;
+  --focus-ring: rgb(145 169 0 / 24%);
+  --skeleton-base: #e9ebe4;
+  --skeleton-highlight: rgb(145 169 0 / 12%);
+  --shell: var(--page);
+  --card: var(--surface);
+  --ink: var(--foreground);
+  --muted: var(--foreground-secondary);
+  --line: var(--border-default);
+  --soft: var(--surface-muted);
+  --accent: #91a900;
+  --accent-soft: var(--success-surface);
+  --summary: var(--brand);
+  --sage: #e9ebe4;
+  --moss: rgb(145 169 0 / 12%);
+  font-family: Inter, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--foreground);
+  background: var(--page);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0a0b0a;
+  --surface: #101210;
+  --surface-subtle: #101210;
+  --surface-muted: #171917;
+  --foreground: #f7f8f4;
+  --foreground-secondary: #c3c6c0;
+  --foreground-muted: #9da19a;
+  --foreground-inverse: #0a0b0a;
+  --border-default: rgb(255 255 255 / 12%);
+  --border-strong: rgb(255 255 255 / 22%);
+  --brand: #dfff00;
+  --brand-hover: #edff70;
+  --on-brand: #0a0b08;
+  --sidebar: #101210;
+  --sidebar-foreground: #f7f8f4;
+  --sidebar-muted: #9da19a;
+  --sidebar-active: #dfff00;
+  --on-sidebar-active: #0a0b08;
+  --sidebar-hover: #242820;
+  --success-surface: rgb(223 255 0 / 9%);
+  --success-border: rgb(223 255 0 / 25%);
+  --success-foreground: #dfff00;
+  --warning-surface: #3a3423;
+  --warning-border: #625638;
+  --warning-foreground: #f1d58d;
+  --danger-surface: #3b2925;
+  --danger-border: #68443c;
+  --danger-foreground: #f0b0a1;
+  --focus-ring: rgb(223 255 0 / 28%);
+  --skeleton-base: #171917;
+  --skeleton-highlight: rgb(223 255 0 / 8%);
+  --shell: var(--page);
+  --card: var(--surface);
+  --ink: var(--foreground);
+  --muted: var(--foreground-secondary);
+  --line: var(--border-default);
+  --soft: var(--surface-muted);
+  --accent: #dfff00;
+  --accent-soft: var(--success-surface);
+  --summary: var(--brand);
+  --sage: #171917;
+  --moss: rgb(223 255 0 / 12%);
+}
 html,body,#root{min-width:320px;min-height:100%;margin:0}html{font-family:Inter,sans-serif}html[lang='fa'],[dir='rtl']{font-family:Vazirmatn,sans-serif}body{min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}
 button:not(:disabled),[role='button']:not([aria-disabled='true']),input[type='button']:not(:disabled),input[type='submit']:not(:disabled),input[type='reset']:not(:disabled){transition:color 150ms ease,background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease,transform 150ms ease}
 button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,input[type='button']:not(:disabled):active,input[type='submit']:not(:disabled):active,input[type='reset']:not(:disabled):active{transform:translateY(1px) scale(.985)}img{max-width:100%;display:block}
 [dir='rtl']{text-align:start}[dir='rtl'] .text-left{text-align:right}[dir='rtl'] .text-right{text-align:left}[dir='rtl'] .ml-auto{margin-left:0;margin-right:auto}[dir='rtl'] .mr-auto{margin-right:0;margin-left:auto}[dir='rtl'] input,[dir='rtl'] textarea,[dir='rtl'] select{text-align:start}[dir='rtl'] input[type='email'],[dir='rtl'] input[type='url'],[dir='rtl'] input[type='number'],[dir='rtl'] input[type='tel']{direction:ltr;text-align:right}
 @keyframes skeleton-shimmer{100%{transform:translateX(100%)}}.skeleton-shimmer{position:relative;overflow:hidden;background:var(--skeleton-base)}.skeleton-shimmer::after{position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,var(--skeleton-highlight),transparent);animation:skeleton-shimmer 1.6s ease-in-out infinite;content:''}[dir='rtl'] .skeleton-shimmer::after{animation-direction:reverse}
-.training-card{--muted:#e1eadc;--accent:#c5f56c;--soft:#213025;--accent-soft:#213025;position:relative;isolation:isolate;overflow:hidden;background:#0b1510;color:#f6f9ef}
+.training-card{--muted:var(--sidebar-muted);--accent:var(--brand);--soft:color-mix(in srgb,var(--brand) 12%,var(--sidebar));--accent-soft:var(--soft);position:relative;isolation:isolate;overflow:hidden;background:var(--sidebar);color:var(--sidebar-foreground)}
 .training-card .training-photo{position:absolute;inset-block:0;inset-inline-end:0;z-index:0;width:70%;background-image:url('/tennis.webp');background-position:center;background-repeat:no-repeat;background-size:cover;filter:saturate(.9) brightness(1.02)}
-.training-card::before{position:absolute;inset:0;z-index:1;content:'';pointer-events:none;background:linear-gradient(90deg,#0b1510 0%,rgb(11 21 16 / 94%) 18%,rgb(11 21 16 / 72%) 34%,rgb(11 21 16 / 34%) 52%,rgb(11 21 16 / 8%) 76%,transparent 100%)}
-.training-card::after{position:absolute;inset:0;z-index:2;content:'';pointer-events:none;background:linear-gradient(0deg,rgb(11 21 16 / 22%) 0%,transparent 62%)}
+.training-card::before{position:absolute;inset:0;z-index:1;content:'';pointer-events:none;background:linear-gradient(90deg,var(--sidebar) 0%,color-mix(in srgb,var(--sidebar) 94%,transparent) 18%,color-mix(in srgb,var(--sidebar) 72%,transparent) 34%,color-mix(in srgb,var(--sidebar) 34%,transparent) 52%,color-mix(in srgb,var(--sidebar) 8%,transparent) 76%,transparent 100%)}
+.training-card::after{position:absolute;inset:0;z-index:2;content:'';pointer-events:none;background:linear-gradient(0deg,color-mix(in srgb,var(--sidebar) 22%,transparent) 0%,transparent 62%)}
 .training-card>:not(.training-photo){position:relative;z-index:3}
-[dir='rtl'] .training-card::before{background:linear-gradient(270deg,#0b1510 0%,rgb(11 21 16 / 98%) 24%,rgb(11 21 16 / 88%) 39%,rgb(11 21 16 / 55%) 58%,rgb(11 21 16 / 12%) 82%,transparent 100%)}
+[dir='rtl'] .training-card::before{background:linear-gradient(270deg,var(--sidebar) 0%,color-mix(in srgb,var(--sidebar) 98%,transparent) 24%,color-mix(in srgb,var(--sidebar) 88%,transparent) 39%,color-mix(in srgb,var(--sidebar) 55%,transparent) 58%,color-mix(in srgb,var(--sidebar) 12%,transparent) 82%,transparent 100%)}
 :root{--select-color-scheme:light}
 :root[data-theme='dark']{--select-color-scheme:dark}
-.account-summary{--muted:#29421d;--accent:#29421d;--foreground-secondary:#29421d;--foreground-muted:#405b2c;--border-default:#789b45;color:#142211;background:var(--summary);border-color:transparent}
+.account-summary{--muted:var(--on-brand);--accent:var(--on-brand);--foreground-secondary:var(--on-brand);--foreground-muted:var(--on-brand);--border-default:color-mix(in srgb,var(--on-brand) 28%,transparent);color:var(--on-brand);background:var(--summary);border-color:transparent}
 .workspace-icon{display:inline-flex;width:38px;height:38px;align-items:center;justify-content:center;border:1px solid var(--border-default);border-radius:9999px;color:var(--foreground);background:transparent}.workspace-icon:hover{background:var(--surface-muted)}
 :where(a,button,input,select,textarea,summary,[role='button'],[role='tab']):focus-visible{outline:2px solid currentColor;outline-offset:2px}.vigo-logo{filter:none}:root[data-theme='dark'] .vigo-logo{filter:invert(1)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.skeleton-shimmer::after,.animate-spin{animation:none}button:not(:disabled),[role='button']:not([aria-disabled='true']){transition-duration:.01ms}button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active{transform:none}}
 
-.athlete-workspace{min-height:100vh;padding:18px;background:#8f9bad;color:var(--foreground)}
+.athlete-workspace{min-height:100vh;padding:18px;background:var(--page);color:var(--foreground)}
 .athlete-shell{display:grid;grid-template-columns:258px minmax(0,1fr);max-width:1600px;min-height:calc(100vh - 36px);margin:0 auto;overflow:hidden;border:1px solid rgba(255,255,255,.4);border-radius:28px;background:var(--surface-subtle);box-shadow:0 22px 70px rgba(28,37,31,.18)}
 .athlete-sidebar{display:flex;min-height:100%;flex-direction:column;border-inline-end:1px solid var(--border-default);background:var(--surface);padding:22px 16px 16px}
 .athlete-brand{display:flex;align-items:center;gap:10px;padding:0 8px 24px}.athlete-brand>a{display:flex;align-items:center;gap:10px;color:var(--foreground);text-decoration:none}.athlete-brand-mark{display:grid;width:40px;height:40px;place-items:center;border-radius:13px;background:var(--brand);color:var(--on-brand)}.athlete-brand b,.athlete-brand small{display:block}.athlete-brand b{font:800 20px Inter,sans-serif;letter-spacing:.09em}.athlete-brand small{margin-top:5px;color:var(--foreground-muted);font-size:11px}.athlete-mobile-close{display:none;margin-inline-start:auto;border:0;background:transparent;color:var(--foreground)}
@@ -40,7 +135,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 
 
 /* Fixed dashboard frame: the page stays still while its content scrolls. */
-.workspace-frame{position:fixed;inset:0;z-index:0;display:flex;min-width:320px;min-height:0;padding:18px;overflow:hidden;background:#8f9bad}
+.workspace-frame{position:fixed;inset:0;z-index:0;display:flex;min-width:320px;min-height:0;padding:18px;overflow:hidden;background:var(--page)}
 .workspace-frame>.workspace-sidebar{height:100%;min-height:0;flex:0 0 252px;position:relative;top:auto;overflow-y:auto}
 .workspace-frame>.workspace-main{display:flex;height:100%;min-width:0;min-height:0;flex:1;flex-direction:column;overflow:hidden;border:1px solid rgb(255 255 255 / 40%);border-inline-start:0;border-radius:0 28px 28px 0;background:var(--surface-subtle);box-shadow:0 22px 70px rgb(28 37 31 / 18%)}
 [dir=rtl] .workspace-frame>.workspace-main{border-radius:28px 0 0 28px}
@@ -112,4 +207,1142 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 
 :root {
   --auth-visual-background: url('/auth-background.png');
+}
+
+/* Public coaching experience — Vigo visual language */
+.coach-public-design {
+  background: var(--page);
+  color: var(--foreground);
+}
+.coach-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 440px));
+  justify-content: center;
+  align-items: stretch;
+  gap: 18px;
+  width: 100%;
+}
+.coach-plan-grid > article {
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  justify-self: center;
+}
+.coach-public-design :where(a, button, input, select, textarea, [role='button']):focus-visible {
+  outline-color: var(--brand);
+}
+@media (max-width: 640px) {
+  .coach-plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .coach-plan-grid > article {
+    max-width: 100%;
+  }
+}
+
+
+/* Authentication screens — use the same public Vigo palette as coach discovery. */
+.auth-redesign {
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.92fr);
+  gap: 12px;
+  padding: 12px;
+  color: var(--foreground);
+  background: var(--page);
+}
+.auth-redesign__form-side {
+  display: flex;
+  min-width: 0;
+  min-height: calc(100svh - 24px);
+  flex-direction: column;
+  border: 1px solid var(--border-default);
+  border-radius: 22px;
+  background: var(--surface);
+  padding: clamp(20px, 4vw, 52px);
+}
+.auth-redesign__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.auth-redesign__logo img { width: 108px; height: 38px; object-fit: contain; }
+.auth-redesign__back {
+  color: var(--foreground-secondary);
+  font-size: 12px;
+  text-decoration: none;
+}
+.auth-redesign__back:hover { color: var(--brand); }
+.auth-redesign__content {
+  display: flex;
+  width: 100%;
+  max-width: 460px;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+  padding: 52px 0;
+}
+.auth-redesign__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  color: var(--foreground-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .16em;
+}
+.auth-redesign__eyebrow span {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.auth-redesign__card {
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: clamp(20px, 3.2vw, 34px);
+  box-shadow: 0 18px 52px color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+.auth-redesign__card h1 { color: var(--foreground); font-size: clamp(24px, 3vw, 32px); font-weight: 800; }
+.auth-redesign__card label { color: var(--foreground); }
+.auth-redesign__card :is(input, select, textarea) {
+  min-height: 46px;
+  border-color: var(--border-default);
+  border-radius: 11px;
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+.auth-redesign__card :is(input, select, textarea)::placeholder { color: var(--foreground-muted); }
+.auth-redesign__card :is(input, select, textarea):focus {
+  border-color: var(--brand);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.auth-redesign__card button[type="submit"] {
+  min-height: 46px;
+  border-radius: 11px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 800;
+}
+.auth-redesign__footnote { margin-top: 24px; color: var(--foreground-muted); font-size: 11px; }
+.auth-redesign__visual {
+  position: relative;
+  display: flex;
+  min-height: calc(100svh - 24px);
+  align-items: flex-end;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 22px;
+  background: var(--surface-muted);
+  padding: clamp(24px, 5vw, 64px);
+}
+.auth-redesign__visual-image,
+.auth-redesign__visual-overlay { position: absolute; inset: 0; }
+.auth-redesign__visual-image {
+  background: url('/auth-background.png') center / cover no-repeat;
+  filter: saturate(.72);
+}
+.auth-redesign__visual-overlay {
+  background: linear-gradient(180deg, rgb(5 8 5 / 4%) 5%, rgb(5 8 5 / 34%) 48%, rgb(5 8 5 / 88%) 100%);
+}
+.auth-redesign__visual-copy { position: relative; z-index: 1; max-width: 580px; color: #f7f8f4; }
+.auth-redesign__visual-copy > span {
+  color: var(--brand);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: .2em;
+}
+.auth-redesign__visual-copy h2 {
+  margin-top: 18px;
+  color: #f7f8f4;
+  font-size: clamp(38px, 5.2vw, 76px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.055em;
+}
+.auth-redesign__visual-copy h2 b { color: var(--brand); }
+.auth-redesign__visual-copy p { max-width: 390px; margin-top: 20px; color: rgb(247 248 244 / 82%); font-size: 14px; line-height: 1.9; }
+.auth-redesign__visual-mark {
+  position: absolute;
+  inset-block-start: 28px;
+  inset-inline-end: 32px;
+  z-index: 1;
+  color: var(--brand);
+  font: 900 46px/1 Manrope, sans-serif;
+  letter-spacing: -.1em;
+}
+[dir="rtl"] .auth-redesign__eyebrow { letter-spacing: 0; }
+@media (max-width: 900px) {
+  .auth-redesign { grid-template-columns: minmax(0, 1fr); }
+  .auth-redesign__visual { display: none; }
+  .auth-redesign__form-side { min-height: calc(100svh - 24px); }
+}
+@media (max-width: 520px) {
+  .auth-redesign { gap: 0; padding: 0; }
+  .auth-redesign__form-side { min-height: 100svh; border: 0; border-radius: 0; padding: 20px; }
+  .auth-redesign__content { padding: 42px 0; }
+  .auth-redesign__card { padding: 22px 18px; }
+}
+
+/* Shared public-facing coaching pages: dark editorial surface and lime accents. */
+.coach-public-design {
+  background-image: radial-gradient(ellipse at 85% 0%, rgb(223 255 0 / 5%), transparent 34rem);
+}
+.coach-public-design nav[aria-label] button,
+.coach-public-design button {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.coach-public-design :is(input, textarea, select) {
+  border-radius: 11px;
+}
+.coach-public-design :is(input, textarea, select):focus {
+  border-color: var(--brand);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.coach-public-design :is(h1, h2, h3) { letter-spacing: -.035em; }
+.coach-public-design footer { color: var(--foreground-muted); }
+
+
+/* Coach discovery, profile, plan and application surfaces. */
+.coach-experience,
+.coach-application { color: var(--foreground); }
+.coach-experience > section:first-child > div:first-child {
+  min-height: 300px;
+  border-radius: 22px;
+  border-color: var(--border-default);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 9%, var(--surface)), var(--surface) 72%);
+  color: var(--foreground);
+}
+.coach-experience > section:first-child > div:first-child h1 { letter-spacing: -.065em; }
+.coach-experience > section:first-child > div:first-child h1 span { color: var(--brand); }
+.coach-experience article {
+  border-radius: 18px;
+  border-color: var(--border-default);
+  background: var(--surface);
+}
+.coach-experience article h3 { letter-spacing: -.035em; }
+.coach-experience article a[class*="bg-accent"],
+.coach-experience a[class*="bg-accent"] { background: var(--brand); color: var(--on-brand); }
+.coach-experience .coach-plan-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 420px)); }
+.coach-experience .coach-plan-grid > article { max-width: 420px; }
+.coach-application > div > aside {
+  border-radius: 22px;
+  border-color: var(--border-default);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand) 10%, var(--surface-muted)), var(--surface-muted) 78%);
+  color: var(--foreground);
+}
+.coach-application > div > aside h2 { max-width: 12ch; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.055em; }
+.coach-application > div > section {
+  border-radius: 22px;
+  border-color: var(--border-default);
+  background: var(--surface);
+}
+.coach-application :is(input, textarea, select) { border-radius: 11px; }
+.coach-application :is(input, textarea, select):focus { border-color: var(--brand); outline: 2px solid var(--focus-ring); }
+.coach-application button[class*="rounded-full"][type="submit"] {
+  min-height: 46px;
+  border-radius: 11px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .coach-experience > section:first-child > div:first-child { min-height: 250px; }
+  .coach-application > div > aside { padding: 22px; }
+}
+
+
+/* Coach directory — styles ported from the supplied App.tsx reference. */
+.coach-directory-page {
+  --directory-acid: var(--brand);
+  --directory-line: var(--border-default);
+  --directory-text: var(--foreground);
+  --directory-muted: var(--foreground-muted);
+  color: var(--directory-text);
+}
+.coach-directory-page.inner-page {
+  min-height: 100vh;
+  padding-top: 26px;
+}
+.coach-directory-page .page-hero {
+  min-height: 390px;
+  padding: 90px 7vw 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background:
+    radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--directory-acid) 11%, transparent), transparent 28%),
+    var(--surface);
+  border-bottom: 1px solid var(--directory-line);
+}
+.coach-directory-page .page-hero > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--directory-acid);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 13px;
+  font-weight: 800;
+}
+.coach-directory-page .page-hero > span::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: var(--directory-acid);
+  transform: rotate(45deg);
+}
+.coach-directory-page .page-hero h1 {
+  margin: 15px 0;
+  font-size: clamp(50px, 7vw, 96px);
+  line-height: 1;
+  letter-spacing: -.06em;
+  font-weight: 900;
+}
+.coach-directory-page .page-hero p {
+  max-width: 620px;
+  color: var(--directory-muted);
+  font-size: 17px;
+  line-height: 1.8;
+}
+.coach-directory-page .listing-wrap {
+  max-width: 1400px;
+  margin: auto;
+  padding: 55px 4vw 120px;
+}
+.coach-directory-page .filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 38px;
+}
+.coach-directory-page .filter-bar input {
+  flex: 1 1 260px;
+  min-width: 180px;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--directory-line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--directory-text);
+}
+.coach-directory-page .filter-bar input::placeholder {
+  color: var(--directory-muted);
+}
+.coach-directory-page .filter-chip {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--directory-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--directory-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.coach-directory-page .filter-chip:hover {
+  border-color: var(--directory-acid);
+}
+.coach-directory-page .filter-chip.active {
+  border-color: var(--directory-acid);
+  background: var(--directory-acid);
+  color: var(--on-brand);
+}
+.coach-directory-page .coach-grid.listing {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.coach-directory-page .coach-card {
+  display: block;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--directory-line);
+  background: var(--surface);
+  color: var(--directory-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .25s, border-color .25s;
+}
+.coach-directory-page .coach-card:hover {
+  transform: translateY(-7px);
+  border-color: var(--directory-acid);
+}
+.coach-directory-page .coach-image {
+  position: relative;
+  aspect-ratio: 4 / 4.8;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.coach-directory-page .coach-photo-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.coach-directory-page .coach-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+  transition: filter .4s, transform .4s;
+}
+.coach-directory-page .coach-card:hover .coach-image img {
+  filter: grayscale(0);
+  transform: scale(1.03);
+}
+.coach-directory-page .score {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: rgb(10 11 10 / 82%);
+  color: #fff;
+  font: 700 12px "Manrope", sans-serif;
+}
+.coach-directory-page .coach-meta {
+  position: relative;
+  min-height: 116px;
+  padding: 20px 14px;
+}
+.coach-directory-page .coach-meta h3 {
+  padding-inline-end: 48px;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-meta p {
+  margin-top: 6px;
+  padding-inline-end: 48px;
+  color: var(--directory-muted);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-price {
+  display: block;
+  margin-top: 10px;
+  padding-inline-end: 48px;
+  color: var(--directory-acid);
+  font: 700 12px "Manrope", "Vazirmatn", sans-serif;
+}
+.coach-directory-page .coach-card-arrow {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 24px;
+  bottom: 28px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--directory-acid);
+  color: var(--on-brand);
+}
+.coach-directory-page .coach-card-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+[dir="rtl"] .coach-directory-page .coach-card-arrow svg {
+  transform: scaleX(-1);
+}
+.coach-directory-page .api-state {
+  min-height: 170px;
+  padding: 35px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+  border: 1px dashed var(--directory-line);
+  color: var(--directory-muted);
+}
+.coach-directory-page .api-state strong {
+  color: var(--directory-text);
+}
+.coach-directory-page .api-state.error span {
+  max-width: 650px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .pagination {
+  margin-top: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.coach-directory-page .pagination button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--directory-line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--directory-text);
+  font-weight: 700;
+}
+.coach-directory-page .pagination button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+.coach-directory-page .pagination span {
+  color: var(--directory-muted);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .coach-directory-page .coach-grid.listing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .coach-directory-page .coach-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
+  .coach-directory-page .page-hero {
+    min-height: 330px;
+    padding: 70px 22px 45px;
+  }
+  .coach-directory-page .page-hero h1 {
+    font-size: 46px;
+  }
+  .coach-directory-page .listing-wrap {
+    padding: 42px 20px 80px;
+  }
+  .coach-directory-page .filter-bar input {
+    flex-basis: 100%;
+  }
+  .coach-directory-page .coach-grid.listing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-directory-page .coach-card:last-child {
+    grid-column: auto;
+  }
+}
+
+.coach-directory-page .coach-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  background:
+    radial-gradient(circle at 65% 25%, color-mix(in srgb, var(--directory-acid) 20%, transparent), transparent 25%),
+    linear-gradient(145deg, var(--surface-muted), var(--page));
+  color: var(--directory-text);
+}
+.coach-directory-page .coach-placeholder span {
+  color: var(--directory-acid);
+  font: 900 clamp(70px, 10vw, 130px) / 1 "Archivo Black", sans-serif;
+}
+.coach-directory-page .coach-placeholder small {
+  color: var(--directory-muted);
+  font: 800 11px "Manrope", sans-serif;
+  letter-spacing: .3em;
+}
+
+
+/* Coach profile — layout and typography ported from the supplied App.tsx reference. */
+.coach-profile-page {
+  --profile-acid: var(--brand);
+  --profile-line: var(--border-default);
+  --profile-surface: var(--surface);
+  --profile-muted: var(--foreground-muted);
+  color: var(--foreground);
+}
+.coach-profile-page .profile-hero {
+  max-width: 1400px;
+  min-height: 660px;
+  margin: 30px auto 0;
+  padding: 40px 4vw 80px;
+  display: grid;
+  grid-template-columns: minmax(300px, .8fr) 1.2fr;
+  align-items: center;
+  gap: 7vw;
+}
+.coach-profile-page .profile-photo {
+  position: relative;
+  height: 520px;
+  background: var(--profile-surface);
+  overflow: hidden;
+}
+.coach-profile-page .profile-photo::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 20px;
+  border: 1px solid var(--profile-acid);
+  pointer-events: none;
+}
+.coach-profile-page .profile-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+}
+.coach-profile-page .profile-photo > .coach-placeholder {
+  position: absolute;
+  inset: 0;
+}
+.coach-profile-page .profile-photo > span {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  inset-inline-end: 0;
+  padding: 12px 20px;
+  background: var(--profile-acid);
+  color: var(--on-brand);
+  font-size: 12px;
+  font-weight: 800;
+}
+.coach-profile-page .profile-copy > .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--profile-acid);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 13px;
+  font-weight: 800;
+}
+.coach-profile-page .profile-copy > .eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--profile-acid);
+  transform: rotate(45deg);
+}
+.coach-profile-page .profile-copy h1 {
+  margin: 14px 0 6px;
+  font-size: clamp(60px, 7vw, 110px);
+  line-height: 1;
+  letter-spacing: -.07em;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.coach-profile-page .profile-copy > p {
+  color: var(--profile-muted);
+  font-size: 20px;
+  line-height: 1.8;
+}
+.coach-profile-page .profile-numbers {
+  display: flex;
+  gap: 48px;
+  margin: 36px 0;
+  padding: 25px 0;
+  border-block: 1px solid var(--profile-line);
+}
+.coach-profile-page .profile-numbers div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.coach-profile-page .profile-numbers strong {
+  font: 800 28px "Manrope", "Vazirmatn", sans-serif;
+}
+.coach-profile-page .profile-numbers span {
+  color: var(--profile-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.coach-profile-page .bio-section {
+  max-width: 1180px;
+  margin: auto;
+  padding: 80px 4vw;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 70px;
+}
+.coach-profile-page .bio-section > p {
+  color: var(--profile-muted);
+  font-size: 17px;
+  line-height: 2.1;
+  align-self: end;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.coach-profile-page .section-title {
+  max-width: 740px;
+  margin-bottom: 46px;
+}
+.coach-profile-page .section-title > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--profile-acid);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 13px;
+  font-weight: 800;
+}
+.coach-profile-page .section-title > span::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--profile-acid);
+  transform: rotate(45deg);
+}
+.coach-profile-page .section-title h2 {
+  margin-top: 12px;
+  font-size: clamp(34px, 4vw, 62px);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  font-weight: 900;
+}
+.coach-profile-page .credential-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.coach-profile-page .credential-row span {
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--profile-line);
+  border-radius: 30px;
+  font: 700 12px "Manrope", "Vazirmatn", sans-serif;
+}
+.coach-profile-page .credential-row svg {
+  width: 16px;
+  color: var(--profile-acid);
+}
+@media (max-width: 900px) {
+  .coach-profile-page .profile-hero {
+    grid-template-columns: 1fr;
+  }
+  .coach-profile-page .profile-photo {
+    max-width: 600px;
+    width: 100%;
+    justify-self: center;
+  }
+  .coach-profile-page .bio-section {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .coach-profile-page .bio-section > p,
+  .coach-profile-page .credential-row {
+    grid-column: 1;
+  }
+}
+@media (max-width: 600px) {
+  .coach-profile-page .profile-hero {
+    padding-inline: 20px;
+    gap: 40px;
+  }
+  .coach-profile-page .profile-photo {
+    height: 420px;
+  }
+  .coach-profile-page .profile-copy h1 {
+    font-size: 58px;
+  }
+  .coach-profile-page .profile-numbers {
+    gap: 22px;
+    justify-content: space-between;
+  }
+  .coach-profile-page .bio-section {
+    padding: 60px 20px;
+  }
+  .coach-profile-page .section-title h2 {
+    font-size: 36px;
+  }
+  .coach-profile-page .credential-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Coach directory cards: restore coach details within the redesigned card layout. */
+.coach-directory-page .coach-meta {
+  min-height: 0;
+  padding: 20px 14px 18px;
+}
+.coach-directory-page .coach-meta h3,
+.coach-directory-page .coach-meta .coach-headline,
+.coach-directory-page .coach-meta .coach-bio,
+.coach-directory-page .coach-meta .coach-price {
+  padding-inline-end: 48px;
+}
+.coach-directory-page .coach-meta .coach-headline {
+  margin-top: 5px;
+  color: var(--directory-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.coach-directory-page .coach-specialties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 13px;
+  padding-inline-end: 44px;
+}
+.coach-directory-page .coach-specialties span {
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--directory-line);
+  border-radius: 6px;
+  color: var(--directory-text);
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-meta .coach-bio {
+  display: -webkit-box;
+  margin-top: 12px;
+  color: var(--directory-muted);
+  font-size: 12px;
+  line-height: 1.9;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.coach-directory-page .coach-card-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding-inline-end: 44px;
+}
+.coach-directory-page .coach-card-details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--directory-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.coach-directory-page .coach-card-details svg {
+  color: var(--directory-acid);
+}
+.coach-directory-page .coach-certifications {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding-inline-end: 44px;
+}
+.coach-directory-page .coach-certifications span {
+  color: var(--directory-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-meta .coach-price {
+  margin-top: 14px;
+  font-size: 12px;
+}
+.coach-directory-page .coach-card-arrow {
+  bottom: 20px;
+}
+
+
+/* Coach directory card: compact photo, clear stats and price/profile actions. */
+.coach-directory-page .coach-grid.listing .coach-image {
+  aspect-ratio: 4 / 1.8;
+}
+.coach-directory-page .coach-card-number {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  color: #eff5e8;
+  font: 700 12px "Manrope", "Vazirmatn", sans-serif;
+  text-shadow: 0 1px 5px rgb(0 0 0 / 65%);
+}
+.coach-directory-page .coach-plan-status {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  background: var(--directory-acid);
+  color: var(--on-brand);
+  font-size: 11px;
+  font-weight: 800;
+}
+.coach-directory-page .coach-plan-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.coach-directory-page .coach-meta {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 14px 12px 10px;
+}
+.coach-directory-page .coach-meta h3,
+.coach-directory-page .coach-meta p {
+  padding-inline-end: 0;
+}
+.coach-directory-page .coach-meta h3 {
+  font-size: 18px;
+}
+.coach-directory-page .coach-meta .coach-headline {
+  margin-top: 3px;
+}
+.coach-directory-page .coach-card-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.coach-directory-page .coach-card-details span {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 7px;
+  background: var(--surface-muted);
+  color: var(--directory-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.coach-directory-page .coach-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--directory-line);
+}
+.coach-directory-page .coach-price {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  color: var(--directory-text);
+  font-size: 12px;
+}
+.coach-directory-page .coach-price small {
+  color: var(--directory-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.coach-directory-page .coach-price strong {
+  color: var(--directory-acid);
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-card-link {
+  display: inline-flex;
+  min-height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  color: var(--directory-acid);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.coach-directory-page .coach-card-link svg {
+  width: 17px;
+  height: 17px;
+}
+[dir="rtl"] .coach-directory-page .coach-card-link svg {
+  transform: scaleX(-1);
+}
+
+
+/* Coach directory card theme and locale compatibility. */
+.coach-directory-page .coach-grid.listing .coach-card-number {
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  inset-inline-start: auto;
+  padding: 4px 7px;
+  border: 1px solid var(--directory-line);
+  background: var(--surface);
+  color: var(--directory-text);
+  font-family: inherit;
+  text-shadow: none;
+}
+.coach-directory-page .coach-grid.listing .coach-plan-status {
+  inset-block-end: 12px;
+  inset-inline-start: 12px;
+  inset-inline-end: auto;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.coach-directory-page .coach-grid.listing .coach-card-details span {
+  font-family: inherit;
+}
+.coach-directory-page .coach-grid.listing .coach-price strong,
+.coach-directory-page .coach-grid.listing .coach-card-link {
+  color: var(--brand);
+  font-family: inherit;
+}
+.coach-directory-page .coach-grid.listing .coach-card-footer {
+  border-color: var(--border-default);
+}
+.coach-directory-page .coach-grid.listing .coach-card-link {
+  text-decoration: none;
+}
+.coach-directory-page .coach-grid.listing .coach-card-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.coach-directory-page .coach-placeholder {
+  background:
+    radial-gradient(circle at 65% 25%, color-mix(in srgb, var(--brand) 20%, transparent), transparent 25%),
+    linear-gradient(145deg, var(--surface-muted), var(--page));
+  color: var(--foreground);
+}
+.coach-directory-page .coach-placeholder span {
+  color: var(--brand);
+  font-family: inherit;
+}
+.coach-directory-page .coach-placeholder small {
+  color: var(--foreground-muted);
+  font-family: inherit;
+}
+[dir="rtl"] .coach-directory-page .coach-grid.listing .coach-card-details span {
+  direction: rtl;
+}
+@media (max-width: 600px) {
+  .coach-directory-page .coach-grid.listing .coach-card-footer {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+
+/* Landing page — share the public coach discovery yellow palette. */
+.coach-public-design .landing-hero {
+  background-color: var(--page);
+  background-image:
+    radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 30%),
+    linear-gradient(90deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
+    url('/landing-hero.webp');
+  background-position: center;
+  background-size: cover;
+}
+[dir='rtl'] .coach-public-design .landing-hero {
+  background-image:
+    radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 30%),
+    linear-gradient(270deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
+    url('/landing-hero.webp');
+}
+.coach-public-design .landing-hero .text-brand {
+  color: var(--brand);
+}
+.coach-public-design .landing-hero a.bg-brand {
+  background-color: var(--brand);
+  color: var(--on-brand);
+}
+.coach-public-design .landing-hero a.bg-brand:hover {
+  background-color: var(--brand-hover);
+}
+@media (max-width: 640px) {
+  .coach-public-design .landing-hero {
+    background-position: 58% center;
+  }
+}
+
+
+.coach-public-design .landing-cycle {
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page) 90%, transparent),
+      color-mix(in srgb, var(--page) 94%, transparent)
+    ),
+    url('/images/landing/training-cycle-background.webp');
+  color: var(--foreground);
+}
+.coach-public-design .landing-cycle article {
+  border-color: var(--border-default);
+  background-color: var(--surface);
+  color: var(--foreground);
+}
+
+
+/* Public coach profile refinements: centered plan heading, safe mobile gutters, warm yellow accents. */
+.coach-profile-page .coach-back-link {
+  margin-inline-start: clamp(10px, 2vw, 24px);
+}
+.coach-profile-page .coach-plans-section {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: 4vw;
+}
+.coach-profile-page .coach-plans-heading {
+  margin: 0 auto 22px;
+  padding: 22px 24px;
+  border: 1px solid var(--border-default);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--brand) 6%, var(--surface));
+  text-align: center;
+}
+.coach-profile-page .coach-plans-heading h2 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 34px);
+}
+.coach-profile-page .coach-plans-heading p {
+  margin: 8px 0 0;
+  line-height: 1.8;
+}
+.coach-profile-page .coach-plan-grid {
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.coach-profile-page .coach-plan-grid > article {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+.coach-public-design .landing-hero {
+  background-image:
+    radial-gradient(circle at 78% 24%, rgb(223 255 0 / 18%), transparent 32%),
+    linear-gradient(90deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
+    url('/landing-hero.webp');
+}
+[dir='rtl'] .coach-public-design .landing-hero {
+  background-image:
+    radial-gradient(circle at 22% 24%, rgb(223 255 0 / 18%), transparent 32%),
+    linear-gradient(270deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
+    url('/landing-hero.webp');
+}
+@media (max-width: 600px) {
+  .coach-profile-page .coach-plans-section {
+    padding-inline: 16px;
+  }
+  .coach-profile-page .coach-plans-heading {
+    margin-bottom: 16px;
+    padding: 18px 14px;
+  }
+  .coach-profile-page .coach-plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .coach-profile-page .coach-plan-grid > article {
+    max-width: 100%;
+  }
 }

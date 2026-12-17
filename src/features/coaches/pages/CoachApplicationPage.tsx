@@ -160,7 +160,7 @@ function CoachApplicationPage() {
 
   return (
     <CoachPublicLayout title={t('ui.Apply to become a coach')}>
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="coach-application mx-auto w-full max-w-6xl">
         {tracking ? (
           <>
             <section className={panelClass + ' mx-auto max-w-2xl overflow-hidden'}>

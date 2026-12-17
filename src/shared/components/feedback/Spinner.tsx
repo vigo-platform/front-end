@@ -14,7 +14,7 @@ function Spinner({ size = 'md', className = '' }: SpinnerProps) {
     <span
       role="status"
       aria-label="Loading"
-      className={`inline-block shrink-0 animate-spin rounded-full border-current border-r-transparent ${sizes[size]} ${className}`.trim()}
+      className={`inline-block shrink-0 animate-spin rounded-full border-current border-r-transparent text-brand ${sizes[size]} ${className}`.trim()}
     />
   )
 }

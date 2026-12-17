@@ -10,49 +10,35 @@ function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation()
 
   return (
-    <main className="grid min-h-screen grid-cols-1 gap-4 bg-page p-3 sm:gap-5 sm:p-5 lg:grid-cols-2">
-      <section className="relative flex min-h-[calc(100vh-24px)] flex-col rounded-2xl border border-border-default bg-surface px-5 py-6 shadow-sm sm:min-h-[calc(100vh-40px)] sm:px-8 sm:py-8 lg:px-11">
-        <header className="flex items-center justify-between gap-4">
-          <Link to="/" aria-label="Vigo" className="inline-flex items-center">
-            <img src="/vigo-logo.svg" alt="Vigo" className="vigo-logo h-9 w-auto max-w-[112px] object-contain" />
+    <main className="auth-redesign min-h-screen">
+      <section className="auth-redesign__form-side">
+        <header className="auth-redesign__header">
+          <Link to="/" aria-label="Vigo" className="auth-redesign__logo">
+            <img src="/vigo-logo.svg" alt="Vigo" className="vigo-logo" />
           </Link>
+          <Link to="/" className="auth-redesign__back">{t('auth.backToHome')}</Link>
         </header>
 
-        <div className="my-auto flex w-full justify-center py-8 sm:py-12">
-          <div className="relative w-full max-w-[460px] overflow-hidden rounded-[24px] border border-border-default bg-surface p-5 shadow-[0_18px_52px_color-mix(in_srgb,var(--foreground)_9%,transparent)] sm:p-8 lg:p-9">
-            <div className="mb-6 flex items-center gap-2 text-[10px] font-semibold tracking-[0.14em] text-fg-muted">
-              <span className="size-1.5 rounded-full bg-brand" />
-              {t("auth.accountLabel")}
-            </div>
+        <div className="auth-redesign__content">
+          <div className="auth-redesign__eyebrow"><span aria-hidden="true" />{t('auth.trainClearly')}</div>
+          <div className="auth-redesign__card">
             {children}
           </div>
+          <p className="auth-redesign__footnote">{t('auth.sharedSpace')}</p>
         </div>
-
-        <footer className="flex items-center gap-2 text-[11px] text-fg-secondary">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            className="size-4 shrink-0"
-            aria-hidden="true"
-          >
-            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="10" cy="7" r="4" />
-            <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          <span>{t("ui.A shared space for athletes and coaches.")}</span>
-        </footer>
       </section>
 
-      <aside
-        className="relative flex min-h-[420px] flex-col justify-center overflow-hidden rounded-[18px] border border-border-default bg-page bg-cover bg-center p-7 sm:min-h-[calc(100vh-40px)] sm:p-10"
-        style={{ backgroundImage: 'var(--auth-visual-background, none)' }}
-      >
-        
+      <aside className="auth-redesign__visual" aria-label="Vigo">
+        <div className="auth-redesign__visual-image" />
+        <div className="auth-redesign__visual-overlay" />
+        <div className="auth-redesign__visual-copy">
+          <span>{t('auth.trainClearly')}</span>
+          <h2>{t('auth.move')}<br /><b>{t('auth.purpose')}</b></h2>
+          <p>{t('auth.onePlace')}</p>
+        </div>
+        <div className="auth-redesign__visual-mark" aria-hidden="true">V.</div>
       </aside>
     </main>
   )
 }
-
 export default AuthLayout
