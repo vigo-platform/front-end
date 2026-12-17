@@ -307,7 +307,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
       setAvatarUrl(uploaded.profile_image_url)
       setImageMessage(fa ? 'تصویر با موفقیت آپلود و به پروفایل مربی متصل شد. برای ذخیره سایر اطلاعات، ذخیره تغییرات را بزنید.' : 'Image uploaded and linked to your coach profile. Save changes to update the remaining details.')
     } catch (error) {
-      setImageError(error instanceof Error ? error.message : (fa ? 'آپلود تصویر انجام نشد.' : 'Image upload failed.'))
+      setImageError(getUserErrorMessage(error, t, 'errors.action'))
     } finally {
       setUploadingImage(false)
     }
@@ -352,7 +352,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
         }, { displayName: displayName.trim(), birthDate, gender, avatarUrl })
       }
     } catch (error) {
-      setImageError(error instanceof Error ? error.message : t('coachWorkspace.copy.could_not_save_the_information'))
+      setImageError(getUserErrorMessage(error, t, 'errors.action'))
     } finally {
       setSaving(false)
     }
