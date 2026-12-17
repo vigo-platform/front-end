@@ -123,12 +123,13 @@ function PublicCoachingExperience() {
                 <div className="api-state" role="status">{tr('Loading...', 'در حال دریافت اطلاعات...')}</div>
               ) : visible.length > 0 ? (
                 <div className="coach-grid listing">
-                  {visible.map(item => (
+                  {visible.map((item, index) => (
                     <DirectoryCoachCard
                       key={item.coachId}
                       coach={item}
                       t={tr}
                       locale={locale}
+                      index={pageNumber * PAGE_SIZE + index + 1}
                       coachesPath={coachesPath}
                     />
                   ))}
@@ -268,57 +269,38 @@ function OfferBadges({ plan, tr, locale }: { plan: CoachPublicPlanSummary | Coac
   </div>
 }
 
-function DirectoryCoachCard({ coach, t, locale, coachesPath }: { coach: CoachPage['content'][number]; t: Translate; locale: string; coachesPath: string }) {
+function DirectoryCoachCard({ coach, t, locale, index, coachesPath }: { coach: CoachPage['content'][number]; t: Translate; locale: string; index: number; coachesPath: string }) {
   const price = coach.price ?? coach.minPlanPrice
   const currency = coach.currency?.toUpperCase()
   const currencyLabel = currency === 'IRR' ? t('IRR', 'ریال') : currency
-  const certifications = coach.certifications ?? []
-  const specialties = coach.specialties ?? []
 
   return (
     <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('View profile', 'مشاهده پروفایل')}: ${coach.displayName}`}>
       <div className="coach-image">
         <CoachPhoto coach={coach} className="coach-photo-fill" />
-        {coach.experienceYears != null && (
-          <div className="score" dir="auto">{formatNumber(coach.experienceYears, locale)} {t('years experience', 'سال سابقه')}</div>
+        <span className="coach-card-number" aria-label={t('Card number', 'شماره کارت')}>{formatNumber(index, locale).padStart(2, '0')}</span>
+        {coach.has_active_plan && (
+          <span className="coach-plan-status">{t('Active plan', 'برنامه فعال')}</span>
         )}
       </div>
       <div className="coach-meta">
         <h3 dir="auto">{coach.displayName || t('Coach', 'مربی')}</h3>
         <p className="coach-headline" dir="auto">{coach.headline || t('Fitness coach', 'مربی ورزشی')}</p>
 
-        {!!specialties.length && (
-          <div className="coach-specialties">
-            {specialties.slice(0, 3).map((tag, index) => <span key={index} dir="auto">{tag}</span>)}
-            {specialties.length > 3 && <span>+{formatNumber(specialties.length - 3, locale)}</span>}
-          </div>
-        )}
-
-        {coach.bio && <p className="coach-bio" dir="auto">{coach.bio}</p>}
-
         <div className="coach-card-details">
-          {coach.activeAthletesCount != null && (
-            <span><Icon name="people" size={15} />{formatNumber(coach.activeAthletesCount, locale)} {t('active athletes', 'ورزشکار فعال')}</span>
-          )}
-          {!!certifications.length && (
-            <span><Icon name="medal" size={15} />{formatNumber(certifications.length, locale)} {t('certifications', 'مدرک')}</span>
-          )}
+          <span><Icon name="medal" size={15} />{formatNumber(coach.experienceYears, locale)} {t('years experience', 'سال سابقه')}</span>
+          <span><Icon name="people" size={15} />{formatNumber(coach.activeAthletesCount, locale)} {t('active athletes', 'ورزشکار فعال')}</span>
         </div>
 
-        {!!certifications.length && (
-          <div className="coach-certifications">
-            {certifications.slice(0, 2).map((cert, index) => (
-              <span key={index} dir="auto">{cert.title}{cert.issuer ? ` · ${cert.issuer}` : ''}</span>
-            ))}
+        <div className="coach-card-footer">
+          <div className="coach-price" dir="auto">
+            <small>{t('Starting from', 'شروع از')}</small>
+            {price != null
+              ? <strong>{formatNumber(price, locale)} {currencyLabel}</strong>
+              : <strong>{t('Price unavailable', 'قیمت اعلام نشده')}</strong>}
           </div>
-        )}
-
-        {price != null && (
-          <span className="coach-price" dir="auto">
-            {t('From', 'از')} {formatNumber(price, locale)} {currencyLabel}
-          </span>
-        )}
-        <span className="coach-card-arrow" aria-hidden="true"><Icon name="right" /></span>
+          <span className="coach-card-link">{t('View profile', 'مشاهده پروفایل')}<Icon name="right" /></span>
+        </div>
       </div>
     </Link>
   )
