@@ -25,7 +25,7 @@ function AuthLayout({ children }: AuthLayoutProps) {
           <div className="auth-redesign__card">
             {children}
           </div>
-          <p className="auth-redesign__footnote">{t('ui.A shared space for athletes and coaches.')}</p>
+          <p className="auth-redesign__footnote">{isPersian ? 'فضایی مشترک برای ورزشکاران و مربیان.' : 'A shared space for athletes and coaches.'}</p>
         </div>
       </section>
 
