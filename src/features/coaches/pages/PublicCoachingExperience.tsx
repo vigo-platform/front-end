@@ -127,7 +127,6 @@ function PublicCoachingExperience() {
                     <DirectoryCoachCard
                       key={item.coachId}
                       coach={item}
-                      t={tr}
                       locale={locale}
                       index={pageNumber * PAGE_SIZE + index + 1}
                       coachesPath={coachesPath}
@@ -230,7 +229,7 @@ function CoachPhoto({ coach, className }: { coach: CoachProfile | CoachPage['con
   const name = 'display_name' in coach ? coach.display_name : coach.displayName
   const avatar = 'avatarUrl' in coach ? coach.avatarUrl : coach.avatar_url
   const initials = (name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
-  return <div className={`relative overflow-hidden bg-[#293d2d] text-[#d8edc5] ${className}`}>
+  return <div className={`relative overflow-hidden bg-surface-muted text-fg ${className}`}>
     <Photo src={getAvatarUrl(avatar)} alt="" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>} />
   </div>
 }
@@ -269,37 +268,38 @@ function OfferBadges({ plan, tr, locale }: { plan: CoachPublicPlanSummary | Coac
   </div>
 }
 
-function DirectoryCoachCard({ coach, t, locale, index, coachesPath }: { coach: CoachPage['content'][number]; t: Translate; locale: string; index: number; coachesPath: string }) {
+function DirectoryCoachCard({ coach, locale, index, coachesPath }: { coach: CoachPage['content'][number]; locale: string; index: number; coachesPath: string }) {
+  const { t } = useTranslation()
   const price = coach.price ?? coach.minPlanPrice
   const currency = coach.currency?.toUpperCase()
-  const currencyLabel = currency === 'IRR' ? t('IRR', 'ریال') : currency
+  const currencyLabel = currency === 'IRR' ? t('common.irr') : currency
 
   return (
-    <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('View profile', 'مشاهده پروفایل')}: ${coach.displayName}`}>
+    <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('common.viewProfile')}: ${coach.displayName}`}>
       <div className="coach-image">
         <CoachPhoto coach={coach} className="coach-photo-fill" />
-        <span className="coach-card-number" aria-label={t('Card number', 'شماره کارت')}>{formatNumber(index, locale).padStart(2, '0')}</span>
+        <span className="coach-card-number" aria-hidden="true">{formatNumber(index, locale).padStart(2, '0')}</span>
         {coach.has_active_plan && (
-          <span className="coach-plan-status">{t('Active plan', 'برنامه فعال')}</span>
+          <span className="coach-plan-status">{t('coachDirectory.plansAvailable')}</span>
         )}
       </div>
       <div className="coach-meta">
-        <h3 dir="auto">{coach.displayName || t('Coach', 'مربی')}</h3>
-        <p className="coach-headline" dir="auto">{coach.headline || t('Fitness coach', 'مربی ورزشی')}</p>
+        <h3 dir="auto">{coach.displayName}</h3>
+        {coach.headline && <p className="coach-headline" dir="auto">{coach.headline}</p>}
 
         <div className="coach-card-details">
-          <span><Icon name="medal" size={15} />{formatNumber(coach.experienceYears, locale)} {t('years experience', 'سال سابقه')}</span>
-          <span><Icon name="people" size={15} />{formatNumber(coach.activeAthletesCount, locale)} {t('active athletes', 'ورزشکار فعال')}</span>
+          <span><Icon name="medal" size={15} />{formatNumber(coach.experienceYears, locale)} {t('common.years')}</span>
+          <span><Icon name="people" size={15} />{formatNumber(coach.activeAthletesCount, locale)} {t('common.activeAthletes')}</span>
         </div>
 
         <div className="coach-card-footer">
           <div className="coach-price" dir="auto">
-            <small>{t('Starting from', 'شروع از')}</small>
+            <small>{t('common.startingFrom')}</small>
             {price != null
               ? <strong>{formatNumber(price, locale)} {currencyLabel}</strong>
-              : <strong>{t('Price unavailable', 'قیمت اعلام نشده')}</strong>}
+              : <strong>{t('common.notListed')}</strong>}
           </div>
-          <span className="coach-card-link">{t('View profile', 'مشاهده پروفایل')}<Icon name="right" /></span>
+          <span className="coach-card-link">{t('common.viewProfile')}<Icon name="right" /></span>
         </div>
       </div>
     </Link>
