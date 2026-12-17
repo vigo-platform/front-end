@@ -353,3 +353,52 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 }
 .coach-public-design :is(h1, h2, h3) { letter-spacing: -.035em; }
 .coach-public-design footer { color: var(--foreground-muted); }
+
+
+/* Coach discovery, profile, plan and application surfaces. */
+.coach-experience,
+.coach-application { color: var(--foreground); }
+.coach-experience > section:first-child > div:first-child {
+  min-height: 300px;
+  border-radius: 22px;
+  border-color: var(--border-default);
+  background: linear-gradient(135deg, #1a2118, #101310 72%);
+  color: #f7f8f4;
+}
+.coach-experience > section:first-child > div:first-child h1 { letter-spacing: -.065em; }
+.coach-experience > section:first-child > div:first-child h1 span { color: #dfff00; }
+.coach-experience article {
+  border-radius: 18px;
+  border-color: var(--border-default);
+  background: var(--surface);
+}
+.coach-experience article h3 { letter-spacing: -.035em; }
+.coach-experience article a[class*="bg-accent"],
+.coach-experience a[class*="bg-accent"] { background: var(--brand); color: var(--on-brand); }
+.coach-experience .coach-plan-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 420px)); }
+.coach-experience .coach-plan-grid > article { max-width: 420px; }
+.coach-application > div > aside {
+  border-radius: 22px;
+  border-color: var(--border-default);
+  background: linear-gradient(150deg, #1c2619, #101310 78%);
+  color: #f7f8f4;
+}
+.coach-application > div > aside h2 { max-width: 12ch; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.055em; }
+.coach-application > div > section {
+  border-radius: 22px;
+  border-color: var(--border-default);
+  background: var(--surface);
+}
+.coach-application :is(input, textarea, select) { border-radius: 11px; }
+.coach-application :is(input, textarea, select):focus { border-color: var(--brand); outline: 2px solid var(--focus-ring); }
+.coach-application button[class*="rounded-full"][type="submit"] {
+  min-height: 46px;
+  border-radius: 11px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .coach-experience > section:first-child > div:first-child { min-height: 250px; }
+  .coach-application > div > aside { padding: 22px; }
+}
