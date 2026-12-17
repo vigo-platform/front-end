@@ -1,4 +1,4 @@
-import { apiRequest } from '../../../shared/api/client'
+import { ApiError, apiRequest } from '../../../shared/api/client'
 import type { UpdateProfileRequest, UserProfile, UserRole, UserStatus } from '../types/user.types'
 
 type RawUserProfile = Record<string, unknown>
@@ -37,11 +37,19 @@ function toApiProfile(data: UpdateProfileRequest) {
 
 export const userService = {
   async getMe(accessToken: string): Promise<UserProfile> {
-    const response = await apiRequest<unknown>('/api/v1/users/me', {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    return normalizeUserProfile(response.data)
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const response = await apiRequest<unknown>('/api/v1/users/me', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        return normalizeUserProfile(response.data)
+      } catch (error) {
+        // User profiles are provisioned asynchronously after UserRegistered.
+        if (!(error instanceof ApiError) || error.code !== 'PROFILE_NOT_READY' || attempt >= 2) throw error
+        await new Promise(resolve => setTimeout(resolve, 2000))
+      }
+    }
   },
 
   async updateMe(accessToken: string, data: UpdateProfileRequest): Promise<UserProfile> {
