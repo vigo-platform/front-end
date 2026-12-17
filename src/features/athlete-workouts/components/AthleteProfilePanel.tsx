@@ -408,7 +408,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 ? new Intl.DateTimeFormat(persian ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'long' }).format(parseDate(profile.birth_date) ?? new Date(profile.birth_date))
                 : '—'],
               [t('athleteProfilePanel.genderLabel'), genderLabel(profile?.gender, t)],
-              [t('athleteProfilePanel.accountRole'), roleLabel(profile?.role ?? 'ATHLETE', persian)],
+              [t('athleteProfilePanel.accountRole'), roleLabel(profile?.role ?? 'ATHLETE', t)],
               [t('athleteProfilePanel.accountStatus'), statusLabel(profile?.status ?? 'ACTIVE', t)],
               [t('athleteProfilePanel.accountCreated'), formatDate(profile?.created_at, persian)],
               [t('athleteProfilePanel.lastUpdated'), formatDate(profile?.updated_at, persian)],
