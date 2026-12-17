@@ -10,7 +10,6 @@ import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFall
 
 // Keep route screens in separate chunks and download each screen only when needed.
 const CoachWorkspacePage = lazy(() => import('../features/coaches/pages/CoachWorkspacePage'))
-const AthleteManagementPage = lazy(() => import('../features/athlete-management/AthleteManagementPage'))
 const AcceptInvitationPage = lazy(() => import('../features/athlete-management/AcceptInvitationPage'))
 const ExerciseLibraryPage = lazy(() => import('../features/workouts/pages/ExerciseLibraryPage'))
 const WorkoutBuilderPage = lazy(() => import('../features/workouts/pages/WorkoutBuilderPage'))
@@ -88,6 +87,7 @@ function AppRouter() {
             <Route path="/_preview/coach" element={<PreviewWorkspaceRoute role="COACH" />}>
               <Route index element={<CoachWorkspacePage isPreview />} />
               <Route path="profile" element={<CoachWorkspacePage isPreview />} />
+              <Route path="athletes" element={<CoachWorkspacePage isPreview />} />
               <Route path="plans" element={<CoachWorkspacePage isPreview />} />
               <Route path="plans/new" element={<CoachWorkspacePage isPreview />} />
               <Route path="plans/archived" element={<CoachWorkspacePage isPreview />} />
@@ -130,7 +130,7 @@ function AppRouter() {
         <Route path="/coach/plans" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/plans/new" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/plans/archived" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/athletes" element={<RequireAuth allowedRoles={['COACH']}><AthleteManagementPage /></RequireAuth>} />
+        <Route path="/coach/athletes" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/subscriptions" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/delivery" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/files" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
