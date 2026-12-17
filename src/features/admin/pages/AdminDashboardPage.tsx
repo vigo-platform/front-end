@@ -385,6 +385,8 @@ function ProfileView({ lang, profile, loading, onSave }: { lang: 'fa'|'en'; prof
         gender: gender || undefined,
       })
       setEditing(false)
+    } catch {
+      // The parent surfaces the API error and the form stays open.
     } finally {
       setSaving(false)
     }
