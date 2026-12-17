@@ -272,19 +272,47 @@ function DirectoryCoachCard({ coach, t, locale, coachesPath }: { coach: CoachPag
   const price = coach.price ?? coach.minPlanPrice
   const currency = coach.currency?.toUpperCase()
   const currencyLabel = currency === 'IRR' ? t('IRR', 'ریال') : currency
-  const experience = coach.experienceYears
+  const certifications = coach.certifications ?? []
+  const specialties = coach.specialties ?? []
 
   return (
     <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('View profile', 'مشاهده پروفایل')}: ${coach.displayName}`}>
       <div className="coach-image">
         <CoachPhoto coach={coach} className="coach-photo-fill" />
-        {experience != null && (
-          <div className="score" dir="auto">{formatNumber(experience, locale)} {t('yrs', 'سال')}</div>
+        {coach.experienceYears != null && (
+          <div className="score" dir="auto">{formatNumber(coach.experienceYears, locale)} {t('years experience', 'سال سابقه')}</div>
         )}
       </div>
       <div className="coach-meta">
         <h3 dir="auto">{coach.displayName || t('Coach', 'مربی')}</h3>
-        <p dir="auto">{coach.headline || coach.specialties?.join(' · ') || t('Fitness coach', 'مربی ورزشی')}</p>
+        <p className="coach-headline" dir="auto">{coach.headline || t('Fitness coach', 'مربی ورزشی')}</p>
+
+        {!!specialties.length && (
+          <div className="coach-specialties">
+            {specialties.slice(0, 3).map((tag, index) => <span key={index} dir="auto">{tag}</span>)}
+            {specialties.length > 3 && <span>+{formatNumber(specialties.length - 3, locale)}</span>}
+          </div>
+        )}
+
+        {coach.bio && <p className="coach-bio" dir="auto">{coach.bio}</p>}
+
+        <div className="coach-card-details">
+          {coach.activeAthletesCount != null && (
+            <span><Icon name="people" size={15} />{formatNumber(coach.activeAthletesCount, locale)} {t('active athletes', 'ورزشکار فعال')}</span>
+          )}
+          {!!certifications.length && (
+            <span><Icon name="medal" size={15} />{formatNumber(certifications.length, locale)} {t('certifications', 'مدرک')}</span>
+          )}
+        </div>
+
+        {!!certifications.length && (
+          <div className="coach-certifications">
+            {certifications.slice(0, 2).map((cert, index) => (
+              <span key={index} dir="auto">{cert.title}{cert.issuer ? ` · ${cert.issuer}` : ''}</span>
+            ))}
+          </div>
+        )}
+
         {price != null && (
           <span className="coach-price" dir="auto">
             {t('From', 'از')} {formatNumber(price, locale)} {currencyLabel}
