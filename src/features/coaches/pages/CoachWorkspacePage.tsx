@@ -71,7 +71,7 @@ function formatDate(value: string | null | undefined, language: string) { return
 export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: boolean }) {
   const { accessToken, user, isPreview: previewContext, signOut } = useAuth()
   const { t, i18n } = useTranslation()
-  const { resolvedTheme, setTheme } = useTheme()
+  const { resolvedTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
   const preview = Boolean(isPreview || previewContext)
@@ -286,14 +286,10 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
   const [formError, setFormError] = useState('')
 
   useEffect(() => {
-    if (!selectedAvatarFile) {
-      setLocalAvatarPreview('')
-      return
+    return () => {
+      if (localAvatarPreview) URL.revokeObjectURL(localAvatarPreview)
     }
-    const previewUrl = URL.createObjectURL(selectedAvatarFile)
-    setLocalAvatarPreview(previewUrl)
-    return () => URL.revokeObjectURL(previewUrl)
-  }, [selectedAvatarFile])
+  }, [localAvatarPreview])
 
   const resetForm = () => {
     setDisplayName(account.displayName || profile?.display_name || '')
@@ -306,6 +302,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
     setInstagram(profile?.instagram_handle || '')
     setAvatarUrl(profile?.avatar_url || account.avatarUrl || '')
     setSelectedAvatarFile(null)
+    setLocalAvatarPreview('')
     setImageError('')
     setFieldErrors({})
     setFormError('')
@@ -334,6 +331,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
       return
     }
     setSelectedAvatarFile(file)
+    setLocalAvatarPreview(URL.createObjectURL(file))
     if (preview) setAvatarUrl('')
   }
 
