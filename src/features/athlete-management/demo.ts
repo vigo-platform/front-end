@@ -18,7 +18,7 @@ const samples = [
   ['ندا', 'عابدی', 'neda', 'MANUAL', 'COACH_ADDED'],
 ] as const
 function fail(status: number, code?: string): never { throw Object.assign(new Error('Preview request failed'), { status, code }) }
-function withoutCode({ code: _code, ...rest }: Invitation) { return rest }
+function withoutCode(invitation: Invitation) { return Object.fromEntries(Object.entries(invitation).filter(([key]) => key !== 'code')) as Omit<Invitation, 'code'> }
 export function makeDemoApi() {
   let athletes: Athlete[] = samples.map(([firstName, lastName, slug, status, source], index) => ({
     id: 125 + index, userId: status === 'CONNECTED' ? 500 + index : null, firstName, lastName, email: `${slug}@example.com`, phoneNumber: index === 2 ? null : `+9891212345${String(60 + index)}`, source, status, description: null, archived: index === 12, createdAt: date(-index - 1),
