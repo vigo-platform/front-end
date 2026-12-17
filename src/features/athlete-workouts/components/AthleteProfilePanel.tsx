@@ -61,31 +61,20 @@ function formatDate(value: string | null | undefined, persian: boolean): string 
   }).format(date)
 }
 
-function roleLabel(role: UserRole, persian: boolean): string {
-  const labels: Record<UserRole, [string, string]> = {
-    ATHLETE: ['ورزشکار', 'Athlete'],
-    COACH: ['مربی', 'Coach'],
-    ADMIN: ['مدیر', 'Administrator'],
-  }
-  return labels[role]?.[persian ? 0 : 1] ?? role
+function roleLabel(role: UserRole, t: (key: string) => string): string {
+  const labels: Record<UserRole, string> = { ATHLETE: t('athleteProfilePanel.roles.athlete'), COACH: t('athleteProfilePanel.roles.coach'), ADMIN: t('athleteProfilePanel.roles.admin') }
+  return labels[role] ?? role
 }
 
-function statusLabel(status: UserStatus, persian: boolean): string {
-  const labels: Record<UserStatus, [string, string]> = {
-    ACTIVE: ['فعال', 'Active'],
-    SUSPENDED: ['تعلیق‌شده', 'Suspended'],
-  }
-  return labels[status]?.[persian ? 0 : 1] ?? status
+function statusLabel(status: UserStatus, t: (key: string) => string): string {
+  const labels: Record<UserStatus, string> = { ACTIVE: t('athleteProfilePanel.status.active'), SUSPENDED: t('athleteProfilePanel.status.suspended') }
+  return labels[status] ?? status
 }
 
-function genderLabel(gender: Gender | undefined, persian: boolean): string {
-  if (!gender) return persian ? 'ثبت نشده' : 'Not set'
-  const labels: Record<Gender, [string, string]> = {
-    MALE: ['مرد', 'Male'],
-    FEMALE: ['زن', 'Female'],
-    OTHER: ['سایر', 'Other'],
-  }
-  return labels[gender]?.[persian ? 0 : 1] ?? gender
+function genderLabel(gender: Gender | undefined, t: (key: string) => string): string {
+  if (!gender) return t('athleteProfilePanel.notSet')
+  const labels: Record<Gender, string> = { MALE: t('athleteProfilePanel.gender.male'), FEMALE: t('athleteProfilePanel.gender.female'), OTHER: t('athleteProfilePanel.gender.other') }
+  return labels[gender] ?? gender
 }
 
 function Field({
@@ -111,11 +100,13 @@ function LocalizedDatePicker({
   onChange,
   persian,
   label,
+  t,
 }: {
   value: string
   onChange: (value: string) => void
   persian: boolean
   label: string
+  t: (key: string) => string
 }) {
   const [open, setOpen] = useState(false)
   const selected = parseDate(value)
@@ -167,7 +158,7 @@ function LocalizedDatePicker({
             ? new Intl.DateTimeFormat(persian ? 'fa-IR-u-ca-persian' : 'en-US', {
                 dateStyle: 'long',
               }).format(selected)
-            : (persian ? 'انتخاب تاریخ' : 'Choose a date')}
+            : (t('athleteProfilePanel.chooseDate'))}
         </span>
         <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-fg-muted" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
           <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -185,7 +176,7 @@ function LocalizedDatePicker({
               type="button"
               onClick={() => moveMonth(-1)}
               className="grid size-9 place-items-center rounded-xl border border-border-default text-lg hover:bg-surface-muted"
-              aria-label={persian ? 'ماه قبل' : 'Previous month'}
+              aria-label={t('athleteProfilePanel.previousMonth')}
             >
               ‹
             </button>
@@ -194,7 +185,7 @@ function LocalizedDatePicker({
               type="button"
               onClick={() => moveMonth(1)}
               className="grid size-9 place-items-center rounded-xl border border-border-default text-lg hover:bg-surface-muted"
-              aria-label={persian ? 'ماه بعد' : 'Next month'}
+              aria-label={t('athleteProfilePanel.nextMonth')}
             >
               ›
             </button>
@@ -240,7 +231,7 @@ function LocalizedDatePicker({
               }}
               className="text-xs font-semibold text-fg-secondary hover:text-fg"
             >
-              {persian ? 'پاک کردن' : 'Clear'}
+              {t('storage.clear')}
             </button>
             <button
               type="button"
@@ -251,7 +242,7 @@ function LocalizedDatePicker({
               }}
               className="rounded-xl bg-surface-muted px-3 py-2 text-xs font-semibold"
             >
-              {persian ? 'امروز' : 'Today'}
+              {t('athleteProfilePanel.today')}
             </button>
           </div>
         </div>
@@ -261,9 +252,8 @@ function LocalizedDatePicker({
 }
 
 export default function AthleteProfilePanel({ profile, onSave, onLogout, isPreview, busy }: Props) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const persian = i18n.resolvedLanguage?.startsWith('fa') ?? false
-  const tr = (fa: string, en: string) => (persian ? fa : en)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(profile?.display_name ?? '')
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
@@ -294,10 +284,10 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
   }
 
   const genderOptions: { value: Gender | ''; label: string }[] = [
-    { value: '', label: tr('انتخاب نشده', 'Not set') },
-    { value: 'MALE', label: tr('مرد', 'Male') },
-    { value: 'FEMALE', label: tr('زن', 'Female') },
-    { value: 'OTHER', label: tr('سایر', 'Other') },
+    { value: '', label: t('athleteProfilePanel.notSet') },
+    { value: 'MALE', label: t('athleteProfilePanel.gender.male') },
+    { value: 'FEMALE', label: t('athleteProfilePanel.gender.female') },
+    { value: 'OTHER', label: t('athleteProfilePanel.gender.other') },
   ]
 
   return (
@@ -305,13 +295,13 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold tracking-wide text-brand">
-            {tr('اطلاعات حساب کاربری', 'ACCOUNT INFORMATION')}
+            {t('athleteProfilePanel.accountInformation')}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-            {tr('پروفایل من', 'My profile')}
+            {t('athleteProfilePanel.title')}
           </h1>
           <p className="mt-2 text-sm text-fg-muted">
-            {tr('اطلاعات شخصی و وضعیت حساب خود را مدیریت کنید.', 'Manage your personal information and account details.')}
+            {t('athleteProfilePanel.subtitle')}
           </p>
         </div>
         {!editing && (
@@ -321,7 +311,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
             className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover"
           >
             <span aria-hidden="true">✎</span>
-            {tr('ویرایش پروفایل', 'Edit profile')}
+            {t('athleteProfilePanel.editProfile')}
           </button>
         )}
       </div>
@@ -329,7 +319,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
       {editing ? (
         <form onSubmit={handleSave} className="space-y-6">
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label={tr('نام نمایشی', 'Display name')}>
+            <Field label={t('athleteProfilePanel.displayName')}>
               <input
                 required
                 minLength={2}
@@ -340,7 +330,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 autoComplete="name"
               />
             </Field>
-            <Field label={tr('آدرس تصویر پروفایل', 'Profile image URL')}>
+            <Field label={t('athleteProfilePanel.profileImageUrl')}>
               <input
                 type="text"
                 value={avatarUrl}
@@ -350,15 +340,16 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 dir="ltr"
               />
             </Field>
-            <Field label={tr('تاریخ تولد', 'Date of birth')}>
+            <Field label={t('athleteProfilePanel.dateOfBirth')}>
               <LocalizedDatePicker
                 value={birthDate}
                 onChange={setBirthDate}
                 persian={persian}
-                label={tr('انتخاب تاریخ تولد', 'Choose date of birth')}
+                label={t('athleteProfilePanel.chooseDateOfBirth')}
+                t={t}
               />
             </Field>
-            <Field label={tr('جنسیت', 'Gender')}>
+            <Field label={t('athleteProfilePanel.genderLabel')}>
               <select
                 value={gender}
                 onChange={(event) => setGender(event.target.value as Gender | '')}
@@ -380,14 +371,14 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
               disabled={busy}
               className="h-11 rounded-full border border-border-default px-5 text-sm font-semibold text-fg-secondary hover:bg-surface-muted disabled:opacity-50"
             >
-              {tr('انصراف', 'Cancel')}
+              {t('storage.cancel')}
             </button>
             <button
               type="submit"
               disabled={busy}
               className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy ? tr('در حال ذخیره…', 'Saving…') : tr('ذخیره تغییرات', 'Save changes')}
+              {busy ? t('storage.saving') : t('storage.save')}
             </button>
           </div>
         </form>
@@ -402,25 +393,25 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
               )}
             </div>
             <div className="min-w-0">
-              <h2 className="break-words text-lg font-bold">{profile?.display_name || tr('نام ثبت نشده', 'Name not set')}</h2>
+              <h2 className="break-words text-lg font-bold">{profile?.display_name || t('athleteProfilePanel.nameNotSet')}</h2>
               <p className="mt-1 break-all text-sm text-fg-muted">{profile?.email || '—'}</p>
               <span className="mt-2 inline-flex rounded-full border border-border-default bg-surface px-3 py-1 text-xs font-semibold text-fg-secondary">
-                {roleLabel(profile?.role ?? 'ATHLETE', persian)}
+                {roleLabel(profile?.role ?? 'ATHLETE', t)}
               </span>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[
-              [tr('تلفن همراه', 'Phone number'), profile?.phone || '—'],
-              [tr('تاریخ تولد', 'Date of birth'), profile?.birth_date
+              [t('athleteProfilePanel.phoneNumber'), profile?.phone || '—'],
+              [t('athleteProfilePanel.dateOfBirth'), profile?.birth_date
                 ? new Intl.DateTimeFormat(persian ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'long' }).format(parseDate(profile.birth_date) ?? new Date(profile.birth_date))
                 : '—'],
-              [tr('جنسیت', 'Gender'), genderLabel(profile?.gender, persian)],
-              [tr('نقش حساب', 'Account role'), roleLabel(profile?.role ?? 'ATHLETE', persian)],
-              [tr('وضعیت حساب', 'Account status'), statusLabel(profile?.status ?? 'ACTIVE', persian)],
-              [tr('تاریخ ایجاد حساب', 'Account created'), formatDate(profile?.created_at, persian)],
-              [tr('آخرین تغییر', 'Last updated'), formatDate(profile?.updated_at, persian)],
+              [t('athleteProfilePanel.genderLabel'), genderLabel(profile?.gender, t)],
+              [t('athleteProfilePanel.accountRole'), roleLabel(profile?.role ?? 'ATHLETE', t)],
+              [t('athleteProfilePanel.accountStatus'), statusLabel(profile?.status ?? 'ACTIVE', t)],
+              [t('athleteProfilePanel.accountCreated'), formatDate(profile?.created_at, persian)],
+              [t('athleteProfilePanel.lastUpdated'), formatDate(profile?.updated_at, persian)],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0 rounded-2xl border border-border-default bg-surface p-4">
                 <dt className="text-xs font-medium text-fg-muted">{label}</dt>
@@ -430,7 +421,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
           </div>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-5">
             <p className="text-xs text-fg-muted">
-              {tr('برای تغییر اطلاعات شخصی، گزینه ویرایش پروفایل را انتخاب کنید.', 'Select Edit profile to change your personal information.')}
+              {t('athleteProfilePanel.editHint')}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {!isPreview && (
@@ -443,7 +434,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                     <path d="M10 17l5-5-5-5M15 12H3" />
                     <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
                   </svg>
-                  {tr('خروج از حساب', 'Sign out')}
+                  {t('common.signOut')}
                 </button>
               )}
               <button
@@ -451,7 +442,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 onClick={startEditing}
                 className="h-10 shrink-0 rounded-full border border-border-default px-4 text-sm font-semibold hover:bg-surface-muted"
               >
-                {tr('ویرایش', 'Edit')}
+                {t('storage.edit')}
               </button>
             </div>
           </div>
