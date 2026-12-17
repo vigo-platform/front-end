@@ -334,20 +334,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
       return
     }
     setSelectedAvatarFile(file)
-    if (preview) {
-      setAvatarUrl('')
-      return
-    }
-    if (!token) return
-    setUploadingImage(true)
-    try {
-      const uploaded = await coachService.uploadMyProfileImage(token, file)
-      setAvatarUrl(uploaded.profile_image_url)
-    } catch (error) {
-      setImageError(getUserErrorMessage(error, t, 'errors.action'))
-    } finally {
-      setUploadingImage(false)
-    }
+    if (preview) setAvatarUrl('')
   }
 
   const validate = () => {
@@ -390,6 +377,24 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
         experience_years: validation.years,
         instagram_handle: instagram.trim() || null,
       }
+      let savedAvatarUrl = avatarUrl
+      if (!preview && selectedAvatarFile) {
+        setUploadingImage(true)
+        try {
+          const uploaded = await coachService.uploadMyProfileImage(token, selectedAvatarFile)
+          savedAvatarUrl = uploaded.profile_image_url
+          setAvatarUrl(savedAvatarUrl)
+        } catch (error) {
+          const message = getUserErrorMessage(error, t, 'errors.action')
+          setImageError(message)
+          setFormError(fa ? 'بارگذاری تصویر انجام نشد. لطفاً تصویر را بررسی کنید و دوباره تلاش کنید.' : 'The profile image could not be uploaded. Check the image and try again.')
+          setSaving(false)
+          setUploadingImage(false)
+          return
+        } finally {
+          setUploadingImage(false)
+        }
+      }
       if (!preview) {
         const updatedCoach = await coachService.updateMyProfile(token, coachData)
         const updatedAccount = await userService.updateMe(token, {
@@ -397,7 +402,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
           birth_date: birthDate || null,
           gender: gender as 'MALE' | 'FEMALE' | 'OTHER',
         })
-        onSaved({ ...updatedCoach, avatar_url: avatarUrl || updatedCoach.avatar_url }, {
+        onSaved({ ...updatedCoach, avatar_url: savedAvatarUrl || updatedCoach.avatar_url }, {
           displayName: updatedAccount.display_name || displayName.trim(),
           birthDate: updatedAccount.birth_date || '',
           gender: updatedAccount.gender || gender,
@@ -407,8 +412,8 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
         onSaved({
           ...(profile as CoachProfile),
           ...coachData,
-          avatar_url: avatarUrl || null,
-        }, { displayName: displayName.trim(), birthDate, gender, avatarUrl })
+          avatar_url: savedAvatarUrl || null,
+        }, { displayName: displayName.trim(), birthDate, gender, avatarUrl: savedAvatarUrl })
       }
       setEditing(false)
       setFieldErrors({})
