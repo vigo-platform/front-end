@@ -7,7 +7,7 @@
 .cd-heading span { display:block; margin-top:7px; color:var(--cd-muted); font-size:12px; }
 .cd-create-button { min-height:40px; border-radius:999px!important; padding-inline:17px!important; background:var(--cd-lime)!important; color:var(--on-brand)!important; font-size:11px!important; }
 .cd-hero { min-height:280px; position:relative; isolation:isolate; display:flex; align-items:stretch; overflow:hidden; border-radius:25px; background:var(--sidebar); color:white; }
-.cd-hero-art { position:absolute; inset:0 0 0 35%; z-index:-1; overflow:hidden; background:radial-gradient(ellipse at 68% 32%,color-mix(in srgb,var(--brand) 25%,transparent),transparent 36%),linear-gradient(120deg,var(--sidebar-hover) 0%,var(--sidebar) 48%,var(--page) 100%); }
+.cd-hero-art { position:absolute; inset:0 0 0 35%; z-index:-1; overflow:hidden; background:radial-gradient(ellipse at 68% 32%,color-mix(in srgb,var(--brand) 25%,transparent),transparent 36%),linear-gradient(120deg,var(--sidebar-hover) 0%,var(--sidebar) 100%); }
 .cd-hero-art:before,.cd-hero-art:after { content:''; position:absolute; border:1px solid rgba(255,255,255,.12); border-radius:50%; width:390px; height:390px; top:-145px; inset-inline-end:7%; }
 .cd-hero-art:after { width:280px; height:280px; top:-90px; inset-inline-end:18%; }
 .cd-hero-art span { position:absolute; inset-inline-end:13%; bottom:-55px; color:rgba(255,255,255,.07); font-size:250px; line-height:1; font-weight:900; }
