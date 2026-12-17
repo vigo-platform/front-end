@@ -10,7 +10,7 @@ import { formatNumber } from '../utils/public-plan-format'
 import type { CoachDirectoryPage as CoachPage, CoachProfile, CoachPublicPlanDetail, CoachPublicPlanSummary, CoachPlanField } from '../types/coach.types'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
-import { CoachDirectorySkeleton, CoachProfileSkeleton } from '../../../shared/components/feedback/LoadingStates'
+import { CoachProfileSkeleton } from '../../../shared/components/feedback/LoadingStates'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 
 const PAGE_SIZE = 20
@@ -122,7 +122,7 @@ function PublicCoachingExperience() {
                 <div className="api-state" role="status">{tr('Loading...', 'در حال دریافت اطلاعات...')}</div>
               ) : visible.length > 0 ? (
                 <div className="coach-grid listing">
-                  {visible.map((item, index) => (
+                  {visible.map(item => (
                     <DirectoryCoachCard
                       key={item.coachId}
                       coach={item}
