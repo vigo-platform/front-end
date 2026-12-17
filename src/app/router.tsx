@@ -11,6 +11,7 @@ import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFall
 // Keep route screens in separate chunks and download each screen only when needed.
 const CoachWorkspacePage = lazy(() => import('../features/coaches/pages/CoachWorkspacePage'))
 const AthleteManagementPage = lazy(() => import('../features/athlete-management/AthleteManagementPage'))
+const AcceptInvitationPage = lazy(() => import('../features/athlete-management/AcceptInvitationPage'))
 const ExerciseLibraryPage = lazy(() => import('../features/workouts/pages/ExerciseLibraryPage'))
 const WorkoutBuilderPage = lazy(() => import('../features/workouts/pages/WorkoutBuilderPage'))
 const CoachWorkoutsPage = lazy(() => import('../features/workouts/pages/CoachWorkoutsPage'))
@@ -103,6 +104,7 @@ function AppRouter() {
           </>
         )}
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
+        <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
         <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
         <Route path="/forgot-password" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardRedirect /></RequireAuth>} />
