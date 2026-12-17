@@ -73,6 +73,16 @@ const resources = {
         "noOrders":"No orders yet.","archivedPlanNote":"This plan is archived in the current catalogue; the subscription access window is unchanged.",
         "viewOrder":"View order","empty":"Nothing to show yet.","previous":"Previous","next":"Next"
       },
+      "coachWorkspace": {
+        "pageNames": {"dashboard":"Dashboard","profile":"My profile","plans":"My plans","createPlan":"Create plan","archived":"Archived plans","subscriptions":"Athletes & subscriptions","delivery":"Program delivery","files":"File management","notifications":"Notifications","settings":"Settings"},
+        "descriptions": {
+          "dashboard":"A quick overview of your athletes, plans, and programs.","profile":"Manage your account information and professional profile.",
+          "plans":"Manage your active plans, services, and pricing.","createPlan":"Create a coaching plan with the services you offer.",
+          "archived":"Review or reactivate archived plans.","subscriptions":"Track subscriptions and program delivery status for your athletes.",
+          "delivery":"Assign a program file to an eligible subscription.","files":"Manage program files, versions, and metadata.",
+          "notifications":"Review important account events.","settings":"Configure dashboard language, appearance, and preferences."
+        }
+      },
       "language": {
         "english": "English",
         "persian": "فارسی",
@@ -980,6 +990,16 @@ const resources = {
         "expiredCancelledSubscriptions":"اشتراک‌های منقضی یا لغوشده","items":"مورد","loading":"در حال بارگذاری…","activated":"فعال‌شده","details":"جزئیات",
         "noOrders":"هنوز سفارشی ثبت نشده است.","archivedPlanNote":"این پلن از فهرست فعلی مربی بایگانی شده است؛ بازه دسترسی اشتراک تغییر نمی‌کند.",
         "viewOrder":"مشاهده سفارش","empty":"موردی برای نمایش وجود ندارد.","previous":"قبلی","next":"بعدی"
+      },
+      "coachWorkspace": {
+        "pageNames": {"dashboard":"داشبورد","profile":"پروفایل من","plans":"پلن‌های من","createPlan":"ساخت پلن","archived":"پلن‌های آرشیو شده","subscriptions":"ورزشکاران و اشتراک‌ها","delivery":"تحویل برنامه","files":"مدیریت فایل‌ها","notifications":"اعلان‌ها","settings":"تنظیمات"},
+        "descriptions": {
+          "dashboard":"مروری سریع بر وضعیت ورزشکاران، پلن‌ها و برنامه‌های شما.","profile":"اطلاعات حساب و پروفایل حرفه‌ای خود را مدیریت کنید.",
+          "plans":"پلن‌های فعال، خدمات و قیمت‌گذاری خود را مدیریت کنید.","createPlan":"یک پلن مربیگری جدید با خدمات دلخواه بسازید.",
+          "archived":"پلن‌های غیرفعال را مرور یا دوباره فعال کنید.","subscriptions":"اشتراک‌ها و وضعیت تحویل برنامه ورزشکاران را پیگیری کنید.",
+          "delivery":"فایل برنامه را به اشتراک واجد شرایط تخصیص دهید.","files":"فایل‌ها، نسخه‌ها و فراداده‌های برنامه را مدیریت کنید.",
+          "notifications":"رویدادهای مهم حساب را مرور کنید.","settings":"زبان، ظاهر و ترجیحات داشبورد را تنظیم کنید."
+        }
       },
       "language": {
         "english": "English",
