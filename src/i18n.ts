@@ -177,7 +177,8 @@ const resources = {
         "onePlace": "One place to bring your training together.",
         "nextStep": "Built for your next step.",
         "alreadyHaveAccount": "Already have an account?",
-        "accountLabel": "VIGO ACCOUNT"
+        "accountLabel": "VIGO ACCOUNT",
+        "backToHome": "Back to home"
       },
       "errors": {
         "suspended": "Account suspended",
@@ -1043,7 +1044,8 @@ const resources = {
         "onePlace": "تمام فرایند تمرین شما، در یک مکان.",
         "nextStep": "برای قدم بعدی شما ساخته شده است.",
         "alreadyHaveAccount": "از قبل حساب کاربری دارید؟",
-        "accountLabel": "حساب کاربری ویگو"
+        "accountLabel": "حساب کاربری ویگو",
+        "backToHome": "بازگشت به خانه"
       },
       "errors": {
         "suspended": "حساب کاربری تعلیق شده است",
