@@ -346,7 +346,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
   const certs = coach.certifications?.map(cert => displayValue(cert, tr, locale)).filter(Boolean) ?? []
   const handle = coach.instagram_handle?.trim().replace(/^@/, '')
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
-  const initials = (coach.display_name ?? '').trim().split(/\\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
+  const initials = (coach.display_name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
 
   return <>
     <section className="profile-hero">
