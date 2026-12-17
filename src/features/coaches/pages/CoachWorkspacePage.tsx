@@ -213,7 +213,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
             {page === 'notifications' && <NotificationsPage items={notifications} onRead={markRead} onAllRead={markAllRead}/>}
             {page === 'settings' && <SettingsPage/>}
           </>}
-          <footer className="cw-footer"><span>VIGO · Coach workspace</span><span>{t('coachWorkspace.copy.data_is_retrieved_from_the_documented_api')}</span></footer>
+          <footer className="cw-footer"><span>VIGO · Coach workspace</span></footer>
         </main>
       </div>
     </div>
