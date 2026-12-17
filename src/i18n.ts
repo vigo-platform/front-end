@@ -116,6 +116,7 @@ const resources = {
         "coachesFound": "coaches found",
         "approvedOnly": "Only approved and active coaches are listed.",
         "plansAvailable": "Plans available",
+        "activePlan": "Active plan",
         "page": "Page",
         "of": "of"
       },
@@ -981,6 +982,7 @@ const resources = {
         "coachesFound": "مربی پیدا شد",
         "approvedOnly": "فقط مربیان تاییدشده و فعال نمایش داده می‌شوند.",
         "plansAvailable": "دارای پلن فعال",
+        "activePlan": "پلن فعال",
         "page": "صفحه",
         "of": "از"
       },
