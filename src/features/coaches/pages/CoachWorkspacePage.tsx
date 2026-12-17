@@ -278,12 +278,22 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || account.avatarUrl || '')
   const [saving, setSaving] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
-  const [imageMessage, setImageMessage] = useState('')
   const [imageError, setImageError] = useState('')
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null)
+  const [localAvatarPreview, setLocalAvatarPreview] = useState('')
+
+  useEffect(() => {
+    if (!selectedAvatarFile) {
+      setLocalAvatarPreview('')
+      return
+    }
+    const previewUrl = URL.createObjectURL(selectedAvatarFile)
+    setLocalAvatarPreview(previewUrl)
+    return () => URL.revokeObjectURL(previewUrl)
+  }, [selectedAvatarFile])
 
   const uploadAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    event.target.value = ''
     if (!file) return
     setImageError('')
     if (!file.type.startsWith('image/')) {
@@ -294,18 +304,16 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
       setImageError(fa ? 'حجم تصویر نباید بیشتر از ۲۰ مگابایت باشد.' : 'The image must be 20 MB or smaller.')
       return
     }
+    setSelectedAvatarFile(file)
     if (preview) {
-      setAvatarUrl(URL.createObjectURL(file))
-      setImageMessage(fa ? 'تصویر فقط در پیش‌نمایش نمایش داده می‌شود و آپلود واقعی انجام نشده است.' : 'Preview only: this image has not been uploaded.')
+      setAvatarUrl('')
       return
     }
     if (!token) return
     setUploadingImage(true)
-    setImageMessage('')
     try {
       const uploaded = await coachService.uploadMyProfileImage(token, file)
       setAvatarUrl(uploaded.profile_image_url)
-      setImageMessage(fa ? 'تصویر با موفقیت آپلود و به پروفایل مربی متصل شد. برای ذخیره سایر اطلاعات، ذخیره تغییرات را بزنید.' : 'Image uploaded and linked to your coach profile. Save changes to update the remaining details.')
     } catch (error) {
       setImageError(getUserErrorMessage(error, t, 'errors.action'))
     } finally {
@@ -363,7 +371,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
       <Card className="cw-profile-summary">
         <div className="cw-profile-cover"/>
         <div className="cw-large-avatar">
-          {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover"/> : displayName.slice(0,1) || 'م'}
+          {(localAvatarPreview || avatarUrl) ? <img src={localAvatarPreview || avatarUrl} alt="" className="h-full w-full rounded-full object-cover"/> : displayName.slice(0,1) || 'م'}
         </div>
         <h2>{displayName || t('coachWorkspace.copy.coach_profile')}</h2>
         <p>{headline}</p>
@@ -383,12 +391,10 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
             <label className="cw-field cw-full">
               <span>{fa ? 'تصویر پروفایل' : 'Profile photo'}</span>
               <input type="file" accept="image/*" onChange={event => void uploadAvatar(event)} disabled={uploadingImage || saving}/>
-              <small>{fa ? 'حداکثر حجم ۲۰ مگابایت. تصویر با API اختصاصی مربی آپلود می‌شود.' : 'Maximum size 20 MB. The image is uploaded through the coach profile API.'}</small>
+              <small>{fa ? 'حداکثر حجم ۲۰ مگابایت.' : 'Maximum file size: 20 MB.'}</small>
             </label>
           </div>
-          {imageMessage && <p className="cw-hint" role="status">{imageMessage}</p>}
           {imageError && <p className="cw-hint text-danger-fg" role="alert">{imageError}</p>}
-          <p className="cw-hint">{t('coachWorkspace.copy.email_and_phone_cannot_be_edited_here')}</p>
         </Card>
         <Card>
           <SectionTitle title={t('coachWorkspace.copy.professional_profile')}/>
