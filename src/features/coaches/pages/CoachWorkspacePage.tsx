@@ -177,6 +177,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           <button className={`cw-nav-item ${['plans','create-plan','archived'].includes(page) ? 'active' : ''}`} onClick={() => setPlanMenu(!planMenu)}><Icon name="plans"/><span>{t('coachWorkspace.pageNames.plans')}</span><Icon name="chevron" size={14}/></button>
           {planMenu && <div className="cw-subnav"><button onClick={() => go('plans')}>{t('coachWorkspace.copy.allPlans')}</button><button onClick={() => { setEditingPlan(null); go('create-plan') }}>{t('coachWorkspace.copy.create_plan')}</button><button onClick={() => go('archived')}>{t('coachWorkspace.copy.archivedItems')}</button></div>}
           <Nav active={page === 'subscriptions'} icon="users" label={t('coachWorkspace.pageNames.subscriptions')} onClick={() => go('subscriptions')}/>
+          {!preview && <Nav active={false} icon="users" label={t('athleteManagement:athletes')} onClick={() => navigate('/coach/athletes')}/>
           <Nav active={page === 'delivery'} icon="upload" label={t('coachWorkspace.pageNames.delivery')} count={waiting.length} onClick={() => go('delivery')}/>
           <Nav active={page === 'files'} icon="folder" label={t('coachWorkspace.pageNames.files')} onClick={() => go('files')}/>
           <Nav active={page === 'notifications'} icon="bell" label={t('coachWorkspace.pageNames.notifications')} count={unread} onClick={() => go('notifications')}/>
