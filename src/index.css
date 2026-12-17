@@ -370,11 +370,11 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
   min-height: 300px;
   border-radius: 22px;
   border-color: var(--border-default);
-  background: linear-gradient(135deg, #1a2118, #101310 72%);
-  color: #f7f8f4;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 9%, var(--surface)), var(--surface) 72%);
+  color: var(--foreground);
 }
 .coach-experience > section:first-child > div:first-child h1 { letter-spacing: -.065em; }
-.coach-experience > section:first-child > div:first-child h1 span { color: #dfff00; }
+.coach-experience > section:first-child > div:first-child h1 span { color: var(--brand); }
 .coach-experience article {
   border-radius: 18px;
   border-color: var(--border-default);
@@ -388,8 +388,8 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 .coach-application > div > aside {
   border-radius: 22px;
   border-color: var(--border-default);
-  background: linear-gradient(150deg, #1c2619, #101310 78%);
-  color: #f7f8f4;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand) 10%, var(--surface-muted)), var(--surface-muted) 78%);
+  color: var(--foreground);
 }
 .coach-application > div > aside h2 { max-width: 12ch; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.055em; }
 .coach-application > div > section {
