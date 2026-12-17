@@ -111,6 +111,7 @@ function AppRouter() {
         <Route path="/profile" element={<RequireAuth><DashboardRedirect /></RequireAuth>} />
         <Route path="/athlete" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/profile" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
+        <Route path="/athlete/settings" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/notifications" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/files" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/purchases" element={<RequireAuth allowedRoles={['ATHLETE']}><Navigate to="/athlete/orders" replace /></RequireAuth>} />
