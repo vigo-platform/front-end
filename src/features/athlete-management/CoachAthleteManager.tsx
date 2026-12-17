@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { athleteStatuses, invitationStatuses, errorKey, type Athlete, type AthleteApi, type Invitation, type Lookup, type Page, type Update } from './api'
 import { Badge, Button, Field, Icon, Modal, type IconName } from './ui'
@@ -123,7 +123,34 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
 }
 
 function Select({ label, value, change, options }: { label: string; value: string; change: (value: string) => void; options: [string, string][] }) {
-  return <select className={`${control} w-auto max-w-full`} aria-label={label} value={value} onChange={event => change(event.target.value)}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>
+  const { t } = useTranslation('athleteManagement')
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const selected = options.find(([key]) => key === value)?.[1] ?? options[0]?.[1] ?? label
+  useEffect(() => {
+    if (!open) return
+    const closeOutside = (event: MouseEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false)
+    }
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', closeOutside)
+    document.addEventListener('keydown', closeEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOutside)
+      document.removeEventListener('keydown', closeEscape)
+    }
+  }, [open])
+  return <div ref={root} className="relative min-w-[138px]">
+    <button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border-default bg-surface px-3.5 text-sm font-semibold text-fg shadow-sm transition hover:border-brand/60 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
+      <span className="truncate">{selected}</span>
+      <Icon name="chevron-down" size={16} className={`shrink-0 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`}/>
+    </button>
+    {open && <div role="listbox" aria-label={label} className="absolute end-0 top-[calc(100%+7px)] z-30 max-h-64 min-w-full overflow-y-auto rounded-xl border border-border-default bg-surface p-1.5 shadow-xl">
+      {options.map(([key, text]) => <button key={key} type="button" role="option" aria-selected={key === value} onClick={() => { change(key); setOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition hover:bg-surface-subtle ${key === value ? 'bg-brand/10 font-bold text-fg' : 'text-fg-secondary'}`}>
+        <span>{text}</span>{key === value && <Icon name="check" size={15} className="shrink-0 text-brand"/>}
+      </button>)}
+    </div>}
+  </div>
 }
 const tones = ['bg-[#ebeed9] text-[#4f5b24]', 'bg-[#ece6f6] text-[#56416f]', 'bg-[#f3e7db] text-[#6b4a2c]', 'bg-[#e5edf4] text-[#34556b]', 'bg-[#f3e6e9] text-[#703e4a]', 'bg-[#e4eee6] text-[#345944]']
 const fullName = (record: Athlete | Invitation) => `${record.firstName ?? ''} ${record.lastName ?? ''}`.trim()
