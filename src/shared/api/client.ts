@@ -1,8 +1,8 @@
 import type { ApiErrorPayload, ApiResponse } from './types'
 import i18n from '../../i18n'
 
-const configuredBase = import.meta.env.VITE_API_BASE_URL ?? ''
-const API_BASE_URL = import.meta.env.DEV && /^https?:\/\//i.test(configuredBase) ? '' : configuredBase
+const configuredBase = import.meta.env.VITE_API_BASE_URL || 'https://api.vigoapp.ir'
+const API_BASE_URL = configuredBase.replace(/\/+$/, '')
 
 export class ApiError extends Error {
   code: string
