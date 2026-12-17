@@ -6,10 +6,9 @@ import { useAuth } from '../../auth/context/auth-context'
 import { purchaseService } from '../services/purchase.service'
 
 export default function PurchasePlanAction({ planId }: { planId: number }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { accessToken, user, isPreview } = useAuth()
   const navigate = useNavigate()
-  const fa = i18n.language.startsWith('fa')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null)
