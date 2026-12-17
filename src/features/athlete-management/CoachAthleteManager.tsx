@@ -162,7 +162,7 @@ function Select({ label, value, change, options }: { label: string; value: strin
       document.removeEventListener('mousedown', closeOutside)
       document.removeEventListener('keydown', closeEscape)
     }
-  }, [open])
+  }, [open, options.length])
 
   return <div ref={root} className="relative min-w-[138px]">
     <button ref={trigger} type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border-default bg-surface px-3.5 text-sm font-semibold text-fg shadow-sm transition hover:border-brand/60 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
