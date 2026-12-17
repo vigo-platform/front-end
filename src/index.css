@@ -479,3 +479,276 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 :root[data-theme='dark'] .cd-rejection-note { background: #3a3020; color: #f1d58d; }
 :root[data-theme='dark'] .cd-dashboard button:focus-visible,
 :root[data-theme='dark'] .cd-dashboard a:focus-visible { outline-color: #dfff00; }
+
+
+/* Coach directory — styles ported from the supplied App.tsx reference. */
+.coach-directory-page {
+  --directory-acid: var(--brand);
+  --directory-line: var(--border-default);
+  --directory-text: var(--foreground);
+  --directory-muted: var(--foreground-muted);
+  color: var(--directory-text);
+}
+.coach-directory-page.inner-page {
+  min-height: 100vh;
+  padding-top: 26px;
+}
+.coach-directory-page .page-hero {
+  min-height: 390px;
+  padding: 90px 7vw 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background:
+    radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--directory-acid) 11%, transparent), transparent 28%),
+    var(--surface);
+  border-bottom: 1px solid var(--directory-line);
+}
+.coach-directory-page .page-hero > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--directory-acid);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 13px;
+  font-weight: 800;
+}
+.coach-directory-page .page-hero > span::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: var(--directory-acid);
+  transform: rotate(45deg);
+}
+.coach-directory-page .page-hero h1 {
+  margin: 15px 0;
+  font-size: clamp(50px, 7vw, 96px);
+  line-height: 1;
+  letter-spacing: -.06em;
+  font-weight: 900;
+}
+.coach-directory-page .page-hero p {
+  max-width: 620px;
+  color: var(--directory-muted);
+  font-size: 17px;
+  line-height: 1.8;
+}
+.coach-directory-page .listing-wrap {
+  max-width: 1400px;
+  margin: auto;
+  padding: 55px 4vw 120px;
+}
+.coach-directory-page .filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 38px;
+}
+.coach-directory-page .filter-bar input {
+  flex: 1 1 260px;
+  min-width: 180px;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--directory-line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--directory-text);
+}
+.coach-directory-page .filter-bar input::placeholder {
+  color: var(--directory-muted);
+}
+.coach-directory-page .filter-chip {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--directory-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--directory-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.coach-directory-page .filter-chip:hover {
+  border-color: var(--directory-acid);
+}
+.coach-directory-page .filter-chip.active {
+  border-color: var(--directory-acid);
+  background: var(--directory-acid);
+  color: var(--on-brand);
+}
+.coach-directory-page .coach-grid.listing {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.coach-directory-page .coach-card {
+  display: block;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--directory-line);
+  background: var(--surface);
+  color: var(--directory-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .25s, border-color .25s;
+}
+.coach-directory-page .coach-card:hover {
+  transform: translateY(-7px);
+  border-color: var(--directory-acid);
+}
+.coach-directory-page .coach-image {
+  position: relative;
+  aspect-ratio: 4 / 4.8;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.coach-directory-page .coach-photo-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.coach-directory-page .coach-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+  transition: filter .4s, transform .4s;
+}
+.coach-directory-page .coach-card:hover .coach-image img {
+  filter: grayscale(0);
+  transform: scale(1.03);
+}
+.coach-directory-page .score {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: rgb(10 11 10 / 82%);
+  color: #fff;
+  font: 700 12px "Manrope", sans-serif;
+}
+.coach-directory-page .coach-meta {
+  position: relative;
+  min-height: 116px;
+  padding: 20px 14px;
+}
+.coach-directory-page .coach-meta h3 {
+  padding-inline-end: 48px;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-meta p {
+  margin-top: 6px;
+  padding-inline-end: 48px;
+  color: var(--directory-muted);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-price {
+  display: block;
+  margin-top: 10px;
+  padding-inline-end: 48px;
+  color: var(--directory-acid);
+  font: 700 12px "Manrope", "Vazirmatn", sans-serif;
+}
+.coach-directory-page .coach-card-arrow {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 24px;
+  bottom: 28px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--directory-acid);
+  color: var(--on-brand);
+}
+.coach-directory-page .coach-card-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+[dir="rtl"] .coach-directory-page .coach-card-arrow svg {
+  transform: scaleX(-1);
+}
+.coach-directory-page .api-state {
+  min-height: 170px;
+  padding: 35px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  text-align: center;
+  border: 1px dashed var(--directory-line);
+  color: var(--directory-muted);
+}
+.coach-directory-page .api-state strong {
+  color: var(--directory-text);
+}
+.coach-directory-page .api-state.error span {
+  max-width: 650px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .pagination {
+  margin-top: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.coach-directory-page .pagination button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--directory-line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--directory-text);
+  font-weight: 700;
+}
+.coach-directory-page .pagination button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+.coach-directory-page .pagination span {
+  color: var(--directory-muted);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .coach-directory-page .coach-grid.listing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .coach-directory-page .coach-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
+  .coach-directory-page .page-hero {
+    min-height: 330px;
+    padding: 70px 22px 45px;
+  }
+  .coach-directory-page .page-hero h1 {
+    font-size: 46px;
+  }
+  .coach-directory-page .listing-wrap {
+    padding: 42px 20px 80px;
+  }
+  .coach-directory-page .filter-bar input {
+    flex-basis: 100%;
+  }
+  .coach-directory-page .coach-grid.listing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-directory-page .coach-card:last-child {
+    grid-column: auto;
+  }
+}
