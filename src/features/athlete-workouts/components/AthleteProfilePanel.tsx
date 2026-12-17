@@ -336,7 +336,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 value={avatarUrl}
                 onChange={(event) => setAvatarUrl(event.target.value)}
                 className={inputClass}
-                placeholder="/api/v1/media/..."
+                placeholder="آدرس تصویر پروفایل"
                 dir="ltr"
               />
             </Field>
