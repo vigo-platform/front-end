@@ -363,5 +363,15 @@ function NotificationsPage({ items, onRead, onAllRead }: { items: NotificationIt
 }
 function SettingsPage({ dark, setDark }: { dark: boolean; setDark: (v: boolean) => void }) {
   const { t, i18n } = useTranslation()
-  return <div className="cw-settings-grid"><Card><SectionTitle title={t('coachWorkspace.copy.language_and_direction')}/><div className="cw-setting-row"><div><b>{t('coachWorkspace.copy.dashboard_language')}</b><p>{t('coachWorkspace.copy.the_interface_direction_changes_with_the_selected_language')}</p></div><div className="cw-segmented"><button className={i18n.language === 'fa' ? 'active' : ''} onClick={() => i18n.changeLanguage('fa')}>{t('coachWorkspace.copy.persian')}</button><button className={i18n.language === 'en' ? 'active' : ''} onClick={() => i18n.changeLanguage('en')}>English</button></div></div></Card><Card><SectionTitle title={t('coachWorkspace.copy.appearance')}/><div className="cw-setting-row"><div><b>{t('coachWorkspace.copy.dark_mode')}</b><p>{t('coachWorkspace.copy.suitable_for_low_light_environments')}</p></div><button className={`cw-switch ${dark ? 'on' : ''}`} onClick={() => setDark(!dark)}><i/></button></div></Card></div>
+  const fa = i18n.resolvedLanguage?.startsWith('fa')
+  return <div className="cw-settings-grid">
+    <Card><SectionTitle title={t('coachWorkspace.copy.language_and_direction')}/><div className="cw-setting-content">
+      <b>{fa ? 'زبان داشبورد' : 'Dashboard language'}</b><p>{fa ? 'زبان رابط و جهت نمایش را انتخاب کنید.' : 'Choose the interface language and direction.'}</p>
+      <div className="cw-setting-options"><button className={fa ? 'active' : ''} onClick={() => void i18n.changeLanguage('fa')}>فارسی</button><button className={!fa ? 'active' : ''} onClick={() => void i18n.changeLanguage('en')}>English</button></div>
+    </div></Card>
+    <Card><SectionTitle title={t('coachWorkspace.copy.appearance')}/><div className="cw-setting-content">
+      <b>{fa ? 'ظاهر داشبورد' : 'Dashboard appearance'}</b><p>{fa ? 'حالت روشن یا تیره را انتخاب کنید.' : 'Choose light or dark appearance.'}</p>
+      <div className="cw-setting-options"><button className={!dark ? 'active' : ''} onClick={() => setDark(false)}>{fa ? 'روشن' : 'Light'}</button><button className={dark ? 'active' : ''} onClick={() => setDark(true)}>{fa ? 'تیره' : 'Dark'}</button></div>
+    </div></Card>
+  </div>
 }
