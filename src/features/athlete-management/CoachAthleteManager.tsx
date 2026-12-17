@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { athleteStatuses, invitationStatuses, errorKey, type Athlete, type AthleteApi, type Invitation, type Lookup, type Page, type Update } from './api'
 import { Badge, Button, Field, Icon, Modal, type IconName } from './ui'
@@ -123,33 +124,55 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
 }
 
 function Select({ label, value, change, options }: { label: string; value: string; change: (value: string) => void; options: [string, string][] }) {
-  const { t } = useTranslation('athleteManagement')
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ top: number; left: number; width: number; maxHeight: number }>({ top: 0, left: 0, width: 0, maxHeight: 256 })
   const selected = options.find(([key]) => key === value)?.[1] ?? options[0]?.[1] ?? label
+
   useEffect(() => {
     if (!open) return
+    const updatePosition = () => {
+      const rect = trigger.current?.getBoundingClientRect()
+      if (!rect) return
+      const spaceBelow = window.innerHeight - rect.bottom - 12
+      const spaceAbove = rect.top - 12
+      const openAbove = spaceBelow < 190 && spaceAbove > spaceBelow
+      const maxHeight = Math.max(112, Math.min(280, openAbove ? spaceAbove : spaceBelow))
+      const width = Math.max(rect.width, 176)
+      const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))
+      setPosition({ top: openAbove ? Math.max(8, rect.top - maxHeight - 7) : rect.bottom + 7, left, width, maxHeight })
+    }
     const closeOutside = (event: MouseEvent) => {
-      if (root.current && !root.current.contains(event.target as Node)) setOpen(false)
+      const target = event.target as Node
+      if (root.current?.contains(target) || menu.current?.contains(target)) return
+      setOpen(false)
     }
     const closeEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
     document.addEventListener('mousedown', closeOutside)
     document.addEventListener('keydown', closeEscape)
     return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
       document.removeEventListener('mousedown', closeOutside)
       document.removeEventListener('keydown', closeEscape)
     }
   }, [open])
+
   return <div ref={root} className="relative min-w-[138px]">
-    <button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border-default bg-surface px-3.5 text-sm font-semibold text-fg shadow-sm transition hover:border-brand/60 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
+    <button ref={trigger} type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border-default bg-surface px-3.5 text-sm font-semibold text-fg shadow-sm transition hover:border-brand/60 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
       <span className="truncate">{selected}</span>
       <Icon name="chevron" size={16} className={`shrink-0 text-fg-muted transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}/>
     </button>
-    {open && <div role="listbox" aria-label={label} className="absolute end-0 top-[calc(100%+7px)] z-30 max-h-64 min-w-full overflow-y-auto rounded-xl border border-border-default bg-surface p-1.5 shadow-xl">
+    {open && createPortal(<div ref={menu} role="listbox" aria-label={label} style={{ position: 'fixed', top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }} className="z-[100] overflow-y-auto rounded-xl border border-border-default bg-surface p-1.5 shadow-2xl">
       {options.map(([key, text]) => <button key={key} type="button" role="option" aria-selected={key === value} onClick={() => { change(key); setOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition hover:bg-surface-subtle ${key === value ? 'bg-brand/10 font-bold text-fg' : 'text-fg-secondary'}`}>
         <span>{text}</span>{key === value && <Icon name="check" size={15} className="shrink-0 text-brand"/>}
       </button>)}
-    </div>}
+    </div>, document.body)}
   </div>
 }
 const tones = ['bg-[#ebeed9] text-[#4f5b24]', 'bg-[#ece6f6] text-[#56416f]', 'bg-[#f3e7db] text-[#6b4a2c]', 'bg-[#e5edf4] text-[#34556b]', 'bg-[#f3e6e9] text-[#703e4a]', 'bg-[#e4eee6] text-[#345944]']
