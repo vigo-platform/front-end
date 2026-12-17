@@ -117,3 +117,19 @@
  .cw-card{border-radius:15px}
  .cw-quick{min-height:62px;padding:8px}
 }
+
+
+/* Coach profile read-only and validation states. */
+.cw-profile-read-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cw-profile-read-grid>div{min-width:0;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--shell)}
+.cw-profile-read-grid small,.cw-profile-read-grid b{display:block}
+.cw-profile-read-grid small{margin-bottom:7px;color:var(--muted);font-size:10px}
+.cw-profile-read-grid b,.cw-profile-read-grid p{margin:0;color:var(--ink);font-size:12px;line-height:1.9;overflow-wrap:anywhere}
+.cw-profile-read-wide{grid-column:1/-1}
+.cw-profile-summary .cw-form-actions{justify-content:center}
+.cw-field-wrap{display:grid;align-content:start;gap:6px;min-width:0}
+.cw-field-error{display:block;color:var(--danger,var(--danger-fg,#dc2626));font-size:11px;line-height:1.7}
+.cw-profile-form-error{flex:1;min-width:0;color:var(--danger,var(--danger-fg,#dc2626));font-size:11px;line-height:1.8}
+.cw-profile-form-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.cw-profile-save-actions{align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:760px){.cw-profile-read-grid{grid-template-columns:1fr}.cw-profile-save-actions{align-items:stretch}.cw-profile-form-error{flex-basis:100%}.cw-profile-form-buttons{justify-content:flex-end}}
