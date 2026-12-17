@@ -404,10 +404,10 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 }
 
 
-/* Vigo reference system: carry the public charcoal/lime palette into workspaces. */
-.workspace-frame,
-.athlete-workspace,
-.admin-vigo-root {
+/* Vigo reference system: carry the public charcoal/lime palette into dark workspaces. */
+:root[data-theme='dark'] .workspace-frame,
+:root[data-theme='dark'] .athlete-workspace,
+:root[data-theme='dark'] .admin-vigo-root {
   --page: #080a08;
   --surface: #101210;
   --surface-subtle: #101210;
@@ -431,28 +431,33 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
   --success-border: rgb(223 255 0 / 25%);
   --success-foreground: #dfff00;
 }
-.workspace-frame { background: #080a08; }
-.workspace-frame > .workspace-main { background: #101210; border-color: rgb(255 255 255 / 12%); }
-.workspace-frame > .workspace-sidebar { background: #101210; border-color: rgb(255 255 255 / 12%); }
-.workspace-frame .workspace-scroll { color: #f7f8f4; }
-.athlete-workspace { background: #080a08; }
-.athlete-shell { background: #101210; border-color: rgb(255 255 255 / 12%); box-shadow: 0 22px 70px rgb(0 0 0 / 32%); }
-.athlete-sidebar, .athlete-topbar { background: #101210; border-color: rgb(255 255 255 / 12%); }
-.athlete-content { color: #f7f8f4; }
-.athlete-nav-item.active { background: #dfff00; color: #0a0b08; }
-.athlete-nav-item:hover, .athlete-top-icon:hover, .workspace-icon:hover { background: #171917; }
-.admin-vigo-root { background: #080a08; --av-lime: #dfff00; --av-lime-deep: #edff70; }
-.admin-vigo-shell { background: #101210; border-color: rgb(255 255 255 / 12%); box-shadow: 0 22px 70px rgb(0 0 0 / 32%); }
-.admin-vigo-sidebar, .admin-vigo-topbar { background: #101210; border-color: rgb(255 255 255 / 12%); }
-.admin-vigo-nav button.active { background: #dfff00; color: #0a0b08; }
-.admin-primary-btn, .admin-quick-grid button > span { background: #dfff00; color: #0a0b08; }
-.admin-vigo-root .admin-hero { background: #080a08; }
-.admin-vigo-root .vigo-metric.metric-accent { background: #dfff00; color: #0a0b08; }
-.admin-vigo-root .vigo-metric.metric-accent small,
-.admin-vigo-root .vigo-metric.metric-accent p { color: #303a12 !important; }
-.admin-vigo-root .tone-success { background: rgb(223 255 0 / 10%); color: #dfff00; }
-.admin-vigo-root .tone-warning { background: #3a3020; color: #f1d58d; }
-.admin-vigo-root .tone-danger { background: #3b2925; color: #f0b0a1; }
+:root[data-theme='dark'] .workspace-frame { background: #080a08; }
+:root[data-theme='dark'] .workspace-frame > .workspace-main,
+:root[data-theme='dark'] .workspace-frame > .workspace-sidebar { background: #101210; border-color: rgb(255 255 255 / 12%); }
+:root[data-theme='dark'] .workspace-frame .workspace-scroll { color: #f7f8f4; }
+:root[data-theme='dark'] .athlete-workspace { background: #080a08; }
+:root[data-theme='dark'] .athlete-shell { background: #101210; border-color: rgb(255 255 255 / 12%); box-shadow: 0 22px 70px rgb(0 0 0 / 32%); }
+:root[data-theme='dark'] .athlete-sidebar,
+:root[data-theme='dark'] .athlete-topbar { background: #101210; border-color: rgb(255 255 255 / 12%); }
+:root[data-theme='dark'] .athlete-content { color: #f7f8f4; }
+:root[data-theme='dark'] .athlete-nav-item.active { background: #dfff00; color: #0a0b08; }
+:root[data-theme='dark'] .athlete-nav-item:hover,
+:root[data-theme='dark'] .athlete-top-icon:hover,
+:root[data-theme='dark'] .workspace-icon:hover { background: #171917; }
+:root[data-theme='dark'] .admin-vigo-root { background: #080a08; --av-lime: #dfff00; --av-lime-deep: #edff70; }
+:root[data-theme='dark'] .admin-vigo-shell { background: #101210; border-color: rgb(255 255 255 / 12%); box-shadow: 0 22px 70px rgb(0 0 0 / 32%); }
+:root[data-theme='dark'] .admin-vigo-sidebar,
+:root[data-theme='dark'] .admin-vigo-topbar { background: #101210; border-color: rgb(255 255 255 / 12%); }
+:root[data-theme='dark'] .admin-vigo-nav button.active { background: #dfff00; color: #0a0b08; }
+:root[data-theme='dark'] .admin-primary-btn,
+:root[data-theme='dark'] .admin-quick-grid button > span { background: #dfff00; color: #0a0b08; }
+:root[data-theme='dark'] .admin-vigo-root .admin-hero { background: #080a08; }
+:root[data-theme='dark'] .admin-vigo-root .vigo-metric.metric-accent { background: #dfff00; color: #0a0b08; }
+:root[data-theme='dark'] .admin-vigo-root .vigo-metric.metric-accent small,
+:root[data-theme='dark'] .admin-vigo-root .vigo-metric.metric-accent p { color: #303a12 !important; }
+:root[data-theme='dark'] .admin-vigo-root .tone-success { background: rgb(223 255 0 / 10%); color: #dfff00; }
+:root[data-theme='dark'] .admin-vigo-root .tone-warning { background: #3a3020; color: #f1d58d; }
+:root[data-theme='dark'] .admin-vigo-root .tone-danger { background: #3b2925; color: #f0b0a1; }
 
 /* The coach workspace has its own component palette; keep it in sync in dark mode. */
 :root[data-theme='dark'] .cd-dashboard {
@@ -474,8 +479,3 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 :root[data-theme='dark'] .cd-rejection-note { background: #3a3020; color: #f1d58d; }
 :root[data-theme='dark'] .cd-dashboard button:focus-visible,
 :root[data-theme='dark'] .cd-dashboard a:focus-visible { outline-color: #dfff00; }
-
-@media (max-width: 760px) {
-  .workspace-frame, .athlete-workspace { background: #080a08; }
-  .admin-vigo-root { background: #080a08; }
-}
