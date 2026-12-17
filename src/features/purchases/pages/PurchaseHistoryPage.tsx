@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
@@ -56,6 +56,24 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
   const [error, setError] = useState('')
   const [filterDraft, setFilterDraft] = useState({ ...emptyFilters })
   const [filters, setFilters] = useState<Record<string, string>>({})
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false)
+  const statusFilterRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!statusMenuOpen) return
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!statusFilterRef.current?.contains(event.target as Node)) setStatusMenuOpen(false)
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setStatusMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [statusMenuOpen])
 
   useEffect(() => {
     if (!accessToken) return
@@ -168,16 +186,50 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
 
         {isOrders && (
           <form onSubmit={applyFilters} className="grid gap-3 rounded-2xl bg-surface-subtle p-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-[10px] font-semibold text-fg-secondary">
-              {t('purchaseHistory.orderStatus')}
-              <select value={filterDraft.status} onChange={(event) => setFilterDraft((value) => ({ ...value, status: event.target.value }))} className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-xs text-fg">
-                <option value="">{t('purchaseHistory.allStatuses')}</option>
-                <option value="CREATED">CREATED</option>
-                <option value="PROCESSING">PROCESSING</option>
-                <option value="SETTLED">SETTLED</option>
-                <option value="CANCELLED">CANCELLED</option>
-              </select>
-            </label>
+            <div ref={statusFilterRef} className="relative text-[10px] font-semibold text-fg-secondary">
+              <span>{t('purchaseHistory.orderStatus')}</span>
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={statusMenuOpen}
+                onClick={() => setStatusMenuOpen((open) => !open)}
+                className="mt-1 flex h-10 w-full items-center justify-between rounded-lg border border-border-default bg-surface px-3 text-xs font-medium text-fg shadow-sm transition hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+              >
+                <span>{filterDraft.status || t('purchaseHistory.allStatuses')}</span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`h-4 w-4 text-fg-muted transition-transform ${statusMenuOpen ? 'rotate-180' : ''}`}>
+                  <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {statusMenuOpen && (
+                <div role="listbox" aria-label={t('purchaseHistory.orderStatus')} className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-border-default bg-surface p-1.5 shadow-xl shadow-black/10 ring-1 ring-black/5">
+                  {[
+                    { value: '', label: t('purchaseHistory.allStatuses') },
+                    { value: 'CREATED', label: 'CREATED' },
+                    { value: 'PROCESSING', label: 'PROCESSING' },
+                    { value: 'SETTLED', label: 'SETTLED' },
+                    { value: 'CANCELLED', label: 'CANCELLED' },
+                  ].map((option) => {
+                    const selected = filterDraft.status === option.value
+                    return (
+                      <button
+                        key={option.value || 'all'}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => {
+                          setFilterDraft((value) => ({ ...value, status: option.value }))
+                          setStatusMenuOpen(false)
+                        }}
+                        className={`flex min-h-9 w-full items-center justify-between rounded-lg px-3 text-right text-xs transition ${selected ? 'bg-brand/10 font-bold text-fg' : 'text-fg-secondary hover:bg-surface-muted hover:text-fg'}`}
+                      >
+                        <span>{option.label}</span>
+                        {selected && <span aria-hidden="true" className="text-sm font-bold text-brand">✓</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
             {([
               ['orderId', t('purchaseHistory.orderId'), 1],
               ['purchaseReference', t('purchaseHistory.purchaseReference'), 1],
