@@ -120,7 +120,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
         notificationService.getNotifications(accessToken, 0, 100),
         notificationService.getUnreadCount(accessToken),
         coachFileService.list(accessToken, 0, 100),
-        apiRequest<UserProfile>('/api/v1/users/me', { headers: { Authorization: `Bearer ${accessToken}` } }),
+        userService.getMe(accessToken),
       ])
       if (!alive) return
       if (results[0].status === 'fulfilled') setProfile(results[0].value)
@@ -129,7 +129,19 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       if (results[3].status === 'fulfilled') setNotifications(results[3].value.items ?? [])
       if (results[4].status === 'fulfilled') setUnread(results[4].value.unread_count ?? 0)
       if (results[5].status === 'fulfilled') setFiles(results[5].value.content ?? [])
-      if (results[6].status === 'fulfilled') setAccount(results[6].value.data ?? {})
+      if (results[6].status === 'fulfilled') {
+        const current = results[6].value
+        setAccount({
+          displayName: current.display_name,
+          email: current.email,
+          phone: current.phone ?? undefined,
+          birthDate: current.birth_date ?? undefined,
+          gender: current.gender,
+          avatarUrl: current.avatar_url ?? undefined,
+          role: current.role,
+          status: current.status,
+        })
+      }
       const failedResult = results.find(result => result.status === 'rejected')
       if (failedResult?.status === 'rejected') setError(getUserErrorMessage(failedResult.reason, t, 'errors.loadData'))
       setLoading(false)
@@ -263,7 +275,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
   const [specialties, setSpecialties] = useState(profile?.specialties.join('، ') || '')
   const [experience, setExperience] = useState(String(profile?.experience_years ?? 0))
   const [instagram, setInstagram] = useState(profile?.instagram_handle || '')
-  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '')
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || account.avatarUrl || '')
   const [saving, setSaving] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [imageMessage, setImageMessage] = useState('')
