@@ -85,10 +85,8 @@ function PublicCoachingExperience() {
       <main className={`coach-directory-page inner-page ${coachId && !planId ? 'coach-profile-page' : ''} ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
         {!coachId ? (
           <>
-            <section className="page-hero">
-              <span>{isPreview ? tr('Vigo preview', 'پیش‌نمایش ویگو') : tr('Vigo verified coaches', 'مربیان تأییدشده ویگو')}</span>
-              <h1>{tr('Find your coach', 'مربی خودت را پیدا کن')}</h1>
-              <p>{tr("Choose your goal and training style. We'll build the rest together.", 'هدف و سبک تمرینت را انتخاب کن؛ بقیه مسیر را با هم می‌سازیم.')}</p>
+            <section className="directory-search-heading">
+              <h1>{tr('Find a coach', 'جستجوی مربی')}</h1>
             </section>
 
             <section className="listing-wrap" id="coach-directory">

@@ -1,3 +1,4 @@
+import { registerAthleteManagement } from './features/athlete-management/copy'
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
@@ -120,6 +121,7 @@ const resources = {
         "delivered": "Delivered",
         "quick_access": "Quick access",
         "subscriptions": "Subscriptions",
+        "settings": "Settings",
         "upload_program": "Upload program",
         "edit_profile": "Edit profile",
         "recent_notifications": "Recent notifications",
@@ -254,6 +256,7 @@ const resources = {
         "purchases": "Purchases & subscriptions",
         "orders": "Orders",
         "subscriptions": "Subscriptions",
+        "settings": "Settings",
       },
       "storage": {"title":"Files","subtitle":"Manage training files shared between coaches and athletes.","athleteTitle":"Shared files","athleteSubtitle":"Files your coach has shared with you.","uploadTitle":"Upload a file","athleteId":"Athlete ID","athleteIdHelp":"Enter the athlete UUID. Athlete relationship lookup is not available in the current Bruno collection.","category":"Category","fileTitle":"File title","description":"Description","optionalDescription":"Add a short description (optional)","chooseFile":"Choose file","upload":"Upload file","uploading":"Uploading...","uploadSuccess":"File uploaded successfully.","uploadError":"Could not upload the file.","files":"Files","noFiles":"No files have been shared yet.","loadError":"Could not load files.","refresh":"Refresh","allCategories":"All categories","WORKOUT":"Workout","DIET":"Diet","SUPPLEMENT":"Supplement","OTHER":"Other","details":"File details","versions":"Version history","version":"Version","latest":"Latest","originalName":"Original filename","uploadedAt":"Uploaded","changeNote":"Change note","changeNotePlaceholder":"Describe what changed in this version (optional)","addVersion":"Add new version","addingVersion":"Uploading version...","versionSuccess":"New version uploaded.","versionError":"Could not upload the new version.","download":"Download latest","downloadVersion":"Download version","edit":"Edit details","save":"Save changes","saving":"Saving...","cancel":"Cancel","updateSuccess":"File details updated.","updateError":"Could not update file details.","delete":"Delete file","deleteConfirm":"Delete this file? It will no longer appear in the file list.","deleteSuccess":"File deleted.","deleteError":"Could not delete the file.","noDescription":"No description","size":"Size","contentType":"File type","page":"Page","of":"of","previous":"Previous","next":"Next","fileTooLarge":"The file exceeds the 20 MiB upload limit.","emptyVersions":"No version information is available."},
       "workspace": {
@@ -392,6 +395,7 @@ const resources = {
         "saveData": "We couldn't save your changes. Please try again.",
         "action": "We couldn't complete this action. Please try again.",
         "sessionExpired": "Your session has expired. Please sign in again.",
+        "unauthorized": "You are not authorized to access this information. Please check your account permissions.",
         "invalidCredentials": "The sign-in details are incorrect. Please check and try again.",
         "forbidden": "You don't have permission to do this.",
         "notFound": "The requested information couldn't be found.",
@@ -1188,6 +1192,7 @@ const resources = {
         "delivered": "تحویل شده",
         "quick_access": "دسترسی سریع",
         "subscriptions": "اشتراک‌ها",
+        "settings": "تنظیمات",
         "upload_program": "آپلود برنامه",
         "edit_profile": "ویرایش پروفایل",
         "recent_notifications": "اعلان‌های اخیر",
@@ -1322,6 +1327,7 @@ const resources = {
         "purchases": "خریدها و اشتراک‌ها",
         "orders": "سفارش‌ها",
         "subscriptions": "اشتراک‌ها",
+        "settings": "تنظیمات",
         "browsePlans": "مشاهده برنامه‌ها"
       },
       "storage": {"title":"مدیریت فایل‌ها","subtitle":"مدیریت فایل‌های تمرینی به‌اشتراک‌گذاشته‌شده میان مربی و ورزشکار.","athleteTitle":"فایل‌های اشتراکی","athleteSubtitle":"فایل‌هایی که مربی با شما به اشتراک گذاشته است.","uploadTitle":"بارگذاری فایل","athleteId":"شناسه ورزشکار","athleteIdHelp":"شناسه UUID ورزشکار را وارد کنید. در کالکشن فعلی Bruno امکان دریافت فهرست ارتباطات ورزشکاران وجود ندارد.","category":"دسته‌بندی","fileTitle":"عنوان فایل","description":"توضیحات","optionalDescription":"توضیح کوتاهی بنویسید (اختیاری)","chooseFile":"انتخاب فایل","upload":"بارگذاری فایل","uploading":"در حال بارگذاری...","uploadSuccess":"فایل با موفقیت بارگذاری شد.","uploadError":"بارگذاری فایل انجام نشد.","files":"فایل‌ها","noFiles":"هنوز فایلی با شما به اشتراک گذاشته نشده است.","loadError":"دریافت فهرست فایل‌ها انجام نشد.","refresh":"بارگذاری مجدد","allCategories":"همه دسته‌بندی‌ها","WORKOUT":"تمرین","DIET":"رژیم غذایی","SUPPLEMENT":"مکمل","OTHER":"سایر","details":"جزئیات فایل","versions":"تاریخچه نسخه‌ها","version":"نسخه","latest":"آخرین نسخه","originalName":"نام اصلی فایل","uploadedAt":"زمان بارگذاری","changeNote":"توضیح تغییرات","changeNotePlaceholder":"تغییرات این نسخه را توضیح دهید (اختیاری)","addVersion":"افزودن نسخه جدید","addingVersion":"در حال بارگذاری نسخه...","versionSuccess":"نسخه جدید با موفقیت بارگذاری شد.","versionError":"بارگذاری نسخه جدید انجام نشد.","download":"دانلود آخرین نسخه","downloadVersion":"دانلود نسخه","edit":"ویرایش مشخصات","save":"ذخیره تغییرات","saving":"در حال ذخیره...","cancel":"انصراف","updateSuccess":"مشخصات فایل به‌روزرسانی شد.","updateError":"به‌روزرسانی مشخصات فایل انجام نشد.","delete":"حذف فایل","deleteConfirm":"این فایل حذف شود؟ پس از حذف، در فهرست فایل‌ها نمایش داده نخواهد شد.","deleteSuccess":"فایل حذف شد.","deleteError":"حذف فایل انجام نشد.","noDescription":"بدون توضیحات","size":"حجم","contentType":"نوع فایل","page":"صفحه","of":"از","previous":"قبلی","next":"بعدی","fileTooLarge":"حجم فایل از محدودیت ۲۰ مگابایت بیشتر است.","emptyVersions":"اطلاعاتی از نسخه‌های فایل در دسترس نیست."},
@@ -1461,6 +1467,7 @@ const resources = {
         "saveData": "ذخیره تغییرات انجام نشد. لطفاً دوباره تلاش کنید.",
         "action": "انجام این عملیات ممکن نیست. لطفاً دوباره تلاش کنید.",
         "sessionExpired": "نشست شما به پایان رسیده است. لطفاً دوباره وارد شوید.",
+        "unauthorized": "برای دریافت این اطلاعات مجوز دسترسی وجود ندارد. سطح دسترسی حساب را بررسی کنید.",
         "invalidCredentials": "اطلاعات ورود صحیح نیست. لطفاً آن‌ها را بررسی و دوباره تلاش کنید.",
         "forbidden": "شما اجازه انجام این کار را ندارید.",
         "notFound": "اطلاعات درخواستی پیدا نشد.",
@@ -2155,7 +2162,7 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'en',
+    fallbackLng: 'fa',
     supportedLngs: ['en', 'fa'],
     load: 'languageOnly',
     nonExplicitSupportedLngs: true,
@@ -2168,7 +2175,8 @@ i18n
     returnNull: false
   })
 
-syncDocumentLanguage(i18n.resolvedLanguage || i18n.language || 'en')
+registerAthleteManagement(i18n)
+syncDocumentLanguage(i18n.resolvedLanguage || i18n.language || 'fa')
 i18n.on('languageChanged', syncDocumentLanguage)
 
 export default i18n

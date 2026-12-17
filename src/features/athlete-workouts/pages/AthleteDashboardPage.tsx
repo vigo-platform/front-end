@@ -14,6 +14,7 @@ import AthleteFilesPanel from '../components/AthleteFilesPanel'
 import AthleteNotificationsPanel from '../components/AthleteNotificationsPanel'
 import AthleteProfilePanel from '../components/AthleteProfilePanel'
 import Spinner from '../../../shared/components/feedback/Spinner'
+import { useTheme } from '../../../shared/theme/useTheme'
 
 type Props = {
   isPreview?: boolean
@@ -23,6 +24,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const { accessToken, user, updateUser, signOut } = useAuth()
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
+  const { theme, setTheme } = useTheme()
   const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const translate = (fa: string, en: string) => (isPersian ? fa : en)
   const location = useLocation()
@@ -33,7 +35,9 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
       ? 'notifications'
       : location.pathname.endsWith('/profile')
         ? 'profile'
-        : 'overview'
+        : location.pathname.endsWith('/settings')
+          ? 'settings'
+          : 'overview'
 
   const [profile, setProfile] = useState<UserProfile | null>(user)
   const [files, setFiles] = useState<StoredFile[]>([])
@@ -240,7 +244,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
                   ? translate('فایل‌های من', 'My files')
                   : section === 'notifications'
                     ? translate('اعلان‌ها', 'Notifications')
-                    : translate('پروفایل', 'Profile')}
+                    : section === 'settings' ? translate('تنظیمات', 'Settings') : translate('پروفایل', 'Profile')}
             </h1>
             <p className="mt-2 text-sm text-fg-muted">
               {translate(
@@ -264,6 +268,24 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           <div className="flex min-h-48 items-center justify-center">
             <Spinner size="lg" />
           </div>
+        ) : section === 'settings' ? (
+          <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+            <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
+              <h2 className="text-base font-bold text-fg">{translate('زبان و جهت', 'Language & direction')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{translate('زبان رابط و جهت نمایش را انتخاب کنید.', 'Choose the interface language and direction.')}</p>
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>فارسی</button>
+                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>English</button>
+              </div>
+            </div>
+            <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
+              <h2 className="text-base font-bold text-fg">{translate('ظاهر داشبورد', 'Dashboard appearance')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{translate('حالت روشن یا تیره را انتخاب کنید.', 'Choose light or dark appearance.')}</p>
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+                {(['light', 'dark'] as const).map(mode => <button key={mode} type="button" onClick={() => setTheme(mode)} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${theme === mode ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{mode === 'light' ? translate('روشن', 'Light') : translate('تیره', 'Dark')}</button>)}
+              </div>
+            </div>
+          </section>
         ) : section === 'overview' ? (
           <AthleteOverview
             profile={profile}
