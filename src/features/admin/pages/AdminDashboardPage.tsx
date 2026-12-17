@@ -338,18 +338,29 @@ function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awa
   const gender = profile?.gender === 'MALE' ? (fa ? 'مرد' : 'Male') : profile?.gender === 'FEMALE' ? (fa ? 'زن' : 'Female') : profile?.gender === 'OTHER' ? (fa ? 'سایر' : 'Other') : '—'
   return <div className="admin-profile-layout"><section className="admin-panel admin-profile-card"><div className="profile-cover"/>{profile?.avatar_url ? <img className="profile-big-avatar" src={profile.avatar_url} alt="" /> : <span className="profile-big-avatar">{(profile?.display_name || 'A').slice(0,1)}</span>}<h2>{profile?.display_name || '—'}</h2><p>{profile?.email || '—'}</p><Badge tone="success">{profile?.status || (fa ? 'مدیر' : 'Administrator')}</Badge><div className="profile-meta"><span><small>{fa ? 'نقش' : 'Role'}</small><b>{profile?.role || 'ADMIN'}</b></span><span><small>{fa ? 'وضعیت' : 'Status'}</small><b>{profile?.status || '—'}</b></span></div></section><section className="admin-panel admin-profile-details"><PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'}/>{loading ? <div className="admin-loading">Loading…</div> : <div className="admin-profile-fields">{[[fa?'نام نمایشی':'Display name',profile?.display_name],[fa?'ایمیل':'Email',profile?.email],[fa?'شماره تماس':'Phone',profile?.phone],[fa?'تاریخ تولد':'Birth date',dateLabel(profile?.birth_date,lang)],[fa?'جنسیت':'Gender',gender],[fa?'نقش':'Role',profile?.role],[fa?'وضعیت':'Status',profile?.status],[fa?'تاریخ عضویت':'Joined',dateLabel(profile?.created_at,lang)],[fa?'آخرین به‌روزرسانی':'Last updated',dateLabel(profile?.updated_at,lang)],[fa?'شناسه کاربر':'User ID',profile?.user_id]].map(([k,v])=><div key={String(k)}><small>{k}</small><b>{v || '—'}</b></div>)}</div>}</section></div>
 }
-function SettingsView({ lang, theme, setTheme, setLanguage }: { lang: 'fa'|'en'; theme: string; setTheme: (v: 'light'|'dark'|'system') => void; setLanguage: (v: 'fa'|'en') => void }) {
-  const fa = lang === 'fa'
-  return <div className="admin-settings-grid">
-    <section className="admin-panel"><PanelTitle title={fa ? 'زبان و جهت' : 'Language & direction'}/><div className="admin-setting-content">
-      <b>{fa ? 'زبان داشبورد' : 'Dashboard language'}</b><p>{fa ? 'زبان رابط و جهت نمایش را انتخاب کنید.' : 'Choose the interface language and direction.'}</p>
-      <div className="admin-setting-options"><button className={fa ? 'selected' : ''} onClick={() => setLanguage('fa')}>فارسی</button><button className={!fa ? 'selected' : ''} onClick={() => setLanguage('en')}>English</button></div>
-    </div></section>
-    <section className="admin-panel"><PanelTitle title={fa ? 'ظاهر' : 'Appearance'}/><div className="admin-setting-content">
-      <b>{fa ? 'ظاهر داشبورد' : 'Dashboard appearance'}</b><p>{fa ? 'حالت روشن یا تیره را انتخاب کنید.' : 'Choose light or dark appearance.'}</p>
-      <div className="admin-setting-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => setTheme('light')}>{fa ? 'روشن' : 'Light'}</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => setTheme('dark')}>{fa ? 'تیره' : 'Dark'}</button></div>
-    </div></section>
-  </div>
+function SettingsView({ theme, setTheme, setLanguage }: { lang: 'fa'|'en'; theme: string; setTheme: (v: 'light'|'dark'|'system') => void; setLanguage: (v: 'fa'|'en') => void }) {
+  const { i18n } = useTranslation()
+  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const translate = (fa: string, en: string) => isPersian ? fa : en
+  return (
+          <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+            <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
+              <h2 className="text-base font-bold text-fg">{translate('زبان و جهت', 'Language & direction')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{translate('زبان رابط و جهت نمایش را انتخاب کنید.', 'Choose the interface language and direction.')}</p>
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>فارسی</button>
+                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>English</button>
+              </div>
+            </div>
+            <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
+              <h2 className="text-base font-bold text-fg">{translate('ظاهر داشبورد', 'Dashboard appearance')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{translate('حالت روشن یا تیره را انتخاب کنید.', 'Choose light or dark appearance.')}</p>
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+                {(['light', 'dark'] as const).map(mode => <button key={mode} type="button" onClick={() => setTheme(mode)} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${theme === mode ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{mode === 'light' ? translate('روشن', 'Light') : translate('تیره', 'Dark')}</button>)}
+              </div>
+            </div>
+          </section>
+  )
 }
 
 export default AdminDashboardPage
