@@ -91,7 +91,6 @@ function AppRouter() {
               <Route path="plans" element={<CoachWorkspacePage isPreview />} />
               <Route path="plans/new" element={<CoachWorkspacePage isPreview />} />
               <Route path="plans/archived" element={<CoachWorkspacePage isPreview />} />
-              <Route path="athletes" element={<AthleteManagementPage />} />
               <Route path="subscriptions" element={<CoachWorkspacePage isPreview />} />
               <Route path="delivery" element={<CoachWorkspacePage isPreview />} />
               <Route path="files" element={<CoachWorkspacePage isPreview />} />
