@@ -280,7 +280,7 @@ function DirectoryCoachCard({ coach, locale, index, coachesPath }: { coach: Coac
         <CoachPhoto coach={coach} className="coach-photo-fill" />
         <span className="coach-card-number" aria-hidden="true">{formatNumber(index, locale).padStart(2, '0')}</span>
         {coach.has_active_plan && (
-          <span className="coach-plan-status">{t('coachDirectory.plansAvailable')}</span>
+          <span className="coach-plan-status">{t('coachDirectory.activePlan')}</span>
         )}
       </div>
       <div className="coach-meta">
@@ -296,7 +296,7 @@ function DirectoryCoachCard({ coach, locale, index, coachesPath }: { coach: Coac
           <div className="coach-price" dir="auto">
             <small>{t('common.startingFrom')}</small>
             {price != null
-              ? <strong>{formatNumber(price, locale)} {currencyLabel}</strong>
+              ? <strong>{formatNumber(price, locale)}{currencyLabel ? ` ${currencyLabel}` : ''}</strong>
               : <strong>{t('common.notListed')}</strong>}
           </div>
           <span className="coach-card-link">{t('common.viewProfile')}<Icon name="right" /></span>
