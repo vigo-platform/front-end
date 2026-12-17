@@ -20,7 +20,7 @@ function CoachPublicLayout({ children, title }: CoachPublicLayoutProps) {
           ? '/admin'
           : '/athlete'
   return (
-    <div className="min-h-screen bg-page text-fg">
+    <div className="coach-public-design min-h-screen bg-page text-fg">
       <PublicNavbar homePath={homePath} dashboardPath={isAuthenticated ? homePath : undefined} />
       <div className="px-4 pt-6 pb-5 sm:px-7 sm:pt-8">
         <div className="mx-auto w-full max-w-[1224px]">
