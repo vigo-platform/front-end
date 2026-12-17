@@ -37,6 +37,32 @@ const resources = {
         downloadFile: 'Download file', noNotifications: 'No notifications yet', allCaughtUp: 'You are all caught up.',
         notificationsError: 'Could not load notifications.', notificationsSubtitle: 'Updates about your training files and account.', sample: 'Sample', sessionNotice: 'Connection details are kept in this session only.',
       },
+      "athleteProfilePanel": {
+        "accountInformation": "ACCOUNT INFORMATION", "title": "My profile", "subtitle": "Manage your personal information and account details.",
+        "editProfile": "Edit profile", "displayName": "Display name", "profileImageUrl": "Profile image URL", "dateOfBirth": "Date of birth",
+        "chooseDateOfBirth": "Choose date of birth", "chooseDate": "Choose a date", "genderLabel": "Gender", "notSet": "Not set",
+        "nameNotSet": "Name not set", "phoneNumber": "Phone number", "accountRole": "Account role", "accountStatus": "Account status",
+        "accountCreated": "Account created", "lastUpdated": "Last updated", "editHint": "Select Edit profile to change your personal information.",
+        "previousMonth": "Previous month", "nextMonth": "Next month", "today": "Today",
+        "roles": { "athlete": "Athlete", "coach": "Coach", "admin": "Administrator" },
+        "status": { "active": "Active", "suspended": "Suspended" },
+        "gender": { "male": "Male", "female": "Female", "other": "Other" }
+      },
+      "purchaseAction": {
+        "title": "Purchase this plan", "signInDescription": "Sign in with an athlete account to purchase this plan.", "createError": "The order could not be created. Retry; the same purchase key will be reused.",
+        "checkoutLabel": "Plan checkout", "readyTitle": "Ready to get started?", "detailsNote": "The plan price and duration are saved when your order is created.",
+        "creatingOrder": "Creating order…", "continue": "Continue to checkout"
+      },
+      "orderCheckout": {
+        "invalidOrderId": "The order ID is invalid.", "loadError": "Could not load this order.", "activationPending": "Payment is recorded, but subscription activation is not confirmed yet. Retry this same request.",
+        "paymentError": "Test payment did not complete. You can retry this same order.", "backToOrders": "Back to orders", "planPurchase": "Plan purchase",
+        "order": "Order", "subtitle": "Saved order details and subscription activation status", "loading": "Loading order…", "selectedPlan": "Selected plan",
+        "activated": "Subscription activated", "savedAmount": "Saved amount", "planDuration": "Plan duration", "orderId": "Order ID", "createdAt": "Created at",
+        "settledAt": "Settled at", "subscriptionActivation": "Subscription activation", "purchaseCompleted": "Purchase completed",
+        "activationConfirmed": "Payment is settled and the User service confirmed subscription access.", "viewSubscriptions": "View subscriptions",
+        "testPayment": "Test payment", "testPaymentNote": "This action works only when test payment is enabled by the server environment.",
+        "processing": "Processing…", "runTestPayment": "Run test payment", "pageTitle": "Order checkout"
+      },
       "language": {
         "english": "English",
         "persian": "فارسی",
@@ -902,6 +928,32 @@ const resources = {
         noFiles: 'هنوز فایلی به اشتراک گذاشته نشده', noFilesDescription: 'فایل‌هایی که مربی با شما به اشتراک می‌گذارد، اینجا نمایش داده می‌شوند.',
         downloadFile: 'دانلود فایل', noNotifications: 'اعلانی وجود ندارد', allCaughtUp: 'همه اعلان‌ها را بررسی کرده‌اید.',
         notificationsError: 'بارگذاری اعلان‌ها ناموفق بود.', notificationsSubtitle: 'تازه‌ترین تغییرات مربوط به برنامه تمرینی و حساب شما.', sample: 'نمونه', sessionNotice: 'اطلاعات اتصال فقط در این نشست نگهداری می‌شود.',
+      },
+      "athleteProfilePanel": {
+        "accountInformation": "اطلاعات حساب کاربری", "title": "پروفایل من", "subtitle": "اطلاعات شخصی و وضعیت حساب خود را مدیریت کنید.",
+        "editProfile": "ویرایش پروفایل", "displayName": "نام نمایشی", "profileImageUrl": "آدرس تصویر پروفایل", "dateOfBirth": "تاریخ تولد",
+        "chooseDateOfBirth": "انتخاب تاریخ تولد", "chooseDate": "انتخاب تاریخ", "genderLabel": "جنسیت", "notSet": "ثبت نشده",
+        "nameNotSet": "نام ثبت نشده", "phoneNumber": "تلفن همراه", "accountRole": "نقش حساب", "accountStatus": "وضعیت حساب",
+        "accountCreated": "تاریخ ایجاد حساب", "lastUpdated": "آخرین تغییر", "editHint": "برای تغییر اطلاعات شخصی، گزینه ویرایش پروفایل را انتخاب کنید.",
+        "previousMonth": "ماه قبل", "nextMonth": "ماه بعد", "today": "امروز",
+        "roles": { "athlete": "ورزشکار", "coach": "مربی", "admin": "مدیر" },
+        "status": { "active": "فعال", "suspended": "تعلیق‌شده" },
+        "gender": { "male": "مرد", "female": "زن", "other": "سایر" }
+      },
+      "purchaseAction": {
+        "title": "خرید این پلن", "signInDescription": "برای خرید پلن ابتدا وارد حساب ورزشکار خود شوید.", "createError": "ساخت سفارش انجام نشد. دوباره تلاش کنید؛ درخواست با همان کلید خرید تکرار می‌شود.",
+        "checkoutLabel": "خرید پلن", "readyTitle": "آماده‌ای شروع کنی؟", "detailsNote": "مبلغ و مدت پلن هنگام ایجاد سفارش ثبت می‌شود.",
+        "creatingOrder": "در حال ثبت سفارش…", "continue": "ادامه و ثبت سفارش"
+      },
+      "orderCheckout": {
+        "invalidOrderId": "شناسه سفارش معتبر نیست.", "loadError": "دریافت سفارش ممکن نشد.", "activationPending": "پرداخت ثبت شده، اما فعال‌سازی اشتراک هنوز تأیید نشده است. همین درخواست را دوباره امتحان کنید.",
+        "paymentError": "پرداخت آزمایشی کامل نشد. می‌توانید همین سفارش را دوباره امتحان کنید.", "backToOrders": "بازگشت به سفارش‌ها", "planPurchase": "خرید پلن",
+        "order": "سفارش", "subtitle": "جزئیات ذخیره‌شده سفارش و وضعیت فعال‌سازی اشتراک", "loading": "در حال دریافت سفارش…", "selectedPlan": "پلن انتخاب‌شده",
+        "activated": "اشتراک فعال شد", "savedAmount": "مبلغ ثبت‌شده", "planDuration": "مدت پلن", "orderId": "شناسه سفارش", "createdAt": "زمان ثبت سفارش",
+        "settledAt": "زمان تسویه", "subscriptionActivation": "وضعیت فعال‌سازی اشتراک", "purchaseCompleted": "خرید با موفقیت تکمیل شد",
+        "activationConfirmed": "پرداخت تسویه شده و سرویس User فعال‌شدن دسترسی اشتراک را تأیید کرده است.", "viewSubscriptions": "مشاهده اشتراک‌ها",
+        "testPayment": "پرداخت آزمایشی", "testPaymentNote": "این گزینه فقط در محیط‌هایی کار می‌کند که پرداخت آزمایشی در سمت سرور فعال شده باشد.",
+        "processing": "در حال پرداخت…", "runTestPayment": "پرداخت آزمایشی و فعال‌سازی اشتراک", "pageTitle": "پرداخت سفارش"
       },
       "language": {
         "english": "English",
