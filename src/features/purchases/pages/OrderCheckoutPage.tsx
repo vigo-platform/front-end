@@ -44,7 +44,7 @@ function OrderCheckoutPage({ admin = false }: { admin?: boolean }) {
     }
     void loadOrder()
     return () => controller.abort()
-  }, [accessToken, orderId, fa])
+  }, [accessToken, orderId, t])
 
   async function retryPayment() {
     if (!accessToken || busy) return
