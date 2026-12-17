@@ -124,7 +124,7 @@ export function createAthleteApi(request: ApiRequest, accessToken?: string) {
       ...(signal ? { signal } : {}),
       ...(isCoachRequest ? { headers: { Authorization: `Bearer ${accessToken}` } } : {}),
     })
-    return response.data
+    return response?.data as T
   }
 
   return {
