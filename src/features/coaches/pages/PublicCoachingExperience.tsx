@@ -67,14 +67,15 @@ function PublicCoachingExperience() {
 
   const coaches = useMemo(() => page?.content ?? [], [page])
   const specialties = useMemo(() => [...new Set(coaches.flatMap(item => item.specialties ?? []))], [coaches])
+  const activeSpecialty = specialties.includes(specialty) ? specialty : ''
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase(locale)
     return coaches.filter(item =>
-      (!specialty || item.specialties?.includes(specialty)) &&
-      (!term || [item.displayName, item.headline ?? '', item.bio ?? '', ...(item.specialties ?? [])]
-        .join(' ').toLocaleLowerCase(locale).includes(term)),
+      (!activeSpecialty || item.specialties.includes(activeSpecialty)) &&
+      (!term || `${item.displayName} ${item.headline ?? ''} ${item.specialties.join(' ')}`
+        .toLocaleLowerCase(locale).includes(term)),
     )
-  }, [coaches, query, specialty, locale])
+  }, [coaches, query, activeSpecialty, locale])
 
   const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
@@ -103,8 +104,8 @@ function PublicCoachingExperience() {
                   <button
                     key={option || 'all'}
                     type="button"
-                    className={`filter-chip min-h-11 ${specialty === option ? 'active' : ''}`}
-                    aria-pressed={specialty === option}
+                    className={`filter-chip min-h-11 ${activeSpecialty === option ? 'active' : ''}`}
+                    aria-pressed={activeSpecialty === option}
                     onClick={() => setSpecialty(option)}
                   >
                     {option || tr('All', 'همه')}
