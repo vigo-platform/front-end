@@ -192,7 +192,6 @@ function Icon({ name, size = 18 }: { name: keyof typeof glyphs; size?: number })
 
 const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-extrabold text-on-accent hover:brightness-110'
 const outline = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-edge bg-panel px-4 text-sm font-bold text-ink hover:bg-soft'
-const panel = 'rounded-[22px] border border-edge bg-panel'
 const arrow = 'inline-flex rtl:rotate-180'
 const tones = {
   plain: 'border-edge bg-panel text-ink',
@@ -212,17 +211,6 @@ function Block({ tone = 'plain', className = '', title, children }: { tone?: key
   return <section className={`${tile} ${tones[tone]} flex flex-col items-stretch justify-start p-4 sm:p-6 ${className}`}>
     {title && <h2 className="mb-3 self-start text-xl leading-tight font-extrabold">{title}</h2>}{children}
   </section>
-}
-
-function Metric({ icon, value, label, tone = 'sage' }: { icon: keyof typeof glyphs; value: string; label: string; tone?: keyof typeof tones }) {
-  return <div className={`${tile} ${tones[tone]} flex min-h-28 flex-col justify-between gap-3 p-3 sm:p-4`}>
-    <Icon name={icon} size={20} />
-    <div><p className="text-2xl leading-tight font-extrabold tabular-nums sm:text-3xl">{value}</p><p className="mt-1 text-sm font-bold">{label}</p></div>
-  </div>
-}
-
-function Studs() {
-  return <span aria-hidden="true" className="inline-grid grid-cols-3 gap-1.5">{Array.from({ length: 6 }, (_, i) => <span key={i} className="size-2 rounded-full bg-current" />)}</span>
 }
 
 function CoachPhoto({ coach, className }: { coach: CoachProfile | CoachPage['content'][number]; className: string }) {
