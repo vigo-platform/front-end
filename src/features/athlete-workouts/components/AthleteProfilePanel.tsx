@@ -256,13 +256,11 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
   const persian = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(profile?.display_name ?? '')
-  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
   const [birthDate, setBirthDate] = useState(profile?.birth_date ?? '')
   const [gender, setGender] = useState<Gender | ''>(profile?.gender ?? '')
 
   const startEditing = () => {
     setName(profile?.display_name ?? '')
-    setAvatarUrl(profile?.avatar_url ?? '')
     setBirthDate(profile?.birth_date ?? '')
     setGender(profile?.gender ?? '')
     setEditing(true)
@@ -273,7 +271,6 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
     try {
       await onSave({
         display_name: name.trim(),
-        avatar_url: avatarUrl.trim() || null,
         birth_date: birthDate || null,
         gender: gender || undefined,
       })
@@ -329,23 +326,6 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 className={inputClass}
                 autoComplete="name"
               />
-            </Field>
-            <Field label={t('athleteProfilePanel.profileImageUrl')}>
-              <input
-                type="url"
-                value={avatarUrl}
-                onChange={(event) => setAvatarUrl(event.target.value)}
-                className={inputClass}
-                placeholder="https://example.com/avatar.jpg"
-                maxLength={500}
-                pattern="https://.*"
-                dir="ltr"
-              />
-              <span className="text-xs leading-6 text-fg-muted">
-                {persian
-                  ? 'برای حساب ورزشکار، API فعلی فقط آدرس HTTPS تصویر را می‌پذیرد و مسیر آپلود مستقیم فایل ارائه نمی‌کند.'
-                  : 'The athlete profile API accepts an HTTPS image URL; it does not expose a direct file-upload endpoint.'}
-              </span>
             </Field>
             <Field label={t('athleteProfilePanel.dateOfBirth')}>
               <LocalizedDatePicker
