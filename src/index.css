@@ -247,14 +247,6 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
   --success-border: rgb(145 169 0 / 25%);
   --success-foreground: #647600;
 }
-  display: grid;
-  min-height: 100svh;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.92fr);
-  gap: 12px;
-  padding: 12px;
-  color: var(--foreground);
-  background: var(--page);
-}
 .auth-redesign__form-side {
   display: flex;
   min-width: 0;
