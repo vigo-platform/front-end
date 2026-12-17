@@ -6,7 +6,7 @@ import { useTheme } from '../../../shared/theme/useTheme'
 import { adminService } from '../services/admin.service'
 import { previewAdmin, previewAdminUsers, previewCoachApplications, previewAdminFiles, previewAdminNotifications, makePreviewPage } from '../data/admin.mock'
 import type { AdminCoachApplication, AdminPage, AdminUser, CoachApplicationStatus } from '../types/admin.types'
-import type { Gender, UpdateProfileRequest, UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
+import type { UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
 import { userService } from '../../athlete-workouts/services/user.service'
 import { notificationService, type AthleteNotification } from '../../athlete-workouts/services/notification.service'
 import { storageService } from '../../storage/services/storage.service'
@@ -70,7 +70,7 @@ function PanelTitle({ title, action }: { title: string; action?: React.ReactNode
 function AdminDashboardPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { accessToken, user, isPreview, signOut, updateUser } = useAuth()
+  const { accessToken, user, isPreview, signOut } = useAuth()
   const { theme, setTheme } = useTheme()
   const preview = Boolean(isPreview)
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
@@ -239,29 +239,6 @@ function AdminDashboardPage() {
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.action')) }
     finally { setBusyId(null) }
   }
-  async function saveOwnProfile(data: UpdateProfileRequest) {
-    if (preview) {
-      if (!profile) return
-      const updated = { ...profile, ...data, updated_at: new Date().toISOString() }
-      setProfile(updated)
-      updateUser(updated)
-      setNotice(lang === 'fa' ? 'پروفایل با موفقیت به‌روزرسانی شد.' : 'Profile updated successfully.')
-      return
-    }
-    if (!accessToken) return
-    setLoading(true)
-    try {
-      const updated = await userService.updateMe(accessToken, data)
-      setProfile(updated)
-      updateUser(updated)
-      setNotice(lang === 'fa' ? 'پروفایل با موفقیت به‌روزرسانی شد.' : 'Profile updated successfully.')
-    } catch (e) {
-      setError(getUserErrorMessage(e, t, 'errors.action'))
-      throw e
-    } finally {
-      setLoading(false)
-    }
-  }
 
   async function markRead(item: AthleteNotification) {
     if (!accessToken || !item.id || item.read_at) return
@@ -323,7 +300,7 @@ function AdminDashboardPage() {
             {page === 'coaches' && <CoachesView lang={lang} rows={coaches.content} loading={loading} onSelect={item => void openCoach(item)} onReview={(item, action) => void reviewCoach(item, action)}/>}
             {page === 'files' && <FilesView lang={lang} rows={files} loading={loading} onDownload={download}/>}
             {page === 'notifications' && <NotificationsView lang={lang} rows={notifications} loading={loading} onRead={markRead} onReadAll={markAllRead}/>}
-            {page === 'profile' && <ProfileView lang={lang} profile={profile} loading={loading} onSave={saveOwnProfile}/>}
+            {page === 'profile' && <ProfileView lang={lang} profile={profile} loading={loading}/>}
             {page === 'settings' && <SettingsView theme={theme} setTheme={setTheme}/>}
             <footer className="admin-vigo-footer"><span>VIGO · {lang === 'fa' ? 'پنل مدیریت' : 'Admin workspace'}</span><span>{preview ? (lang === 'fa' ? 'داده‌های پیش‌نمایش' : 'Preview data') : 'Vigo Platform'}</span></footer>
           </main>
@@ -356,41 +333,9 @@ function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: '
   const fa = lang === 'fa'
   return <section className="admin-panel admin-notifications"><PanelTitle title={fa ? 'مرکز اعلان‌ها' : 'Notification center'} action={<button className="admin-primary-btn" onClick={onReadAll}><Icon name="check"/>{fa ? 'خواندن همه' : 'Mark all read'}</button>}/>{loading ? <div className="admin-loading">Loading…</div> : rows.length ? rows.map(item => <article className={'admin-notification-row ' + (!item.read_at ? 'is-unread' : '')} key={item.id}><span className="notification-icon"><Icon name="bell"/></span><div><b>{item.title}</b><p>{item.body}</p><small>{dateLabel(item.created_at, lang)}</small></div>{!item.read_at && <button className="admin-table-action" onClick={() => onRead(item)}>{fa ? 'خواندم' : 'Mark read'}</button>}</article>) : <div className="admin-empty-inline">{fa ? 'اعلانی وجود ندارد.' : 'No notifications yet.'}</div>}</section>
 }
-function ProfileView({ lang, profile, loading, onSave }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean; onSave: (data: UpdateProfileRequest) => Promise<void> }) {
+function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean }) {
   const fa = lang === 'fa'
-  const [editing, setEditing] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
-  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
-  const [birthDate, setBirthDate] = useState(profile?.birth_date ?? '')
-  const [gender, setGender] = useState<Gender | ''>(profile?.gender ?? '')
-  useEffect(() => {
-    setDisplayName(profile?.display_name ?? '')
-    setAvatarUrl(profile?.avatar_url ?? '')
-    setBirthDate(profile?.birth_date ?? '')
-    setGender(profile?.gender ?? '')
-  }, [profile])
-
   const genderLabel = profile?.gender === 'MALE' ? (fa ? 'مرد' : 'Male') : profile?.gender === 'FEMALE' ? (fa ? 'زن' : 'Female') : profile?.gender === 'OTHER' ? (fa ? 'سایر' : 'Other') : '—'
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (displayName.trim().length < 2 || displayName.trim().length > 60) return
-    if (avatarUrl.trim() && !/^https:\/\//i.test(avatarUrl.trim())) return
-    setSaving(true)
-    try {
-      await onSave({
-        display_name: displayName.trim(),
-        avatar_url: avatarUrl.trim() || null,
-        birth_date: birthDate || null,
-        gender: gender || undefined,
-      })
-      setEditing(false)
-    } catch {
-      // The parent surfaces the API error and the form stays open.
-    } finally {
-      setSaving(false)
-    }
-  }
 
   return <div className="admin-profile-layout">
     <section className="admin-panel admin-profile-card">
@@ -402,20 +347,8 @@ function ProfileView({ lang, profile, loading, onSave }: { lang: 'fa'|'en'; prof
       <div className="profile-meta"><span><small>{fa ? 'نقش' : 'Role'}</small><b>{profile?.role || 'ADMIN'}</b></span><span><small>{fa ? 'وضعیت' : 'Status'}</small><b>{profile?.status || '—'}</b></span></div>
     </section>
     <section className="admin-panel admin-profile-details">
-      <PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'} action={!editing ? <button className="admin-primary-btn" type="button" onClick={() => setEditing(true)}>{fa ? 'ویرایش پروفایل' : 'Edit profile'}</button> : undefined}/>
-      {loading ? <div className="admin-loading">Loading…</div> : editing ? (
-        <form className="admin-profile-fields" onSubmit={submit}>
-          <label><small>{fa ? 'نام نمایشی' : 'Display name'}</small><input required minLength={2} maxLength={60} value={displayName} onChange={event => setDisplayName(event.target.value)}/></label>
-          <label><small>{fa ? 'آدرس تصویر پروفایل (HTTPS)' : 'Profile image URL (HTTPS)'}</small><input type="url" maxLength={500} placeholder="https://example.com/avatar.jpg" dir="ltr" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)}/></label>
-          <p className="admin-hint">{fa ? 'برای حساب ادمین، API فعلی آپلود مستقیم فایل ارائه نمی‌کند؛ می‌توانید آدرس HTTPS تصویر را ثبت کنید.' : 'The admin profile API does not expose direct file upload; you can save an HTTPS image URL.'}</p>
-          <label><small>{fa ? 'تاریخ تولد' : 'Birth date'}</small><input type="date" value={birthDate} onChange={event => setBirthDate(event.target.value)}/></label>
-          <label><small>{fa ? 'جنسیت' : 'Gender'}</small><select value={gender} onChange={event => setGender(event.target.value as Gender | '')}><option value="">{fa ? 'ثبت نشده' : 'Not set'}</option><option value="MALE">{fa ? 'مرد' : 'Male'}</option><option value="FEMALE">{fa ? 'زن' : 'Female'}</option><option value="OTHER">{fa ? 'سایر' : 'Other'}</option></select></label>
-          <div className="admin-profile-actions">
-            <button type="button" className="admin-table-action" disabled={saving} onClick={() => { setEditing(false); setDisplayName(profile?.display_name ?? ''); setAvatarUrl(profile?.avatar_url ?? ''); setBirthDate(profile?.birth_date ?? ''); setGender(profile?.gender ?? '') }}>{fa ? 'انصراف' : 'Cancel'}</button>
-            <button type="submit" className="admin-primary-btn" disabled={saving || !displayName.trim() || (avatarUrl.trim() !== '' && !/^https:\/\//i.test(avatarUrl.trim()))}>{saving ? (fa ? 'در حال ذخیره…' : 'Saving…') : (fa ? 'ذخیره تغییرات' : 'Save changes')}</button>
-          </div>
-        </form>
-      ) : (
+      <PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'}/>
+      {loading ? <div className="admin-loading">Loading…</div> : (
         <div className="admin-profile-fields">{[
           [fa?'نام نمایشی':'Display name',profile?.display_name],
           [fa?'ایمیل':'Email',profile?.email],
