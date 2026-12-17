@@ -14,7 +14,7 @@ function LanguageSwitcher() {
       onClick={() => void i18n.changeLanguage(nextLanguage)}
       aria-label={label}
       title={label}
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border-default bg-surface text-[11px] font-semibold lowercase text-fg transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-default bg-surface text-[11px] font-semibold lowercase text-fg transition hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       {nextLanguage}
     </button>

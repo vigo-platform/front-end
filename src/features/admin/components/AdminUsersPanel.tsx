@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AdminPage, AdminUser } from '../types/admin.types'
 import type { UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
@@ -41,6 +42,28 @@ function StatusBadge({ status }: { status: UserStatus }) {
   return <span className={'inline-flex rounded-full border px-3 py-1 text-[10px] font-semibold ' + tone}>{t('ui.' + status)}</span>
 }
 
+type FilterDropdownOption = { value: string; label: string; tone?: 'lime' | 'blue' | 'violet' | 'success' | 'danger' }
+function FilterDropdown({ label, value, options, onChange }: { label: string; value: string; options: FilterDropdownOption[]; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const selected = options.find(option => option.value === value) ?? options[0]
+  return (
+    <div className="relative min-w-0">
+      <span className="mb-2 block text-[9px] font-bold text-fg-muted">{label}</span>
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)} className="admin-filter-trigger">
+        <span className={selected.tone ? 'admin-filter-value tone-' + selected.tone : 'admin-filter-value'}>{selected.label}</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </button>
+      {open && <div className="admin-filter-menu" role="listbox" aria-label={label}>
+        {options.map(option => <button key={option.value || 'all'} type="button" role="option" aria-selected={value === option.value} onClick={() => { onChange(option.value); setOpen(false) }} className={'admin-filter-option ' + (value === option.value ? 'selected' : '')}>
+          <span className={option.tone ? 'admin-filter-dot tone-' + option.tone : 'admin-filter-dot'} />
+          {option.label}
+          {value === option.value && <span className="ms-auto text-brand">✓</span>}
+        </button>)}
+      </div>}
+    </div>
+  )
+}
+
 function AdminUsersPanel({
   rows, page, loading, query, role, status, pageIndex, onQueryChange, onRoleChange,
   onStatusChange, onPageChange, onSelect, onToggleStatus, busyId, currentUserId, totalCount,
@@ -67,23 +90,17 @@ function AdminUsersPanel({
           <span className="mb-2 block text-[9px] font-bold text-fg-muted">{t('ui.Search users')}</span>
           <input className={fieldClass} value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder={t('ui.Search by name or email')} />
         </label>
-        <label className="block">
-          <span className="mb-2 block text-[9px] font-bold text-fg-muted">{t('ui.Role')}</span>
-          <select className={fieldClass} value={role} onChange={(event) => onRoleChange(event.target.value as UserRole | '')}>
-            <option value="">{t('ui.All roles')}</option>
-            <option value="ATHLETE">{t('ui.Athlete')}</option>
-            <option value="COACH">{t('ui.Coach')}</option>
-            <option value="ADMIN">{t('ui.Admin')}</option>
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-2 block text-[9px] font-bold text-fg-muted">{t('ui.Account status')}</span>
-          <select className={fieldClass} value={status} onChange={(event) => onStatusChange(event.target.value as UserStatus | '')}>
-            <option value="">{t('ui.All statuses')}</option>
-            <option value="ACTIVE">{t('ui.Active')}</option>
-            <option value="SUSPENDED">{t('ui.Suspended')}</option>
-          </select>
-        </label>
+        <FilterDropdown label={t('ui.Role')} value={role} options={[
+          { value: '', label: t('ui.All roles') },
+          { value: 'ATHLETE', label: t('ui.Athlete'), tone: 'lime' },
+          { value: 'COACH', label: t('ui.Coach'), tone: 'blue' },
+          { value: 'ADMIN', label: t('ui.Admin'), tone: 'violet' },
+        ]} onChange={value => onRoleChange(value as UserRole | '')} />
+        <FilterDropdown label={t('ui.Account status')} value={status} options={[
+          { value: '', label: t('ui.All statuses') },
+          { value: 'ACTIVE', label: t('ui.Active'), tone: 'success' },
+          { value: 'SUSPENDED', label: t('ui.Suspended'), tone: 'danger' },
+        ]} onChange={value => onStatusChange(value as UserStatus | '')} />
       </div>
 
       <div className="overflow-x-auto">

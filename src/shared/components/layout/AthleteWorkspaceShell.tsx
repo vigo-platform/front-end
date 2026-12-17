@@ -11,7 +11,7 @@ function Pulse() {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-6 4.1 12 2.2-6H21"/></svg>
 }
 
-function Glyph({ type }: { type: 'user' | 'bell' | 'file' | 'purchase' }) {
+function Glyph({ type }: { type: 'user' | 'bell' | 'file' | 'purchase' | 'settings' }) {
   const paths = {
     user: <><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></>,
     bell: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>,

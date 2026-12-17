@@ -64,3 +64,23 @@
  .vigo-metric strong{font-size:1.25rem}
  .vigo-metric small{font-size:.68rem}
 }
+
+
+.admin-table th { text-align:start; vertical-align:bottom; }
+.admin-table td { text-align:start; }
+.admin-table th:last-child,.admin-table td:last-child { text-align:end; }
+.admin-notifications .admin-panel-title { display:flex; align-items:center; justify-content:space-between; gap:24px; }
+.admin-notifications .admin-panel-title > button { margin-inline-start:auto; flex:0 0 auto; }
+.admin-filter-trigger { display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--av-line); border-radius:13px; padding:0 13px; background:var(--av-surface-soft); color:var(--av-text); font:inherit; font-size:11px; text-align:start; }
+.admin-filter-trigger:hover,.admin-filter-trigger[aria-expanded="true"] { border-color:var(--brand); box-shadow:0 0 0 3px var(--focus-ring); }
+.admin-filter-trigger svg { width:17px; height:17px; flex:0 0 auto; color:var(--av-muted); }
+.admin-filter-value { display:inline-flex; align-items:center; min-width:0; }
+.admin-filter-value.tone-lime,.admin-filter-dot.tone-lime { color:#718500; }
+.admin-filter-value.tone-blue,.admin-filter-dot.tone-blue { color:#3975b8; }
+.admin-filter-value.tone-violet,.admin-filter-dot.tone-violet { color:#8a62b5; }
+.admin-filter-value.tone-success,.admin-filter-dot.tone-success { color:var(--success-foreground); }
+.admin-filter-value.tone-danger,.admin-filter-dot.tone-danger { color:var(--danger-foreground); }
+.admin-filter-menu { position:absolute; z-index:40; inset-inline:0; top:calc(100% + 7px); padding:6px; border:1px solid var(--av-line); border-radius:14px; background:var(--av-surface); box-shadow:0 14px 36px rgb(0 0 0 / 16%); }
+.admin-filter-option { display:flex; width:100%; min-height:38px; align-items:center; gap:9px; border:0; border-radius:9px; padding:0 10px; background:transparent; color:var(--av-text); font:inherit; font-size:10px; text-align:start; cursor:pointer; }
+.admin-filter-option:hover,.admin-filter-option.selected { background:var(--av-surface-soft); }
+.admin-filter-dot { width:8px; height:8px; border-radius:50%; background:var(--av-muted); }

@@ -64,14 +64,14 @@ function Metric({ icon, label, value, note, accent = false }: { icon: IconName; 
   return <article className={'vigo-metric ' + (accent ? 'metric-accent' : '')}><span className="metric-icon"><Icon name={icon} /></span><small>{label}</small><strong>{value}</strong><p>{note}</p></article>
 }
 function PanelTitle({ title, action }: { title: string; action?: React.ReactNode }) {
-  return <div className="vigo-panel-title"><h2>{title}</h2>{action}</div>
+  return <div className="admin-panel-title"><h2>{title}</h2>{action}</div>
 }
 
 function AdminDashboardPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { accessToken, user, isPreview, signOut } = useAuth()
-  const { theme, resolvedTheme, setTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const preview = Boolean(isPreview)
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
   const [page, setPage] = useState<Page>('dashboard')
@@ -264,7 +264,6 @@ function AdminDashboardPage() {
   const allUsers = preview ? previewAdminUsers : users.content
   const heading = labels[page][lang]
   const setLanguage = (next: 'fa' | 'en') => { void i18n.changeLanguage(next) }
-  const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
 
   return (
     <div className="admin-vigo-root" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
@@ -287,8 +286,6 @@ function AdminDashboardPage() {
             <button className="admin-icon-btn admin-menu" onClick={() => setDrawer(true)} aria-label="Menu"><Icon name="menu"/></button>
             <div className="admin-top-search"><Icon name="search"/><input placeholder={lang === 'fa' ? 'جست‌وجو در داشبورد...' : 'Search dashboard...'} onKeyDown={e => { if (e.key === 'Enter') { setUserQuery((e.currentTarget as HTMLInputElement).value); changePage('users') } }}/><kbd>⌘ K</kbd></div>
             <div className="admin-top-actions">
-              <button className="admin-language" onClick={() => setLanguage(lang === 'fa' ? 'en' : 'fa')}><Icon name="globe" size={17}/>{lang === 'fa' ? 'EN' : 'فا'}</button>
-              <button className="admin-icon-btn" onClick={toggleTheme} aria-label="Toggle theme"><Icon name="moon"/></button>
               <button className="admin-icon-btn admin-top-bell" onClick={() => changePage('notifications')} aria-label="Notifications"><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button>
               <button className="admin-profile-chip" onClick={() => changePage('profile')}><span className="admin-avatar">{(user?.display_name || 'A').slice(0, 1)}</span><span><b>{user?.display_name || 'Administrator'}</b><small>{lang === 'fa' ? 'مدیر سیستم' : 'Administrator'}</small></span></button>
             </div>

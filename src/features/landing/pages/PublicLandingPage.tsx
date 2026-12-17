@@ -103,22 +103,22 @@ function PublicLandingPage() {
         </div>
       </section>
 
-      <section id="product" className="bg-sidebar py-20 text-sidebar-fg sm:py-24">
+      <section id="product" className="landing-product-section py-20 sm:py-24">
         <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10">
           <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[2px] text-brand">{t("ui.One platform, two perspectives")}</p>
-              <h2 className="mt-5 max-w-[430px] text-[36px] leading-[1.13] font-bold tracking-[-1.8px] sm:text-[48px]">
+              <h2 className="landing-product-title mt-5 max-w-[430px] text-[36px] leading-[1.13] font-bold tracking-[-1.8px] sm:text-[48px]">
                 {t("ui.Your training, connected.")}
               </h2>
-              <p className="mt-5 max-w-[390px] text-[13px] leading-[1.9] text-white/75">
+              <p className="landing-product-copy mt-5 max-w-[390px] text-[13px] leading-[1.9]">
                 {t('ui.Less time managing scattered information. More clarity around the work that happens between coach and athlete.')}
               </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <article id="athletes" className="rounded-[24px] border border-sidebar-fg/10 bg-surface/[0.06] p-7 sm:p-8">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-fg">
+              <article id="athletes" className="landing-product-card rounded-[24px] border p-7 sm:p-8">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-on-brand">
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
                     <circle cx="12" cy="7" r="3" stroke="currentColor" strokeWidth="1.6" />
                     <path d="M5 20c.5-3.5 2.8-5.5 7-5.5s6.5 2 7 5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -126,7 +126,7 @@ function PublicLandingPage() {
                 </div>
                 <p className="mt-7 text-[10px] font-bold uppercase tracking-[1.7px] text-brand">{t("ui.For athletes")}</p>
                 <h3 className="mt-3 text-[22px] font-bold tracking-[-0.7px]">{t("ui.Own your routine.")}</h3>
-                <p className="mt-3 text-[12px] leading-[1.9] text-sidebar-muted">
+                <p className="landing-product-card-copy mt-3 text-[12px] leading-[1.9]">
                   {t('ui.Discover coaches, connect with the right one, follow your assigned workouts, and record your training results.')}
                 </p>
                 <Link to="/register" className="mt-7 inline-flex items-center gap-2 text-[11px] font-semibold text-brand hover:gap-3">
@@ -135,7 +135,7 @@ function PublicLandingPage() {
               </article>
 
               <article id="coaches" className="rounded-[24px] border border-sidebar-fg/10 bg-surface/[0.06] p-7 sm:p-8">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface/10 text-brand">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-on-brand">
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
                     <path d="M4 19h16M6 16V8m6 8V5m6 11v-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
                     <path d="M4 8h4m2-3h4m2 6h4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />

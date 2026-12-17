@@ -279,11 +279,11 @@ function FileManagementPage() {
                 {t('storage.description')}
                 <input value={uploadDescription} onChange={(event) => setUploadDescription(event.target.value)} placeholder={t('storage.optionalDescription')} className="h-11 rounded-xl border border-border-default bg-surface-subtle px-3 text-[12px] text-fg outline-none focus:border-brand" />
               </label>
-              <label className="grid gap-2 text-[10px] font-semibold text-fg-secondary md:col-span-2">
-                {t('storage.chooseFile')}
+              <div className="grid gap-2 text-[10px] font-semibold text-fg-secondary md:col-span-2">
+                <label htmlFor="storage-upload-file">{t('storage.chooseFile')}</label>
                 <input id="storage-upload-file" required type="file" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} className="block w-full rounded-xl border border-border-default bg-surface-subtle px-3 py-3 text-[11px] text-fg file:me-3 file:rounded-lg file:border-0 file:bg-brand/10 file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-success-fg" />
                 <span className="text-[9px] font-normal text-fg-muted">20 MiB maximum</span>
-              </label>
+              </div>
               <div className="md:col-span-2">
                 <button type="submit" disabled={isUploading || !uploadFile} className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-6 text-[10px] font-bold text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
                   {isUploading && <Spinner size="sm" className="text-on-brand" />}
