@@ -230,7 +230,7 @@ function CoachPhoto({ coach, className }: { coach: CoachProfile | CoachPage['con
   const avatar = 'avatarUrl' in coach ? coach.avatarUrl : coach.avatar_url
   const initials = (name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
   return <div className={`relative overflow-hidden bg-[#293d2d] text-[#d8edc5] ${className}`}>
-    <Photo src={getAvatarUrl(avatar)} alt="" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="grid size-full place-items-center bg-[radial-gradient(ellipse_at_top,#47614b,transparent_80%)] text-4xl font-extrabold">{initials || <Icon name="people" size={36} />}</div>} />
+    <Photo src={getAvatarUrl(avatar)} alt="" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>} />
   </div>
 }
 
