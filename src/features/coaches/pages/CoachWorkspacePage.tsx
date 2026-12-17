@@ -267,6 +267,7 @@ function Quick({ icon, label, onClick }: { icon: string; label: string; onClick:
 function ProfilePage({ profile, account, preview, token, onSaved }: { profile: CoachProfile | null; account: UserProfile; preview: boolean; token: string; onSaved: (p: CoachProfile, account?: Partial<UserProfile>) => void }) {
   const { t, i18n } = useTranslation()
   const fa = i18n.resolvedLanguage?.startsWith('fa') ?? i18n.language.startsWith('fa')
+  const [editing, setEditing] = useState(false)
   const [displayName, setDisplayName] = useState(account.displayName || profile?.display_name || '')
   const [birthDate, setBirthDate] = useState(account.birthDate || '')
   const [gender, setGender] = useState(account.gender || 'MALE')
@@ -281,6 +282,8 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
   const [imageError, setImageError] = useState('')
   const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(null)
   const [localAvatarPreview, setLocalAvatarPreview] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [formError, setFormError] = useState('')
 
   useEffect(() => {
     if (!selectedAvatarFile) {
@@ -291,6 +294,32 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
     setLocalAvatarPreview(previewUrl)
     return () => URL.revokeObjectURL(previewUrl)
   }, [selectedAvatarFile])
+
+  const resetForm = () => {
+    setDisplayName(account.displayName || profile?.display_name || '')
+    setBirthDate(account.birthDate || '')
+    setGender(account.gender || 'MALE')
+    setHeadline(profile?.headline || '')
+    setBio(profile?.bio || '')
+    setSpecialties(profile?.specialties.join('، ') || '')
+    setExperience(String(profile?.experience_years ?? 0))
+    setInstagram(profile?.instagram_handle || '')
+    setAvatarUrl(profile?.avatar_url || account.avatarUrl || '')
+    setSelectedAvatarFile(null)
+    setImageError('')
+    setFieldErrors({})
+    setFormError('')
+  }
+
+  const startEditing = () => {
+    resetForm()
+    setEditing(true)
+  }
+
+  const cancelEditing = () => {
+    resetForm()
+    setEditing(false)
+  }
 
   const uploadAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -321,22 +350,44 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
     }
   }
 
+  const validate = () => {
+    const errors: Record<string, string> = {}
+    const cleanName = displayName.trim()
+    const cleanBio = bio.trim()
+    const specialtyList = specialties.split(/[،,]/).map(value => value.trim()).filter(Boolean)
+    const years = experience.trim() === '' ? Number.NaN : Number(experience)
+
+    if (cleanName.length < 2) errors.displayName = fa ? 'نام باید حداقل ۲ کاراکتر باشد.' : 'Name must contain at least 2 characters.'
+    else if (cleanName.length > 60) errors.displayName = fa ? 'نام نمی‌تواند بیشتر از ۶۰ کاراکتر باشد.' : 'Name cannot exceed 60 characters.'
+
+    if (cleanBio.length < 20) errors.bio = fa ? 'بیوگرافی باید حداقل ۲۰ کاراکتر باشد.' : 'Bio must contain at least 20 characters.'
+
+    if (specialtyList.length < 1) errors.specialties = fa ? 'حداقل یک تخصص وارد کنید.' : 'Add at least one specialty.'
+    else if (specialtyList.length > 10) errors.specialties = fa ? 'حداکثر ۱۰ تخصص می‌توانید وارد کنید.' : 'You can add up to 10 specialties.'
+
+    if (!Number.isFinite(years)) errors.experience = fa ? 'سابقه را به‌صورت عدد وارد کنید.' : 'Enter experience as a number.'
+    else if (!Number.isInteger(years)) errors.experience = fa ? 'سابقه باید عدد صحیح باشد.' : 'Experience must be a whole number.'
+    else if (years < 0 || years > 60) errors.experience = fa ? 'سابقه باید بین صفر تا ۶۰ سال باشد.' : 'Experience must be between 0 and 60 years.'
+
+    setFieldErrors(errors)
+    setFormError(Object.keys(errors).length ? (fa ? 'لطفاً خطاهای مشخص‌شده را اصلاح کنید.' : 'Please fix the highlighted fields.') : '')
+    return { valid: Object.keys(errors).length === 0, specialtyList, years }
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const specialtyList = specialties.split(/[،,]/).map(value => value.trim()).filter(Boolean)
-    if (displayName.trim().length < 2 || displayName.trim().length > 60 || bio.trim().length < 20 || specialtyList.length < 1 || specialtyList.length > 10 || Number(experience) < 0 || Number(experience) > 60) {
-      setImageError(fa ? 'اطلاعات پروفایل را بررسی کنید؛ نام ۲ تا ۶۰، بیوگرافی حداقل ۲۰ کاراکتر، ۱ تا ۱۰ تخصص و سابقه ۰ تا ۶۰ سال لازم است.' : 'Check the profile fields: name 2–60 chars, bio at least 20 chars, 1–10 specialties and 0–60 years of experience.')
-      return
-    }
+    const validation = validate()
+    if (!validation.valid) return
     setSaving(true)
     setImageError('')
+    setFormError('')
     try {
       const coachData = {
         display_name: displayName.trim(),
         headline: headline.trim(),
         bio: bio.trim(),
-        specialties: specialtyList,
-        experience_years: Number(experience),
+        specialties: validation.specialtyList,
+        experience_years: validation.years,
         instagram_handle: instagram.trim() || null,
       }
       if (!preview) {
@@ -359,57 +410,103 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
           avatar_url: avatarUrl || null,
         }, { displayName: displayName.trim(), birthDate, gender, avatarUrl })
       }
+      setEditing(false)
+      setFieldErrors({})
+      setFormError('')
     } catch (error) {
-      setImageError(getUserErrorMessage(error, t, 'errors.action'))
+      setFormError(getUserErrorMessage(error, t, 'errors.action'))
     } finally {
       setSaving(false)
     }
   }
 
-  return (
-    <form className="cw-profile-layout" onSubmit={submit}>
+  const specialtyList = profile?.specialties ?? []
+  const genderLabel = gender === 'MALE' ? (fa ? 'مرد' : 'Male') : gender === 'FEMALE' ? (fa ? 'زن' : 'Female') : (fa ? 'سایر' : 'Other')
+  const avatar = profile?.avatar_url || account.avatarUrl || ''
+
+  if (!editing) {
+    return <div className="cw-profile-layout">
       <Card className="cw-profile-summary">
         <div className="cw-profile-cover"/>
-        <div className="cw-large-avatar">
-          {(localAvatarPreview || avatarUrl) ? <img src={localAvatarPreview || avatarUrl} alt="" className="h-full w-full rounded-full object-cover"/> : displayName.slice(0,1) || 'م'}
-        </div>
-        <h2>{displayName || t('coachWorkspace.copy.coach_profile')}</h2>
-        <p>{headline}</p>
+        <div className="cw-large-avatar">{avatar ? <img src={avatar} alt="" className="h-full w-full rounded-full object-cover"/> : (profile?.display_name || account.displayName || 'م').slice(0,1)}</div>
+        <h2>{profile?.display_name || account.displayName || t('coachWorkspace.copy.coach_profile')}</h2>
+        <p>{profile?.headline || '—'}</p>
         <Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{profile?.status || 'PENDING'}</Badge>
         <div className="cw-profile-progress"><b>{t('coachWorkspace.copy.profile_approval_status')}</b><small>{profile?.status === 'APPROVED' ? t('coachWorkspace.copy.approved') : t('coachWorkspace.copy.pending_review')}</small></div>
         <div className="cw-account-info"><span><small>{t('coachWorkspace.copy.account_role')}</small><b>{account.role || 'COACH'}</b></span><span><small>{t('coachWorkspace.copy.account_status')}</small><b>{account.status || 'ACTIVE'}</b></span></div>
+        <div className="cw-form-actions"><Button variant="primary" icon="edit" onClick={startEditing}>{fa ? 'ویرایش پروفایل' : 'Edit profile'}</Button></div>
       </Card>
       <div className="cw-profile-forms">
         <Card>
           <SectionTitle title={t('coachWorkspace.copy.basic_information')}/>
-          <div className="cw-form-grid">
-            <Field label={t('coachWorkspace.copy.display_name')} value={displayName} onChange={setDisplayName}/>
-            <Field label={t('coachWorkspace.copy.date_of_birth')} value={birthDate} onChange={setBirthDate} type="date"/>
-            <label className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><select value={gender} onChange={event => setGender(event.target.value)}><option value="MALE">{t('coachWorkspace.copy.male')}</option><option value="FEMALE">{t('coachWorkspace.copy.female')}</option><option value="OTHER">{fa ? 'سایر' : 'Other'}</option></select></label>
-            <Field label={t('coachWorkspace.copy.email')} value={account.email || ''} readOnly/>
-            <Field label={t('coachWorkspace.copy.phone_number')} value={account.phone || ''} readOnly/>
-            <label className="cw-field cw-full">
-              <span>{fa ? 'تصویر پروفایل' : 'Profile photo'}</span>
-              <input type="file" accept="image/*" onChange={event => void uploadAvatar(event)} disabled={uploadingImage || saving}/>
-              <small>{fa ? 'حداکثر حجم ۲۰ مگابایت.' : 'Maximum file size: 20 MB.'}</small>
-            </label>
+          <div className="cw-profile-read-grid">
+            <div><small>{t('coachWorkspace.copy.display_name')}</small><b>{profile?.display_name || account.displayName || '—'}</b></div>
+            <div><small>{t('coachWorkspace.copy.email')}</small><b>{account.email || '—'}</b></div>
+            <div><small>{t('coachWorkspace.copy.phone_number')}</small><b>{account.phone || '—'}</b></div>
+            <div><small>{t('coachWorkspace.copy.date_of_birth')}</small><b>{account.birthDate ? formatDate(account.birthDate, i18n.resolvedLanguage ?? i18n.language) : '—'}</b></div>
+            <div><small>{t('coachWorkspace.copy.gender')}</small><b>{genderLabel}</b></div>
           </div>
-          {imageError && <p className="cw-hint text-danger-fg" role="alert">{imageError}</p>}
         </Card>
         <Card>
           <SectionTitle title={t('coachWorkspace.copy.professional_profile')}/>
-          <div className="cw-form-grid">
-            <Field label={t('coachWorkspace.copy.professional_title')} value={headline} onChange={setHeadline}/>
-            <Field label={t('coachWorkspace.copy.years_of_experience')} value={experience} onChange={setExperience} type="number"/>
-            <Field label={t('coachWorkspace.copy.instagram')} value={instagram} onChange={setInstagram}/>
-            <Field label={t('coachWorkspace.copy.specialties_separate_with_commas')} value={specialties} onChange={setSpecialties}/>
-            <label className="cw-field cw-full"><span>{t('coachWorkspace.copy.about_me')}</span><textarea value={bio} onChange={event => setBio(event.target.value)} minLength={20} maxLength={3000}/></label>
+          <div className="cw-profile-read-grid">
+            <div><small>{t('coachWorkspace.copy.professional_title')}</small><b>{profile?.headline || '—'}</b></div>
+            <div><small>{t('coachWorkspace.copy.years_of_experience')}</small><b>{profile?.experience_years ?? '—'}</b></div>
+            <div><small>{t('coachWorkspace.copy.instagram')}</small><b>{profile?.instagram_handle || '—'}</b></div>
+            <div className="cw-profile-read-wide"><small>{t('coachWorkspace.copy.specialties_separate_with_commas')}</small><b>{specialtyList.length ? specialtyList.join('، ') : '—'}</b></div>
+            <div className="cw-profile-read-wide"><small>{t('coachWorkspace.copy.about_me')}</small><p>{profile?.bio || '—'}</p></div>
           </div>
-          <div className="cw-form-actions"><Button type="submit" variant="primary" disabled={saving || uploadingImage}>{saving ? t('coachWorkspace.copy.saving') : t('coachWorkspace.copy.save_changes')}</Button></div>
         </Card>
       </div>
-    </form>
-  )
+    </div>
+  }
+
+  return <form className="cw-profile-layout" onSubmit={submit} noValidate>
+    <Card className="cw-profile-summary">
+      <div className="cw-profile-cover"/>
+      <div className="cw-large-avatar">{(localAvatarPreview || avatarUrl) ? <img src={localAvatarPreview || avatarUrl} alt="" className="h-full w-full rounded-full object-cover"/> : displayName.slice(0,1) || 'م'}</div>
+      <h2>{displayName || t('coachWorkspace.copy.coach_profile')}</h2>
+      <p>{headline}</p>
+      <Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{profile?.status || 'PENDING'}</Badge>
+      <div className="cw-profile-progress"><b>{t('coachWorkspace.copy.profile_approval_status')}</b><small>{profile?.status === 'APPROVED' ? t('coachWorkspace.copy.approved') : t('coachWorkspace.copy.pending_review')}</small></div>
+      <div className="cw-account-info"><span><small>{t('coachWorkspace.copy.account_role')}</small><b>{account.role || 'COACH'}</b></span><span><small>{t('coachWorkspace.copy.account_status')}</small><b>{account.status || 'ACTIVE'}</b></span></div>
+    </Card>
+    <div className="cw-profile-forms">
+      <Card>
+        <SectionTitle title={t('coachWorkspace.copy.basic_information')}/>
+        <div className="cw-form-grid">
+          <div className="cw-field-wrap"><Field label={t('coachWorkspace.copy.display_name')} value={displayName} onChange={setDisplayName}/>{fieldErrors.displayName && <small className="cw-field-error">{fieldErrors.displayName}</small>}</div>
+          <Field label={t('coachWorkspace.copy.date_of_birth')} value={birthDate} onChange={setBirthDate} type="date"/>
+          <label className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><select value={gender} onChange={event => setGender(event.target.value)}><option value="MALE">{t('coachWorkspace.copy.male')}</option><option value="FEMALE">{t('coachWorkspace.copy.female')}</option><option value="OTHER">{fa ? 'سایر' : 'Other'}</option></select></label>
+          <Field label={t('coachWorkspace.copy.email')} value={account.email || ''} readOnly/>
+          <Field label={t('coachWorkspace.copy.phone_number')} value={account.phone || ''} readOnly/>
+          <label className="cw-field cw-full">
+            <span>{fa ? 'تصویر پروفایل' : 'Profile photo'}</span>
+            <input type="file" accept="image/*" onChange={event => void uploadAvatar(event)} disabled={uploadingImage || saving}/>
+            <small>{fa ? 'حداکثر حجم ۲۰ مگابایت.' : 'Maximum file size: 20 MB.'}</small>
+            {imageError && <small className="cw-field-error">{imageError}</small>}
+          </label>
+        </div>
+      </Card>
+      <Card>
+        <SectionTitle title={t('coachWorkspace.copy.professional_profile')}/>
+        <div className="cw-form-grid">
+          <Field label={t('coachWorkspace.copy.professional_title')} value={headline} onChange={setHeadline}/>
+          <div className="cw-field-wrap"><Field label={t('coachWorkspace.copy.years_of_experience')} value={experience} onChange={setExperience} type="number"/>{fieldErrors.experience && <small className="cw-field-error">{fieldErrors.experience}</small>}</div>
+          <Field label={t('coachWorkspace.copy.instagram')} value={instagram} onChange={setInstagram}/>
+          <div className="cw-field-wrap"><Field label={t('coachWorkspace.copy.specialties_separate_with_commas')} value={specialties} onChange={setSpecialties}/>{fieldErrors.specialties && <small className="cw-field-error">{fieldErrors.specialties}</small>}</div>
+          <label className="cw-field cw-full"><span>{t('coachWorkspace.copy.about_me')}</span><textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={3000}/>{fieldErrors.bio && <small className="cw-field-error">{fieldErrors.bio}</small>}</label>
+        </div>
+        <div className="cw-form-actions cw-profile-save-actions">
+          <div className="cw-profile-form-error" role="alert">{formError}</div>
+          <div className="cw-profile-form-buttons">
+            <Button onClick={cancelEditing} disabled={saving || uploadingImage}>{fa ? 'انصراف' : 'Cancel'}</Button>
+            <Button type="submit" variant="primary" disabled={saving || uploadingImage}>{saving ? t('coachWorkspace.copy.saving') : t('coachWorkspace.copy.save_changes')}</Button>
+          </div>
+        </div>
+      </Card>
+    </div>
+  </form>
 }
 
 function PlansPage({ archived, plans, onArchive, onEdit, go }: { archived: boolean; plans: ManagedCoachPlan[]; onArchive: (p: ManagedCoachPlan) => void; onEdit: (p: ManagedCoachPlan) => void; go: (p: Page) => void }) {
