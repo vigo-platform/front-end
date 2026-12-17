@@ -85,10 +85,8 @@ function PublicCoachingExperience() {
       <main className={`coach-directory-page inner-page ${coachId && !planId ? 'coach-profile-page' : ''} ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
         {!coachId ? (
           <>
-            <section className="page-hero">
-              <span>{isPreview ? tr('Vigo preview', 'پیش‌نمایش ویگو') : tr('Vigo verified coaches', 'مربیان تأییدشده ویگو')}</span>
-              <h1>{tr('Find your coach', 'مربی خودت را پیدا کن')}</h1>
-              <p>{tr("Choose your goal and training style. We'll build the rest together.", 'هدف و سبک تمرینت را انتخاب کن؛ بقیه مسیر را با هم می‌سازیم.')}</p>
+            <section className="directory-search-heading">
+              <h1>{tr('Find a coach', 'جستجوی مربی')}</h1>
             </section>
 
             <section className="listing-wrap" id="coach-directory">
@@ -406,7 +404,6 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
     <section className="coach-plans-section mt-2" id="plans">
       <div className="coach-plans-heading">
         <h2 className="text-2xl font-extrabold">{tr('Coaching plans', 'برنامه‌های مربیگری')}</h2>
-        <p className="mt-2 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p>
       </div>
       {plans.length ? (
         <div className="coach-plan-grid">

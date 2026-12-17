@@ -71,6 +71,7 @@ function AppRouter() {
               <Route path="files" element={<AthleteDashboardPage isPreview />} />
               <Route path="notifications" element={<AthleteDashboardPage isPreview />} />
               <Route path="profile" element={<AthleteDashboardPage isPreview />} />
+              <Route path="settings" element={<AthleteDashboardPage isPreview />} />
               <Route path="orders" element={<PurchaseHistoryPage view="orders" />} />
               <Route path="subscriptions" element={<PurchaseHistoryPage view="subscriptions" />} />
               <Route path="workouts" element={<Navigate to="/_preview/athlete" replace />} />
