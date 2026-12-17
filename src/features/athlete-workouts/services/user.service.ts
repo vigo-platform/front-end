@@ -28,9 +28,9 @@ export function normalizeUserProfile(data: unknown): UserProfile {
 
 function toApiProfile(data: UpdateProfileRequest) {
   return {
-    displayName: data.display_name,
-    ...(data.avatar_url !== undefined ? { avatarUrl: data.avatar_url } : {}),
-    ...(data.birth_date !== undefined ? { birthDate: data.birth_date } : {}),
+    display_name: data.display_name,
+    ...(data.avatar_url !== undefined ? { avatar_url: data.avatar_url } : {}),
+    ...(data.birth_date !== undefined ? { birth_date: data.birth_date } : {}),
     ...(data.gender !== undefined ? { gender: data.gender } : {}),
   }
 }
