@@ -43,7 +43,7 @@ function amountLabel(amount: number | null, currency: string | null, locale: str
 }
 
 function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boolean; view?: View }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { accessToken, isPreview } = useAuth()
   const fa = i18n.language.startsWith('fa')
   const [subscriptionTab, setSubscriptionTab] = useState<SubscriptionTab>('active')
@@ -108,7 +108,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
       } catch (requestError: unknown) {
         if (!active) return
         const apiError = requestError instanceof ApiError ? requestError : null
-        setError(apiError?.serverMessage || (fa ? 'دریافت اطلاعات ممکن نشد.' : 'Could not load this information.'))
+        setError(apiError?.serverMessage || (t('purchaseHistory.loadError')))
       } finally {
         if (active) setLoading(false)
       }
@@ -140,16 +140,16 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
 
   const isOrders = view === 'orders'
   const title = isOrders
-    ? (admin ? (fa ? 'سفارش‌های پلتفرم' : 'Platform orders') : (fa ? 'سفارش‌های من' : 'My orders'))
-    : (fa ? 'اشتراک‌های من' : 'My subscriptions')
+    ? (admin ? (t('purchaseHistory.platformOrders')) : (t('purchaseHistory.myOrders')))
+    : (t('purchaseHistory.mySubscriptions'))
   const subtitle = isOrders
-    ? (fa ? 'همه سفارش‌های ثبت‌شده و وضعیت پرداخت آن‌ها.' : 'All submitted orders and their payment status.')
-    : (fa ? 'اشتراک‌های فعال و اشتراک‌های منقضی یا لغوشده را بررسی کنید.' : 'Review your active, expired, and cancelled subscriptions.')
+    ? (t('purchaseHistory.ordersDescription'))
+    : (t('purchaseHistory.subscriptionsDescription'))
 
   const content = (
     <div className="mx-auto w-full max-w-[1180px] space-y-6">
       <header>
-        <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-success-fg">{fa ? 'حساب کاربری' : 'Account'}</p>
+        <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-success-fg">{t('purchaseHistory.account')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">{title}</h1>
         <p className="mt-2 text-sm text-fg-secondary">{subtitle}</p>
       </header>
@@ -158,10 +158,10 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
         {!isOrders && (
           <div className="flex flex-wrap gap-2 border-b border-border-default pb-4">
             <button type="button" aria-pressed={subscriptionTab === 'active'} onClick={() => changeSubscriptionTab('active')} className={`rounded-full px-4 py-2.5 text-xs font-bold transition ${subscriptionTab === 'active' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
-              {fa ? 'اشتراک‌های فعال' : 'Active subscriptions'}
+              {t('purchaseHistory.activeSubscriptions')}
             </button>
             <button type="button" aria-pressed={subscriptionTab === 'past'} onClick={() => changeSubscriptionTab('past')} className={`rounded-full px-4 py-2.5 text-xs font-bold transition ${subscriptionTab === 'past' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
-              {fa ? 'اشتراک‌های گذشته' : 'Past subscriptions'}
+              {t('purchaseHistory.pastSubscriptions')}
             </button>
           </div>
         )}
@@ -169,9 +169,9 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
         {isOrders && (
           <form onSubmit={applyFilters} className="grid gap-3 rounded-2xl bg-surface-subtle p-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-[10px] font-semibold text-fg-secondary">
-              {fa ? 'وضعیت سفارش' : 'Order status'}
+              {t('purchaseHistory.orderStatus')}
               <select value={filterDraft.status} onChange={(event) => setFilterDraft((value) => ({ ...value, status: event.target.value }))} className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-xs text-fg">
-                <option value="">{fa ? 'همه وضعیت‌ها' : 'All statuses'}</option>
+                <option value="">{t('purchaseHistory.allStatuses')}</option>
                 <option value="CREATED">CREATED</option>
                 <option value="PROCESSING">PROCESSING</option>
                 <option value="SETTLED">SETTLED</option>
@@ -179,14 +179,14 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
               </select>
             </label>
             {([
-              ['orderId', fa ? 'شناسه سفارش' : 'Order ID', 1],
-              ['purchaseReference', fa ? 'شناسه خرید' : 'Purchase reference', 1],
-              ['athleteId', fa ? 'شناسه ورزشکار' : 'Athlete ID', 1],
-              ['planId', fa ? 'شناسه پلن' : 'Plan ID', 1],
-              ['coachId', fa ? 'شناسه مربی' : 'Coach ID', 1],
-              ['title', fa ? 'عنوان دقیق پلن' : 'Exact plan title', null],
-              ['amount', fa ? 'مبلغ دقیق' : 'Exact amount', 0],
-              ['currency', fa ? 'واحد پول (مثلاً IRR)' : 'Currency (e.g. IRR)', null],
+              ['orderId', t('purchaseHistory.orderId'), 1],
+              ['purchaseReference', t('purchaseHistory.purchaseReference'), 1],
+              ['athleteId', t('purchaseHistory.athleteId'), 1],
+              ['planId', t('purchaseHistory.planId'), 1],
+              ['coachId', t('purchaseHistory.coachId'), 1],
+              ['title', t('purchaseHistory.exactPlanTitle'), null],
+              ['amount', t('purchaseHistory.exactAmount'), 0],
+              ['currency', t('purchaseHistory.currencyPlaceholder'), null],
             ] as [string, string, number | null][]).map(([key, label, min]) => (
               <label key={key} className="text-[10px] font-semibold text-fg-secondary">
                 {label}
@@ -204,8 +204,8 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
               </label>
             ))}
             <div className="flex items-end gap-2">
-              <button type="submit" className="h-10 rounded-full bg-brand px-4 text-xs font-bold text-on-brand">{fa ? 'اعمال فیلترها' : 'Apply filters'}</button>
-              <button type="button" onClick={clearFilters} className="h-10 rounded-full border border-border-default px-4 text-xs font-semibold text-fg-secondary">{fa ? 'پاک کردن' : 'Clear'}</button>
+              <button type="submit" className="h-10 rounded-full bg-brand px-4 text-xs font-bold text-on-brand">{t('purchaseHistory.applyFilters')}</button>
+              <button type="button" onClick={clearFilters} className="h-10 rounded-full border border-border-default px-4 text-xs font-semibold text-fg-secondary">{t('purchaseHistory.clear')}</button>
             </div>
           </form>
         )}
@@ -213,16 +213,16 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
         <div className="flex flex-wrap items-center justify-between gap-2 py-4">
           <h2 className="text-sm font-bold text-fg">
             {isOrders
-              ? (fa ? 'تاریخچه سفارش‌ها' : 'Order history')
+              ? (t('purchaseHistory.orderHistory'))
               : subscriptionTab === 'active'
-                ? (fa ? 'اشتراک‌های فعال' : 'Active subscriptions')
-                : (fa ? 'اشتراک‌های منقضی یا لغوشده' : 'Expired or cancelled subscriptions')}
+                ? (t('purchaseHistory.activeSubscriptions'))
+                : (t('purchaseHistory.expiredCancelledSubscriptions'))}
           </h2>
-          <span className="text-[10px] text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalElements)} {fa ? 'مورد' : 'items'}</span>
+          <span className="text-[10px] text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalElements)} {t('purchaseHistory.items')}</span>
         </div>
 
         {loading ? (
-          <div role="status" className="py-12 text-center text-sm text-fg-muted">{fa ? 'در حال بارگذاری…' : 'Loading…'}</div>
+          <div role="status" className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.loading')}</div>
         ) : error ? (
           <div role="alert" className="rounded-2xl border border-danger-border bg-danger-surface px-5 py-8 text-center text-sm text-danger-fg">{error}</div>
         ) : isOrders ? (
@@ -237,14 +237,14 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-sm font-bold text-fg">{amountLabel(order.plan.amount, order.plan.currency, i18n.language)}</span>
                     <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${order.status === 'SETTLED' && order.subscriptionActivationStatus === 'ACTIVATED' ? 'bg-success-surface text-success-fg' : 'bg-warning-surface text-warning-fg'}`}>
-                      {order.subscriptionActivationStatus === 'ACTIVATED' ? (fa ? 'فعال‌شده' : 'Activated') : order.status}
+                      {order.subscriptionActivationStatus === 'ACTIVATED' ? (t('purchaseHistory.activated')) : order.status}
                     </span>
-                    {!isPreview && <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{fa ? 'جزئیات' : 'Details'} →</Link>}
+                    {!isPreview && <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.details')} →</Link>}
                   </div>
                 </article>
               ))}
             </div>
-          ) : <p className="py-12 text-center text-sm text-fg-muted">{fa ? 'هنوز سفارشی ثبت نشده است.' : 'No orders yet.'}</p>
+          ) : <p className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.noOrders')}</p>
         ) : subscriptions.length ? (
           <div className="divide-y divide-border-default">
             {subscriptions.map((subscription) => (
@@ -252,24 +252,24 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-fg">{subscription.planTitle}</p>
                   <p className="mt-1 text-[10px] text-fg-muted">#{subscription.subscriptionId} · {subscription.startsAt ? new Date(subscription.startsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'} – {subscription.endsAt ? new Date(subscription.endsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'}</p>
-                  {subscription.planArchived && <p className="mt-1 text-[10px] text-warning-fg">{fa ? 'این پلن از فهرست فعلی مربی بایگانی شده است؛ بازه دسترسی اشتراک تغییر نمی‌کند.' : 'This plan is archived in the current catalogue; the subscription access window is unchanged.'}</p>}
+                  {subscription.planArchived && <p className="mt-1 text-[10px] text-warning-fg">{t('purchaseHistory.archivedPlanNote')}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-sm font-bold text-fg">{amountLabel(subscription.amount, subscription.currency, i18n.language)}</span>
                   <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{subscription.status}</span>
-                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{fa ? 'مشاهده سفارش' : 'View order'} →</Link>}
+                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
                 </div>
               </article>
             ))}
           </div>
-        ) : <p className="py-12 text-center text-sm text-fg-muted">{fa ? 'موردی برای نمایش وجود ندارد.' : 'Nothing to show yet.'}</p>}
+        ) : <p className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.empty')}</p>}
 
         {!loading && !error && totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border-default pt-4">
             <span className="text-[10px] text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(page + 1)} / {new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalPages)}</span>
             <div className="flex gap-2">
-              <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="rounded-full border border-border-default px-4 py-2 text-xs font-semibold disabled:opacity-40">{fa ? 'قبلی' : 'Previous'}</button>
-              <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-border-default px-4 py-2 text-xs font-semibold disabled:opacity-40">{fa ? 'بعدی' : 'Next'}</button>
+              <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="rounded-full border border-border-default px-4 py-2 text-xs font-semibold disabled:opacity-40">{t('purchaseHistory.previous')}</button>
+              <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-border-default px-4 py-2 text-xs font-semibold disabled:opacity-40">{t('purchaseHistory.next')}</button>
             </div>
           </div>
         )}
@@ -277,7 +277,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     </div>
   )
 
-  if (admin) return <AppShell title={fa ? 'سفارش‌های پلتفرم' : 'Platform orders'}>{content}</AppShell>
+  if (admin) return <AppShell title={t('purchaseHistory.platformOrders')}>{content}</AppShell>
   return <AthleteWorkspaceShell active={isOrders ? 'orders' : 'subscriptions'}>{content}</AthleteWorkspaceShell>
 }
 
