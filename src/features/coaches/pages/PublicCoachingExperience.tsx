@@ -160,7 +160,7 @@ function PublicCoachingExperience() {
           </>
         ) : (
           <>
-            <Link to={coachesPath} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coaches', 'بازگشت به مربیان')}</Link>
+            <Link to={coachesPath} className={`${outline} coach-back-link`}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coaches', 'بازگشت به مربیان')}</Link>
             {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
           </>
         )}
@@ -415,15 +415,15 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
       )}
     </section>
 
-    <section className="mt-2" id="plans">
-      <h2 className="text-2xl font-extrabold">{tr('Coaching plans', 'برنامه‌های مربیگری')}</h2>
+    <section className="coach-plans-section mt-2" id="plans">
+      <div className="coach-plans-heading">
+        <h2 className="text-2xl font-extrabold">{tr('Coaching plans', 'برنامه‌های مربیگری')}</h2>
+        <p className="mt-2 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p>
+      </div>
       {plans.length ? (
-        <>
-          <p className="mt-1 mb-4 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p>
-          <div className="coach-plan-grid">
-            {plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} coachesPath={coachesPath} />)}
-          </div>
-        </>
+        <div className="coach-plan-grid">
+          {plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} coachesPath={coachesPath} />)}
+        </div>
       ) : (
         <Block tone="plain" className="mt-3"><p className="text-sm text-muted">{tr('This coach has no active plans right now.', 'این مربی در حال حاضر برنامه فعالی ندارد.')}</p></Block>
       )}
