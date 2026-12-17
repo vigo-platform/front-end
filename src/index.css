@@ -139,7 +139,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 .workspace-frame>.workspace-sidebar{height:100%;min-height:0;flex:0 0 252px;position:relative;top:auto;overflow-y:auto}
 .workspace-frame>.workspace-main{display:flex;height:100%;min-width:0;min-height:0;flex:1;flex-direction:column;overflow:hidden;border:1px solid rgb(255 255 255 / 40%);border-inline-start:0;border-radius:0 28px 28px 0;background:var(--surface-subtle);box-shadow:0 22px 70px rgb(28 37 31 / 18%)}
 [dir=rtl] .workspace-frame>.workspace-main{border-radius:28px 0 0 28px}
-.workspace-frame .workspace-scroll{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.workspace-frame .workspace-scroll{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges}
 .workspace-frame .workspace-scroll>main{min-height:100%;box-sizing:border-box}
 @media(max-width:767px){
  .workspace-frame{padding:10px}
@@ -155,7 +155,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 .athlete-shell{height:100%;min-height:0;overflow:hidden}
 .athlete-sidebar{height:100%;min-height:0;overflow-y:auto}
 .athlete-main{height:100%;min-height:0;overflow:hidden}
-.athlete-content{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.athlete-content{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges}
 @media(max-width:760px){
  .athlete-workspace{padding:10px}
  .athlete-shell{height:100%;min-height:0;border:1px solid rgba(255,255,255,.4);border-radius:20px}
