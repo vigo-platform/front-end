@@ -406,7 +406,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
           displayName: updatedAccount.display_name || displayName.trim(),
           birthDate: updatedAccount.birth_date || '',
           gender: updatedAccount.gender || gender,
-          avatarUrl,
+          avatarUrl: savedAvatarUrl,
         })
       } else {
         onSaved({
