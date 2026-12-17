@@ -338,6 +338,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 className={inputClass}
                 placeholder="https://example.com/avatar.jpg"
                 maxLength={500}
+                pattern="https://.*"
                 dir="ltr"
               />
               <span className="text-xs leading-6 text-fg-muted">
