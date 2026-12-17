@@ -81,8 +81,8 @@ function PublicCoachingExperience() {
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
 
   return (
-    <CoachPublicLayout title={pageTitle} wide={!coachId}>
-      <main className={`coach-directory-page inner-page ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
+    <CoachPublicLayout title={pageTitle} wide={!coachId || !planId}>
+      <main className={`coach-directory-page inner-page ${coachId && !planId ? 'coach-profile-page' : ''} ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
         {!coachId ? (
           <>
             <section className="page-hero">
@@ -343,40 +343,82 @@ function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPubli
 
 function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile; locale: string; tr: Translate; coachesPath: string }) {
   const plans = [...(coach.plans ?? [])].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
-  const certs = coach.certifications?.map(cert => displayValue(cert, tr, locale)).filter(Boolean)
+  const certs = coach.certifications?.map(cert => displayValue(cert, tr, locale)).filter(Boolean) ?? []
   const handle = coach.instagram_handle?.trim().replace(/^@/, '')
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
-  const hasMetrics = coach.experience_years != null || coach.active_athletes_count != null
-  return <div className="grid min-w-0 gap-3 sm:gap-4">
-    <section className="grid gap-3 sm:grid-cols-[2fr_3fr] sm:gap-4 lg:grid-cols-[3fr_5fr_2fr]">
-      <CoachPhoto coach={coach} className="min-h-52 rounded-2xl sm:min-h-64" />
-      <Block tone="forest" className={`flex min-h-52 flex-col justify-center ${hasMetrics ? '' : 'lg:col-span-2'}`}>
-        <div className="flex items-start justify-between gap-4 text-lime"><p className="text-sm font-extrabold">{tr('Coach profile', 'پروفایل مربی')}</p><Studs /></div>
-        <h1 dir="auto" className="mt-3 text-3xl font-extrabold break-words sm:text-5xl">{coach.display_name || tr('Coach', 'مربی')}</h1>
-        <p dir="auto" className="mt-2">{coach.headline || tr('Fitness coach', 'مربی ورزشی')}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-2">{coach.specialties?.map((tag, index) => <span key={index} className="rounded-lg bg-lime px-3 py-1.5 text-sm font-bold text-on-lime break-words">{tag}</span>)}
-          {handle && /^[\w.]+$/.test(handle) && <a className="inline-flex min-h-11 items-center font-bold text-accent underline" href={`https://www.instagram.com/${handle}/`} target="_blank" rel="noreferrer" dir="ltr">@{handle}</a>}
+  const initials = (coach.display_name ?? '').trim().split(/\\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
+
+  return <>
+    <section className="profile-hero">
+      <div className="profile-photo">
+        <Photo
+          src={getAvatarUrl(coach.avatar_url)}
+          alt={coach.display_name || tr('Coach', 'مربی')}
+          className="profile-coach-image"
+          fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>}
+        />
+        {coach.has_active_plan && <span>{tr('Plans available', 'پلن فعال')}</span>}
+      </div>
+      <div className="profile-copy">
+        <span className="eyebrow">{tr('Verified Vigo coach', 'مربی رسمی ویگو')}</span>
+        <h1 dir="auto">{coach.display_name || tr('Coach', 'مربی')}</h1>
+        <p dir="auto">{coach.headline || coach.specialties.join(' · ')}</p>
+        <div className="profile-numbers">
+          <div>
+            <strong>{number(coach.experience_years)}</strong>
+            <span>{tr('years of experience', 'سال تجربه')}</span>
+          </div>
+          <div>
+            <strong>{number(coach.specialties.length)}</strong>
+            <span>{tr('specialties', 'تخصص')}</span>
+          </div>
+          {handle && (
+            <div>
+              <strong>@</strong>
+              <span dir="ltr">{handle}</span>
+            </div>
+          )}
         </div>
-      </Block>
-      {hasMetrics && <div className="grid auto-cols-fr grid-flow-col gap-3 sm:col-span-2 lg:col-span-1 lg:grid-flow-row">
-        {coach.experience_years != null && <Metric icon="medal" value={number(coach.experience_years)} label={tr('Years of experience', 'سال سابقه')} tone="moss" />}
-        {coach.active_athletes_count != null && <Metric icon="people" value={number(coach.active_athletes_count)} label={tr('Active athletes', 'ورزشکار فعال')} tone="lime" />}
-      </div>}
+        <button
+          type="button"
+          className={action}
+          onClick={() => document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth' })}
+        >
+          {tr('Coaching plans', 'مشاهده پلن‌ها')}
+          <Icon name="right" />
+        </button>
+      </div>
     </section>
-    <div className={`grid gap-3 sm:gap-4 ${certs?.length ? 'md:grid-cols-[3fr_2fr]' : ''}`}>
-      <Block tone="plain" title={tr('About the coach', 'درباره مربی')}>
-        <p dir="auto" className="w-full self-start text-start text-sm leading-7 break-words whitespace-pre-line text-muted">{coach.bio || tr('No biography has been added.', 'هنوز بیوگرافی ثبت نشده است.')}</p>
-      </Block>
-      {!!certs?.length && <Block tone="sage" title={tr('Certifications', 'مدارک و گواهی‌ها')}><ul className="grid gap-2">{certs.map((cert, i) => <li key={i} className="flex items-center gap-2 text-sm font-bold break-words"><Icon name="medal" size={16} />{cert}</li>)}</ul></Block>}
-    </div>
-    <section className="mt-2">
+
+    <section className="bio-section">
+      <div className="section-title">
+        <span>{tr('About the coach', 'درباره مربی')}</span>
+        <h2>{tr('Training science, experience and real support', 'علم تمرین، تجربه و همراهی واقعی')}</h2>
+      </div>
+      <p dir="auto">{coach.bio || tr('No biography has been added.', 'این مربی هنوز بیوگرافی ثبت نکرده است.')}</p>
+      {!!certs.length && (
+        <div className="credential-row">
+          {certs.map((cert, index) => (
+            <span key={index}><Icon name="check" />{cert}</span>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <section className="mt-2" id="plans">
       <h2 className="text-2xl font-extrabold">{tr('Coaching plans', 'برنامه‌های مربیگری')}</h2>
-      {plans.length ? <><p className="mt-1 mb-4 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p><div className="coach-plan-grid">{plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} coachesPath={coachesPath} />)}</div></> : <Block tone="plain" className="mt-3"><p className="text-sm text-muted">{tr('This coach has no active plans right now.', 'این مربی در حال حاضر برنامه فعالی ندارد.')}</p></Block>}
+      {plans.length ? (
+        <>
+          <p className="mt-1 mb-4 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p>
+          <div className="coach-plan-grid">
+            {plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} coachesPath={coachesPath} />)}
+          </div>
+        </>
+      ) : (
+        <Block tone="plain" className="mt-3"><p className="text-sm text-muted">{tr('This coach has no active plans right now.', 'این مربی در حال حاضر برنامه فعالی ندارد.')}</p></Block>
+      )}
     </section>
-    {!!coach.result_image_urls?.length && <Block tone="sage" title={tr('Athlete results', 'نتایج ورزشکاران')}>
-      <div className="grid gap-3 sm:grid-cols-3">{coach.result_image_urls.map((src, i) => <div key={`${src}-${i}`} className="aspect-[4/3] overflow-hidden rounded-xl bg-soft"><Photo src={src} alt={tr(`Athlete result ${i + 1}`, `نتیجه ورزشکار ${i + 1}`)} className="size-full object-cover" fallback={<div className="flex size-full items-center justify-center gap-2 text-sm text-muted"><Icon name="image" />{tr('Image unavailable', 'تصویر در دسترس نیست')}</div>} /></div>)}</div>
-    </Block>}
-  </div>
+  </>
 }
 
 function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale: string; tr: Translate }) {
