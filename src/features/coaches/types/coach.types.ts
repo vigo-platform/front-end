@@ -286,20 +286,20 @@ export interface AssignCoachProgramRequest {
 }
 
 
-/** CamelCase request DTO accepted by PUT /api/v1/coaches/me. */
+/** Snake-case request DTO accepted by POST/PUT /api/v1/coaches/me/profile. */
 export interface CoachProfileApiRequest {
-  displayName: string
+  display_name: string
   headline?: string
   bio: string
   specialties: string[]
-  experienceYears: number
+  experience_years: number
   certifications?: Array<{
     title: string
     issuer?: string
     year?: number
   }>
-  instagramHandle?: string | null
-  resultImageUrls?: string[]
+  instagram_handle?: string | null
+  result_image_urls?: string[]
 }
 
 /** Documented fields returned by the authenticated coach profile endpoints. */
