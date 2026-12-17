@@ -82,9 +82,14 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
     const timer = window.setTimeout(() => { setQ(asciiDigits(search.trim())); setPage(0) }, 250)
     return () => window.clearTimeout(timer)
   }, [search])
-  const load = useCallback((signal: AbortSignal): Promise<Page<Athlete | Invitation>> => {
+  const load = useCallback(async (signal: AbortSignal): Promise<Page<Athlete | Invitation>> => {
     const params = { q, sort, status, page, size: pageSize }
-    return invites ? api.invitations({ ...params, athleteId: athleteId ? Number(athleteId) : undefined }, signal) : api.athletes({ ...params, source, archived: view === 'archive' }, signal)
+    const fetchPage = (requestedPage: number) => invites
+      ? api.invitations({ ...params, page: requestedPage, athleteId: athleteId ? Number(athleteId) : undefined }, signal)
+      : api.athletes({ ...params, page: requestedPage, source, archived: view === 'archive' }, signal)
+    const result = await fetchPage(page)
+    if (page > 0 && page >= result.totalPages) return fetchPage(Math.max(0, result.totalPages - 1))
+    return result
   }, [api, invites, q, sort, status, page, athleteId, source, view])
   const { data, error } = useRead(load, `${revision}:${retry}`)
   const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
@@ -113,7 +118,7 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
           {data.content.map((record, index) => <RecordRow key={record.id} record={record} index={index} open={() => open({ kind: invites ? 'invitation' : 'athlete', id: record.id })}/>)}
         </div> : <div className="grid justify-items-center gap-2 border-t border-border-default px-6 py-10 text-center"><span className="grid size-11 place-items-center rounded-xl bg-surface-muted"><Icon name={invites ? 'mail' : 'users'}/></span><b>{t('empty')}</b><p className="text-sm text-fg-muted">{t('emptyHint')}</p>{(q || source || status || athleteId) && <Button onClick={clear}>{t('resetFilters')}</Button>}</div>}
     </div>
-    {data && data.totalElements > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default px-4 py-3 sm:px-6"><p className="text-sm text-fg-secondary">{t('results', { from: number(page * pageSize + 1), to: number(page * pageSize + data.content.length), total: number(data.totalElements) })}</p><div className="flex gap-2"><Button className="px-3" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('previous')}</Button><Button className="px-3" disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{t('next')}</Button></div></div>}
+    {data && data.totalElements > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default px-4 py-3 sm:px-6"><p className="text-sm text-fg-secondary">{t('results', { from: number(data.page * pageSize + 1), to: number(data.page * pageSize + data.content.length), total: number(data.totalElements) })}</p><div className="flex gap-2"><Button className="px-3" disabled={data.page === 0} onClick={() => setPage(data.page - 1)}>{t('previous')}</Button><Button className="px-3" disabled={data.page + 1 >= data.totalPages} onClick={() => setPage(data.page + 1)}>{t('next')}</Button></div></div>}
   </div>
 }
 
