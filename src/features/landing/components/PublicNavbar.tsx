@@ -32,7 +32,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
               <Link to="/coaches" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">{t('ui.Find a coach')}</Link>
               <Link to="/coaches/apply" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">{t('ui.Apply to become a coach')}</Link>
               <Link to="/login" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">{t('ui.Log in')}</Link>
-              <Link to="/register" className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-[12px] font-semibold text-on-brand transition hover:bg-brand-hover">
+              <Link to="/register" className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-[12px] font-semibold text-on-brand transition hover:bg-brand-hover">
                 {t('ui.Get started')} <ArrowIcon />
               </Link>
             </>

@@ -134,7 +134,7 @@ function PublicLandingPage() {
                 </Link>
               </article>
 
-              <article id="coaches" className="rounded-[24px] border border-sidebar-fg/10 bg-surface/[0.06] p-7 sm:p-8">
+              <article id="coaches" className="landing-product-card rounded-[24px] border p-7 sm:p-8">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-on-brand">
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
                     <path d="M4 19h16M6 16V8m6 8V5m6 11v-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
@@ -143,7 +143,7 @@ function PublicLandingPage() {
                 </div>
                 <p className="mt-7 text-[10px] font-bold uppercase tracking-[1.7px] text-brand">{t("ui.For coaches")}</p>
                 <h3 className="mt-3 text-[22px] font-bold tracking-[-0.7px]">{t("ui.Coach with clarity.")}</h3>
-                <p className="mt-3 text-[12px] leading-[1.9] text-sidebar-muted">
+                <p className="landing-product-card-copy mt-3 text-[12px] leading-[1.9]">
                   {t('ui.Present your coaching profile, organize exercises into structured workouts, and review what your athletes complete.')}
                 </p>
                 <Link to="/coaches/apply" className="mt-7 inline-flex items-center gap-2 text-[11px] font-semibold text-brand hover:gap-3">
