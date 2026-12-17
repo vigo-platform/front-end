@@ -49,4 +49,3 @@ export function Modal({ title, children, close }: { title: string; children: Rea
     <div className="space-y-4 p-5">{children}</div>
   </dialog>
 }
-export const asciiDigits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15))
