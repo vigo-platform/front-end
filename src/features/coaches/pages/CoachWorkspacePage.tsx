@@ -96,7 +96,6 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const [selectedSubscription, setSelectedSubscription] = useState<number | null>(null)
   const [editingPlan, setEditingPlan] = useState<ManagedCoachPlan | null>(null)
   const [notice, setNotice] = useState('')
-  const isFa = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const basePath = location.pathname.startsWith('/_preview/coach') ? '/_preview/coach' : '/coach'
   const go = (next: Page) => { navigate(pagePaths[next].replace('/coach', basePath)); setDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
@@ -128,7 +127,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     }
     void load()
     return () => { alive = false }
-  }, [accessToken, preview])
+  }, [accessToken, preview, t])
 
   const activePlans = useMemo(() => plans.filter(p => p.isActive && !p.isArchived), [plans])
   const activeSubs = useMemo(() => subscriptions.filter(s => s.subscription_status === 'ACTIVE'), [subscriptions])
@@ -227,7 +226,8 @@ function pageFromPath(path: string): Page {
 function Nav({ active, icon, label, onClick, count = 0 }: { active: boolean; icon: string; label: string; onClick: () => void; count?: number }) { return <button className={`cw-nav-item ${active ? 'active' : ''}`} onClick={onClick}><Icon name={icon}/><span>{label}</span>{count > 0 && <b>{count}</b>}</button> }
 
 function Dashboard({ firstName, profile, plans, subscriptions, waiting, unread, notifications, go }: { firstName: string; profile: CoachProfile | null; plans: ManagedCoachPlan[]; subscriptions: CoachSubscription[]; waiting: CoachSubscription[]; unread: number; notifications: NotificationItem[]; go: (p: Page) => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isFa = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const status = profile?.status === 'APPROVED' ? t('coachWorkspace.copy.profile_approved') : profile?.status === 'REJECTED' ? t('coachWorkspace.copy.needs_review') : t('coachWorkspace.copy.pending_approval')
   return <>
     <div className="cw-dashboard-heading"><div><p>{new Intl.DateTimeFormat(isFa ? 'fa-IR' : 'en-US', { dateStyle: 'full' }).format(new Date())}</p><h1>{t('coachWorkspace.copy.greeting', { name: firstName })}</h1><span>{t('coachWorkspace.copy.here_is_a_summary_of_your_coaching_workspace_today')}</span></div><Button icon="plus" variant="primary" onClick={() => go('create-plan')}>{t('coachWorkspace.copy.create_a_new_plan')}</Button></div>
@@ -237,10 +237,9 @@ function Dashboard({ firstName, profile, plans, subscriptions, waiting, unread, 
   </>
 }
 function Stat({ icon, value, label, note, warning = false }: { icon: string; value: number; label: string; note: string; warning?: boolean }) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   return <Card className="cw-stat"><span className={warning ? 'warning' : ''}><Icon name={icon}/></span><div><strong>{value.toLocaleString(i18n.resolvedLanguage === 'fa' ? 'fa-IR' : 'en-US')}</strong><b>{label}</b><small>{note}</small></div></Card> }
 function Quick({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
-  const { t } = useTranslation()
   return <button className="cw-quick" onClick={onClick}><span><Icon name={icon}/></span><b>{label}</b><Icon name="chevron" size={14}/></button> }
 
 function ProfilePage({ profile, account, preview, token, onSaved }: { profile: CoachProfile | null; account: UserProfile; preview: boolean; token: string; onSaved: (p: CoachProfile, account?: Partial<UserProfile>) => void }) {
@@ -315,7 +314,6 @@ function PlanForm({ token, preview, initial, onSave, onCancel }: { token: string
   return <form className="cw-create-layout" onSubmit={submit}><div className="cw-form-stack"><Card><FormStep number="۱" title={t('coachWorkspace.copy.basic_information')} description={t('coachWorkspace.copy.enter_the_plan_title_and_description')}/><div className="cw-form-grid"><Field label={t('coachWorkspace.copy.plan_title')} value={title} onChange={setTitle}/><Field label={t('coachWorkspace.copy.summary')} value={summary} onChange={setSummary}/><label className="cw-field cw-full"><span>{t('coachWorkspace.copy.full_description')}</span><textarea value={description} onChange={e => setDescription(e.target.value)}/></label></div></Card><Card><FormStep number="۲" title={t('coachWorkspace.copy.price_and_schedule')} description={t('coachWorkspace.copy.set_the_price_duration_and_delivery_time')}/><div className="cw-form-grid three"><Field label={t('coachWorkspace.copy.price_irr')} value={price} onChange={setPrice} type="number"/><Field label={t('coachWorkspace.copy.duration_days')} value={duration} onChange={setDuration} type="number"/><Field label={t('coachWorkspace.copy.first_delivery_days')} value={firstDelivery} onChange={setFirstDelivery} type="number"/></div></Card><Card><FormStep number="۳" title={t('coachWorkspace.copy.plan_services')} description={t('coachWorkspace.copy.services_included_in_this_plan')}/><div className="cw-option-grid">{includeOptions.map(item => <button type="button" className={includes.includes(item.code) ? 'selected' : ''} key={item.code} onClick={() => setIncludes(old => old.includes(item.code) ? old.filter(x => x !== item.code) : [...old, item.code])}><b>{item.label}</b><small>{item.code}</small><i>{includes.includes(item.code) && <Icon name="check" size={14}/>}</i></button>)}</div>{options?.features?.length ? <><h3 className="cw-subheading">{t('coachWorkspace.copy.additional_features')}</h3><div className="cw-option-grid">{options.features.map(feature => <button type="button" className={featureIds.includes(feature.id) ? 'selected' : ''} key={feature.id} onClick={() => void toggleFeature(feature.id)}><b>{feature.label}</b><small>{feature.code}</small><i>{featureIds.includes(feature.id) && <Icon name="check" size={14}/>}</i></button>)}</div>{featureIds.flatMap(id => features[id]?.fields ?? []).map(field => <label className="cw-field" key={field.id}><span>{field.label}{field.required ? ' *' : ''}</span>{field.valueType === 'SINGLE_SELECT' ? <select value={String(values[field.id] ?? '')} onChange={e => setValues(old => ({ ...old, [field.id]: e.target.value }))}><option value="">{t('coachWorkspace.copy.select_an_option')}</option>{(field.validationRules.options || []).map(o => <option value={o.code} key={o.code}>{o.label}</option>)}</select> : <input type={field.valueType === 'INTEGER' ? 'number' : 'text'} value={String(values[field.id] ?? '')} onChange={e => setValues(old => ({ ...old, [field.id]: field.valueType === 'INTEGER' ? Number(e.target.value) : e.target.value }))}/>}</label>)}</> : <p className="cw-hint">{t('coachWorkspace.copy.additional_feature_options_will_appear_after_they_are_loaded_from_the_service')}</p>}</Card><div className="cw-form-actions"><Button type="submit" variant="primary" disabled={saving || !title.trim() || Number(price) < 10000}>{initial ? t('coachWorkspace.copy.save_changes') : t('coachWorkspace.copy.create_and_publish_plan')}</Button><Button onClick={onCancel}>{t('coachWorkspace.copy.cancel')}</Button></div></div><Card className="cw-preview-plan"><small>{t('coachWorkspace.copy.plan_preview')}</small><Badge tone="lime">{t('coachWorkspace.copy.new_plan')}</Badge><h2>{title || t('coachWorkspace.copy.plan_title')}</h2><p>{summary || t('coachWorkspace.copy.the_plan_summary_will_appear_here')}</p><strong>{money(Number(price) || 0)}</strong><span>{duration} {t('coachWorkspace.copy.days')}</span><hr/>{includes.map(code => <small key={code}><Icon name="check" size={14}/>{serviceNames[code] || code}</small>)}<div className="cw-api-note">POST /api/v1/coaches/me/plans</div></Card></form>
 }
 function FormStep({ number, title, description }: { number: string; title: string; description: string }) {
-  const { t } = useTranslation()
   return <div className="cw-form-step"><b>{number}</b><div><h2>{title}</h2><p>{description}</p></div></div> }
 
 function SubscriptionsPage({ items, onSelect }: { items: CoachSubscription[]; onSelect: (id: number) => void }) {
