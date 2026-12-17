@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { athleteStatuses, invitationStatuses, errorKey, type Athlete, type AthleteApi, type Invitation, type Lookup, type Page, type Update } from './api'
-import { Badge, Button, Field, Icon, Modal, asciiDigits, control, dateText, type IconName } from './ui'
+import { Badge, Button, Field, Icon, Modal, type IconName } from './ui'
+import { asciiDigits, control, dateText } from './utils'
 
 export type View = 'athletes' | 'invitations' | 'archive'
 type Panel = { kind: 'add' } | { kind: 'athlete' | 'invitation'; id: number } | { kind: 'receipt'; invitation: Invitation }
 type Read<T> = { data?: T; error?: string }
-function useRead<T>(load: (signal: AbortSignal) => Promise<T>) {
+function useRead<T>(load: (signal: AbortSignal) => Promise<T>, refreshKey?: string | number) {
   const [state, setState] = useState<{ load: typeof load; result: Read<T> }>()
   useEffect(() => {
     const controller = new AbortController()
@@ -16,7 +17,7 @@ function useRead<T>(load: (signal: AbortSignal) => Promise<T>) {
       if (!controller.signal.aborted) setState({ load, result: { error: errorKey(error) } })
     })
     return () => controller.abort()
-  }, [load])
+  }, [load, refreshKey])
   return state?.load === load ? state.result : {}
 }
 
@@ -28,8 +29,8 @@ export default function CoachAthleteManager({ api, view, onViewChange, showHeadi
   const loadStats = useCallback(async (signal: AbortSignal) => {
     const totals = await Promise.all(['', 'CONNECTED', 'INVITED', 'MANUAL'].map(status => api.athletes({ page: 0, size: 1, archived: false, status }, signal)))
     return totals.map(result => result.totalElements)
-  }, [api, revision])
-  const stats = useRead(loadStats)
+  }, [api])
+  const stats = useRead(loadStats, revision)
   const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
   const saved = (invitation?: Invitation) => {
     refresh(value => value + 1)
@@ -84,9 +85,8 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
   const load = useCallback((signal: AbortSignal): Promise<Page<Athlete | Invitation>> => {
     const params = { q, sort, status, page, size: pageSize }
     return invites ? api.invitations({ ...params, athleteId: athleteId ? Number(athleteId) : undefined }, signal) : api.athletes({ ...params, source, archived: view === 'archive' }, signal)
-  }, [api, invites, q, sort, status, page, athleteId, source, view, revision, retry])
-  const { data, error } = useRead(load)
-  useEffect(() => { if (data && page > 0 && page >= data.totalPages) setPage(Math.max(0, data.totalPages - 1)) }, [data, page])
+  }, [api, invites, q, sort, status, page, athleteId, source, view])
+  const { data, error } = useRead(load, `${revision}:${retry}`)
   const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
   const clear = () => { setSearch(''); setQ(''); setSource(''); setStatus(''); setAthleteId(''); setPage(0) }
   return <div className="overflow-hidden rounded-[20px] border border-border-default bg-surface">
@@ -196,8 +196,8 @@ function AthleteDetails({ id, api, revision, saved, openInvitation }: { id: numb
   const { t } = useTranslation('athleteManagement')
   const [mode, setMode] = useState<'edit' | 'archive' | 'restore' | 'history'>()
   const [retry, setRetry] = useState(0)
-  const load = useCallback((signal: AbortSignal) => api.athlete(id, signal), [api, id, revision, retry])
-  const { data, error } = useRead(load)
+  const load = useCallback((signal: AbortSignal) => api.athlete(id, signal), [api, id])
+  const { data, error } = useRead(load, `${revision}:${retry}`)
   const command = useCommand()
   if (!data) return error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : <p role="status">{t('loading')}</p>
   return <>
@@ -233,8 +233,8 @@ function History({ api, id, revision, open }: { api: AthleteApi; id: number; rev
   const [page, setPage] = useState(0)
   const [status, setStatus] = useState('')
   const [retry, setRetry] = useState(0)
-  const load = useCallback((signal: AbortSignal) => api.athleteInvitations(id, { page, size: 5, status, sort: 'createdAt,desc' }, signal), [api, id, page, status, revision, retry])
-  const { data, error } = useRead(load)
+  const load = useCallback((signal: AbortSignal) => api.athleteInvitations(id, { page, size: 5, status, sort: 'createdAt,desc' }, signal), [api, id, page, status])
+  const { data, error } = useRead(load, `${revision}:${retry}`)
   return <div className="space-y-2 border-t border-border-default pt-4"><Select label={t('statuses')} value={status} change={value => { setStatus(value); setPage(0) }} options={[['', t('statuses')], ...invitationStatuses.map(value => [value, t(value)] as [string, string])]}/>
     {error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : !data ? <p role="status">{t('loading')}</p> : !data.content.length ? <p className="text-sm">{t('empty')}</p> : data.content.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle p-2 text-sm"><span>{dateText(invitation.createdAt, i18n.language)}</span><Badge status={invitation.status}/><Button onClick={() => open(invitation.id)}>{t('details')}</Button></div>)}
     {data && data.totalPages > 1 && <div className="flex gap-2"><Button disabled={!page} onClick={() => setPage(page - 1)}>{t('previous')}</Button><Button disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{t('next')}</Button></div>}
@@ -244,8 +244,8 @@ function InvitationDetails({ id, api, revision, saved }: { id: number; api: Athl
   const { t } = useTranslation('athleteManagement')
   const [mode, setMode] = useState<'revoke' | 'resend'>()
   const [retry, setRetry] = useState(0)
-  const load = useCallback((signal: AbortSignal) => api.invitation(id, signal), [api, id, revision, retry])
-  const { data, error } = useRead(load)
+  const load = useCallback((signal: AbortSignal) => api.invitation(id, signal), [api, id])
+  const { data, error } = useRead(load, `${revision}:${retry}`)
   const command = useCommand()
   if (!data) return error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : <p role="status">{t('loading')}</p>
   return <>
