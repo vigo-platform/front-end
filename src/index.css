@@ -1336,3 +1336,20 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
     background-position: 58% center;
   }
 }
+
+
+.coach-public-design .landing-cycle {
+  background-image:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--page) 90%, transparent),
+      color-mix(in srgb, var(--page) 94%, transparent)
+    ),
+    url('/images/landing/training-cycle-background.webp');
+  color: var(--foreground);
+}
+.coach-public-design .landing-cycle article {
+  border-color: var(--border-default);
+  background-color: var(--surface);
+  color: var(--foreground);
+}
