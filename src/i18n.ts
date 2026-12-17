@@ -112,6 +112,9 @@ const resources = {
         "backToOverview": "Back to overview"
       },
       "common": {
+        "signOut": "Sign out",
+        "days": "days",
+        "saveChanges": "Save changes",
         "loading": "Loading...",
         "search": "Search",
         "previous": "Previous",
@@ -207,6 +210,7 @@ const resources = {
         "progress": "Progress"
       },
       "auth": {
+        "login": "Log in",
         "sharedSpace": "A shared space for athletes and coaches.",
         "trainClearly": "TRAIN WITH CLARITY",
         "move": "Move with",
@@ -1017,6 +1021,9 @@ const resources = {
         "backToOverview": "بازگشت به نمای کلی"
       },
       "common": {
+        "signOut": "خروج از حساب",
+        "days": "روز",
+        "saveChanges": "ذخیره تغییرات",
         "loading": "در حال بارگذاری...",
         "search": "جستجو",
         "previous": "قبلی",
@@ -1112,6 +1119,7 @@ const resources = {
         "progress": "پیشرفت"
       },
       "auth": {
+        "login": "ورود به حساب",
         "sharedSpace": "فضایی مشترک برای ورزشکاران و مربیان.",
         "trainClearly": "شفاف و هدفمند تمرین کنید",
         "move": "با هدف",
