@@ -281,11 +281,15 @@ function FileManagementPage() {
               </label>
               <div className="grid gap-2 text-[10px] font-semibold text-fg-secondary md:col-span-2">
                 <label htmlFor="storage-upload-file">{t('storage.chooseFile')}</label>
-                <input id="storage-upload-file" required type="file" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} className="block w-full rounded-xl border border-border-default bg-surface-subtle px-3 py-3 text-[11px] text-fg file:me-3 file:rounded-lg file:border-0 file:bg-brand/10 file:px-3 file:py-2 file:text-[10px] file:font-bold file:text-success-fg" />
+                <div className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-subtle px-3 py-2">
+                  <input id="storage-upload-file" required type="file" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} className="sr-only" />
+                  <span className="min-w-0 truncate text-[11px] font-normal text-fg-muted">{uploadFile?.name || (i18n.resolvedLanguage?.startsWith('fa') ? 'فایلی انتخاب نشده' : 'No file selected')}</span>
+                  <label htmlFor="storage-upload-file" className="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-lg bg-brand px-3 text-[10px] font-bold text-on-brand transition hover:bg-brand-hover">{i18n.resolvedLanguage?.startsWith('fa') ? 'انتخاب فایل' : 'Choose file'}</label>
+                </div>
                 <span className="text-[9px] font-normal text-fg-muted">20 MiB maximum</span>
               </div>
               <div className="md:col-span-2">
-                <button type="submit" disabled={isUploading || !uploadFile} className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-6 text-[10px] font-bold text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" disabled={isUploading || !uploadFile} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#dfff00] px-6 text-[10px] font-bold text-[#0a0b08] transition hover:bg-[#edff70] disabled:cursor-not-allowed disabled:opacity-50">
                   {isUploading && <Spinner size="sm" className="text-on-brand" />}
                   {isUploading ? t('storage.uploading') : t('storage.upload')}
                 </button>
@@ -296,8 +300,8 @@ function FileManagementPage() {
 
         <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.85fr)]">
           <div className="min-w-0 rounded-[20px] border border-border-default bg-surface p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="min-w-0 py-1">
                 <h2 className="text-[17px] font-bold text-fg">{t('storage.files')}</h2>
                 <p className="mt-1 text-[10px] text-fg-muted">{files.length} / {PAGE_SIZE}</p>
               </div>
