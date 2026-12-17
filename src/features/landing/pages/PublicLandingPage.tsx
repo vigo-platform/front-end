@@ -63,7 +63,7 @@ const steps = [
 function PublicLandingPage() {
   const { t } = useTranslation()
   return (
-    <main className="overflow-x-clip bg-page text-fg">
+    <main className="coach-public-design overflow-x-clip bg-page text-fg">
       <PublicNavbar />
 
       <section className="landing-hero relative flex min-h-[calc(100svh-76px)] items-center overflow-hidden text-white">
@@ -182,7 +182,7 @@ function PublicLandingPage() {
                   {step.number}
                 </div>
                 <h3 className="mt-7 text-[20px] font-bold tracking-[-0.6px]">{t('ui.' + step.title)}</h3>
-                <p className="mt-3 text-[12px] leading-[1.9] text-white/80">{t('ui.' + step.description)}</p>
+                <p className="mt-3 text-[12px] leading-[1.9] text-fg-secondary">{t('ui.' + step.description)}</p>
               </article>
             ))}
           </div>
