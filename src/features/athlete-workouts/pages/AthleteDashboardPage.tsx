@@ -280,7 +280,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             </div>
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{translate('ظاهر داشبورد', 'Dashboard appearance')}</h2>
-              <p className="mt-1 text-xs text-fg-muted">{translate('حالت روشن، تیره یا هماهنگ با سیستم را انتخاب کنید.', 'Choose light, dark, or system appearance.')}</p>
+              <p className="mt-1 text-xs text-fg-muted">{translate('حالت روشن یا تیره را انتخاب کنید.', 'Choose light or dark appearance.')}</p>
               <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
                 {(['light', 'dark', 'system'] as const).map(mode => <button key={mode} type="button" onClick={() => setTheme(mode)} className={`min-h-11 w-full rounded-xl border px-2 py-2 text-sm font-semibold ${theme === mode ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{mode === 'light' ? translate('روشن', 'Light') : mode === 'dark' ? translate('تیره', 'Dark') : translate('سیستم', 'System')}</button>)}
               </div>
