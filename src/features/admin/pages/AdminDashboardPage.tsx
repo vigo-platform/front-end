@@ -340,7 +340,16 @@ function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awa
 }
 function SettingsView({ lang, theme, setTheme, setLanguage }: { lang: 'fa'|'en'; theme: string; setTheme: (v: 'light'|'dark'|'system') => void; setLanguage: (v: 'fa'|'en') => void }) {
   const fa = lang === 'fa'
-  return <div className="admin-settings-grid"><section className="admin-panel"><PanelTitle title={fa ? 'زبان و جهت' : 'Language & direction'}/><div className="admin-setting-row"><div><b>{fa ? 'زبان داشبورد' : 'Dashboard language'}</b><p>{fa ? 'جهت رابط با زبان انتخابی هماهنگ می‌شود.' : 'The interface direction follows your language.'}</p></div><div className="admin-segment"><button className={fa?'selected':''} onClick={() => setLanguage('fa')}>فارسی</button><button className={!fa?'selected':''} onClick={() => setLanguage('en')}>English</button></div></div></section><section className="admin-panel"><PanelTitle title={fa ? 'ظاهر' : 'Appearance'}/><div className="admin-setting-row"><div><b>{fa ? 'قالب داشبورد' : 'Dashboard theme'}</b><p>{fa ? 'حالت روشن، تیره یا سیستم را انتخاب کنید.' : 'Choose light, dark or system appearance.'}</p></div><select value={theme} onChange={e => setTheme(e.target.value as 'light'|'dark'|'system')}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></div></section><section className="admin-panel"><PanelTitle title={fa ? 'اتصال API' : 'API connections'}/><div className="admin-api-list"><code>GET /api/v1/users</code><code>GET /api/v1/admin/coaches</code><code>GET /api/v1/admin/coaches/applications</code><code>GET /api/v1/notification/notifications</code></div></section></div>
+  return <div className="admin-settings-grid">
+    <section className="admin-panel"><PanelTitle title={fa ? 'زبان و جهت' : 'Language & direction'}/><div className="admin-setting-content">
+      <b>{fa ? 'زبان داشبورد' : 'Dashboard language'}</b><p>{fa ? 'زبان رابط و جهت نمایش را انتخاب کنید.' : 'Choose the interface language and direction.'}</p>
+      <div className="admin-setting-options"><button className={fa ? 'selected' : ''} onClick={() => setLanguage('fa')}>فارسی</button><button className={!fa ? 'selected' : ''} onClick={() => setLanguage('en')}>English</button></div>
+    </div></section>
+    <section className="admin-panel"><PanelTitle title={fa ? 'ظاهر' : 'Appearance'}/><div className="admin-setting-content">
+      <b>{fa ? 'ظاهر داشبورد' : 'Dashboard appearance'}</b><p>{fa ? 'حالت روشن یا تیره را انتخاب کنید.' : 'Choose light or dark appearance.'}</p>
+      <div className="admin-setting-options"><button className={theme === 'light' ? 'selected' : ''} onClick={() => setTheme('light')}>{fa ? 'روشن' : 'Light'}</button><button className={theme === 'dark' ? 'selected' : ''} onClick={() => setTheme('dark')}>{fa ? 'تیره' : 'Dark'}</button></div>
+    </div></section>
+  </div>
 }
 
 export default AdminDashboardPage
