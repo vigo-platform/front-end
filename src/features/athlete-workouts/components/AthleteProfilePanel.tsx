@@ -332,13 +332,19 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
             </Field>
             <Field label={t('athleteProfilePanel.profileImageUrl')}>
               <input
-                type="text"
+                type="url"
                 value={avatarUrl}
                 onChange={(event) => setAvatarUrl(event.target.value)}
                 className={inputClass}
-                placeholder="آدرس تصویر پروفایل"
+                placeholder="https://example.com/avatar.jpg"
+                maxLength={500}
                 dir="ltr"
               />
+              <span className="text-xs leading-6 text-fg-muted">
+                {persian
+                  ? 'برای حساب ورزشکار، API فعلی فقط آدرس HTTPS تصویر را می‌پذیرد و مسیر آپلود مستقیم فایل ارائه نمی‌کند.'
+                  : 'The athlete profile API accepts an HTTPS image URL; it does not expose a direct file-upload endpoint.'}
+              </span>
             </Field>
             <Field label={t('athleteProfilePanel.dateOfBirth')}>
               <LocalizedDatePicker
