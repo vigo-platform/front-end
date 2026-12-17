@@ -99,7 +99,7 @@ function PublicCoachingExperience() {
 
   return (
     <CoachPublicLayout title={pageTitle}>
-      <main className={fa ? 'mx-auto w-full max-w-[1224px] space-y-5 font-vazirmatn' : 'mx-auto w-full max-w-[1224px] space-y-5 font-manrope'}>
+      <main className={`coach-experience mx-auto w-full max-w-[1224px] space-y-5 ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
         {!coachId ? (
           <>
             <section className="grid gap-3 sm:gap-4 md:grid-cols-[0.9fr_1.1fr]">
