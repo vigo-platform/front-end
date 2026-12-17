@@ -1,3 +1,4 @@
+import { registerAthleteManagement } from './features/athlete-management/copy'
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
@@ -2155,7 +2156,7 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'en',
+    fallbackLng: 'fa',
     supportedLngs: ['en', 'fa'],
     load: 'languageOnly',
     nonExplicitSupportedLngs: true,
@@ -2168,7 +2169,8 @@ i18n
     returnNull: false
   })
 
-syncDocumentLanguage(i18n.resolvedLanguage || i18n.language || 'en')
+registerAthleteManagement(i18n)
+syncDocumentLanguage(i18n.resolvedLanguage || i18n.language || 'fa')
 i18n.on('languageChanged', syncDocumentLanguage)
 
 export default i18n
