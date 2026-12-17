@@ -263,7 +263,6 @@ function AdminDashboardPage() {
   const pendingRows = (preview ? previewCoachApplications : applications.content).filter(x => x.status === 'PENDING').slice(0, 4)
   const allUsers = preview ? previewAdminUsers : users.content
   const heading = labels[page][lang]
-  const setLanguage = (next: 'fa' | 'en') => { void i18n.changeLanguage(next) }
 
   return (
     <div className="admin-vigo-root" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
