@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { errorKey, type AthleteApi, type Session, type Verified } from './api'
-import { asciiDigits, Button, Field, Icon } from './ui'
+import { Button, Field, Icon } from './ui'
+import { asciiDigits } from './utils'
 
 export default function AcceptAthleteInvitation({ api, loginHref = '/login', demo = false }: { api: AthleteApi; loginHref?: string; demo?: boolean }) {
   const { t, i18n } = useTranslation('athleteManagement')
