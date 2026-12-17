@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const apiTarget = env.VITE_API_BASE_URL || 'https://api.vigoapp.ir'
+  const apiTarget = env.VITE_API_BASE_URL
 
   return {
     plugins: [react(), tailwindcss()],
