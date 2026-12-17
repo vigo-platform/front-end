@@ -286,7 +286,7 @@ export interface AssignCoachProgramRequest {
 }
 
 
-/** Snake-case request DTO accepted by POST/PUT /api/v1/coaches/me/profile. */
+/** Snake-case request DTO accepted by POST /api/v1/coaches/me/profile and PUT /api/v1/coaches/me. */
 export interface CoachProfileApiRequest {
   display_name: string
   headline?: string
