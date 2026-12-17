@@ -404,6 +404,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
     <section className="coach-plans-section mt-2" id="plans">
       <div className="coach-plans-heading">
         <h2 className="text-2xl font-extrabold">{tr('Coaching plans', 'برنامه‌های مربیگری')}</h2>
+        <p className="mt-2 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p>
       </div>
       {plans.length ? (
         <div className="coach-plan-grid">
