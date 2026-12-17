@@ -15,7 +15,7 @@
 [dir='rtl'] .cd-hero:after { background:linear-gradient(-90deg,var(--sidebar) 18%,rgba(11,21,16,.94) 42%,rgba(11,21,16,.14) 100%); }
 .cd-hero-copy { width:62%; padding:32px; }
 .cd-hero-badge { display:inline-flex; align-items:center; gap:8px; min-height:25px; border-radius:999px; padding:0 10px; background:var(--cd-lime); color:var(--on-brand); font-size:9px; font-weight:800; }
-.cd-hero-badge i { width:7px; height:7px; border-radius:50%; background:#507c2b; }
+.cd-hero-badge i { width:7px; height:7px; border-radius:50%; background:var(--on-brand); }
 .cd-hero-copy h2 { max-width:500px; margin:16px 0 8px; font-size:clamp(27px,3vw,40px); line-height:1.25; letter-spacing:-.04em; font-weight:800; }
 .cd-hero-copy p { max-width:490px; margin:0; color:#c5cec5; font-size:12px; line-height:1.9; }
 .cd-hero-actions { display:flex; align-items:center; gap:9px; margin-top:23px; }
