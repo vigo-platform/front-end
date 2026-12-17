@@ -143,7 +143,7 @@ function Select({ label, value, change, options }: { label: string; value: strin
   return <div ref={root} className="relative min-w-[138px]">
     <button type="button" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-border-default bg-surface px-3.5 text-sm font-semibold text-fg shadow-sm transition hover:border-brand/60 hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
       <span className="truncate">{selected}</span>
-      <Icon name="chevron-down" size={16} className={`shrink-0 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`}/>
+      <Icon name="chevron" size={16} className={`shrink-0 text-fg-muted transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}/>
     </button>
     {open && <div role="listbox" aria-label={label} className="absolute end-0 top-[calc(100%+7px)] z-30 max-h-64 min-w-full overflow-y-auto rounded-xl border border-border-default bg-surface p-1.5 shadow-xl">
       {options.map(([key, text]) => <button key={key} type="button" role="option" aria-selected={key === value} onClick={() => { change(key); setOpen(false) }} className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-start text-sm transition hover:bg-surface-subtle ${key === value ? 'bg-brand/10 font-bold text-fg' : 'text-fg-secondary'}`}>
