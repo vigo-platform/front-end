@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
 import Button from '../../../shared/components/ui/Button'
 import { useAuth } from '../../auth/context/auth-context'
+import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { previewCoachPlans, previewCoachProfile } from '../../auth/data/dashboard-preview'
 import { coachService } from '../../coaches/services/coach.service'
 import { planService } from '../../coaches/services/plan.service'
@@ -144,7 +145,7 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
           includes: plan.includes,
         })))
       } else {
-        setLoadError(t('errors.loadData'))
+        setLoadError(getUserErrorMessage(plansResult.reason, t, 'errors.loadData'))
       }
       if (subscriptionsResult.status === 'fulfilled') setSubscriptions(subscriptionsResult.value)
       if (notificationsResult.status === 'fulfilled') setNotifications(notificationsResult.value.items ?? [])
