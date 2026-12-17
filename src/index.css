@@ -1303,3 +1303,36 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
     flex-wrap: wrap;
   }
 }
+
+
+/* Landing page — share the public coach discovery yellow palette. */
+.coach-public-design .landing-hero {
+  background-color: var(--page);
+  background-image:
+    radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 30%),
+    linear-gradient(90deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
+    url('/landing-hero.webp');
+  background-position: center;
+  background-size: cover;
+}
+[dir='rtl'] .coach-public-design .landing-hero {
+  background-image:
+    radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 30%),
+    linear-gradient(270deg, rgb(8 9 8 / 94%) 0%, rgb(8 9 8 / 78%) 43%, rgb(8 9 8 / 28%) 100%),
+    url('/landing-hero.webp');
+}
+.coach-public-design .landing-hero .text-brand {
+  color: var(--brand);
+}
+.coach-public-design .landing-hero a.bg-brand {
+  background-color: var(--brand);
+  color: var(--on-brand);
+}
+.coach-public-design .landing-hero a.bg-brand:hover {
+  background-color: var(--brand-hover);
+}
+@media (max-width: 640px) {
+  .coach-public-design .landing-hero {
+    background-position: 58% center;
+  }
+}
