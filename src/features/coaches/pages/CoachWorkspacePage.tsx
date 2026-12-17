@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { apiRequest } from '../../../shared/api/client'
+import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTheme } from '../../../shared/theme/useTheme'
 import { previewCoach, previewCoachProfile } from '../../auth/data/dashboard-preview'
@@ -128,7 +129,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       if (results[4].status === 'fulfilled') setUnread(results[4].value.unread_count ?? 0)
       if (results[5].status === 'fulfilled') setFiles(results[5].value.content ?? [])
       if (results[6].status === 'fulfilled') setAccount(results[6].value.data ?? {})
-      if (results.every(r => r.status === 'rejected')) setError(t('coachWorkspace.copy.could_not_load_the_workspace'))
+      const failedResult = results.find(result => result.status === 'rejected')
+      if (failedResult?.status === 'rejected') setError(getUserErrorMessage(failedResult.reason, t, 'errors.loadData'))
       setLoading(false)
     }
     void load()
