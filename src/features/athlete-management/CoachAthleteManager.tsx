@@ -142,7 +142,8 @@ function Select({ label, value, change, options }: { label: string; value: strin
       const maxHeight = Math.max(112, Math.min(280, openAbove ? spaceAbove : spaceBelow))
       const width = Math.max(rect.width, 176)
       const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))
-      setPosition({ top: openAbove ? Math.max(8, rect.top - maxHeight - 7) : rect.bottom + 7, left, width, maxHeight })
+      const menuHeight = Math.min(maxHeight, options.length * 40 + 12)
+      setPosition({ top: openAbove ? Math.max(8, rect.top - menuHeight - 7) : rect.bottom + 7, left, width, maxHeight })
     }
     const closeOutside = (event: MouseEvent) => {
       const target = event.target as Node
