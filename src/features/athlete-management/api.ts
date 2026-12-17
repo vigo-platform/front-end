@@ -150,8 +150,32 @@ export function createAthleteApi(request: ApiRequest, accessToken?: string) {
       call<CompletedAcceptance>(`${sessionsPath}/${encodeURIComponent(sessionId)}/complete-registration`, 'POST', { registrationToken, password }),
     resendOtp: (sessionId: string) =>
       call<Pick<AcceptanceSession, 'otpExpiresAt'>>(`${sessionsPath}/${encodeURIComponent(sessionId)}/resend-otp`, 'POST'),
+    // Names retained for the feature UI and its existing components.
+    athletes: (params: AthleteQuery = {}, signal?: AbortSignal) => call<Page<Athlete>>(athletesPath + queryString(params), 'GET', undefined, signal),
+    athlete: (id: number, signal?: AbortSignal) => call<Athlete>(`${athletesPath}/${id}`, 'GET', undefined, signal),
+    edit: (id: number, body: UpdateAthlete) => call<Athlete>(`${athletesPath}/${id}`, 'PATCH', body),
+    invite: (id: number) => call<Invitation>(`${athletesPath}/${id}/invitations`, 'POST'),
+    athleteInvitations: (id: number, params: AthleteQuery = {}, signal?: AbortSignal) => call<Page<Invitation>>(`${athletesPath}/${id}/invitations${queryString(params)}`, 'GET', undefined, signal),
+    invitations: (params: AthleteQuery = {}, signal?: AbortSignal) => call<Page<Invitation>>(invitationsPath + queryString(params), 'GET', undefined, signal),
+    invitation: (id: number, signal?: AbortSignal) => call<Invitation>(`${invitationsPath}/${id}`, 'GET', undefined, signal),
+    resend: (id: number) => call<Invitation>(`${invitationsPath}/${id}/resend`, 'POST'),
+    revoke: (id: number) => call<void>(`${invitationsPath}/${id}/revoke`, 'POST'),
+    start: (code: string, email: string) => call<AcceptanceSession>(sessionsPath, 'POST', { code, email }),
+    verify: (id: string, otp: string) => call<VerifiedAcceptance>(`${sessionsPath}/${encodeURIComponent(id)}/verify-otp`, 'POST', { otp }),
+    complete: (id: string, registrationToken: string, password: string) => call<CompletedAcceptance>(`${sessionsPath}/${encodeURIComponent(id)}/complete-registration`, 'POST', { registrationToken, password }),
+
   }
 }
+
+export type Profile = AthleteProfile
+export type Source = AthleteSource
+export type Query = AthleteQuery
+export type Lookup = AthleteLookup
+export type Create = CreateAthlete
+export type Update = UpdateAthlete
+export type Session = AcceptanceSession
+export type Verified = VerifiedAcceptance
+export type Accepted = CompletedAcceptance
 
 export type AthleteApi = ReturnType<typeof createAthleteApi>
 
