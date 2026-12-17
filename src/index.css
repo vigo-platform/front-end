@@ -1069,3 +1069,121 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 .coach-directory-page .coach-card-arrow {
   bottom: 20px;
 }
+
+
+/* Coach directory card: compact photo, clear stats and price/profile actions. */
+.coach-directory-page .coach-grid.listing .coach-image {
+  aspect-ratio: 4 / 1.8;
+}
+.coach-directory-page .coach-card-number {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  color: #eff5e8;
+  font: 700 12px "Manrope", "Vazirmatn", sans-serif;
+  text-shadow: 0 1px 5px rgb(0 0 0 / 65%);
+}
+.coach-directory-page .coach-plan-status {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  background: var(--directory-acid);
+  color: var(--on-brand);
+  font-size: 11px;
+  font-weight: 800;
+}
+.coach-directory-page .coach-plan-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.coach-directory-page .coach-meta {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 14px 12px 10px;
+}
+.coach-directory-page .coach-meta h3,
+.coach-directory-page .coach-meta p {
+  padding-inline-end: 0;
+}
+.coach-directory-page .coach-meta h3 {
+  font-size: 18px;
+}
+.coach-directory-page .coach-meta .coach-headline {
+  margin-top: 3px;
+}
+.coach-directory-page .coach-card-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.coach-directory-page .coach-card-details span {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 7px;
+  background: var(--surface-muted);
+  color: var(--directory-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.coach-directory-page .coach-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--directory-line);
+}
+.coach-directory-page .coach-price {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  color: var(--directory-text);
+  font-size: 12px;
+}
+.coach-directory-page .coach-price small {
+  color: var(--directory-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.coach-directory-page .coach-price strong {
+  color: var(--directory-acid);
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.coach-directory-page .coach-card-link {
+  display: inline-flex;
+  min-height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  color: var(--directory-acid);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.coach-directory-page .coach-card-link svg {
+  width: 17px;
+  height: 17px;
+}
+[dir="rtl"] .coach-directory-page .coach-card-link svg {
+  transform: scaleX(-1);
+}
