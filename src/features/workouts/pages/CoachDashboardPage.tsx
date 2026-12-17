@@ -161,12 +161,6 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
   const activeSubscriptions = useMemo(() => subscriptions.filter((item) => item.subscription_status === 'ACTIVE'), [subscriptions])
   const waitingSubscriptions = useMemo(() => subscriptions.filter((item) => item.delivery_status === 'WAITING_FOR_PROGRAM'), [subscriptions])
   const firstName = (profile?.display_name || user?.display_name || t('ui.Coach')).trim().split(/\s+/)[0]
-  const profileStatus = profile?.status || 'PENDING'
-  const profileStatusLabel = profileStatus === 'APPROVED'
-    ? (isFa ? 'پروفایل تأیید شده' : 'Profile approved')
-    : profileStatus === 'REJECTED'
-      ? (isFa ? 'نیازمند بازبینی' : 'Needs review')
-      : (isFa ? 'در انتظار تأیید' : 'Pending approval')
   const today = new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date())
@@ -189,18 +183,12 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
         <section className="cd-hero">
           <div className="cd-hero-art" aria-hidden="true"><span>V</span></div>
           <div className="cd-hero-copy">
-            <span className="cd-hero-badge"><i />{profileStatusLabel}</span>
             <h2>{isFa ? 'هر ورزشکار، یک مسیر اختصاصی.' : 'A personal path for every athlete.'}</h2>
             <p>{isFa ? 'برنامه‌ها را به‌موقع تحویل دهید و ارتباط حرفه‌ای‌تری با ورزشکاران خود بسازید.' : 'Deliver programs on time and build stronger relationships with your athletes.'}</p>
             <div className="cd-hero-actions">
               <Button onClick={openFiles} className="cd-hero-primary"><Icon name="upload" size={17} />{isFa ? 'مدیریت فایل‌ها' : 'Manage files'}</Button>
               <Link to={coachPath + '/workouts/new'} className="cd-hero-secondary">{isFa ? 'ساخت برنامه تمرینی' : 'Create workout'}</Link>
             </div>
-          </div>
-          <div className="cd-profile-status" aria-label={profileStatusLabel}>
-            <span><Icon name="check" size={23} /></span>
-            <b>{isFa ? 'وضعیت پروفایل' : 'Profile status'}</b>
-            <small>{profileStatusLabel}</small>
           </div>
         </section>
 
