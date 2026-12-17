@@ -191,8 +191,62 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 }
 
 
-/* Authentication screens — editorial split layout from the Vigo reference. */
+/* Authentication screens — use the same public Vigo palette as coach discovery. */
 .auth-redesign {
+  --page: #0a0b0a;
+  --surface: #101210;
+  --surface-subtle: #101210;
+  --surface-muted: #171917;
+  --foreground: #f7f8f4;
+  --foreground-secondary: #c3c6c0;
+  --foreground-muted: #9da19a;
+  --foreground-inverse: #0a0b0a;
+  --border-default: rgb(255 255 255 / 12%);
+  --border-strong: rgb(255 255 255 / 22%);
+  --brand: #dfff00;
+  --brand-hover: #edff70;
+  --on-brand: #0a0b08;
+  --sidebar: #101210;
+  --sidebar-foreground: #f7f8f4;
+  --sidebar-muted: #9da19a;
+  --sidebar-active: #dfff00;
+  --on-sidebar-active: #0a0b08;
+  --focus-ring: rgb(223 255 0 / 28%);
+  --success-surface: rgb(223 255 0 / 9%);
+  --success-border: rgb(223 255 0 / 25%);
+  --success-foreground: #dfff00;
+  display: grid;
+  min-height: 100svh;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.92fr);
+  gap: 12px;
+  padding: 12px;
+  color: var(--foreground);
+  background: var(--page);
+}
+:root[data-theme='light'] .auth-redesign {
+  --page: #f3f4ef;
+  --surface: #fff;
+  --surface-subtle: #f3f4ef;
+  --surface-muted: #e9ebe4;
+  --foreground: #111310;
+  --foreground-secondary: #454a42;
+  --foreground-muted: #62675e;
+  --foreground-inverse: #f3f4ef;
+  --border-default: rgb(15 18 15 / 14%);
+  --border-strong: rgb(15 18 15 / 24%);
+  --brand: #91a900;
+  --brand-hover: #788e00;
+  --on-brand: #0a0b08;
+  --sidebar: #101210;
+  --sidebar-foreground: #f7f8f4;
+  --sidebar-muted: #9da19a;
+  --sidebar-active: #dfff00;
+  --on-sidebar-active: #0a0b08;
+  --focus-ring: rgb(145 169 0 / 24%);
+  --success-surface: rgb(145 169 0 / 9%);
+  --success-border: rgb(145 169 0 / 25%);
+  --success-foreground: #647600;
+}
   display: grid;
   min-height: 100svh;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 0.92fr);
