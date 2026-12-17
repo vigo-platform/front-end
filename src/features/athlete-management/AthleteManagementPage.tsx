@@ -70,6 +70,11 @@ export default function AthleteManagementPage() {
       resetForm(); setRefresh(value => value + 1); setMessage(t('success'))
     } catch { setError(t('error')) } finally { setBusy(false) }
   }
+  const issueInvitation = async (fn: () => Promise<Invitation>) => {
+    setBusy(true); setError('')
+    try { const invitation = await fn(); setReceipt(invitation); setRefresh(value => value + 1); setMessage(t('success')) }
+    catch { setError(t('error')) } finally { setBusy(false) }
+  }
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true); setError('')
     try { await fn(); setRefresh(value => value + 1); setMessage(t('success')) } catch { setError(t('error')) } finally { setBusy(false) }
@@ -114,10 +119,10 @@ export default function AthleteManagementPage() {
             <div className="min-w-0 flex-1"><p className="font-semibold text-fg" dir="auto">{[item.firstName,item.lastName].filter(Boolean).join(' ') || '—'}</p><p className="mt-1 break-all text-sm text-fg-secondary" dir="ltr">{item.email || '—'}</p><p className="mt-1 text-xs text-fg-muted">{t('status')}: {t(statusKey[item.status] || item.status)}</p></div>
             <div className="flex flex-wrap gap-2">
               {invitation ? <>
-                {item.status === 'PENDING' && <><button className={button} disabled={busy} onClick={() => void act(() => api.resend(item.id))}>{t('resend')}</button><button className={button} disabled={busy} onClick={() => { if (window.confirm(t('confirmRevoke'))) void act(() => api.revoke(item.id)) }}>{t('revoke')}</button></>}
+                {item.status === 'PENDING' && <><button className={button} disabled={busy} onClick={() => void issueInvitation(() => api.resend(item.id))}>{t('resend')}</button><button className={button} disabled={busy} onClick={() => { if (window.confirm(t('confirmRevoke'))) void act(() => api.revoke(item.id)) }}>{t('revoke')}</button></>}
               </> : <>
                 {view === 'archive' ? <button className={button} disabled={busy} onClick={() => void act(() => api.restore(item.id))}>{t('restore')}</button> :
-                  <><button className={button} disabled={busy} onClick={() => void act(() => api.createInvitation(item.id))}>{t('invite')}</button><button className={button} disabled={busy} onClick={() => { if (window.confirm(t('confirmArchive'))) void act(() => api.archive(item.id)) }}>{t('archiveAction')}</button></>}
+                  <><button className={button} disabled={busy} onClick={() => void issueInvitation(() => api.createInvitation(item.id))}>{t('invite')}</button><button className={button} disabled={busy} onClick={() => { if (window.confirm(t('confirmArchive'))) void act(() => api.archive(item.id)) }}>{t('archiveAction')}</button></>}
               </>}
             </div>
           </article>
