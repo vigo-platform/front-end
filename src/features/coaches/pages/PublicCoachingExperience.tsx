@@ -110,7 +110,7 @@ function PublicCoachingExperience() {
                 <p className="relative mt-4 max-w-[23rem] text-base leading-7 font-medium text-muted">{tr('Find a coach who knows your sport, understands your goals, and builds a plan around you.', 'مربی‌ای پیدا کن که ورزش تو را می‌شناسد و برنامه‌ای متناسب با هدف و شرایطت می‌سازد.')}</p>
               </div>
               <div className="relative isolate min-h-[220px] overflow-hidden rounded-2xl bg-forest md:min-h-[360px]">
-                <Photo src={`${import.meta.env.BASE_URL}images/hero.webp`} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[87%_40%]" fallback={<div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#33583e,transparent_70%)]" />} />
+                <Photo src={`${import.meta.env.BASE_URL}images/findingCoach.png`} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[87%_40%]" fallback={<div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_right,#33583e,transparent_70%)]" />} />
                 <svg aria-hidden="true" className="absolute start-4 top-4 size-9 text-lime sm:start-6 sm:top-6" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 18h26M18 5v26M5 11V5h6m14 0h6v6m0 14v6h-6M11 31H5v-6" /></svg>
                 <span className="absolute end-0 bottom-0 inline-flex items-center gap-2 bg-accent px-4 py-2.5 text-sm font-extrabold text-on-accent tracking-[.12em]"><Icon name="pulse" size={18} />{tr('The training floor', 'سالن تمرین')}</span>
               </div>
