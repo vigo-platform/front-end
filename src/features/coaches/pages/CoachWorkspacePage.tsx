@@ -67,6 +67,7 @@ function formatDate(value?: string | null, language = i18n.resolvedLanguage ?? '
 export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: boolean }) {
   const { accessToken, user, isPreview: previewContext, signOut } = useAuth()
   const { t, i18n } = useTranslation()
+  const isFa = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const { resolvedTheme, setTheme } = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
