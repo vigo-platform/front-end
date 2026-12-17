@@ -73,14 +73,14 @@ function normalizeCoachProfile(data: unknown, fallbackCoachId = ''): CoachProfil
 
 function toCoachProfilePayload(data: CoachProfileRequest): CoachProfileApiRequest {
   return {
-    displayName: data.display_name,
+    display_name: data.display_name,
     ...(data.headline !== undefined ? { headline: data.headline } : {}),
     bio: data.bio,
     specialties: data.specialties,
-    experienceYears: data.experience_years,
+    experience_years: data.experience_years,
     ...(data.certifications !== undefined ? { certifications: data.certifications } : {}),
-    ...(data.instagram_handle !== undefined ? { instagramHandle: data.instagram_handle } : {}),
-    ...(data.result_image_urls !== undefined ? { resultImageUrls: data.result_image_urls } : {}),
+    ...(data.instagram_handle !== undefined ? { instagram_handle: data.instagram_handle } : {}),
+    ...(data.result_image_urls !== undefined ? { result_image_urls: data.result_image_urls } : {}),
   }
 }
 
@@ -127,5 +127,20 @@ export const coachService = {
       body: toCoachProfilePayload(data),
     })
     return normalizeCoachProfile(response.data)
+  },
+
+
+  async uploadMyProfileImage(accessToken: string, file: File): Promise<{ coach_id: number; profile_image_file_id: string; profile_image_url: string }> {
+    const body = new FormData()
+    body.append('file', file)
+    const response = await apiRequest<{ coach_id: number; profile_image_file_id: string; profile_image_url: string }>(
+      '/api/v1/coaches/me/profile-image',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body,
+      },
+    )
+    return response.data
   },
 }
