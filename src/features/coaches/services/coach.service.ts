@@ -143,4 +143,16 @@ export const coachService = {
     )
     return response.data
   },
+
+  async linkMyProfileImage(accessToken: string, fileId: string): Promise<{ coach_id: number; profile_image_file_id: string }> {
+    const response = await apiRequest<{ coach_id: number; profile_image_file_id: string }>(
+      '/api/v1/coaches/me/profile-image',
+      {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: { file_id: fileId },
+      },
+    )
+    return response.data
+  },
 }
