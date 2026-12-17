@@ -301,7 +301,7 @@ function AdminDashboardPage() {
             {page === 'files' && <FilesView lang={lang} rows={files} loading={loading} onDownload={download}/>}
             {page === 'notifications' && <NotificationsView lang={lang} rows={notifications} loading={loading} onRead={markRead} onReadAll={markAllRead}/>}
             {page === 'profile' && <ProfileView lang={lang} profile={profile} loading={loading}/>}
-            {page === 'settings' && <SettingsView lang={lang} theme={theme} setTheme={setTheme} setLanguage={setLanguage}/>}
+            {page === 'settings' && <SettingsView theme={theme} setTheme={setTheme}/>}
             <footer className="admin-vigo-footer"><span>VIGO · {lang === 'fa' ? 'پنل مدیریت' : 'Admin workspace'}</span><span>{preview ? (lang === 'fa' ? 'داده‌های پیش‌نمایش' : 'Preview data') : 'Vigo Platform'}</span></footer>
           </main>
         </section>
@@ -338,7 +338,7 @@ function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awa
   const gender = profile?.gender === 'MALE' ? (fa ? 'مرد' : 'Male') : profile?.gender === 'FEMALE' ? (fa ? 'زن' : 'Female') : profile?.gender === 'OTHER' ? (fa ? 'سایر' : 'Other') : '—'
   return <div className="admin-profile-layout"><section className="admin-panel admin-profile-card"><div className="profile-cover"/>{profile?.avatar_url ? <img className="profile-big-avatar" src={profile.avatar_url} alt="" /> : <span className="profile-big-avatar">{(profile?.display_name || 'A').slice(0,1)}</span>}<h2>{profile?.display_name || '—'}</h2><p>{profile?.email || '—'}</p><Badge tone="success">{profile?.status || (fa ? 'مدیر' : 'Administrator')}</Badge><div className="profile-meta"><span><small>{fa ? 'نقش' : 'Role'}</small><b>{profile?.role || 'ADMIN'}</b></span><span><small>{fa ? 'وضعیت' : 'Status'}</small><b>{profile?.status || '—'}</b></span></div></section><section className="admin-panel admin-profile-details"><PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'}/>{loading ? <div className="admin-loading">Loading…</div> : <div className="admin-profile-fields">{[[fa?'نام نمایشی':'Display name',profile?.display_name],[fa?'ایمیل':'Email',profile?.email],[fa?'شماره تماس':'Phone',profile?.phone],[fa?'تاریخ تولد':'Birth date',dateLabel(profile?.birth_date,lang)],[fa?'جنسیت':'Gender',gender],[fa?'نقش':'Role',profile?.role],[fa?'وضعیت':'Status',profile?.status],[fa?'تاریخ عضویت':'Joined',dateLabel(profile?.created_at,lang)],[fa?'آخرین به‌روزرسانی':'Last updated',dateLabel(profile?.updated_at,lang)],[fa?'شناسه کاربر':'User ID',profile?.user_id]].map(([k,v])=><div key={String(k)}><small>{k}</small><b>{v || '—'}</b></div>)}</div>}</section></div>
 }
-function SettingsView({ theme, setTheme, setLanguage }: { lang: 'fa'|'en'; theme: string; setTheme: (v: 'light'|'dark'|'system') => void; setLanguage: (v: 'fa'|'en') => void }) {
+function SettingsView({ theme, setTheme }: { theme: string; setTheme: (v: 'light'|'dark'|'system') => void }) {
   const { i18n } = useTranslation()
   const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const translate = (fa: string, en: string) => isPersian ? fa : en
