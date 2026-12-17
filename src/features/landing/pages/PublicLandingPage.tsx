@@ -157,8 +157,7 @@ function PublicLandingPage() {
 
       <section
         id="how-it-works"
-        className="bg-cover bg-center py-20 sm:py-28"
-        style={{ backgroundImage: 'url("/images/landing/training-cycle-background.webp")' }}
+        className="landing-cycle bg-cover bg-center py-20 sm:py-28"
       >
         <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[620px] text-center">
