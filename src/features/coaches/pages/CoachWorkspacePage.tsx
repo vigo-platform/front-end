@@ -211,7 +211,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
             {page === 'delivery' && <DeliveryPage item={selected} files={files} onUpload={async (file) => { if (!preview && accessToken) { const uploaded = await coachFileService.upload(accessToken, file, { title: file.name, category: 'TRAINING', athleteId: selected?.athlete_id }); await refreshFiles(); return uploaded.file_id } return 'preview-file-id' }} onAssign={async fileId => { if (!selected) return; if (preview) { setSubscriptions(old => old.map(s => s.subscription_id === selected.subscription_id ? { ...s, delivery_status: 'DELIVERED', program_revision: s.program_revision + 1, program_assigned_at: new Date().toISOString() } : s)); return } if (accessToken) { await coachSubscriptionService.assignProgram(accessToken, selected.subscription_id, { file_id: fileId, expected_revision: selected.program_revision }); setSubscriptions(await coachSubscriptionService.getMySubscriptions(accessToken, { page: 0, size: 100 })) } }}/>}
             {page === 'files' && <FilesPage files={files} preview={preview} token={accessToken ?? ''} onRefresh={refreshFiles}/>}
             {page === 'notifications' && <NotificationsPage items={notifications} onRead={markRead} onAllRead={markAllRead}/>}
-            {page === 'settings' && <SettingsPage dark={resolvedTheme === 'dark'} setDark={value => setTheme(value ? 'dark' : 'light')}/>}
+            {page === 'settings' && <SettingsPage/>}
           </>}
           <footer className="cw-footer"><span>VIGO · Coach workspace</span><span>{t('coachWorkspace.copy.data_is_retrieved_from_the_documented_api')}</span></footer>
         </main>
@@ -361,17 +361,28 @@ function NotificationsPage({ items, onRead, onAllRead }: { items: NotificationIt
   const visible = items.filter(i => filter === 'all' || !i.read_at)
   return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onClick={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name={n.title.includes('اشتراک') ? 'users' : 'check'}/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onClick={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}<p className="cw-hint">{t('coachWorkspace.copy.in_app_notifications_must_be_enabled_by_the_backend_in_the_target_environment')}</p></Card>
 }
-function SettingsPage({ dark, setDark }: { dark: boolean; setDark: (v: boolean) => void }) {
-  const { t, i18n } = useTranslation()
-  const fa = i18n.resolvedLanguage?.startsWith('fa')
-  return <div className="cw-settings-grid">
-    <Card><SectionTitle title={t('coachWorkspace.copy.language_and_direction')}/><div className="cw-setting-content">
-      <b>{fa ? 'زبان داشبورد' : 'Dashboard language'}</b><p>{fa ? 'زبان رابط و جهت نمایش را انتخاب کنید.' : 'Choose the interface language and direction.'}</p>
-      <div className="cw-setting-options"><button className={fa ? 'active' : ''} onClick={() => void i18n.changeLanguage('fa')}>فارسی</button><button className={!fa ? 'active' : ''} onClick={() => void i18n.changeLanguage('en')}>English</button></div>
-    </div></Card>
-    <Card><SectionTitle title={t('coachWorkspace.copy.appearance')}/><div className="cw-setting-content">
-      <b>{fa ? 'ظاهر داشبورد' : 'Dashboard appearance'}</b><p>{fa ? 'حالت روشن یا تیره را انتخاب کنید.' : 'Choose light or dark appearance.'}</p>
-      <div className="cw-setting-options"><button className={!dark ? 'active' : ''} onClick={() => setDark(false)}>{fa ? 'روشن' : 'Light'}</button><button className={dark ? 'active' : ''} onClick={() => setDark(true)}>{fa ? 'تیره' : 'Dark'}</button></div>
-    </div></Card>
-  </div>
+function SettingsPage() {
+  const { i18n } = useTranslation()
+  const { resolvedTheme: theme, setTheme } = useTheme()
+  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const translate = (fa: string, en: string) => isPersian ? fa : en
+  return (
+          <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+            <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
+              <h2 className="text-base font-bold text-fg">{translate('زبان و جهت', 'Language & direction')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{translate('زبان رابط و جهت نمایش را انتخاب کنید.', 'Choose the interface language and direction.')}</p>
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>فارسی</button>
+                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>English</button>
+              </div>
+            </div>
+            <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
+              <h2 className="text-base font-bold text-fg">{translate('ظاهر داشبورد', 'Dashboard appearance')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{translate('حالت روشن یا تیره را انتخاب کنید.', 'Choose light or dark appearance.')}</p>
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+                {(['light', 'dark'] as const).map(mode => <button key={mode} type="button" onClick={() => setTheme(mode)} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${theme === mode ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{mode === 'light' ? translate('روشن', 'Light') : translate('تیره', 'Dark')}</button>)}
+              </div>
+            </div>
+          </section>
+  )
 }
