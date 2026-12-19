@@ -33,3 +33,6 @@ dist-ssr
 
 # Logs
 *.log
+
+# Original artwork (optimized assets live in public/images)
+/generated_images/

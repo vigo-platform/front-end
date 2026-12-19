@@ -1,3 +1,4 @@
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UserProfile, UpdateProfileRequest, Gender, UserRole, UserStatus } from '../types/user.types'
@@ -360,13 +361,13 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
             >
               {t('storage.cancel')}
             </button>
-            <button
+            <LoadingButton
               type="submit"
-              disabled={busy}
+              loading={busy}
               className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy ? t('storage.saving') : t('storage.save')}
-            </button>
+              {t('storage.save')}
+            </LoadingButton>
           </div>
         </form>
       ) : (

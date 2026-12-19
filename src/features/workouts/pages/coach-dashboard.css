@@ -17,7 +17,7 @@
 .cd-hero-copy h2 { max-width:500px; margin:16px 0 8px; font-size:clamp(27px,3vw,40px); line-height:1.25; letter-spacing:-.04em; font-weight:800; }
 .cd-hero-copy p { max-width:490px; margin:0; color:#c5cec5; font-size:12px; line-height:1.9; }
 .cd-hero-actions { display:flex; align-items:center; gap:9px; margin-top:23px; }
-.cd-hero-primary { min-height:40px; border-radius:999px!important; background:var(--cd-lime)!important; color:var(--on-brand)!important; padding-inline:16px!important; font-size:11px!important; }
+.cd-hero-primary { min-height:40px; border-radius:999px!important; background:var(--sidebar-active)!important; color:var(--on-sidebar-active)!important; padding-inline:16px!important; font-size:11px!important; }
 .cd-hero-secondary { min-height:40px; display:inline-flex; align-items:center; border:1px solid #4b594e; border-radius:999px; padding:0 16px; color:white; font-size:11px; font-weight:700; transition:background .2s; }
 .cd-hero-secondary:hover { background:rgba(255,255,255,.08); }
 .cd-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin:14px 0; }

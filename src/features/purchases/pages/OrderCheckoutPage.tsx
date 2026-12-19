@@ -211,7 +211,7 @@ function CheckoutContent({ orderId, admin }: { orderId: string; admin: boolean }
                 </>}
                 {!admin && canPayOrder(order) && (
                   <Button type="button" size="lg" loading={busy} className="w-full rounded-xl" onClick={() => void pay()}>
-                    {busy ? t('orderCheckout.processing') : t(pending ? 'orderCheckout.retryActivation' : 'orderCheckout.runTestPayment')}
+                    {t(pending ? 'orderCheckout.retryActivation' : 'orderCheckout.runTestPayment')}
                   </Button>
                 )}
                 {!activated && !cancelled && <Button type="button" variant="outline" disabled={busy} onClick={refresh} className="w-full rounded-xl"><PlanIcon name="restore" size={16} />{t('orderCheckout.refresh')}</Button>}

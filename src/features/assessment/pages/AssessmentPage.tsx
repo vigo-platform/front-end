@@ -1,3 +1,4 @@
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -53,7 +54,8 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [busy, setBusy] = useState(false)
+  const [pendingAction, setPendingAction] = useState<SaveAssessmentRequest['action'] | null>(null)
+  const busy = pendingAction !== null
   const [confirmed, setConfirmed] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [retryRequest, setRetryRequest] = useState<SaveAssessmentRequest | null>(null)
@@ -173,7 +175,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
 
   async function sendRequest(payload: SaveAssessmentRequest) {
     if (!accessToken || !subscriptionId || busy) return
-    setBusy(true)
+    setPendingAction(payload.action)
     setError('')
     setNotice('')
     setConflict(false)
@@ -212,7 +214,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
         setError(apiError?.serverMessage || t('assessment.saveError'))
       }
     } finally {
-      setBusy(false)
+      setPendingAction(null)
     }
   }
 
@@ -379,8 +381,8 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
               </label>
               <p className="text-xs text-fg-muted">{t('assessment.confirmDescription')}</p>
               <div className="flex flex-wrap gap-3">
-                {!isSubmitted && <button type="button" disabled={busy} onClick={saveDraft} className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-default px-5 text-sm font-bold text-fg transition hover:bg-surface-muted disabled:opacity-50">{busy ? t('assessment.saving') : t('assessment.saveDraft')}</button>}
-                <button type="button" disabled={busy || !confirmed} onClick={submit} className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold text-on-brand transition hover:bg-brand-hover disabled:opacity-50">{busy ? t('assessment.saving') : isSubmitted ? t('assessment.submitAgain') : t('assessment.submit')}</button>
+                {!isSubmitted && <LoadingButton type="button" loading={pendingAction === 'SAVE_DRAFT'} disabled={busy} onClick={saveDraft} className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-default px-5 text-sm font-bold text-fg transition hover:bg-surface-muted disabled:opacity-50">{t('assessment.saveDraft')}</LoadingButton>}
+                <LoadingButton type="button" loading={pendingAction !== null && pendingAction !== 'SAVE_DRAFT'} disabled={busy || !confirmed} onClick={submit} className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold text-on-brand transition hover:bg-brand-hover disabled:opacity-50">{isSubmitted ? t('assessment.submitAgain') : t('assessment.submit')}</LoadingButton>
               </div>
             </section>
           ) : null}

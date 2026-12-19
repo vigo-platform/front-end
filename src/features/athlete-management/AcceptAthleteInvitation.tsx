@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import Spinner from '../../shared/components/feedback/Spinner'
 import { Input } from '../../shared/components/ui'
 import { AuthButton } from '../auth/components/AuthControls'
 import type { AthleteApi } from './api'
@@ -57,7 +58,7 @@ export default function AcceptAthleteInvitation({ api, linkCode = null, loginHre
 
   if (step === 'checking') {
     return <div role="status" className="flex min-h-56 flex-col items-center justify-center gap-5">
-      <span className="auth-motion text-success-fg" aria-hidden="true"><i /><i /><i /></span>
+      <Spinner size="lg" decorative className="text-success-fg"/>
       <h1 className="text-center">{t('checking')}</h1>
     </div>
   }

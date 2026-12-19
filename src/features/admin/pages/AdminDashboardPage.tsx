@@ -1,3 +1,5 @@
+import Spinner from '../../../shared/components/feedback/Spinner'
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -90,6 +92,7 @@ function AdminDashboardPage() {
   const [selectedIsCoach, setSelectedIsCoach] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [busyAction, setBusyAction] = useState<'approve' | 'reject' | null>(null)
   const [loading, setLoading] = useState(false)
   const [totalUsers, setTotalUsers] = useState(previewAdminUsers.length)
   const [pendingCount, setPendingCount] = useState(previewCoachApplications.filter(x => x.status === 'PENDING').length)
@@ -184,7 +187,7 @@ function AdminDashboardPage() {
       setUsers(old => ({ ...old, content: old.content.map(x => x.user_id === updated.user_id ? updated : x) }))
       setSelectedUser(updated); setNotice(lang === 'fa' ? 'وضعیت حساب به‌روزرسانی شد.' : 'Account status updated.')
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.updateAccount')) }
-    finally { setBusyId(null) }
+    finally { setBusyId(null); setBusyAction(null) }
   }
   async function openApplication(item: AdminCoachApplication) {
     setSelectedIsCoach(false); setSelectedUser(null); setSelectedApplication(null)
@@ -201,7 +204,7 @@ function AdminDashboardPage() {
     if (action === 'reject' && (reason.trim().length < 5 || reason.trim().length > 500)) {
       setError(lang === 'fa' ? 'دلیل رد باید بین ۵ تا ۵۰۰ کاراکتر باشد.' : 'Rejection reason must be 5–500 characters.'); return
     }
-    setBusyId(item.coach_id); setError('')
+    setBusyId(item.coach_id); setBusyAction(action); setError('')
     try {
       const updated = preview
         ? { ...item, status: action === 'approve' ? 'APPROVED' as const : 'REJECTED' as const, rejection_reason: action === 'reject' ? reason : null }
@@ -211,7 +214,7 @@ function AdminDashboardPage() {
       setPendingCount(n => Math.max(0, n - (item.status === 'PENDING' ? 1 : 0)))
       setNotice(lang === 'fa' ? 'وضعیت درخواست به‌روزرسانی شد.' : 'Application reviewed successfully.')
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.reviewApplication')) }
-    finally { setBusyId(null) }
+    finally { setBusyId(null); setBusyAction(null) }
   }
   async function openCoach(item: AdminCoachApplication) {
     setSelectedIsCoach(true); setSelectedUser(null); setSelectedApplication(null)
@@ -228,7 +231,7 @@ function AdminDashboardPage() {
     if (action === 'reject' && (reason.trim().length < 5 || reason.trim().length > 500)) {
       setError(lang === 'fa' ? 'دلیل رد باید بین ۵ تا ۵۰۰ کاراکتر باشد.' : 'Rejection reason must be 5–500 characters.'); return
     }
-    setBusyId(item.coach_id); setError('')
+    setBusyId(item.coach_id); setBusyAction(action); setError('')
     try {
       const updated = preview ? { ...item, status: action === 'approve' ? 'APPROVED' as const : 'REJECTED' as const } : action === 'approve'
         ? await adminService.approveCoach(accessToken, item.coach_id)
@@ -237,7 +240,7 @@ function AdminDashboardPage() {
       setSelectedApplication(updated)
       setNotice(lang === 'fa' ? 'وضعیت مربی به‌روزرسانی شد.' : 'Coach status updated.')
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.action')) }
-    finally { setBusyId(null) }
+    finally { setBusyId(null); setBusyAction(null) }
   }
 
   async function markRead(item: AthleteNotification) {
@@ -276,7 +279,7 @@ function AdminDashboardPage() {
           </nav>
           {preview && <nav className="admin-vigo-nav"><button onClick={() => navigate('/_preview/admin/orders')}><Icon name="file"/><span>{lang === 'fa' ? 'سفارش‌های پلتفرم' : 'Platform orders'}</span></button></nav>}
           <p className="admin-nav-caption account-caption">{lang === 'fa' ? 'حساب' : 'Account'}</p>
-          <nav className="admin-vigo-nav"><button className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{labels.profile[lang]}</span></button><button className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{labels.settings[lang]}</span></button></nav>
+          <nav className="admin-vigo-nav"><button onClick={() => navigate('/')}><Icon name="globe"/><span>{lang === 'fa' ? 'صفحه اصلی ویگو' : 'Vigo website'}</span></button><button className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{labels.profile[lang]}</span></button><button className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{labels.settings[lang]}</span></button></nav>
           <div className="admin-sidebar-help"><span><Icon name="bell"/></span><b>{lang === 'fa' ? 'نیاز به راهنمایی دارید؟' : 'Need some help?'}</b><p>{lang === 'fa' ? 'مرکز راهنمای ویگو در دسترس شماست.' : 'Vigo support center is here for you.'}</p><button onClick={() => changePage('settings')}>{lang === 'fa' ? 'مشاهده راهنما' : 'View help'}</button></div>
           <button className="admin-logout" onClick={() => void signOut()}><Icon name="logout"/>{lang === 'fa' ? 'خروج از حساب' : 'Sign out'}</button>
         </aside>
@@ -296,8 +299,8 @@ function AdminDashboardPage() {
             {notice && <div className="admin-alert alert-success" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
             {page === 'dashboard' && <DashboardView lang={lang} userName={user?.display_name || 'Admin'} totalUsers={totalUsers} pendingCount={pendingCount} unread={unread} go={changePage} pendingRows={pendingRows} recentUsers={allUsers.slice(0, 4)} onApplication={openApplication}/>}
             {page === 'users' && <AdminUsersPanel rows={displayUsers.content} page={displayUsers} loading={loading} query={userQuery} role={role} status={status} pageIndex={userPage} onQueryChange={v => { setUserQuery(v); setUserPage(0) }} onRoleChange={v => { setRole(v); setUserPage(0) }} onStatusChange={v => { setStatus(v); setUserPage(0) }} onPageChange={setUserPage} onSelect={item => void openUser(item)} onToggleStatus={item => void changeUserStatus(item)} busyId={busyId} currentUserId={user?.user_id} totalCount={displayUsers.total_elements}/>}
-            {page === 'applications' && <AdminApplicationsPanel rows={applications.content} page={applications} loading={loading} status={applicationStatus} pageIndex={applicationPage} onStatusChange={v => { setApplicationStatus(v); setApplicationPage(0) }} onPageChange={setApplicationPage} onSelect={item => void openApplication(item)} onReview={(item, action) => void reviewApplication(item, action)} busyId={busyId}/>}
-            {page === 'coaches' && <CoachesView lang={lang} rows={coaches.content} loading={loading} onSelect={item => void openCoach(item)} onReview={(item, action) => void reviewCoach(item, action)}/>}
+            {page === 'applications' && <AdminApplicationsPanel rows={applications.content} page={applications} loading={loading} status={applicationStatus} pageIndex={applicationPage} onStatusChange={v => { setApplicationStatus(v); setApplicationPage(0) }} onPageChange={setApplicationPage} onSelect={item => void openApplication(item)} busyAction={busyAction} onReview={(item, action) => void reviewApplication(item, action)} busyId={busyId}/>}
+            {page === 'coaches' && <CoachesView lang={lang} rows={coaches.content} loading={loading} onSelect={item => void openCoach(item)} busyId={busyId} busyAction={busyAction} onReview={(item, action) => void reviewCoach(item, action)}/>}
             {page === 'files' && <FilesView lang={lang} rows={files} loading={loading} onDownload={download}/>}
             {page === 'notifications' && <NotificationsView lang={lang} rows={notifications} loading={loading} onRead={markRead} onReadAll={markAllRead}/>}
             {page === 'profile' && <ProfileView lang={lang} profile={profile} loading={loading}/>}
@@ -306,7 +309,7 @@ function AdminDashboardPage() {
           </main>
         </section>
       </div>
-      <AdminDetailsDialog user={selectedUser} application={selectedApplication} loading={detailLoading} busyId={busyId} onClose={() => { setSelectedUser(null); setSelectedApplication(null); setSelectedIsCoach(false); setDetailLoading(false) }} onReview={(item, action) => void (selectedIsCoach ? reviewCoach(item, action) : reviewApplication(item, action))}/>
+      <AdminDetailsDialog user={selectedUser} application={selectedApplication} loading={detailLoading} busyId={busyId} busyAction={busyAction} onClose={() => { setSelectedUser(null); setSelectedApplication(null); setSelectedIsCoach(false); setDetailLoading(false) }} onReview={(item, action) => void (selectedIsCoach ? reviewCoach(item, action) : reviewApplication(item, action))}/>
     </div>
   )
 }
@@ -321,17 +324,17 @@ function DashboardView({ lang, userName, totalUsers, pendingCount, unread, go, p
   </>
 }
 
-function CoachesView({ lang, rows, loading, onSelect, onReview }: { lang: 'fa'|'en'; rows: AdminCoachApplication[]; loading: boolean; onSelect: (item: AdminCoachApplication) => void; onReview: (item: AdminCoachApplication, action: 'approve'|'reject') => void }) {
+function CoachesView({ lang, rows, loading, onSelect, onReview, busyId, busyAction }: { lang: 'fa'|'en'; rows: AdminCoachApplication[]; loading: boolean; busyId: string | null; busyAction: 'approve'|'reject'|null; onSelect: (item: AdminCoachApplication) => void; onReview: (item: AdminCoachApplication, action: 'approve'|'reject') => void }) {
   const fa = lang === 'fa'
-  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'مربی‌های تأییدشده' : 'Approved coaches'}/>{loading ? <div className="admin-loading">{fa ? 'در حال دریافت اطلاعات…' : 'Loading…'}</div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{(fa ? ['مربی', 'تخصص', 'سابقه', 'ورزشکار فعال', 'وضعیت', 'جزئیات'] : ['Coach', 'Specialties', 'Experience', 'Active athletes', 'Status', 'Details']).map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(item => <tr key={item.coach_id}><td><b>{item.display_name}</b><small>{item.email || item.headline}</small></td><td>{item.specialties.slice(0,3).join('، ') || '—'}</td><td>{fmt(item.experience_years, lang)} {fa ? 'سال' : 'years'}</td><td>{item.active_athletes_count ?? '—'}</td><td><Badge tone={item.status === 'REJECTED' ? 'danger' : item.status === 'PENDING' ? 'warning' : 'success'}>{item.status === 'REJECTED' ? (fa ? 'ردشده' : 'Rejected') : item.status === 'PENDING' ? (fa ? 'در انتظار' : 'Pending') : (fa ? 'تأییدشده' : 'Approved')}</Badge></td><td><div className="admin-row-actions"><button className="admin-table-action" onClick={() => onSelect(item)}>{fa ? 'مشاهده' : 'View'}</button>{item.status === 'PENDING' && <><button className="admin-table-action" onClick={() => onReview(item, 'approve')}>{fa ? 'تأیید' : 'Approve'}</button><button className="admin-table-action" onClick={() => onReview(item, 'reject')}>{fa ? 'رد' : 'Reject'}</button></>}</div></td></tr>)}</tbody></table></div> : <div className="admin-empty-inline">{fa ? 'مربی تأییدشده‌ای یافت نشد.' : 'No approved coaches found.'}</div>}</section>
+  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'مربی‌های تأییدشده' : 'Approved coaches'}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{(fa ? ['مربی', 'تخصص', 'سابقه', 'ورزشکار فعال', 'وضعیت', 'جزئیات'] : ['Coach', 'Specialties', 'Experience', 'Active athletes', 'Status', 'Details']).map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(item => <tr key={item.coach_id}><td><b>{item.display_name}</b><small>{item.email || item.headline}</small></td><td>{item.specialties.slice(0,3).join('، ') || '—'}</td><td>{fmt(item.experience_years, lang)} {fa ? 'سال' : 'years'}</td><td>{item.active_athletes_count ?? '—'}</td><td><Badge tone={item.status === 'REJECTED' ? 'danger' : item.status === 'PENDING' ? 'warning' : 'success'}>{item.status === 'REJECTED' ? (fa ? 'ردشده' : 'Rejected') : item.status === 'PENDING' ? (fa ? 'در انتظار' : 'Pending') : (fa ? 'تأییدشده' : 'Approved')}</Badge></td><td><div className="admin-row-actions"><button className="admin-table-action" onClick={() => onSelect(item)}>{fa ? 'مشاهده' : 'View'}</button>{item.status === 'PENDING' && <><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'approve'} onClick={() => onReview(item, 'approve')}>{fa ? 'تأیید' : 'Approve'}</LoadingButton><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'reject'} onClick={() => onReview(item, 'reject')}>{fa ? 'رد' : 'Reject'}</LoadingButton></>}</div></td></tr>)}</tbody></table></div> : <div className="admin-empty-inline">{fa ? 'مربی تأییدشده‌ای یافت نشد.' : 'No approved coaches found.'}</div>}</section>
 }
-function FilesView({ lang, rows, loading, onDownload }: { lang: 'fa'|'en'; rows: StoredFile[]; loading: boolean; onDownload: (file: StoredFile) => void }) {
+function FilesView({ lang, rows, loading, onDownload }: { lang: 'fa'|'en'; rows: StoredFile[]; loading: boolean; onDownload: (file: StoredFile) => Promise<void> }) {
   const fa = lang === 'fa'
-  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'فایل‌های پلتفرم' : 'Platform files'}/>{loading ? <div className="admin-loading">Loading…</div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{(fa ? ['فایل', 'دسته‌بندی', 'شناسه مربی', 'نسخه', 'آخرین تغییر', 'عملیات'] : ['File', 'Category', 'Coach ID', 'Version', 'Updated', 'Actions']).map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(file => <tr key={file.file_id}><td><b>{file.title}</b><small>{file.file_id}</small></td><td>{file.category}</td><td>{file.coach_id}</td><td>v{file.latest_version}</td><td>{dateLabel(file.updated_at, lang)}</td><td><button className="admin-table-action" onClick={() => onDownload(file)}><Icon name="download" size={15}/>{fa ? 'دانلود' : 'Download'}</button></td></tr>)}</tbody></table></div> : <div className="admin-empty-inline">{fa ? 'فایلی برای نمایش وجود ندارد.' : 'No files available.'}</div>}</section>
+  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'فایل‌های پلتفرم' : 'Platform files'}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{(fa ? ['فایل', 'دسته‌بندی', 'شناسه مربی', 'نسخه', 'آخرین تغییر', 'عملیات'] : ['File', 'Category', 'Coach ID', 'Version', 'Updated', 'Actions']).map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(file => <tr key={file.file_id}><td><b>{file.title}</b><small>{file.file_id}</small></td><td>{file.category}</td><td>{file.coach_id}</td><td>v{file.latest_version}</td><td>{dateLabel(file.updated_at, lang)}</td><td><LoadingButton className="admin-table-action" onAction={() => onDownload(file)}><Icon name="download" size={15}/>{fa ? 'دانلود' : 'Download'}</LoadingButton></td></tr>)}</tbody></table></div> : <div className="admin-empty-inline">{fa ? 'فایلی برای نمایش وجود ندارد.' : 'No files available.'}</div>}</section>
 }
-function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: 'fa'|'en'; rows: AthleteNotification[]; loading: boolean; onRead: (item: AthleteNotification) => void; onReadAll: () => void }) {
+function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: 'fa'|'en'; rows: AthleteNotification[]; loading: boolean; onRead: (item: AthleteNotification) => Promise<void>; onReadAll: () => Promise<void> }) {
   const fa = lang === 'fa'
-  return <section className="admin-panel admin-notifications"><PanelTitle title={fa ? 'مرکز اعلان‌ها' : 'Notification center'} action={<button className="admin-primary-btn" onClick={onReadAll}><Icon name="check"/>{fa ? 'خواندن همه' : 'Mark all read'}</button>}/>{loading ? <div className="admin-loading">Loading…</div> : rows.length ? rows.map(item => <article className={'admin-notification-row ' + (!item.read_at ? 'is-unread' : '')} key={item.id}><span className="notification-icon"><Icon name="bell"/></span><div><b>{item.title}</b><p>{item.body}</p><small>{dateLabel(item.created_at, lang)}</small></div>{!item.read_at && <button className="admin-table-action" onClick={() => onRead(item)}>{fa ? 'خواندم' : 'Mark read'}</button>}</article>) : <div className="admin-empty-inline">{fa ? 'اعلانی وجود ندارد.' : 'No notifications yet.'}</div>}</section>
+  return <section className="admin-panel admin-notifications"><PanelTitle title={fa ? 'مرکز اعلان‌ها' : 'Notification center'} action={<LoadingButton className="admin-primary-btn" onAction={onReadAll}><Icon name="check"/>{fa ? 'خواندن همه' : 'Mark all read'}</LoadingButton>}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? rows.map(item => <article className={'admin-notification-row ' + (!item.read_at ? 'is-unread' : '')} key={item.id}><span className="notification-icon"><Icon name="bell"/></span><div><b>{item.title}</b><p>{item.body}</p><small>{dateLabel(item.created_at, lang)}</small></div>{!item.read_at && <LoadingButton className="admin-table-action" onAction={() => onRead(item)}>{fa ? 'خواندم' : 'Mark read'}</LoadingButton>}</article>) : <div className="admin-empty-inline">{fa ? 'اعلانی وجود ندارد.' : 'No notifications yet.'}</div>}</section>
 }
 function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean }) {
   const fa = lang === 'fa'
@@ -348,7 +351,7 @@ function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awa
     </section>
     <section className="admin-panel admin-profile-details">
       <PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'}/>
-      {loading ? <div className="admin-loading">Loading…</div> : (
+      {loading ? <div className="admin-loading"><Spinner size="lg"/></div> : (
         <div className="admin-profile-fields">{[
           [fa?'نام نمایشی':'Display name',profile?.display_name],
           [fa?'ایمیل':'Email',profile?.email],

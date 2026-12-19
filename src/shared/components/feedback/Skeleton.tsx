@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from 'react'
+import './feedback.css'
 
 type SkeletonProps = HTMLAttributes<HTMLDivElement>
 
@@ -6,7 +7,7 @@ function Skeleton({ className = '', ...props }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={`skeleton-shimmer rounded-lg ${className}`.trim()}
+      className={`vigo-skeleton rounded-lg ${className}`.trim()}
       {...props}
     />
   )

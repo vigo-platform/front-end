@@ -1,4 +1,4 @@
-import { apiRequest } from '../../../shared/api/client'
+import { ApiError, apiRequest } from '../../../shared/api/client'
 import type {
   CoachDirectoryPage,
   CoachDirectoryQuery,
@@ -56,7 +56,7 @@ function normalizeCoachProfile(data: unknown, fallbackCoachId = ''): CoachProfil
     certifications: Array.isArray(raw.certifications) ? raw.certifications as CoachProfile['certifications'] : [],
     instagram_handle: (pick('instagram_handle', 'instagramHandle') ?? null) as string | null,
     result_image_urls: stringArray('result_image_urls', 'resultImageUrls'),
-    avatar_url: (pick('avatar_url', 'avatarUrl') ?? null) as string | null,
+    avatar_url: (pick('profile_image_url', 'profileImageUrl') || pick('avatar_url', 'avatarUrl') || null) as string | null,
     status: raw.status as CoachProfile['status'],
     rejection_reason: (pick('rejection_reason', 'rejectionReason') ?? null) as string | null,
     min_plan_price: nullableNumber('min_plan_price', 'minPlanPrice'),
@@ -96,11 +96,17 @@ export const coachService = {
     return response.data
   },
 
-  async getProfile(coachId: string): Promise<CoachProfile> {
-    const response = await apiRequest<unknown>(
-      '/api/v1/coaches/' + encodeURIComponent(coachId),
-    )
-    return normalizeCoachProfile(response.data, coachId)
+  async getProfile(coachId: string, signal?: AbortSignal): Promise<CoachProfile> {
+    const path = '/api/v1/coaches/' + encodeURIComponent(coachId)
+    try {
+      const response = await apiRequest<unknown>(path + '/card', { signal })
+      return normalizeCoachProfile(response.data, coachId)
+    } catch (error) {
+      // Storage can be unavailable while a public profile itself remains readable.
+      if (!(error instanceof ApiError) || error.status < 500) throw error
+      const response = await apiRequest<unknown>(path, { signal })
+      return normalizeCoachProfile(response.data, coachId)
+    }
   },
 
   async applyForCoachProfile(accessToken: string, data: CoachProfileRequest): Promise<CoachProfile> {
@@ -117,7 +123,14 @@ export const coachService = {
       method: 'GET',
       headers: { Authorization: `Bearer ${accessToken}` },
     })
-    return normalizeCoachProfile(response.data)
+    const own = normalizeCoachProfile(response.data)
+    if (own.status === 'APPROVED' && own.coach_id) {
+      try {
+        const card = await coachService.getProfile(own.coach_id)
+        return { ...own, avatar_url: card.avatar_url ?? own.avatar_url }
+      } catch { /* The private profile is still usable if public image resolution fails. */ }
+    }
+    return own
   },
 
   async updateMyProfile(accessToken: string, data: CoachProfileRequest): Promise<CoachProfile> {
@@ -141,6 +154,9 @@ export const coachService = {
         body,
       },
     )
+    if (!response?.success || !response.data?.profile_image_file_id || !response.data.profile_image_url) {
+      throw new ApiError(null, 'INVALID_PROFILE_IMAGE_RESPONSE', 502, null)
+    }
     return response.data
   },
 
@@ -153,6 +169,9 @@ export const coachService = {
         body: { file_id: fileId },
       },
     )
+    if (!response?.success || response.data?.profile_image_file_id !== fileId) {
+      throw new ApiError(null, 'INVALID_PROFILE_IMAGE_RESPONSE', 502, null)
+    }
     return response.data
   },
 }

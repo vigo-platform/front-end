@@ -80,7 +80,7 @@ export default function PurchasePlanAction({ planId }: { planId: number }) {
         <Link className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-on-brand" to="/athlete/subscriptions">{t('orderCheckout.viewSubscriptions')}</Link>
       ) : (
         <Button type="button" size="lg" loading={busy} onClick={() => void startPurchase()} className="w-full rounded-xl">
-          {busy ? t('purchaseAction.creatingOrder') : error ? t('purchaseAction.retryOrder') : t('purchaseAction.continue')}
+          {error ? t('purchaseAction.retryOrder') : t('purchaseAction.continue')}
         </Button>
       )}
       <Link to="/athlete/orders" className="block text-center text-sm font-semibold text-fg-secondary hover:underline">{t('purchaseHistory.myOrders')}</Link>

@@ -57,6 +57,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
                 <span>{t(item.label)}</span>
               </Link>
             ))}
+            <Link to="/" className="athlete-nav-item"><span className="athlete-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span><span>{isFa ? 'صفحه اصلی ویگو' : 'Vigo website'}</span></Link>
           </nav>
           <div className="athlete-sidebar-account">
             {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : <span>{(user?.display_name || user?.email || 'V').slice(0, 1)}</span>}

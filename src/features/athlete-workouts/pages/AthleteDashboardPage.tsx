@@ -6,11 +6,11 @@ import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { userService } from '../services/user.service'
 import { notificationService, type AthleteNotification } from '../services/notification.service'
-import { storageService } from '../../storage/services/storage.service'
-import type { StoredFile } from '../../storage/types/storage.types'
+import { purchaseService } from '../../purchases/services/purchase.service'
+import type { Subscription } from '../../purchases/types/purchase.types'
 import type { UserProfile, UpdateProfileRequest } from '../types/user.types'
 import AthleteOverview from '../components/AthleteOverview'
-import AthleteFilesPanel from '../components/AthleteFilesPanel'
+import AthleteSubscriptionFiles from '../components/AthleteSubscriptionFiles'
 import AthleteNotificationsPanel from '../components/AthleteNotificationsPanel'
 import AthleteProfilePanel from '../components/AthleteProfilePanel'
 import Spinner from '../../../shared/components/feedback/Spinner'
@@ -40,10 +40,14 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           : 'overview'
 
   const [profile, setProfile] = useState<UserProfile | null>(user)
-  const [files, setFiles] = useState<StoredFile[]>([])
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
+  const [subscriptionPage, setSubscriptionPage] = useState(0)
+  const [subscriptionPages, setSubscriptionPages] = useState(0)
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true)
+  const [subscriptionError, setSubscriptionError] = useState('')
+  const [totalSubscriptions, setTotalSubscriptions] = useState(0)
   const [notifications, setNotifications] = useState<AthleteNotification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
-  const [totalFiles, setTotalFiles] = useState(0)
   const [loading, setLoading] = useState(false)
   const [readingNotificationId, setReadingNotificationId] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -65,49 +69,6 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
         created_at: new Date(now - 45 * 86400000).toISOString(),
         updated_at: new Date(now - 2 * 86400000).toISOString(),
       })
-
-      setFiles([
-        {
-          file_id: 'preview-1',
-          coach_id: 'preview-coach',
-          athlete_id: 'preview-athlete',
-          title: isPersian ? 'برنامه استقامت · هفته چهارم' : 'Endurance plan · Week 4',
-          category: 'WORKOUT',
-          description: isPersian ? 'برنامه تمرینی به‌روزشده برای هفته چهارم.' : 'Updated training plan for week four.',
-          latest_version: 3,
-          content_type: 'application/pdf',
-          size_bytes: 524288,
-          created_at: new Date(now - 8 * 86400000).toISOString(),
-          updated_at: new Date(now - 86400000).toISOString(),
-        },
-        {
-          file_id: 'preview-2',
-          coach_id: 'preview-coach',
-          athlete_id: 'preview-athlete',
-          title: isPersian ? 'راهنمای گرم‌کردن' : 'Warm-up guide',
-          category: 'OTHER',
-          description: isPersian ? 'راهنمای آماده‌سازی بدن پیش از تمرین.' : 'A guide to preparing before training.',
-          latest_version: 1,
-          content_type: 'application/pdf',
-          size_bytes: 184320,
-          created_at: new Date(now - 7 * 86400000).toISOString(),
-          updated_at: new Date(now - 2 * 86400000).toISOString(),
-        },
-        {
-          file_id: 'preview-3',
-          coach_id: 'preview-coach',
-          athlete_id: 'preview-athlete',
-          title: isPersian ? 'چک‌لیست ریکاوری' : 'Recovery checklist',
-          category: 'OTHER',
-          description: isPersian ? 'مراحل ریکاوری بعد از تمرین.' : 'Post-workout recovery steps.',
-          latest_version: 1,
-          content_type: 'application/pdf',
-          size_bytes: 102400,
-          created_at: new Date(now - 6 * 86400000).toISOString(),
-          updated_at: new Date(now - 3 * 86400000).toISOString(),
-        },
-      ])
-      setTotalFiles(3)
 
       setNotifications([
         {
@@ -139,25 +100,27 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
     setError('')
 
     try {
-      const [currentUser, filePage, notificationPage, unread] = await Promise.all([
+      const [currentUser, notificationPage, unread] = await Promise.allSettled([
         userService.getMe(accessToken),
-        storageService.listFiles(accessToken, { page: 0, size: 20 }),
         notificationService.list(accessToken, 0, 20),
         notificationService.unreadCount(accessToken),
       ])
 
-      setProfile(currentUser)
-      updateUser(currentUser)
-      setFiles(filePage.content ?? [])
-      setTotalFiles(filePage.total_elements ?? 0)
-      setNotifications(notificationPage.items ?? [])
-      setUnreadCount(unread)
+      if (currentUser.status === 'fulfilled') {
+        setProfile(currentUser.value)
+        updateUser(currentUser.value)
+      }
+      if (notificationPage.status === 'fulfilled') setNotifications(notificationPage.value.items ?? [])
+      if (unread.status === 'fulfilled') setUnreadCount(unread.value)
+      // A failure in notifications must not block subscription file access.
+      if (currentUser.status === 'rejected') setError(getUserErrorMessage(currentUser.reason, t, 'errors.action'))
+      else if (section === 'notifications' && notificationPage.status === 'rejected') setError(getUserErrorMessage(notificationPage.reason, t, 'errors.action'))
     } catch (requestError) {
       setError(getUserErrorMessage(requestError, t, 'errors.action'))
     } finally {
       setLoading(false)
     }
-  }, [accessToken, isPersian, isPreview, t, updateUser])
+  }, [accessToken, isPersian, isPreview, t, updateUser, section])
 
   useEffect(() => {
     const task = Promise.resolve().then(loadDashboard)
@@ -166,17 +129,33 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
     }
   }, [loadDashboard])
 
-  const downloadProgram = async () => {
-    if (!accessToken) {
-      setError(translate('برای دریافت برنامه وارد حساب شوید.', 'Sign in to download your program.'))
-      return
-    }
+  const loadSubscriptions = useCallback(async (signal?: AbortSignal) => {
+    if (!accessToken) return
+    setSubscriptionLoading(true)
+    setSubscriptionError('')
+    try {
+      if (isPreview) {
+        const now = Date.now()
+        const example: Subscription = { subscriptionId: 8401, orderId: 7301, planId: 401, coachId: 202, planTitle: isPersian ? 'برنامه استقامت و قدرت' : 'Strength & conditioning', amount: 1800000, currency: 'IRR', durationDays: 90, status: 'ACTIVE', planArchived: false, startsAt: new Date(now - 86400000).toISOString(), endsAt: new Date(now + 89 * 86400000).toISOString(), createdAt: new Date(now - 86400000).toISOString() }
+        setSubscriptions([example]); setSubscriptionPages(1); setTotalSubscriptions(1)
+      } else {
+        const result = await purchaseService.listSubscriptions(accessToken, true, section === 'files' ? subscriptionPage : 0, 20, signal)
+        if (signal?.aborted) return
+        setSubscriptions(result.content)
+        setSubscriptionPages(result.totalPages)
+        setTotalSubscriptions(result.totalElements)
+      }
+    } catch (cause) {
+      if (!signal?.aborted) setSubscriptionError(getUserErrorMessage(cause, t, 'errors.action'))
+    } finally { if (!signal?.aborted) setSubscriptionLoading(false) }
+  }, [accessToken, isPreview, isPersian, section, subscriptionPage, t])
 
-    setError(translate(
-      'برای دریافت برنامه، شناسه اشتراک باید از جریان اشتراک فعال تأمین شود.',
-      'An active subscription ID is required to download the assigned program.',
-    ))
-  }
+  useEffect(() => {
+    if (section !== 'overview' && section !== 'files') return
+    const controller = new AbortController()
+    void Promise.resolve().then(() => { if (!controller.signal.aborted) return loadSubscriptions(controller.signal) })
+    return () => controller.abort()
+  }, [loadSubscriptions, section])
 
   const markNotificationAsRead = async (id: string) => {
     if (!accessToken) return
@@ -289,15 +268,15 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
         ) : section === 'overview' ? (
           <AthleteOverview
             profile={profile}
-            files={files}
+            subscriptions={subscriptions}
             notifications={notifications}
             unread={unreadCount}
-            total={totalFiles}
-            onDownload={() => void downloadProgram()}
-            busy={loading}
+            total={totalSubscriptions}
+            subscriptionLoading={subscriptionLoading}
+            subscriptionError={subscriptionError}
           />
         ) : section === 'files' ? (
-          <AthleteFilesPanel files={files} token={accessToken} onError={setError} />
+          <AthleteSubscriptionFiles subscriptions={subscriptions} page={subscriptionPage} totalPages={subscriptionPages} loading={subscriptionLoading} error={subscriptionError} onPageChange={setSubscriptionPage} onRefresh={() => loadSubscriptions()} />
         ) : section === 'notifications' ? (
           <AthleteNotificationsPanel
             items={notifications}

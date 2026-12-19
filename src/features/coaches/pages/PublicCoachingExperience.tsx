@@ -14,17 +14,18 @@ import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { CoachProfileSkeleton } from '../../../shared/components/feedback/LoadingStates'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 import PurchasePlanAction from '../../purchases/components/PurchasePlanAction'
-
-const PAGE_SIZE = 20
+import './coaching.css'
 
 function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }) {
   const { t, i18n } = useTranslation()
   const { coachId, planId } = useParams()
   const { isPreview } = useAuth()
+  const pageSize = workspace ? 12 : 20
   const [page, setPage] = useState<CoachPage | null>(null)
   const [coach, setCoach] = useState<CoachProfile | null>(null)
   const [plan, setPlan] = useState<CoachPublicPlanDetail | null>(null)
   const [pageNumber, setPageNumber] = useState(0)
+  const searchInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [specialty, setSpecialty] = useState('')
   const [requestState, setRequestState] = useState({ key: '', done: false, error: '' })
@@ -45,13 +46,15 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     }
 
     if (!coachId) {
-      coachService.search({ page: pageNumber, size: PAGE_SIZE })
+      coachService.search({ page: pageNumber, size: pageSize })
         .then(result => { if (active) setPage(result); finish() })
         .catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoaches')))
     } else if (!planId) {
-      coachService.getProfile(coachId)
+      const controller = new AbortController()
+      coachService.getProfile(coachId, controller.signal)
         .then(result => { if (active) setCoach(result); finish() })
-        .catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile')))
+        .catch(err => { if (!controller.signal.aborted) finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile')) })
+      return () => { active = false; controller.abort() }
     } else {
       const controller = new AbortController()
       planService.getPublicPlan(coachId, planId, controller.signal)
@@ -63,113 +66,142 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     }
 
     return () => { active = false }
-  }, [coachId, planId, pageNumber, retry, t, requestKey])
+  }, [coachId, planId, pageNumber, pageSize, retry, t, requestKey])
 
   useEffect(() => { window.scrollTo(0, 0) }, [coachId, planId])
 
   const coaches = useMemo(() => page?.content ?? [], [page])
-  const specialties = useMemo(() => [...new Set(coaches.flatMap(item => item.specialties ?? []))], [coaches])
-  const activeSpecialty = specialties.includes(specialty) ? specialty : ''
+  const specialties = useMemo(() => [...new Set(coaches.flatMap(item => item.specialties ?? []).filter(Boolean))], [coaches])
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase(locale)
     return coaches.filter(item =>
-      (!activeSpecialty || item.specialties.includes(activeSpecialty)) &&
-      (!term || `${item.displayName} ${item.headline ?? ''} ${item.specialties.join(' ')}`
+      (!specialty || item.specialties?.includes(specialty)) &&
+      (!term || `${item.displayName} ${item.headline ?? ''} ${item.bio ?? ''} ${item.specialties?.join(' ') ?? ''}`
         .toLocaleLowerCase(locale).includes(term)),
     )
-  }, [coaches, query, activeSpecialty, locale])
+  }, [coaches, query, specialty, locale])
+
+  function changePage(next: number) {
+    setSpecialty('')
+    setPageNumber(next)
+    document.getElementById('coach-directory')?.scrollIntoView()
+  }
 
   const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
 
+  const Container = workspace ? 'div' : 'main'
   const experience = (
-
-      <main className={`coach-directory-page inner-page ${coachId && !planId ? 'coach-profile-page' : ''} ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
-        {!coachId ? (
-          <>
-            <section className="directory-search-heading">
-              <h1>{tr('Find a coach', 'جستجوی مربی')}</h1>
-            </section>
-
-            <section className="listing-wrap" id="coach-directory">
-              <div className="filter-bar">
+    <Container className={`coach-directory-page ${coachId ? 'coach-inner' : ''}`}>
+      {!coachId ? (
+        <>
+          <section className="directory-banner">
+            <div className="public-width">
+              <p className="sport-kicker">{tr('Vigo coaches', 'مربیان ویگو')}</p>
+              <h1>{tr('Find your', 'مربی خودت رو')} <span>{tr('coach.', 'پیدا کن.')}</span></h1>
+              <div className="directory-search">
+                <Icon name="search" size={22} />
                 <input
+                  ref={searchInput}
                   type="search"
                   aria-label={tr('Search coaches', 'جست‌وجوی مربی')}
                   value={query}
                   onChange={event => setQuery(event.target.value)}
-                  placeholder={tr('Search name or specialty...', 'جست‌وجوی نام یا تخصص مربی...')}
+                  placeholder={tr('Search by name or specialty', 'جست‌وجو بر اساس نام یا تخصص مربی')}
                 />
-                {['', ...specialties].map(option => (
-                  <button
-                    key={option || 'all'}
-                    type="button"
-                    className={`filter-chip min-h-11 ${activeSpecialty === option ? 'active' : ''}`}
-                    aria-pressed={activeSpecialty === option}
-                    onClick={() => setSpecialty(option)}
-                  >
-                    {option || tr('All', 'همه')}
-                  </button>
+                {query && (
+                  <button type="button" aria-label={tr('Clear search', 'پاک کردن جست‌وجو')}
+                    onClick={() => { setQuery(''); searchInput.current?.focus() }}>×</button>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="public-width listing-wrap" id="coach-directory">
+            <div className="listing-title">
+              <h2>{tr('Explore coaches', 'فهرست مربیان')}</h2>
+              {!loading && !error && page && (
+                <span aria-live="polite">
+                  {query.trim() || specialty
+                    ? tr(`${number(visible.length)} matches on this page`, `${number(visible.length)} نتیجه در این صفحه`)
+                    : tr(`${number(page.totalElements)} coaches`, `${number(page.totalElements)} مربی`)}
+                </span>
+              )}
+            </div>
+            {!!specialties.length && <div className="filter-bar" role="group" aria-label={tr('Specialties', 'تخصص‌ها')}>
+              <Icon name="filter" size={20} />
+              {['', ...specialties].map(option => (
+                <button
+                  key={option}
+                  type="button"
+                  className="filter-chip"
+                  aria-pressed={specialty === option}
+                  onClick={() => setSpecialty(option)}
+                >
+                  {option || tr('All', 'همه')}
+                </button>
+              ))}
+            </div>}
+
+            {error ? (
+              <div className="api-state error" role="alert">
+                <strong>{tr('Could not load coaches', 'دریافت اطلاعات مربیان ممکن نشد')}</strong>
+                <span>{error}</span>
+                {retryAction}
+              </div>
+            ) : loading ? (
+              <div className="coach-grid" role="status" aria-busy="true">
+                <span className="sr-only">{tr('Loading coaches', 'در حال دریافت مربیان')}</span>
+                {Array.from({ length: 6 }, (_, index) => <Skeleton className="h-80 rounded-2xl" key={index} />)}
+              </div>
+            ) : visible.length > 0 ? (
+              <div className="coach-grid">
+                {visible.map(item => (
+                  <DirectoryCoachCard
+                    key={item.coachId}
+                    coach={item}
+                    locale={locale}
+                    coachesPath={coachesPath}
+                  />
                 ))}
               </div>
+            ) : (
+              <div className="api-state">
+                <strong>{query || specialty ? tr('No matching coaches found.', 'مربی‌ای مطابق جست‌وجوی شما پیدا نشد.') : tr('No coaches are available yet.', 'هنوز مربی‌ای ثبت نشده است.')}</strong>
+                {(query || specialty) && (
+                  <button type="button" className="filter-chip active mt-3 min-h-11" onClick={() => { setQuery(''); setSpecialty('') }}>
+                    {tr('Clear filters', 'پاک کردن فیلترها')}
+                  </button>
+                )}
+              </div>
+            )}
 
-              {error ? (
-                <div className="api-state error" role="alert">
-                  <strong>{tr('Could not load coaches', 'دریافت اطلاعات مربیان ممکن نشد')}</strong>
-                  <span>{error}</span>
-                  {retryAction}
-                </div>
-              ) : loading ? (
-                <div className="api-state" role="status">{tr('Loading...', 'در حال دریافت اطلاعات...')}</div>
-              ) : visible.length > 0 ? (
-                <div className="coach-grid listing">
-                  {visible.map((item, index) => (
-                    <DirectoryCoachCard
-                      key={item.coachId}
-                      coach={item}
-                      locale={locale}
-                      index={pageNumber * PAGE_SIZE + index + 1}
-                      coachesPath={coachesPath}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="api-state">
-                  <strong>{query || specialty ? tr('No matching coaches found.', 'مربی‌ای مطابق جست‌وجوی شما پیدا نشد.') : tr('No coaches are available yet.', 'هنوز مربی‌ای ثبت نشده است.')}</strong>
-                  {(query || specialty) && (
-                    <button type="button" className="filter-chip active mt-3 min-h-11" onClick={() => { setQuery(''); setSpecialty('') }}>
-                      {tr('Clear filters', 'پاک کردن فیلترها')}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {!!page && page.totalPages > 1 && (
-                <div className="pagination">
-                  <button disabled={pageNumber <= 0} onClick={() => setPageNumber(value => value - 1)}>{tr('Previous', 'قبلی')}</button>
-                  <span>{tr('Page', 'صفحه')} {number(pageNumber + 1)} {tr('of', 'از')} {number(page.totalPages)}</span>
-                  <button disabled={loading || pageNumber + 1 >= page.totalPages} onClick={() => setPageNumber(value => value + 1)}>{tr('Next', 'بعدی')}</button>
-                </div>
-              )}
-            </section>
-          </>
-        ) : planId ? (
-          <>
-            <Link to={`${coachesPath}/${coachId}`} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coach', 'بازگشت به مربی')}</Link>
-            {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} isPreview={isPreview ?? false} /> : null}
-          </>
-        ) : (
-          <>
-            <Link to={coachesPath} className={`${outline} coach-back-link`}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coaches', 'بازگشت به مربیان')}</Link>
-            {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
-          </>
-        )}
-        <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3 text-sm font-semibold text-muted"><span>VIGO · Coaching</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>
-      </main>
-    )
+            {!error && !!page && page.totalPages > 1 && (
+              <nav className="pagination" aria-label={tr('Coach directory pages', 'صفحه‌های فهرست مربیان')}>
+                <button disabled={loading || pageNumber <= 0} onClick={() => changePage(pageNumber - 1)}>{tr('Previous', 'قبلی')}</button>
+                <span>{tr('Page', 'صفحه')} {number(pageNumber + 1)} {tr('of', 'از')} {number(page.totalPages)}</span>
+                <button disabled={loading || pageNumber + 1 >= page.totalPages} onClick={() => changePage(pageNumber + 1)}>{tr('Next', 'بعدی')}</button>
+              </nav>
+            )}
+          </section>
+        </>
+      ) : planId ? (
+        <>
+          <Link to={`${coachesPath}/${coachId}`} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coach', 'بازگشت به مربی')}</Link>
+          {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} isPreview={isPreview ?? false} /> : null}
+        </>
+      ) : (
+        <>
+          <Link to={coachesPath} className={`${outline} coach-back-link`}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coaches', 'بازگشت به مربیان')}</Link>
+          {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
+        </>
+      )}
+      {!workspace && <footer className="directory-footer"><span>VIGO · Coaching</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>}
+    </Container>
+  )
   return workspace
     ? <AthleteWorkspaceShell active="coaches"><div className="coach-public-design">{experience}</div></AthleteWorkspaceShell>
-    : <CoachPublicLayout title={pageTitle} wide={!coachId || !planId}>{experience}</CoachPublicLayout>
+    : <CoachPublicLayout title={pageTitle} wide>{experience}</CoachPublicLayout>
 }
 
 type Translate = (en: string, fa: string) => string
@@ -217,7 +249,20 @@ function Block({ tone = 'plain', className = '', title, children }: { tone?: key
 
 function CoachPhoto({ coach, className }: { coach: CoachProfile | CoachPage['content'][number]; className: string }) {
   const name = 'display_name' in coach ? coach.display_name : coach.displayName
-  const avatar = 'avatarUrl' in coach ? coach.avatarUrl : coach.avatar_url
+  const directoryCoach = 'coachId' in coach ? coach : null
+  const coachId = directoryCoach?.coachId
+  const [resolved, setResolved] = useState<{ id: number; url: string | null } | null>(null)
+  useEffect(() => {
+    if (!coachId || directoryCoach?.profile_image_url) return
+    const controller = new AbortController()
+    coachService.getProfile(String(coachId), controller.signal)
+      .then(card => { if (!controller.signal.aborted) setResolved({ id: coachId, url: card.avatar_url ?? null }) })
+      .catch(() => { /* Keep the directory avatar if the card is temporarily unavailable. */ })
+    return () => controller.abort()
+  }, [coachId, directoryCoach?.profile_image_url])
+  const avatar = directoryCoach
+    ? directoryCoach.profile_image_url || (resolved?.id === coachId ? resolved?.url : null) || directoryCoach.avatarUrl
+    : (coach as CoachProfile).avatar_url
   const initials = (name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
   return <div className={`relative overflow-hidden bg-surface-muted text-fg ${className}`}>
     <Photo src={getAvatarUrl(avatar)} alt="" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>} />
@@ -252,42 +297,46 @@ function PlanMoney({ plan, tr, locale, large }: { plan: CoachPublicPlanSummary |
 function OfferBadges({ plan, tr, locale }: { plan: CoachPublicPlanSummary | CoachPublicPlanDetail; tr: Translate; locale: string }) {
   const { saving } = planPricing(plan)
   const percent = new Intl.NumberFormat(locale, { style: 'percent' }).format(saving / 100)
+  if (!plan.is_recommended && !saving) return null
   return <div className="flex min-h-7 flex-wrap items-center gap-2">
     {plan.is_recommended && <span className="rounded-full bg-lime px-2.5 py-1 text-xs font-extrabold text-on-lime">{tr('Recommended', 'پیشنهادی')}</span>}
     {saving > 0 && <span className="rounded-full border border-edge bg-panel px-2.5 py-1 text-xs font-extrabold text-ink">{tr(`Save ${percent}`, `${percent} تخفیف`)}</span>}
   </div>
 }
 
-function DirectoryCoachCard({ coach, locale, index, coachesPath }: { coach: CoachPage['content'][number]; locale: string; index: number; coachesPath: string }) {
+function DirectoryCoachCard({ coach, locale, coachesPath }: { coach: CoachPage['content'][number]; locale: string; coachesPath: string }) {
   const { t } = useTranslation()
+  const name = coach.displayName?.trim() || (locale === 'fa-IR' ? 'مربی ویگو' : 'Vigo coach')
   const price = coach.price ?? coach.minPlanPrice
   const currency = coach.currency?.toUpperCase()
   const currencyLabel = currency === 'IRR' ? t('common.irr') : currency
 
   return (
-    <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('common.viewProfile')}: ${coach.displayName}`}>
+    <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('common.viewProfile')}: ${name}`}>
       <div className="coach-image">
         <CoachPhoto coach={coach} className="coach-photo-fill" />
-        <span className="coach-card-number" aria-hidden="true">{formatNumber(index, locale).padStart(2, '0')}</span>
         {coach.has_active_plan && (
           <span className="coach-plan-status">{t('coachDirectory.activePlan')}</span>
         )}
       </div>
       <div className="coach-meta">
-        <h3 dir="auto">{coach.displayName}</h3>
+        <h3 dir="auto">{name}</h3>
         {coach.headline && <p className="coach-headline" dir="auto">{coach.headline}</p>}
 
+        {!!coach.specialties?.length && <div className="coach-specialties">
+          {coach.specialties.slice(0, 3).map(item => <span key={item} dir="auto">{item}</span>)}
+        </div>}
         <div className="coach-card-details">
-          <span><Icon name="medal" size={15} />{formatNumber(coach.experienceYears, locale)} {t('common.years')}</span>
-          <span><Icon name="people" size={15} />{formatNumber(coach.activeAthletesCount, locale)} {t('common.activeAthletes')}</span>
+          <span><Icon name="medal" size={15} />{formatNumber(coach.experienceYears ?? 0, locale)} {t('common.years')}</span>
+          <span><Icon name="people" size={15} />{formatNumber(coach.activeAthletesCount ?? 0, locale)} {t('common.activeAthletes')}</span>
         </div>
 
         <div className="coach-card-footer">
-          <div className="coach-price" dir="auto">
-            <small>{t('common.startingFrom')}</small>
-            {price != null
-              ? <strong>{formatNumber(price, locale)}{currencyLabel ? ` ${currencyLabel}` : ''}</strong>
-              : <strong>{t('common.notListed')}</strong>}
+          <div className="coach-price">
+            {price != null ? <>
+              <small>{t('common.startingFrom')}</small>
+              <strong>{formatNumber(price, locale)}{currencyLabel ? ` ${currencyLabel}` : ''}</strong>
+            </> : <strong>{locale === 'fa-IR' ? 'قیمت اعلام نشده' : 'Price not listed'}</strong>}
           </div>
           <span className="coach-card-link">{t('common.viewProfile')}<Icon name="right" /></span>
         </div>
@@ -334,7 +383,7 @@ function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPubli
         {plan.duration_days != null && <p className="mt-2 flex items-center gap-2 text-sm font-bold"><Icon name="clock" size={16} />{t(`${number.format(plan.duration_days)} days of coaching`, `${number.format(plan.duration_days)} روز مربیگری`)}</p>}
       </div>
     </div>
-    <div className="flex flex-1 flex-col p-5 sm:p-6">
+    <div className="flex flex-col p-5 sm:p-6">
       {!!plan.features?.length && <><p className="text-sm font-extrabold">{t('Plan highlights', 'ویژگی‌های برنامه')}</p><ul className="mt-3 mb-5 grid gap-2.5 text-sm">{plan.features.map(feature => <li key={feature.id} className="flex items-start gap-2 break-words"><span className="mt-0.5 text-accent"><Icon name="check" size={16} /></span>{feature.label || feature.code}</li>)}</ul></>}
       <Link className={`${action} mt-auto w-full justify-between transition-transform hover:-translate-y-0.5`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${t('View plan', 'مشاهده برنامه')}: ${title}`}>{t('View plan', 'مشاهده برنامه')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
     </div>
@@ -360,17 +409,20 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
         {coach.has_active_plan && <span>{tr('Plans available', 'پلن فعال')}</span>}
       </div>
       <div className="profile-copy">
-        <span className="eyebrow">{tr('Verified Vigo coach', 'مربی رسمی ویگو')}</span>
+        <span className="sport-kicker">{tr('Vigo coach', 'مربی ویگو')}</span>
         <h1 dir="auto">{coach.display_name || tr('Coach', 'مربی')}</h1>
-        <p dir="auto">{coach.headline || coach.specialties.join(' · ')}</p>
+        {coach.headline && <p dir="auto">{coach.headline}</p>}
+        {!!coach.specialties.length && <div className="coach-specialties">
+          {coach.specialties.map(item => <span key={item} dir="auto">{item}</span>)}
+        </div>}
         <div className="profile-numbers">
           <div>
             <strong>{number(coach.experience_years)}</strong>
             <span>{tr('years of experience', 'سال تجربه')}</span>
           </div>
           <div>
-            <strong>{number(coach.specialties.length)}</strong>
-            <span>{tr('specialties', 'تخصص')}</span>
+            <strong>{number(coach.active_athletes_count ?? 0)}</strong>
+            <span>{tr('active athletes', 'ورزشکار فعال')}</span>
           </div>
           {handle && (
             <div>
@@ -381,8 +433,8 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
         </div>
         <button
           type="button"
-          className={action}
-          onClick={() => document.getElementById('plans')?.scrollIntoView({ behavior: 'smooth' })}
+          className="sport-button"
+          onClick={() => document.getElementById('plans')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}
         >
           {tr('Coaching plans', 'مشاهده پلن‌ها')}
           <Icon name="right" />
@@ -392,8 +444,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
 
     <section className="bio-section">
       <div className="section-title">
-        <span>{tr('About the coach', 'درباره مربی')}</span>
-        <h2>{tr('Training science, experience and real support', 'علم تمرین، تجربه و همراهی واقعی')}</h2>
+        <h2>{tr('About the coach', 'درباره مربی')}</h2>
       </div>
       <p dir="auto">{coach.bio || tr('No biography has been added.', 'این مربی هنوز بیوگرافی ثبت نکرده است.')}</p>
       {!!certs.length && (
@@ -434,8 +485,7 @@ function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDet
   const hasOverview = !!(plan.description || plan.includes?.length)
   const hasDetails = !!(plan.features?.length || plan.general_fields?.length)
   return <div className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)] ${hasOverview || hasDetails ? 'lg:grid-rows-[auto_1fr]' : ''}`}>
-    <section className={`${tile} ${tones.forest} relative isolate flex min-h-60 flex-col justify-end overflow-hidden p-5 sm:p-8`}>
-      <svg aria-hidden="true" className="pointer-events-none absolute -end-12 -top-14 -z-10 size-72 text-lime opacity-15 sm:size-96" viewBox="0 0 200 200" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="78" /><circle cx="100" cy="100" r="58" /><circle cx="100" cy="100" r="38" /><path d="M100 7v186M7 100h186" /></svg>
+    <section className={`coach-plan-banner ${tile} ${tones.forest} relative isolate flex min-h-60 flex-col justify-end overflow-hidden p-5 sm:p-8`}>
       <div className="mb-auto flex items-center gap-2 pb-6 text-sm font-extrabold text-lime"><Icon name="pulse" />{tr('VIGO coaching plan', 'برنامه مربیگری ویگو')}</div>
       <h1 dir="auto" className="text-3xl leading-tight font-extrabold break-words sm:text-5xl">{title}</h1>
       {plan.summary && <p dir="auto" className="mt-3 max-w-prose leading-7 break-words">{plan.summary}</p>}

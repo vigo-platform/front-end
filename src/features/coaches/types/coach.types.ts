@@ -8,6 +8,7 @@ export interface CoachProfileRequest {
     title: string
     issuer?: string
     year?: number
+    fileId?: string
   }>
   instagram_handle?: string | null
   result_image_urls?: string[]
@@ -100,6 +101,7 @@ export interface CoachDirectoryItem {
   instagramHandle: string | null
   resultImageUrls: string[]
   avatarUrl: string | null
+  profile_image_url?: string | null
   minPlanPrice: number | null
   has_active_plan: boolean
   price: number | null

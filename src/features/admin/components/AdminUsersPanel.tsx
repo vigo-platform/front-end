@@ -1,3 +1,4 @@
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AdminPage, AdminUser } from '../types/admin.types'
@@ -136,9 +137,9 @@ function AdminUsersPanel({
                   <td className="px-3 py-4"><StatusBadge status={item.status} /></td>
                   <td className="px-3 py-4 text-[10px] text-fg-secondary">{formatDate(item.created_at, i18n.language)}</td>
                   <td className="px-3 py-4 text-end">
-                    <button type="button" disabled={protectedAccount || busyId !== null} onClick={() => onToggleStatus(item)} className="inline-flex min-h-9 items-center justify-center rounded-full border border-border-default px-3.5 text-[10px] font-semibold text-fg-secondary transition hover:border-brand hover:text-fg disabled:cursor-not-allowed disabled:opacity-35">
-                      {busyId === item.user_id ? t('ui.Loading…') : item.status === 'ACTIVE' ? t('ui.Suspend') : t('ui.Activate')}
-                    </button>
+                    <LoadingButton type="button" disabled={protectedAccount || busyId !== null} loading={busyId === item.user_id} onClick={() => onToggleStatus(item)} className="inline-flex min-h-9 items-center justify-center rounded-full border border-border-default px-3.5 text-[10px] font-semibold text-fg-secondary transition hover:border-brand hover:text-fg disabled:cursor-not-allowed disabled:opacity-35">
+                      {item.status === 'ACTIVE' ? t('ui.Suspend') : t('ui.Activate')}
+                    </LoadingButton>
                   </td>
                 </tr>
               )

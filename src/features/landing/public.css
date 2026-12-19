@@ -1,0 +1,173 @@
+.coach-public-design {
+  /* Public pages inherit the exact same palette as the dashboard and auth screens. */
+  --accent-ink: var(--success-foreground);
+  --public-width: min(calc(100% - clamp(36px, 7vw, 112px)), 1320px);
+  --hero-accent: var(--sidebar-active);
+  --hero-ink: var(--on-sidebar-active);
+  color: var(--foreground);
+  background: var(--page);
+  font-family: Manrope, Vazirmatn, sans-serif;
+}
+.coach-public-design:dir(rtl) { font-family: Vazirmatn, Manrope, sans-serif; }
+.coach-public-design :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.public-width { width: var(--public-width); margin-inline: auto; }
+
+/* Shared navigation shell, with the same surfaces and controls as the workspaces. */
+.public-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter: blur(20px);
+  padding-block: 12px;
+}
+.nav-content {
+  position: relative;
+  min-height: 66px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 3vw, 48px);
+  padding: 8px 18px;
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  box-shadow: 0 5px 25px rgb(16 23 17 / 5%);
+  font-size: 13px;
+  font-weight: 650;
+}
+.nav-brand { display: flex; padding: 6px 6px; align-items: center; }
+.nav-brand img { width: 83px; }
+[data-theme='dark'] .nav-brand img { filter: invert(1); }
+.public-nav nav { display: flex; align-items: center; justify-self: center; gap: 4px; min-width: 0; color: var(--foreground-secondary); }
+.public-nav nav a { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; white-space: nowrap; padding: 11px 14px; transition: background .2s, color .2s; }
+.public-nav nav a:hover { background: var(--surface-muted); color: var(--foreground); }
+.public-nav nav a[aria-current] { background: var(--success-surface); color: var(--accent-ink); font-weight: 800; }
+.nav-actions { display: flex; align-items: center; gap: 12px; }
+.nav-preferences { display: flex; align-items: center; gap: 4px; }
+.nav-actions button {
+  width: 38px;
+  height: 38px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  text-transform: uppercase;
+  font: 800 12px Manrope, sans-serif;
+  color: var(--foreground-secondary);
+  transition: background .2s, color .2s, border-color .2s;
+}
+.nav-actions button:hover { color: var(--foreground); background: var(--surface-muted); border-color: var(--border-strong); }
+.nav-account { display: flex; align-items: center; gap: 10px; padding-inline-start: 12px; border-inline-start: 1px solid var(--border-default); }
+.nav-login { padding: 8px 4px; white-space: nowrap; font-weight: 750; }
+.nav-login:hover { color: var(--accent-ink); }
+.nav-menu, .public-nav .mobile-login { display: none; }
+.sport-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 24px;
+  background: var(--brand);
+  color: var(--on-brand);
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 800;
+  transition: background .2s, transform .2s, box-shadow .2s;
+}
+.sport-button svg, .steps-title svg, .hero-arrows svg { width: 20px; height: 20px; flex-shrink: 0; }
+.nav-account .sport-button { min-height: 42px; padding: 8px 16px; gap: 8px; font-size: 13px; border-radius: 11px; white-space: nowrap; }
+.nav-account .sport-button svg { width: 17px; height: 17px; }
+.sport-button:hover { background: var(--brand-hover); transform: translateY(-1px); box-shadow: 0 5px 16px color-mix(in srgb, var(--brand) 16%, transparent); }
+.sport-button:dir(rtl) svg:last-child, .steps-title:dir(rtl) svg, .hero-arrows:dir(rtl) .hero-arrow svg { scale: -1 1; }
+.sport-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent-ink);
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 800;
+}
+.sport-kicker:lang(en) { letter-spacing: .11em; font-size: 11px; }
+.sport-kicker::before {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+@media (max-width: 1150px) {
+  .nav-content { gap: 14px; padding-inline: 12px; }
+  .public-nav nav a { padding-inline: 10px; }
+  .nav-actions, .nav-account { gap: 8px; }
+  .nav-account { padding-inline-start: 8px; }
+}
+@media (max-width: 1000px) {
+  .public-nav { padding-block: 8px; }
+  .nav-content { display: flex; justify-content: space-between; min-height: 60px; padding: 8px 10px; border-radius: 16px; gap: 8px; }
+  .nav-brand img { width: 73px; }
+  .nav-actions { gap: 7px; }
+  .public-nav nav, .nav-login { display: none; }
+  .nav-actions .nav-menu { display: grid; place-items: center; }
+  .public-nav nav.is-open {
+    display: grid;
+    gap: 4px;
+    position: absolute;
+    inset: calc(100% + 8px) 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border-default);
+    border-radius: 16px;
+    padding: 10px;
+    font-size: 15px;
+    box-shadow: 0 14px 40px rgb(0 0 0 / 14%);
+  }
+  .public-nav nav a { justify-content: flex-start; padding-inline: 14px; white-space: normal; }
+  .public-nav .mobile-login { display: flex; }
+  .nav-account { border: 0; padding: 0; }
+  .nav-account .sport-button { min-height: 38px; font-size: 13px; padding-inline: 12px; }
+}
+@media (max-width: 540px) {
+  .nav-content { padding-inline: 8px; }
+  .nav-account .sport-button svg { display: none; }
+  .nav-actions, .nav-preferences { gap: 3px; }
+  .nav-account .sport-button { padding-inline: 10px; font-size: 12px; min-height: 36px; }
+  .nav-actions button { width: 32px; height: 36px; }
+  .nav-brand { padding: 4px; }
+  .nav-brand img { width: 59px; }
+}
+@media (max-width: 360px) {
+  .nav-content { width: calc(100% - 20px); }
+  .nav-account .sport-button { padding-inline: 8px; }
+  .nav-brand img { width: 52px; }
+}
+.coach-application aside {
+  --foreground: var(--sidebar-foreground);
+  --foreground-secondary: #d2ded0;
+  --foreground-muted: var(--sidebar-muted);
+  --surface: var(--sidebar-hover);
+  --border-default: rgb(255 255 255 / 18%);
+  --accent-ink: var(--hero-accent);
+  background: linear-gradient(150deg, rgb(16 23 17 / 85%), var(--sidebar)), url('/images/landing/feature-workout-execution.webp') center / cover;
+}
+.coach-application aside h2 { font-weight: 850; font-size: clamp(28px, 3vw, 42px); line-height: 1.35; }
+.coach-application .text-brand { color: var(--accent-ink); }
+.coach-application button[type='submit'] { border-radius: 12px; }
+.coach-application:dir(rtl) [aria-hidden='true'] { display: inline-flex; scale: -1 1; }
+
+.nav-dashboard { display:flex; align-items:center; gap:9px; padding:5px 9px 5px 6px; border:1px solid var(--border-default); border-radius:12px; background:var(--surface-subtle); transition:border-color .2s, background .2s; }
+.nav-dashboard:hover {border-color:var(--brand); background:var(--success-surface);}
+.nav-user-avatar {position:relative; display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:10px; background:var(--brand); color:var(--on-brand); font-weight:850;}
+.nav-user-avatar i {position:absolute; inset-inline-end:-2px; bottom:-2px; width:10px;height:10px; background:#64b969; border:2px solid var(--surface); border-radius:50%;}
+.nav-user-text {display:grid; gap:2px; min-width:0; text-align:start; line-height:1.25;}
+.nav-user-text strong {max-width:115px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px;}
+.nav-user-text small {font-size:10px;color:var(--accent-ink);font-weight:750;white-space:nowrap;}
+.nav-dashboard svg {width:15px;height:15px;flex-shrink:0;color:var(--accent-ink);}
+@media(max-width:540px){.nav-dashboard{gap:5px;padding:4px 6px}.nav-user-avatar{width:28px;height:28px}.nav-user-text strong{display:none}.nav-user-text small{font-size:11px}.nav-dashboard svg{display:none}}
+.nav-user-avatar img { width:100%;height:100%;object-fit:cover;border-radius:inherit; }

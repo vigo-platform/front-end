@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import LoadingButton from '../../shared/components/feedback/LoadingButton'
 import { control } from './utils'
 
 const paths = {
@@ -20,9 +21,9 @@ export type IconName = keyof typeof paths
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   return <svg aria-hidden="true" className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'dots' ? 3 : 1.65} strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
-export function Button({ children, variant = 'plain', className = '', type = 'button', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'plain' | 'primary' | 'danger' }) {
+export function Button({ children, variant = 'plain', className = '', type = 'button', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'plain' | 'primary' | 'danger'; loading?: boolean }) {
   const style = { plain: 'border border-border-default bg-surface hover:bg-surface-muted', primary: 'bg-brand text-on-brand hover:bg-brand-hover', danger: 'border border-danger-border bg-danger-surface text-danger-fg' }
-  return <button type={type} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55 ${style[variant]} ${className}`} {...props}>{children}</button>
+  return <LoadingButton type={type} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55 ${style[variant]} ${className}`} {...props}>{children}</LoadingButton>
 }
 export function Field({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return <label className="grid min-w-0 gap-1.5 text-sm font-medium">{label}<input {...props} className={control}/></label>

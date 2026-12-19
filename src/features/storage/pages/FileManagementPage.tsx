@@ -1,3 +1,4 @@
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
@@ -117,7 +118,7 @@ function FileManagementPage() {
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!accessToken || !uploadFile || !athleteId.trim() || !uploadTitle.trim()) return
+    if (isUploading || !accessToken || !uploadFile || !athleteId.trim() || !uploadTitle.trim()) return
     if (uploadFile.size > MAX_FILE_SIZE) {
       setActionError(t('storage.fileTooLarge'))
       return
@@ -150,7 +151,7 @@ function FileManagementPage() {
 
   async function handleAddVersion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!accessToken || !selectedFile || !versionFile) return
+    if (isAddingVersion || !accessToken || !selectedFile || !versionFile) return
     if (versionFile.size > MAX_FILE_SIZE) {
       setActionError(t('storage.fileTooLarge'))
       return
@@ -177,7 +178,7 @@ function FileManagementPage() {
 
   async function handleSaveDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!accessToken || !selectedFile) return
+    if (isSaving || !accessToken || !selectedFile) return
     const updates: { title?: string; description?: string | null; category?: FileCategory } = {}
     if (editTitle.trim() !== selectedFile.title) updates.title = editTitle.trim()
     if (editDescription.trim() !== (selectedFile.description ?? '')) updates.description = editDescription.trim() || null
@@ -203,7 +204,7 @@ function FileManagementPage() {
   }
 
   async function handleDelete() {
-    if (!accessToken || !selectedFile || !window.confirm(t('storage.deleteConfirm'))) return
+    if (isDeleting || !accessToken || !selectedFile || !window.confirm(t('storage.deleteConfirm'))) return
     setActionError('')
     setActionMessage('')
     setIsDeleting(true)
@@ -244,10 +245,9 @@ function FileManagementPage() {
             <h1 className="mt-2 text-[30px] font-bold tracking-[-1px] text-fg">{title}</h1>
             <p className="mt-2 max-w-2xl text-[12px] leading-6 text-fg-secondary">{t(isCoach ? 'storage.subtitle' : 'storage.athleteSubtitle')}</p>
           </div>
-          <button type="button" onClick={() => void loadFiles()} disabled={isLoading} className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border-default bg-surface px-4 text-[10px] font-bold text-fg transition hover:bg-surface-muted disabled:opacity-50">
-            {isLoading && <Spinner size="sm" />}
+          <LoadingButton type="button" onAction={loadFiles} disabled={isLoading} className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border-default bg-surface px-4 text-[10px] font-bold text-fg transition hover:bg-surface-muted disabled:opacity-50">
             {t('storage.refresh')}
-          </button>
+          </LoadingButton>
         </header>
 
         {actionMessage && <p role="status" className="rounded-xl border border-success-border bg-success-surface px-4 py-3 text-[11px] font-semibold text-success-fg">{actionMessage}</p>}
@@ -289,10 +289,9 @@ function FileManagementPage() {
                 <span className="text-[9px] font-normal text-fg-muted">20 MiB maximum</span>
               </div>
               <div className="md:col-span-2">
-                <button type="submit" disabled={isUploading || !uploadFile} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#dfff00] px-6 text-[10px] font-bold text-[#0a0b08] transition hover:bg-[#edff70] disabled:cursor-not-allowed disabled:opacity-50">
-                  {isUploading && <Spinner size="sm" className="text-on-brand" />}
-                  {isUploading ? t('storage.uploading') : t('storage.upload')}
-                </button>
+                <LoadingButton type="submit" loading={isUploading} disabled={!uploadFile} className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-6 text-[10px] font-bold text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
+                  {t('storage.upload')}
+                </LoadingButton>
               </div>
             </form>
           </section>
@@ -367,7 +366,7 @@ function FileManagementPage() {
                     <label className="grid gap-1.5 text-[9px] font-semibold text-fg-secondary">{t('storage.fileTitle')}<input required value={editTitle} onChange={(event) => setEditTitle(event.target.value)} className="h-10 rounded-lg border border-border-default bg-surface px-3 text-[11px] text-fg" /></label>
                     <label className="grid gap-1.5 text-[9px] font-semibold text-fg-secondary">{t('storage.description')}<textarea value={editDescription} onChange={(event) => setEditDescription(event.target.value)} rows={3} className="rounded-lg border border-border-default bg-surface px-3 py-2 text-[11px] text-fg" /></label>
                     <label className="grid gap-1.5 text-[9px] font-semibold text-fg-secondary">{t('storage.category')}<select value={editCategory} onChange={(event) => setEditCategory(event.target.value as FileCategory)} className="h-10 rounded-lg border border-border-default bg-surface px-3 text-[11px] text-fg">{categories.map((item) => <option key={item} value={item}>{t('storage.' + item)}</option>)}</select></label>
-                    <div className="flex gap-2"><button type="submit" disabled={isSaving} className="rounded-full bg-brand px-4 py-2 text-[9px] font-bold text-on-brand disabled:opacity-50">{isSaving ? t('storage.saving') : t('storage.save')}</button><button type="button" onClick={() => setIsEditing(false)} className="rounded-full border border-border-default px-4 py-2 text-[9px] font-semibold text-fg">{t('storage.cancel')}</button></div>
+                    <div className="flex gap-2"><LoadingButton type="submit" loading={isSaving} className="rounded-full bg-brand px-4 py-2 text-[9px] font-bold text-on-brand disabled:opacity-50">{t('storage.save')}</LoadingButton><button type="button" onClick={() => setIsEditing(false)} className="rounded-full border border-border-default px-4 py-2 text-[9px] font-semibold text-fg">{t('storage.cancel')}</button></div>
                   </form>
                 ) : (
                   <>
@@ -381,9 +380,9 @@ function FileManagementPage() {
                 )}
 
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => void handleDownload(selectedFile)} className="rounded-full bg-brand px-4 py-2.5 text-[9px] font-bold text-on-brand">{t('storage.download')}</button>
+                  <LoadingButton type="button" onAction={() => handleDownload(selectedFile)} className="rounded-full bg-brand px-4 py-2.5 text-[9px] font-bold text-on-brand">{t('storage.download')}</LoadingButton>
                   {isCoach && !isEditing && <button type="button" onClick={() => setIsEditing(true)} className="rounded-full border border-border-default px-4 py-2.5 text-[9px] font-semibold text-fg">{t('storage.edit')}</button>}
-                  {isCoach && <button type="button" disabled={isDeleting} onClick={() => void handleDelete()} className="rounded-full border border-danger-border px-4 py-2.5 text-[9px] font-semibold text-danger-fg disabled:opacity-50">{isDeleting ? t('ui.Loading...') : t('storage.delete')}</button>}
+                  {isCoach && <LoadingButton type="button" loading={isDeleting} onClick={() => void handleDelete()} className="rounded-full border border-danger-border px-4 py-2.5 text-[9px] font-semibold text-danger-fg disabled:opacity-50">{t('storage.delete')}</LoadingButton>}
                 </div>
 
                 {isCoach && (
@@ -391,7 +390,7 @@ function FileManagementPage() {
                     <h4 className="text-[11px] font-bold text-fg">{t('storage.addVersion')}</h4>
                     <label className="grid gap-1.5 text-[9px] font-semibold text-fg-secondary">{t('storage.chooseFile')}<input id="storage-version-file" required type="file" onChange={(event) => setVersionFile(event.target.files?.[0] ?? null)} className="block w-full text-[10px] text-fg file:me-2 file:rounded-lg file:border-0 file:bg-surface-muted file:px-3 file:py-2 file:text-[9px] file:font-bold" /></label>
                     <label className="grid gap-1.5 text-[9px] font-semibold text-fg-secondary">{t('storage.changeNote')}<input value={changeNote} onChange={(event) => setChangeNote(event.target.value)} placeholder={t('storage.changeNotePlaceholder')} className="h-10 rounded-lg border border-border-default bg-surface-subtle px-3 text-[10px] text-fg" /></label>
-                    <button type="submit" disabled={isAddingVersion || !versionFile} className="rounded-full bg-brand px-4 py-2.5 text-[9px] font-bold text-on-brand disabled:opacity-50">{isAddingVersion ? t('storage.addingVersion') : t('storage.addVersion')}</button>
+                    <LoadingButton type="submit" loading={isAddingVersion} disabled={!versionFile} className="rounded-full bg-brand px-4 py-2.5 text-[9px] font-bold text-on-brand disabled:opacity-50">{t('storage.addVersion')}</LoadingButton>
                   </form>
                 )}
 
@@ -406,7 +405,7 @@ function FileManagementPage() {
                           <p className="mt-1 text-[8px] text-fg-muted">{formatDate(version.uploaded_at, i18n.language)}</p>
                           {version.change_note && <p className="mt-1 text-[9px] text-fg-secondary">{version.change_note}</p>}
                         </div>
-                        <button type="button" onClick={() => void handleDownload(selectedFile, version.version)} className="shrink-0 rounded-full border border-border-default px-3 py-2 text-[8px] font-bold text-fg">{t('storage.downloadVersion')}</button>
+                        <LoadingButton type="button" onAction={() => handleDownload(selectedFile, version.version)} className="shrink-0 rounded-full border border-border-default px-3 py-2 text-[8px] font-bold text-fg">{t('storage.downloadVersion')}</LoadingButton>
                       </div>
                     ))}
                   </div>

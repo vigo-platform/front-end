@@ -37,9 +37,9 @@ function PublicOnly({ children }: { children: ReactNode }) {
 }
 
 function RootRoute() {
-  const { isAuthenticated, isInitializing } = useAuth()
-  if (isInitializing) return <main className="flex min-h-screen items-center justify-center bg-page"><Spinner size="lg" className="text-brand-hover" /></main>
-  return isAuthenticated ? <DashboardRedirect /> : <PublicLandingPage />
+  const { isInitializing } = useAuth()
+  if (isInitializing) return <RouteLoadingFallback />
+  return <PublicLandingPage />
 }
 
 function AccountSuspendedPage() {

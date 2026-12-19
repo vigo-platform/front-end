@@ -1,0 +1,130 @@
+/* One motion language for all VIGO requests. The button keeps its layout size;
+   independent scale makes the elastic feedback invisible to its neighbours. */
+.vigo-loading-button.vigo-loading-button {
+  position: relative;
+  isolation: isolate;
+  scale: 1;
+  transition-property: scale, transform, color, background-color, border-color, box-shadow, filter, opacity;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(.22, 1.45, .36, 1);
+}
+.vigo-loading-button:not(:disabled):active { scale: .96 .94; }
+button.vigo-loading-button[aria-busy="true"]:disabled {
+  overflow: hidden;
+  opacity: 1;
+  cursor: progress;
+  scale: .92 .97;
+  transform: none;
+  filter: none;
+}
+.vigo-button-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  text-align: inherit;
+  min-width: 0;
+  max-width: 100%;
+  transition: opacity 160ms ease, transform 280ms cubic-bezier(.2,.8,.2,1);
+}
+.vigo-loading-button[aria-busy="true"] > .vigo-button-label {
+  opacity: 0;
+  transform: scale(.85);
+}
+.vigo-button-indicator {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-inline: 5px;
+  pointer-events: none;
+  animation: vigo-indicator-in 300ms cubic-bezier(.22,1.35,.36,1) both;
+}
+.vigo-button-indicator-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vigo-button-rail {
+  position: absolute;
+  inset-inline: 11%;
+  bottom: 3px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  pointer-events: none;
+}
+.vigo-button-rail::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 44%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+  animation: vigo-rail 1.35s cubic-bezier(.5,0,.5,1) infinite;
+}
+[dir="rtl"] .vigo-button-rail::after { animation-direction: reverse; }
+@keyframes vigo-indicator-in {
+  from { opacity: 0; transform: scale(.65); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes vigo-rail {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(235%); }
+}
+.vigo-spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: .13em;
+  width: 1.15em;
+  height: 1em;
+  line-height: 1;
+  direction: ltr;
+  transform: skewX(-15deg);
+}
+.vigo-spinner > i {
+  display: block;
+  width: .18em;
+  height: .75em;
+  background: currentColor;
+  border-radius: .2em;
+  transform-origin: center;
+  animation: vigo-pulse 1.05s cubic-bezier(.45,0,.25,1) infinite;
+}
+.vigo-spinner > i:nth-child(2) { animation-delay: -150ms; }
+.vigo-spinner > i:nth-child(3) { animation-delay: -300ms; }
+@keyframes vigo-pulse {
+  0%, 100% { transform: scaleY(.42); opacity: .48; }
+  45% { transform: scaleY(1.13); opacity: 1; }
+}
+.vigo-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--skeleton-base) 96%, var(--brand));
+}
+.vigo-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 15%, color-mix(in srgb, var(--surface) 44%, transparent) 45%, var(--skeleton-highlight) 55%, transparent 85%);
+  transform: translateX(-100%);
+  animation: vigo-shimmer 1.85s cubic-bezier(.4,0,.3,1) infinite;
+}
+[dir="rtl"] .vigo-skeleton::after { animation-direction: reverse; }
+@keyframes vigo-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .vigo-loading-button.vigo-loading-button { transition: none; }
+  .vigo-loading-button:not(:disabled):active,
+  button.vigo-loading-button[aria-busy="true"]:disabled { scale: 1; }
+  .vigo-button-label { transition: none; transform: none; }
+  .vigo-button-indicator, .vigo-spinner > i, .vigo-button-rail::after, .vigo-skeleton::after { animation: none !important; }
+  .vigo-spinner > i:nth-child(2) { opacity: .65; }
+  .vigo-button-rail::after { width: 100%; }
+  .vigo-skeleton::after { display: none; }
+}

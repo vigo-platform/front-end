@@ -1,4 +1,4 @@
-import { apiRequest } from '../../../shared/api/client'
+import { ApiError, apiRequest } from '../../../shared/api/client'
 import type {
   AssignCoachProgramRequest,
   CoachSubscription,
@@ -31,6 +31,22 @@ export const coachSubscriptionService = {
       auth(accessToken),
     )
     return normalizeSubscriptions(response.data)
+  },
+
+  async getAllMySubscriptions(accessToken: string) {
+    const items: CoachSubscription[] = []
+    const size = 100
+    let page = 0
+    while (true) {
+      const response = await apiRequest<{ content: CoachSubscription[]; totalPages: number }>(
+        `/api/v1/coaches/me/subscriptions?page=${page}&size=${size}`,
+        { ...auth(accessToken), cache: 'no-store' },
+      )
+      if (!response?.success || !Array.isArray(response.data?.content) || !Number.isSafeInteger(response.data.totalPages))
+        throw new ApiError(null, 'INVALID_SUBSCRIPTION_RESPONSE', 502, null)
+      items.push(...response.data.content)
+      if (++page >= response.data.totalPages) return items
+    }
   },
 
   async assignProgram(

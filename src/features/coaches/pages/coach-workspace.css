@@ -133,3 +133,11 @@
 .cw-profile-form-buttons{display:flex;flex-wrap:wrap;gap:8px}
 .cw-profile-save-actions{align-items:center;justify-content:space-between;flex-wrap:wrap}
 @media(max-width:760px){.cw-profile-read-grid{grid-template-columns:1fr}.cw-profile-save-actions{align-items:stretch}.cw-profile-form-error{flex-basis:100%}.cw-profile-form-buttons{justify-content:flex-end}}
+
+.cw-program-picker {min-height:220px;align-content:center;gap:12px;background:var(--soft);cursor:pointer;transition:background .2s,border-color .2s;overflow-wrap:anywhere}
+.cw-program-picker:not(.is-disabled):hover,.cw-program-picker:focus-within{border-color:var(--green);background:var(--success-surface)}
+.cw-program-picker.is-disabled{cursor:not-allowed;opacity:.65}
+.cw-program-picker .cw-program-picker-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:17px;background:var(--success-surface);color:var(--success-foreground)}
+.cw-program-picker b{font-size:14px;color:var(--ink)}
+.cw-program-picker span{font-size:11px}
+.cw-program-picker .cw-program-picker-cta{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 16px;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);color:var(--green);font-weight:750}

@@ -8,6 +8,7 @@ import { Button } from '../../../shared/components/ui'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 import PlanIcon from '../../coaches/components/plans/PlanIcon'
 import { formatOrderAmount, getOrderState } from '../utils/order-state'
+import SubscriptionFileActions from '../components/SubscriptionFileActions'
 import OrderStatusBadge from '../components/OrderStatusBadge'
 import { useAuth } from '../../auth/context/auth-context'
 import { purchaseService } from '../services/purchase.service'
@@ -172,7 +173,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
         <div><h1 className="text-3xl font-extrabold tracking-tight text-fg">{title}</h1>
         <p className="mt-2 text-sm text-fg-secondary">{subtitle}</p></div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" disabled={loading} onClick={() => setRevision(value => value + 1)} className="rounded-xl"><PlanIcon name="restore" size={16} />{t('purchaseHistory.refresh')}</Button>
+          <Button type="button" variant="outline" loading={loading} onClick={() => setRevision(value => value + 1)} className="rounded-xl"><PlanIcon name="restore" size={16} />{t('purchaseHistory.refresh')}</Button>
           {!admin && <Link to={browsePath} className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand">{t('purchaseHistory.browse')}</Link>}
         </div>
       </header>
@@ -314,6 +315,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-sm font-bold text-fg">{formatOrderAmount(subscription.amount, subscription.currency, i18n.language)}</span>
                   <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{t(subscription.status === 'ACTIVE' ? 'orderCheckout.subscriptionActive' : subscription.status === 'EXPIRED' ? 'orderCheckout.subscriptionExpired' : 'orderCheckout.subscriptionCancelled')}</span>
+                  <SubscriptionFileActions subscription={subscription} />
                   {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
                   {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand">{t('assessment.start')} →</Link>}
                 </div>

@@ -1,10 +1,11 @@
 import type { ButtonHTMLAttributes } from 'react'
-import Spinner from '../feedback/Spinner'
+import LoadingButton from '../feedback/LoadingButton'
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  onAction?: () => Promise<unknown>
   variant?: ButtonVariant
   size?: ButtonSize
   loading?: boolean
@@ -34,10 +35,10 @@ function Button({
   ...props
 }: ButtonProps) {
   return (
-    <button
+    <LoadingButton
       {...props}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
+      disabled={disabled}
+      loading={loading}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-lg font-semibold',
         'transition-[color,background-color,border-color,box-shadow,transform,filter] duration-150 ease-out',
@@ -48,9 +49,8 @@ function Button({
         className,
       ].filter(Boolean).join(' ')}
     >
-      {loading && <Spinner size="sm" />}
       {children}
-    </button>
+    </LoadingButton>
   )
 }
 

@@ -1,3 +1,5 @@
+import Skeleton from '../../../shared/components/feedback/Skeleton'
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useTranslation } from 'react-i18next'
 import type { AdminCoachApplication, AdminPage, CoachApplicationStatus } from '../types/admin.types'
 
@@ -12,6 +14,7 @@ interface Props {
   onSelect: (application: AdminCoachApplication) => void
   onReview: (application: AdminCoachApplication, action: 'approve' | 'reject') => void
   busyId: string | null
+  busyAction: 'approve' | 'reject' | null
 }
 
 function formatNumber(value: number, language: string) {
@@ -33,7 +36,7 @@ function StatusBadge({ value }: { value: string }) {
   return <span className={'inline-flex rounded-full border px-3 py-1 text-[9px] font-semibold ' + tone}>{t('ui.' + value)}</span>
 }
 
-function AdminApplicationsPanel({ rows, page, loading, status, pageIndex, onStatusChange, onPageChange, onSelect, onReview, busyId }: Props) {
+function AdminApplicationsPanel({ rows, page, loading, status, pageIndex, onStatusChange, onPageChange, onSelect, onReview, busyId, busyAction }: Props) {
   const { t, i18n } = useTranslation()
   const fieldClass = 'h-10 rounded-xl border border-border-default bg-surface-subtle px-3 text-[10px] text-fg outline-none focus:border-brand'
 
@@ -57,8 +60,8 @@ function AdminApplicationsPanel({ rows, page, loading, status, pageIndex, onStat
       </div>
 
       {loading && rows.length === 0 ? (
-        <div className="grid gap-3 py-5 lg:grid-cols-2">
-          {[0, 1, 2, 3].map((item) => <div key={item} className="h-44 animate-pulse rounded-2xl bg-surface-muted" />)}
+        <div aria-busy="true" className="grid gap-3 py-5 lg:grid-cols-2">
+          {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-44 rounded-2xl"/>)}
         </div>
       ) : rows.length ? (
         <div className="grid gap-3 py-5 lg:grid-cols-2">
@@ -88,8 +91,8 @@ function AdminApplicationsPanel({ rows, page, loading, status, pageIndex, onStat
                 </div>
                 {itemStatus === 'PENDING' && (
                   <div className="mt-4 flex gap-2">
-                    <button type="button" disabled={busyId !== null} onClick={() => onReview(item, 'approve')} className="min-h-10 flex-1 rounded-full bg-brand px-4 text-[10px] font-bold text-on-brand disabled:opacity-50">{busyId === item.coach_id ? t('ui.Loading…') : t('ui.Approve')}</button>
-                    <button type="button" disabled={busyId !== null} onClick={() => onReview(item, 'reject')} className="min-h-10 flex-1 rounded-full border border-danger-border bg-surface px-4 text-[10px] font-bold text-danger-fg disabled:opacity-50">{t('ui.Reject')}</button>
+                    <LoadingButton type="button" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'approve'} onClick={() => onReview(item, 'approve')} className="min-h-10 flex-1 rounded-full bg-brand px-4 text-[10px] font-bold text-on-brand disabled:opacity-50">{t('ui.Approve')}</LoadingButton>
+                    <LoadingButton type="button" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'reject'} onClick={() => onReview(item, 'reject')} className="min-h-10 flex-1 rounded-full border border-danger-border bg-surface px-4 text-[10px] font-bold text-danger-fg disabled:opacity-50">{t('ui.Reject')}</LoadingButton>
                   </div>
                 )}
               </article>

@@ -1,3 +1,5 @@
+import Skeleton from '../../../shared/components/feedback/Skeleton'
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useTranslation } from 'react-i18next'
 import type { AdminCoachApplication, AdminUser } from '../types/admin.types'
 
@@ -6,6 +8,7 @@ interface Props {
   application: AdminCoachApplication | null
   loading: boolean
   busyId: string | null
+  busyAction: 'approve' | 'reject' | null
   onClose: () => void
   onReview: (application: AdminCoachApplication, action: 'approve' | 'reject') => void
 }
@@ -17,7 +20,7 @@ function formatDate(value: string | undefined, language: string) {
   return new Intl.DateTimeFormat(language === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'medium' }).format(date)
 }
 
-function AdminDetailsDialog({ user, application, loading, busyId, onClose, onReview }: Props) {
+function AdminDetailsDialog({ user, application, loading, busyId, busyAction, onClose, onReview }: Props) {
   const { t, i18n } = useTranslation()
   if (!user && !application && !loading) return null
   const title = user?.display_name || user?.email || application?.display_name || application?.email || t('ui.Account details')
@@ -33,7 +36,7 @@ function AdminDetailsDialog({ user, application, loading, busyId, onClose, onRev
           <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-default text-fg-secondary hover:bg-surface-muted" aria-label={t('ui.Close')}>×</button>
         </div>
 
-        {loading ? <div className="space-y-3 py-8">{[0, 1, 2, 3].map((item) => <div key={item} className="h-14 animate-pulse rounded-xl bg-surface-muted" />)}</div> : null}
+        {loading ? <div aria-busy="true" className="space-y-3 py-8">{[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-14 rounded-xl"/>)}</div> : null}
 
         {!loading && user && (
           <div className="grid gap-3 py-6 sm:grid-cols-2">
@@ -93,8 +96,8 @@ function AdminDetailsDialog({ user, application, loading, busyId, onClose, onRev
             {application.rejection_reason ? <p className="rounded-xl bg-danger-surface p-3 text-[10px] text-danger-fg">{t('ui.Rejection reason:')} {application.rejection_reason}</p> : null}
             {application.status === 'PENDING' && (
               <div className="flex gap-2">
-                <button type="button" disabled={busyId !== null} onClick={() => onReview(application, 'approve')} className="min-h-11 flex-1 rounded-full bg-brand text-[10px] font-bold text-on-brand disabled:opacity-50">{t('ui.Approve')}</button>
-                <button type="button" disabled={busyId !== null} onClick={() => onReview(application, 'reject')} className="min-h-11 flex-1 rounded-full border border-danger-border text-[10px] font-bold text-danger-fg disabled:opacity-50">{t('ui.Reject')}</button>
+                <LoadingButton type="button" disabled={busyId !== null} loading={busyId === application.coach_id && busyAction === 'approve'} onClick={() => onReview(application, 'approve')} className="min-h-11 flex-1 rounded-full bg-brand text-[10px] font-bold text-on-brand disabled:opacity-50">{t('ui.Approve')}</LoadingButton>
+                <LoadingButton type="button" disabled={busyId !== null} loading={busyId === application.coach_id && busyAction === 'reject'} onClick={() => onReview(application, 'reject')} className="min-h-11 flex-1 rounded-full border border-danger-border text-[10px] font-bold text-danger-fg disabled:opacity-50">{t('ui.Reject')}</LoadingButton>
               </div>
             )}
           </div>

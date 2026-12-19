@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { Input } from '../../../shared/components/ui'
 import { Icon } from '../../athlete-management/ui'
 import SegmentedCodeInput from '../../../shared/components/forms/SegmentedCodeInput'
@@ -8,15 +9,10 @@ export function AuthButton({ loading = false, loadingLabel, children, className 
   ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; loadingLabel?: string; variant?: 'primary' | 'outline' | 'ghost' }) {
   const { t } = useTranslation()
   return (
-    <button type="button" {...props} disabled={disabled || loading} aria-busy={loading || undefined}
+    <LoadingButton {...props} disabled={disabled} loading={loading} loadingLabel={loadingLabel ?? t('auth.working')}
       className={`auth-action auth-action--${variant} ${loading ? 'auth-action--busy' : ''} ${className}`}>
-      <span className="auth-action__content">
-        {loading ? (
-          <><span className="auth-motion" aria-hidden="true"><i /><i /><i /></span><span>{loadingLabel ?? t('auth.working')}</span></>
-        ) : children}
-      </span>
-      {loading && <span className="auth-action__progress" aria-hidden="true" />}
-    </button>
+      {children}
+    </LoadingButton>
   )
 }
 

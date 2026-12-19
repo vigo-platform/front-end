@@ -1,83 +1,82 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { getAvatarUrl } from '../../coaches/utils/avatar'
+import { useAuth } from '../../auth/context/auth-context'
 import ArrowIcon from './ArrowIcon'
 import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
+import '../public.css'
 
 interface PublicNavbarProps {
   homePath?: string
   dashboardPath?: string
 }
 
+function faLabel(language: string | undefined, fa: string, en: string) { return language?.startsWith('fa') ? fa : en }
+
 function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { pathname, hash } = useLocation()
+  const { isAuthenticated, isInitializing, user } = useAuth()
+  const accountPath = dashboardPath ?? '/dashboard'
+  const dashboardLabel = faLabel(i18n.resolvedLanguage, 'داشبورد من', 'My dashboard')
+  const fa = i18n.resolvedLanguage === 'fa'
   const [menuOpen, setMenuOpen] = useState(false)
+  const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
+  const avatar = getAvatarUrl(user?.avatar_url)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const closeMenu = () => setMenuOpen(false)
+  const links = [
+    ['/', fa ? 'خانه' : 'Home'],
+    ['/coaches', t('ui.Coaches')],
+    ['/#how-it-works', fa ? 'نحوه کار' : 'How it works'],
+    ...(!isAuthenticated ? [['/coaches/apply', fa ? 'مربی شوید' : 'Become a coach']] : []),
+  ]
+  const active = pathname === '/' && hash === '#how-it-works' ? '/#how-it-works'
+    : pathname.startsWith('/coaches/') && pathname !== '/coaches/apply' ? '/coaches' : pathname
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border-default/50 bg-page/80 backdrop-blur-xl">
-      <div className="mx-auto flex min-h-[76px] max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
-        <Link to={homePath} aria-label="Vigo home" className="inline-flex shrink-0 items-center">
-          <img src="/vigo-logo.svg" alt="Vigo" className="vigo-logo h-10 w-auto max-w-[132px] object-contain" />
+    <header className="public-nav" onKeyDown={event => {
+      if (event.key === 'Escape' && menuOpen) {
+        closeMenu()
+        menuButton.current?.focus()
+      }
+    }}>
+      <div className="public-width nav-content">
+        <Link to={homePath} onClick={closeMenu} aria-label="Vigo" className="nav-brand">
+          <img src="/vigo-logo.svg" alt="Vigo" />
         </Link>
-
-        <nav aria-label={t('ui.Main navigation')} className="hidden items-center gap-5 md:flex">
-          {dashboardPath ? (
-            <Link to={dashboardPath} className="text-[12px] font-semibold text-fg transition hover:text-success-fg">
-              {t('ui.Back to dashboard')}
-            </Link>
-          ) : (
-            <>
-              <Link to="/coaches" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">{t('ui.Find a coach')}</Link>
-              <Link to="/coaches/apply" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">{t('ui.Apply to become a coach')}</Link>
-              <Link to="/login" className="text-[12px] font-semibold text-fg transition hover:text-success-fg">{t('ui.Log in')}</Link>
-              <Link to="/register" className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-[12px] font-semibold text-on-brand transition hover:bg-brand-hover">
-                {t('ui.Get started')} <ArrowIcon />
-              </Link>
-            </>
-          )}
+        <nav id="public-links" aria-label={t('ui.Main navigation')} className={menuOpen ? 'is-open' : ''}>
+          {links.map(([to, label]) => (
+            <Link key={to} to={to} onClick={closeMenu} aria-current={active === to ? 'page' : undefined}>{label}</Link>
+          ))}
+          {!isAuthenticated && !isInitializing && <Link className="mobile-login" to="/login" onClick={closeMenu}>{t('ui.Log in')}</Link>}
         </nav>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <LanguageSwitcher />
-          <ThemeSwitcher />
-          <button
-            type="button"
+        <div className="nav-actions">
+          <div className="nav-preferences">
+            <LanguageSwitcher />
+            <ThemeSwitcher />
+          </div>
+          {isAuthenticated ? <div className="nav-account signed-in">
+            <Link className="nav-dashboard" to={accountPath} onClick={closeMenu}>
+              <span className="nav-user-avatar">{avatar && avatar !== failedAvatar ? <img src={avatar} alt="" onError={() => setFailedAvatar(avatar)} /> : (user?.display_name || user?.email || 'V').trim().slice(0, 1).toUpperCase()}<i /></span>
+              <span className="nav-user-text"><strong>{user?.display_name || (fa ? 'حساب من' : 'My account')}</strong><small>{dashboardLabel}</small></span>
+              <ArrowIcon diagonal />
+            </Link>
+          </div> : !isInitializing && <div className="nav-account">
+            <Link className="nav-login" to="/login">{t('ui.Log in')}</Link>
+            <Link className="sport-button" to="/register" onClick={closeMenu}>{t('ui.Get started')} <ArrowIcon diagonal /></Link>
+          </div>}
+          <button ref={menuButton} type="button" className="nav-menu" aria-controls="public-links" aria-expanded={menuOpen}
             aria-label={menuOpen ? t('ui.Close navigation menu') : t('ui.Open navigation menu')}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(open => !open)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-default text-fg md:hidden"
-          >
-            {menuOpen ? (
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              </svg>
-            )}
+            onClick={() => setMenuOpen(open => !open)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <path d={menuOpen ? 'm6 6 12 12M18 6 6 18' : 'M3 6h18M3 12h18M3 18h18'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
       </div>
-
-      {menuOpen && (
-        <nav aria-label={t('ui.Mobile navigation')} className="border-t border-border-default/60 bg-page/90 px-5 py-4 backdrop-blur-xl md:hidden">
-          <div className="flex flex-col gap-4">
-            {dashboardPath ? (
-              <Link to={dashboardPath} onClick={closeMenu} className="text-sm font-semibold text-fg">{t('ui.Back to dashboard')}</Link>
-            ) : (
-              <>
-                <Link to="/coaches" onClick={closeMenu} className="text-sm font-semibold text-fg">{t('ui.Find a coach')}</Link>
-                <Link to="/coaches/apply" onClick={closeMenu} className="text-sm font-semibold text-fg">{t('ui.Apply to become a coach')}</Link>
-                <Link to="/login" onClick={closeMenu} className="text-sm font-semibold text-fg">{t('ui.Log in')}</Link>
-                <Link to="/register" onClick={closeMenu} className="text-sm font-semibold text-success-fg">{t('ui.Get started')}</Link>
-              </>
-            )}
-          </div>
-        </nav>
-      )}
     </header>
   )
 }

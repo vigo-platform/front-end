@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Spinner, Skeleton, TableRowsSkeleton } from '../../shared/components/feedback'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { athleteStatuses, invitationStatuses, errorKey, type Athlete, type AthleteApi, type Invitation, type Lookup, type Page, type Update } from './api'
@@ -52,7 +53,7 @@ export default function CoachAthleteManager({ api, view, onViewChange, showHeadi
         ['manual', 'manualNote', 'user', 'bg-surface-muted text-fg-secondary'],
       ] as const).map(([label, note, icon, tone], index) => <div key={label} className="min-w-0 rounded-2xl border border-border-default bg-surface p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold text-fg-secondary">{t(label)}</p><span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}><Icon name={icon} size={17}/></span></div>
-        <p className="mt-2 text-[30px] leading-9 font-extrabold tabular-nums">{stats.data ? number(stats.data[index]) : '—'}</p><p className="mt-1 text-sm leading-6 text-fg-muted">{t(note)}</p>
+        <p className="mt-2 text-[30px] leading-9 font-extrabold tabular-nums">{stats.data ? number(stats.data[index]) : stats.error ? '—' : <Skeleton className="h-8 w-16"/>}</p><p className="mt-1 text-sm leading-6 text-fg-muted">{t(note)}</p>
       </div>)}
     </div>
     {stats.error && <div className="flex items-center gap-3 text-sm text-danger-fg" role="status">{t(stats.error)}<Button onClick={() => refresh(value => value + 1)}>{t('retry')}</Button></div>}
@@ -111,7 +112,7 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
       </div>
     </div>
     <div aria-busy={!data && !error}>
-      {error ? <div className="flex flex-wrap items-center gap-3 px-6 py-8 text-sm text-danger-fg" role="alert">{t(error)}<Button onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button></div> : !data ? <p role="status" className="px-6 py-10 text-sm text-fg-muted">{t('loading')}</p>
+      {error ? <div className="flex flex-wrap items-center gap-3 px-6 py-8 text-sm text-danger-fg" role="alert">{t(error)}<Button onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button></div> : !data ? <div className="px-6"><TableRowsSkeleton rows={5} columns={4}/></div>
         : data.content.length ? <div role="table" aria-label={t(invites ? 'invitations' : 'roster')}>
           <div role="row" className="hidden grid-cols-[1.1fr_1.12fr_1fr_.8fr_.8fr_44px] items-center gap-3 border-y border-border-default bg-surface-subtle px-6 py-3 text-sm font-bold text-fg-secondary lg:grid">
             {[t('name'), t('contact'), t(invites ? 'athleteId' : 'source'), t('status'), t(invites ? 'expires' : 'date'), <span className="sr-only">{t('actions')}</span>].map((label, index) => <div role="columnheader" key={index}>{label}</div>)}
@@ -193,11 +194,13 @@ function RecordRow({ record, index, open }: { record: Athlete | Invitation; inde
 
 function useCommand() {
   const [pending, toggle] = useState(false)
+  const inFlight = useRef(false)
   const [error, setError] = useState('')
   async function run(action: () => Promise<void>) {
-    if (pending) return
+    if (inFlight.current) return
+    inFlight.current = true
     toggle(true); setError('')
-    try { await action() } catch (failure) { setError(errorKey(failure)) } finally { toggle(false) }
+    try { await action() } catch (failure) { setError(errorKey(failure)) } finally { inFlight.current = false; toggle(false) }
   }
   return { pending, error, run }
 }
@@ -219,7 +222,7 @@ function AddAthlete({ api, onSaved, close }: { api: AthleteApi; onSaved: (invita
   return <>
     {!lookup ? <form className="space-y-4" onSubmit={event => { event.preventDefault(); void run(async () => { const result = await api.lookup(email.trim()); setEmail(email.trim()); setLookup(result); setFirst(result.user?.firstName ?? ''); setLast(result.user?.lastName ?? ''); setPhone(result.user?.phoneNumber ?? ''); setSend(false) }) }}>
       <p className="text-sm leading-6 text-fg-secondary">{t('lookupHint')}</p><Field label={t('email')} type="email" value={email} onChange={event => setEmail(event.target.value)} required dir="ltr" disabled={pending}/>
-      <Feedback error={error}/><div className="flex flex-wrap gap-2"><Button variant="primary" type="submit" disabled={pending}>{t('lookup')}</Button><Button disabled={pending} onClick={() => { setEmail(''); setFirst(''); setLast(''); setPhone(''); setSend(false); setLookup({ status: 'NOT_FOUND', canBeAdded: true, user: null, athleteId: null }) }}>{t('skipEmail')}</Button></div>
+      <Feedback error={error}/><div className="flex flex-wrap gap-2"><Button variant="primary" type="submit" loading={pending}>{t('lookup')}</Button><Button disabled={pending} onClick={() => { setEmail(''); setFirst(''); setLast(''); setPhone(''); setSend(false); setLookup({ status: 'NOT_FOUND', canBeAdded: true, user: null, athleteId: null }) }}>{t('skipEmail')}</Button></div>
     </form> : <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!lookup.canBeAdded) return; void run(async () => {
       const result = await api.create({ ...(email ? { email } : {}), ...(!linked ? { firstName: first.trim(), lastName: last.trim(), ...(phone.trim() ? { phoneNumber: asciiDigits(phone.trim()) } : {}) } : {}), sendInvitation: !linked && !!email && send, description: notes.trim() || null })
       onSaved(result.invitation)
@@ -232,7 +235,7 @@ function AddAthlete({ api, onSaved, close }: { api: AthleteApi; onSaved: (invita
         <Notes value={notes} change={setNotes}/>
         {!linked && email && <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={send} onChange={event => setSend(event.target.checked)} className="size-4 accent-lime-700"/>{t('send')}</label>}
       </>}
-      <Feedback error={error}/><div className="flex flex-wrap gap-2">{lookup.canBeAdded && <Button variant="primary" type="submit" disabled={pending}>{t('add')}</Button>}<Button onClick={close}>{t('cancel')}</Button></div>
+      <Feedback error={error}/><div className="flex flex-wrap gap-2">{lookup.canBeAdded && <Button variant="primary" type="submit" loading={pending}>{t('add')}</Button>}<Button disabled={pending} onClick={close}>{t('cancel')}</Button></div>
     </form>}
   </>
 }
@@ -246,7 +249,7 @@ function Details({ items }: { items: [string, ReactNode][] }) {
 }
 function Confirm({ text, cancel, action, pending }: { text: string; cancel: () => void; action: () => void; pending: boolean }) {
   const { t } = useTranslation('athleteManagement')
-  return <div className="space-y-3 rounded-xl border border-warning-border bg-warning-surface p-4 text-sm text-warning-fg"><p>{text}</p><div className="flex flex-wrap gap-2"><Button disabled={pending} variant="primary" onClick={action}>{t('confirm')}</Button><Button disabled={pending} className="text-fg" onClick={cancel}>{t('cancel')}</Button></div></div>
+  return <div className="space-y-3 rounded-xl border border-warning-border bg-warning-surface p-4 text-sm text-warning-fg"><p>{text}</p><div className="flex flex-wrap gap-2"><Button loading={pending} variant="primary" onClick={action}>{t('confirm')}</Button><Button disabled={pending} className="text-fg" onClick={cancel}>{t('cancel')}</Button></div></div>
 }
 function AthleteDetails({ id, api, revision, saved, openInvitation }: { id: number; api: AthleteApi; revision: number; saved: (inv?: Invitation) => void; openInvitation: (id: number) => void }) {
   const { t } = useTranslation('athleteManagement')
@@ -255,15 +258,15 @@ function AthleteDetails({ id, api, revision, saved, openInvitation }: { id: numb
   const load = useCallback((signal: AbortSignal) => api.athlete(id, signal), [api, id])
   const { data, error } = useRead(load, `${revision}:${retry}`)
   const command = useCommand()
-  if (!data) return error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : <p role="status">{t('loading')}</p>
+  if (!data) return error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : <div className="flex min-h-24 items-center justify-center"><Spinner size="lg"/></div>
   return <>
     <div className="flex flex-wrap items-center gap-3"><h3 className="text-lg font-bold" dir="auto">{fullName(data) || t('noName')}</h3><Badge status={data.status}/></div>
     <Details items={[[t('email'), <bdi>{data.email}</bdi>], [t('phone'), <bdi>{data.phoneNumber}</bdi>], [t('source'), t(data.source)], [t('description'), data.description]]}/>
     <div className="flex flex-wrap gap-2">
-      <Button onClick={() => setMode(mode === 'history' ? undefined : 'history')}>{t('history')}</Button>
-      {!data.archived && <Button onClick={() => setMode('edit')}>{t('edit')}</Button>}
-      {!data.archived && !data.userId && !!data.email && data.status !== 'INVITED' && <Button variant="primary" disabled={command.pending} onClick={() => void command.run(async () => saved(await api.invite(id)))}>{t('send')}</Button>}
-      <Button variant={data.archived ? 'plain' : 'danger'} onClick={() => setMode(data.archived ? 'restore' : 'archive')}>{t(data.archived ? 'restore' : 'archiveAction')}</Button>
+      <Button disabled={command.pending} onClick={() => setMode(mode === 'history' ? undefined : 'history')}>{t('history')}</Button>
+      {!data.archived && <Button disabled={command.pending} onClick={() => setMode('edit')}>{t('edit')}</Button>}
+      {!data.archived && !data.userId && !!data.email && data.status !== 'INVITED' && <Button variant="primary" loading={command.pending && !mode} disabled={command.pending} onClick={() => { setMode(undefined); void command.run(async () => saved(await api.invite(id))) }}>{t('send')}</Button>}
+      <Button variant={data.archived ? 'plain' : 'danger'} disabled={command.pending} onClick={() => setMode(data.archived ? 'restore' : 'archive')}>{t(data.archived ? 'restore' : 'archiveAction')}</Button>
     </div>
     {mode === 'edit' && <EditAthlete athlete={data} pending={command.pending} close={() => setMode(undefined)} save={body => void command.run(async () => { await api.edit(id, body); setMode(undefined); saved() })}/>}
     {(mode === 'archive' || mode === 'restore') && <Confirm text={t(mode === 'archive' ? 'archiveConfirm' : 'restoreConfirm')} cancel={() => setMode(undefined)} pending={command.pending} action={() => void command.run(async () => { if (mode === 'archive') await api.archive(id); else await api.restore(id); setMode(undefined); saved() })}/>}
@@ -282,7 +285,7 @@ function EditAthlete({ athlete, pending, save, close }: { athlete: Athlete; pend
   if (!athlete.userId && email.trim() && email.trim() !== athlete.email) body.email = email.trim()
   if (phone.trim() && asciiDigits(phone.trim()) !== athlete.phoneNumber) body.phoneNumber = asciiDigits(phone.trim())
   if ((notes.trim() || null) !== (athlete.description ?? null)) body.description = notes.trim() || null
-  return <form className="space-y-3 rounded-xl border border-border-default p-4" onSubmit={event => { event.preventDefault(); if (Object.keys(body).length) save(body) }}><Field label={t('firstName')} value={first} onChange={event => setFirst(event.target.value)} required/><Field label={t('email')} type="email" value={email} dir="ltr" readOnly={!!athlete.userId} required={!!athlete.email && !athlete.userId} onChange={event => setEmail(event.target.value)}/>{body.email && athlete.status === 'INVITED' && <p className="rounded-xl bg-warning-surface p-3 text-sm text-warning-fg">{t('emailChangeWarning')}</p>}<Field label={t('phone')} type="tel" value={phone} dir="ltr" onChange={event => setPhone(event.target.value)} required={!!athlete.phoneNumber}/><Notes value={notes} change={setNotes}/><div className="flex flex-wrap gap-2"><Button variant="primary" type="submit" disabled={pending || !Object.keys(body).length}>{t('save')}</Button><Button onClick={close}>{t('cancel')}</Button></div></form>
+  return <form className="space-y-3 rounded-xl border border-border-default p-4" onSubmit={event => { event.preventDefault(); if (Object.keys(body).length) save(body) }}><Field label={t('firstName')} value={first} onChange={event => setFirst(event.target.value)} required/><Field label={t('email')} type="email" value={email} dir="ltr" readOnly={!!athlete.userId} required={!!athlete.email && !athlete.userId} onChange={event => setEmail(event.target.value)}/>{body.email && athlete.status === 'INVITED' && <p className="rounded-xl bg-warning-surface p-3 text-sm text-warning-fg">{t('emailChangeWarning')}</p>}<Field label={t('phone')} type="tel" value={phone} dir="ltr" onChange={event => setPhone(event.target.value)} required={!!athlete.phoneNumber}/><Notes value={notes} change={setNotes}/><div className="flex flex-wrap gap-2"><Button variant="primary" type="submit" loading={pending} disabled={!Object.keys(body).length}>{t('save')}</Button><Button disabled={pending} onClick={close}>{t('cancel')}</Button></div></form>
 }
 function History({ api, id, revision, open }: { api: AthleteApi; id: number; revision: number; open: (id: number) => void }) {
   const { t, i18n } = useTranslation('athleteManagement')
@@ -292,7 +295,7 @@ function History({ api, id, revision, open }: { api: AthleteApi; id: number; rev
   const load = useCallback((signal: AbortSignal) => api.athleteInvitations(id, { page, size: 5, status, sort: 'createdAt,desc' }, signal), [api, id, page, status])
   const { data, error } = useRead(load, `${revision}:${retry}`)
   return <div className="space-y-2 border-t border-border-default pt-4"><Select label={t('statuses')} value={status} change={value => { setStatus(value); setPage(0) }} options={[['', t('statuses')], ...invitationStatuses.map(value => [value, t(value)] as [string, string])]}/>
-    {error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : !data ? <p role="status">{t('loading')}</p> : !data.content.length ? <p className="text-sm">{t('empty')}</p> : data.content.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle p-2 text-sm"><span>{dateText(invitation.createdAt, i18n.language)}</span><Badge status={invitation.status}/><Button onClick={() => open(invitation.id)}>{t('details')}</Button></div>)}
+    {error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : !data ? <div className="flex min-h-24 items-center justify-center"><Spinner size="lg"/></div> : !data.content.length ? <p className="text-sm">{t('empty')}</p> : data.content.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle p-2 text-sm"><span>{dateText(invitation.createdAt, i18n.language)}</span><Badge status={invitation.status}/><Button onClick={() => open(invitation.id)}>{t('details')}</Button></div>)}
     {data && data.totalPages > 1 && <div className="flex gap-2"><Button disabled={!page} onClick={() => setPage(page - 1)}>{t('previous')}</Button><Button disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{t('next')}</Button></div>}
   </div>
 }
@@ -303,7 +306,7 @@ function InvitationDetails({ id, api, revision, saved }: { id: number; api: Athl
   const load = useCallback((signal: AbortSignal) => api.invitation(id, signal), [api, id])
   const { data, error } = useRead(load, `${revision}:${retry}`)
   const command = useCommand()
-  if (!data) return error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : <p role="status">{t('loading')}</p>
+  if (!data) return error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : <div className="flex min-h-24 items-center justify-center"><Spinner size="lg"/></div>
   return <>
     <InvitationInfo invitation={data}/>
     {data.status === 'PENDING' && <div className="flex flex-wrap gap-2"><Button disabled={command.pending} onClick={() => setMode('resend')}>{t('resend')}</Button><Button disabled={command.pending} variant="danger" onClick={() => setMode('revoke')}>{t('revoke')}</Button></div>}

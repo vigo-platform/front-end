@@ -1,21 +1,27 @@
+import { useTranslation } from 'react-i18next'
+import './feedback.css'
+
 interface SpinnerProps {
   size?: 'sm' | 'md' | 'lg'
   className?: string
+  decorative?: boolean
+  inheritColor?: boolean
 }
 
-const sizes = {
-  sm: 'h-4 w-4 border-2',
-  md: 'h-5 w-5 border-2',
-  lg: 'h-7 w-7 border-[3px]',
-}
+const sizes = { sm: 16, md: 22, lg: 36 }
 
-function Spinner({ size = 'md', className = '' }: SpinnerProps) {
+function Spinner({ size = 'md', className = '', decorative = false, inheritColor = false }: SpinnerProps) {
+  const { t } = useTranslation()
   return (
     <span
-      role="status"
-      aria-label="Loading"
-      className={`inline-block shrink-0 animate-spin rounded-full border-current border-r-transparent text-brand ${sizes[size]} ${className}`.trim()}
-    />
+      role={decorative ? undefined : 'status'}
+      aria-hidden={decorative || undefined}
+      aria-label={decorative ? undefined : t('auth.working')}
+      className={`vigo-spinner ${inheritColor ? '' : 'text-brand'} ${className}`.trim()}
+      style={{ fontSize: sizes[size] }}
+    >
+      <i /><i /><i />
+    </span>
   )
 }
 
