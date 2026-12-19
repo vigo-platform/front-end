@@ -59,13 +59,11 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   const [retryRequest, setRetryRequest] = useState<SaveAssessmentRequest | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [notice, setNotice] = useState('')
-  const activeRequest = useRef(true)
+  const activeRequest = useRef(0)
 
   const subscriptionId = mode === 'coach' ? Number(rawSubscriptionId) : subscription?.subscriptionId ?? 0
 
-  const load = useCallback(async () => {
-    // Defer state updates until after the calling effect has completed.
-    await Promise.resolve()
+  const load = useCallback(async (requestId: number) => {
 
     if (!accessToken) {
       setLoading(false)
@@ -104,7 +102,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
           page += 1
         }
 
-        if (!activeRequest.current) return
+        if (activeRequest.current !== requestId) return
         if (!found) {
           setPendingActivation(true)
           return
@@ -120,11 +118,11 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
         ? await assessmentService.getCoachAssessment(accessToken, targetId)
         : await assessmentService.getAthleteAssessment(accessToken, targetId)
 
-      if (!activeRequest.current) return
+      if (activeRequest.current !== requestId) return
       setAssessment(result)
       setAnswers(result.answers ?? {})
     } catch (requestError: unknown) {
-      if (!activeRequest.current) return
+      if (activeRequest.current !== requestId) return
       const apiError = requestError instanceof ApiError ? requestError : null
       if (apiError?.status === 404) {
         setNotFound(true)
@@ -132,14 +130,17 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
         setError(apiError?.serverMessage || t('assessment.errorDescription'))
       }
     } finally {
-      if (activeRequest.current) setLoading(false)
+      if (activeRequest.current === requestId) setLoading(false)
     }
   }, [accessToken, mode, orderId, rawSubscriptionId, t])
 
   useEffect(() => {
-    activeRequest.current = true
-    void load()
-    return () => { activeRequest.current = false }
+    const requestId = ++activeRequest.current
+    const timeoutId = window.setTimeout(() => { void load(requestId) }, 0)
+    return () => {
+      window.clearTimeout(timeoutId)
+      if (activeRequest.current === requestId) activeRequest.current += 1
+    }
   }, [load, reloadKey])
 
   const requiredCount = assessment?.requiredCount ?? 0
