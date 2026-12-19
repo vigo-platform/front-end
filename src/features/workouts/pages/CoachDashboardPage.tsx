@@ -35,8 +35,8 @@ const previewSubscriptions: CoachSubscription[] = [
 ]
 
 const previewNotifications: NotificationItem[] = [
-  { id: 1, title: 'New athlete subscription', body: 'Taylor Reed joined Strength & Conditioning.', created_at: '2026-12-04T10:00:00Z', read_at: null },
-  { id: 2, title: 'Program delivered', body: 'The latest program revision was assigned successfully.', created_at: '2026-12-03T08:30:00Z', read_at: '2026-12-03T09:00:00Z' },
+  { id: '1', title: 'New athlete subscription', body: 'Taylor Reed joined Strength & Conditioning.', created_at: '2026-12-04T10:00:00Z', read_at: null },
+  { id: '2', title: 'Program delivered', body: 'The latest program revision was assigned successfully.', created_at: '2026-12-03T08:30:00Z', read_at: '2026-12-03T09:00:00Z' },
 ]
 
 const iconPaths: Record<string, ReactNode> = {
