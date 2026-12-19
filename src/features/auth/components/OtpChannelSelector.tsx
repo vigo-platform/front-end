@@ -1,51 +1,26 @@
 import type { OtpChannel } from '../types/auth-config.types'
 import { useTranslation } from 'react-i18next'
+import { Icon } from '../../athlete-management/ui'
 
-interface OtpChannelSelectorProps {
+interface Props {
   channels: OtpChannel[]
   value: OtpChannel
   onChange: (channel: OtpChannel) => void
+  disabled?: boolean
 }
 
-function OtpChannelSelector({
-  channels,
-  value,
-  onChange,
-}: OtpChannelSelectorProps) {
+export default function OtpChannelSelector({ channels, value, onChange, disabled }: Props) {
   const { t } = useTranslation()
-  if (channels.length <= 1) {
-    return null
-  }
-
+  if (channels.length <= 1) return null
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[11px] font-medium text-fg">
-        {t('ui.Continue with')}
-      </span>
-
-      <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface-muted p-1">
-        {channels.map((channel) => {
-          const isSelected = value === channel
-
-          return (
-            <button
-              key={channel}
-              type="button"
-              onClick={() => onChange(channel)}
-              aria-pressed={isSelected}
-              className={`h-9 rounded-md text-[12px] font-medium transition ${
-                isSelected
-                  ? 'bg-surface text-fg shadow-sm'
-                  : 'text-fg-secondary hover:text-fg'
-              }`}
-            >
-              {channel === 'EMAIL' ? t('ui.Email') : t('ui.Phone')}
-            </button>
-          )
-        })}
-      </div>
+    <div role="group" aria-label={t('ui.Continue with')} className="auth-channels">
+      {channels.map(channel => (
+        <button key={channel} type="button" onClick={() => onChange(channel)}
+          disabled={disabled} aria-pressed={value === channel} data-selected={value === channel || undefined}>
+          {channel === 'EMAIL' && <Icon name="mail" size={17} />}
+          {t(channel === 'EMAIL' ? 'ui.Email' : 'ui.Phone')}
+        </button>
+      ))}
     </div>
   )
 }
-
-export default OtpChannelSelector

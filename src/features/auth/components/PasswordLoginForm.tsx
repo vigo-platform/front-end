@@ -1,226 +1,130 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { isCompleteOtp } from '../../../shared/utils/verification-code'
+import { purchaseAuthUrl, authReturnPath } from '../utils/purchase-return'
 import { useAuth } from '../context/auth-context'
 import { authService } from '../services/auth.service'
-import { useTranslation } from 'react-i18next'
-import { Button, Input } from '../../../shared/components/ui'
-import { AuthOptionsSkeleton } from '../../../shared/components/feedback/LoadingStates'
+import type { LoginResponseData } from '../types/auth.types'
+import { useAuthAction } from '../hooks/useAuthAction'
+import { AuthBack, AuthButton, AuthCodeInput, AuthError, AuthHeading, AuthIdentity, AuthInput, AuthProgress } from './AuthControls'
 
 type Step = 'CREDENTIALS' | 'VERIFY' | 'NEW_PASSWORD'
 
-interface PasswordLoginFormProps {
-  isConfigLoading: boolean
-  isLoginDisabled: boolean
-  configError: string
-  onUseOtp: () => void
-}
-
-const inputClassName =
-  'h-11 w-full rounded-md border border-border-default bg-surface px-3 text-[13px] text-fg outline-none transition placeholder:text-fg-muted focus:border-ink'
-const labelClassName = 'text-[11px] font-medium text-fg'
-
-function PasswordLoginForm({
-  isConfigLoading,
-  isLoginDisabled,
-  configError,
-  onUseOtp,
-}: PasswordLoginFormProps) {
+export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier: string; onUseOtp: () => void }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnTo = authReturnPath(location.search, location.state)
   const { signIn } = useAuth()
-  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [visible, setVisible] = useState(false)
   const [otp, setOtp] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [mfaToken, setMfaToken] = useState('')
   const [passwordChangeToken, setPasswordChangeToken] = useState('')
   const [step, setStep] = useState<Step>('CREDENTIALS')
-  const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
-
-  function handleError(error: unknown) {
+  const { pending, run } = useAuthAction<'login' | 'verify' | 'password'>(error => {
     setErrorMessage(getUserErrorMessage(error, t, 'errors.login'))
-  }
+  })
+  const busy = pending !== null
 
-  async function handleCredentials(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setErrorMessage('')
-    try {
-      setIsLoading(true)
-      const response = await authService.loginWithPassword({
-        identifier: identifier.trim(),
-        password,
-      })
-
-      if (response.data.step === 'SUCCESS' && response.data.tokens) {
-        await signIn(response.data.tokens)
-        navigate('/dashboard')
-        return
-      }
-
-      if (response.data.step === 'OTP_REQUIRED' && response.data.challenge) {
-        setMfaToken(response.data.challenge.mfaToken)
-        setStep('VERIFY')
-        return
-      }
-
-      if (
-        response.data.step === 'PASSWORD_CHANGE_REQUIRED' &&
-        response.data.passwordChange
-      ) {
-        setPasswordChangeToken(response.data.passwordChange.passwordChangeToken)
-        setStep('NEW_PASSWORD')
-        return
-      }
-
-      setErrorMessage(t("ui.The server returned an unsupported login response."))
-    } catch (error) {
-      handleError(error)
-    } finally {
-      setIsLoading(false)
+  async function handleResponse(data: LoginResponseData) {
+    if (data.step === 'SUCCESS' && data.tokens) {
+      await signIn(data.tokens)
+      navigate(returnTo ?? '/dashboard', { replace: true })
+    } else if (data.step === 'OTP_REQUIRED' && data.challenge?.mfaToken) {
+      setMfaToken(data.challenge.mfaToken)
+      setOtp('')
+      setStep('VERIFY')
+    } else if (data.step === 'PASSWORD_CHANGE_REQUIRED' && data.passwordChange) {
+      setPasswordChangeToken(data.passwordChange.passwordChangeToken)
+      setStep('NEW_PASSWORD')
+    } else {
+      setErrorMessage(t('ui.The server returned an unsupported login response.'))
     }
   }
 
-  async function handleVerify(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setErrorMessage('')
-    try {
-      setIsLoading(true)
-      const response = await authService.verifyOtp({ mfaToken, otp })
-
-      if (response.data.step === 'SUCCESS' && response.data.tokens) {
-        await signIn(response.data.tokens)
-        navigate('/dashboard')
-        return
-      }
-
-      if (
-        response.data.step === 'PASSWORD_CHANGE_REQUIRED' &&
-        response.data.passwordChange
-      ) {
-        setPasswordChangeToken(response.data.passwordChange.passwordChangeToken)
-        setStep('NEW_PASSWORD')
-        return
-      }
-
-      setErrorMessage(t("ui.The server returned an unsupported verification response."))
-    } catch (error) {
-      handleError(error)
-    } finally {
-      setIsLoading(false)
-    }
+  function login() {
+    if (!identifier || !password) return
+    void run('login', async () => {
+      setErrorMessage('')
+      const response = await authService.loginWithPassword({ identifier, password })
+      await handleResponse(response.data)
+    })
   }
 
-  async function handlePasswordUpdate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setErrorMessage('')
-    if (newPassword.trim().length === 0) {
-      setErrorMessage(t("ui.Password cannot contain only whitespace."))
+  function verify(code: string) {
+    if (!mfaToken || !isCompleteOtp(code)) return
+    void run('verify', async () => {
+      setErrorMessage('')
+      const response = await authService.verifyOtp({ mfaToken, otp: code })
+      await handleResponse(response.data)
+    })
+  }
+
+  function updatePassword() {
+    if (!newPassword.trim()) {
+      setErrorMessage(t('ui.Password cannot contain only whitespace.'))
       return
     }
-
-    try {
-      setIsLoading(true)
-      const response = await authService.completeExpiredPassword({
-        passwordChangeToken,
-        newPassword,
-      })
-
+    void run('password', async () => {
+      setErrorMessage('')
+      const response = await authService.completeExpiredPassword({ passwordChangeToken, newPassword })
       if (response.data.step === 'SUCCESS' && response.data.tokens) {
         await signIn(response.data.tokens)
-        navigate('/dashboard')
-        return
+        navigate(returnTo ?? '/dashboard', { replace: true })
+      } else {
+        navigate(purchaseAuthUrl('/login', returnTo), { replace: true, state: { message: t('ui.Your password was updated. Please sign in.') } })
+        onUseOtp()
       }
-
-      navigate('/login', {
-        replace: true,
-        state: { message: t('ui.Your password was updated. Please sign in.') },
-      })
-    } catch (error) {
-      handleError(error)
-    } finally {
-      setIsLoading(false)
-    }
+    })
   }
 
   return (
-    <div className="w-full">
-      <div className="mb-7">
-        <h1 className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.5px] text-fg">
-          {step === 'CREDENTIALS'
-            ? t('ui.Log in with your password')
-            : step === 'VERIFY'
-              ? t('ui.Verify your identity')
-              : t('ui.Update your password')}
-        </h1>
-        <p className="text-[13px] leading-[1.6] text-fg-secondary">
-          {step === 'CREDENTIALS'
-            ? t('ui.Enter your email or phone number and password.')
-            : step === 'VERIFY'
-              ? t('ui.Enter the six-digit verification code.')
-              : t('ui.Your password has expired. Choose a new password to continue.')}
-        </p>
-      </div>
+    <div className="auth-step" key={step}>
+      <AuthProgress steps={[t('auth.identifierStep'), t('auth.loginStep')]} active={1} />
+      <AuthHeading
+        title={t(step === 'CREDENTIALS' ? 'ui.Log in with your password' : step === 'VERIFY' ? 'ui.Verify your identity' : 'ui.Update your password')}
+        description={t(step === 'CREDENTIALS' ? 'auth.passwordOnly' : step === 'VERIFY' ? 'ui.Enter the six-digit verification code.' : 'ui.Your password has expired. Choose a new password to continue.')}
+      >
+        <AuthIdentity identifier={identifier} onEdit={onUseOtp} disabled={busy} />
+      </AuthHeading>
 
-      {step === 'CREDENTIALS' && (
-        isConfigLoading ? (
-          <AuthOptionsSkeleton />
-        ) : isLoginDisabled ? (
-          <p role="status" className="rounded-md bg-surface-muted px-3 py-3 text-[12px] text-fg-secondary">
-            {configError || t('ui.Login is currently disabled. Please try again later.')}
-          </p>
-        ) : (
-        <form onSubmit={handleCredentials} className="flex flex-col gap-4">
-          <Input id="password-login-identifier" label={t("ui.Email or phone number")} labelClassName={labelClassName} type="text" autoComplete="username" value={identifier} onChange={(event) => setIdentifier(event.target.value)} required className={inputClassName} />
-          <Input id="password-login-password" label={t("ui.Password")} labelClassName={labelClassName} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={72} className={inputClassName} />
-          {errorMessage && (
-            <p role="alert" className="rounded-md bg-danger-surface px-3 py-2 text-[12px] text-danger-fg">
-              {errorMessage}
-            </p>
-          )}
-          <Button type="submit" loading={isLoading} size="md" className="h-11 w-full text-[13px]">{t('ui.Log in')}</Button>
+      {step === 'CREDENTIALS' && <>
+        <form onSubmit={event => { event.preventDefault(); login() }} className="auth-form">
+          {/* Preserve the username association for password managers without asking for it twice. */}
+          <input type="text" name="username" autoComplete="username" value={identifier} readOnly hidden />
+          <div className="auth-password-field">
+            <AuthInput id="password-login-password" name="password" label={t('ui.Password')} type={visible ? 'text' : 'password'}
+              autoComplete="current-password" value={password} autoFocus onChange={event => { setPassword(event.target.value); setErrorMessage('') }}
+              required maxLength={72} disabled={busy} className="auth-input--password" />
+            <button type="button" className="auth-password-toggle" disabled={busy} onClick={() => setVisible(value => !value)}
+              aria-label={t(visible ? 'ui.Hide password' : 'ui.Show password')} aria-pressed={visible}>{t(visible ? 'ui.Hide' : 'ui.Show')}</button>
+          </div>
+          <div className="auth-password-links"><Link to="/forgot-password">{t('ui.Forgot password?')}</Link></div>
+          <AuthError message={errorMessage} />
+          <AuthButton type="submit" loading={pending === 'login'} loadingLabel={t('auth.signingIn')}>{t('ui.Log in')}</AuthButton>
+          <AuthBack onClick={onUseOtp} disabled={busy}>{t('auth.backToMethods')}</AuthBack>
         </form>
-        )
-      )}
+      </>}
 
-      {step === 'VERIFY' && (
-        <form onSubmit={handleVerify} className="flex flex-col gap-4">
-          <Input id="password-login-otp" label={t("ui.Verification code")} labelClassName={labelClassName} type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} minLength={6} maxLength={6} pattern="[0-9]{6}" required className={inputClassName} />
-          {errorMessage && (
-            <p role="alert" className="rounded-md bg-danger-surface px-3 py-2 text-[12px] text-danger-fg">
-              {errorMessage}
-            </p>
-          )}
-          <Button type="submit" loading={isLoading} size="md" className="h-11 w-full text-[13px]">{t('ui.Verify')}</Button>
-          <button type="button" onClick={() => setStep('CREDENTIALS')} className="h-8 text-[11px] text-fg hover:underline">
-            {t("ui.Back")}
-          </button>
-        </form>
-      )}
+      {step === 'VERIFY' && <form onSubmit={event => { event.preventDefault(); verify(otp) }} className="auth-form">
+        <AuthCodeInput id="password-login-otp" value={otp} onChange={code => { setOtp(code); setErrorMessage('') }}
+          onComplete={verify} disabled={busy} invalid={Boolean(errorMessage)} />
+        <AuthError message={errorMessage} />
+        <AuthButton type="submit" loading={pending === 'verify'} loadingLabel={t('auth.verifying')} disabled={!isCompleteOtp(otp)}>{t('ui.Verify')}</AuthButton>
+        <AuthBack disabled={busy} onClick={() => { setOtp(''); setMfaToken(''); setErrorMessage(''); setStep('CREDENTIALS') }} />
+      </form>}
 
-      {step === 'NEW_PASSWORD' && (
-        <form onSubmit={handlePasswordUpdate} className="flex flex-col gap-4">
-          <Input id="expired-new-password" label={t("ui.New password")} labelClassName={labelClassName} type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} maxLength={72} required className={inputClassName} />
-          {errorMessage && (
-            <p role="alert" className="rounded-md bg-danger-surface px-3 py-2 text-[12px] text-danger-fg">
-              {errorMessage}
-            </p>
-          )}
-          <Button type="submit" loading={isLoading} size="md" className="h-11 w-full text-[13px]">{t('ui.Update password')}</Button>
-        </form>
-      )}
-
-      <div className="mt-5 flex flex-col items-center gap-3 text-center text-[11px]">
-        <button type="button" onClick={onUseOtp} className="font-medium text-fg hover:underline">
-          {t("ui.Use a verification code instead")}
-        </button>
-        <Link to="/forgot-password" className="font-medium text-fg hover:underline">
-          {t("ui.Forgot password?")}
-        </Link>
-      </div>
+      {step === 'NEW_PASSWORD' && <form className="auth-form" onSubmit={event => { event.preventDefault(); updatePassword() }}>
+        <AuthInput id="expired-new-password" label={t('ui.New password')} type="password" autoComplete="new-password"
+          value={newPassword} onChange={event => setNewPassword(event.target.value)} minLength={8} maxLength={72} required disabled={busy} />
+        <AuthError message={errorMessage} />
+        <AuthButton type="submit" loading={busy}>{t('ui.Update password')}</AuthButton>
+      </form>}
     </div>
   )
 }
-
-export default PasswordLoginForm

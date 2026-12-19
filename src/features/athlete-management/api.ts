@@ -12,14 +12,14 @@ export type Lookup = { status: 'FOUND' | 'NOT_FOUND' | 'NOT_ELIGIBLE' | 'ALREADY
 export type Create = Partial<Profile> & { sendInvitation: boolean; description?: string | null }
 export type Update = Partial<Pick<Profile, 'firstName' | 'phoneNumber' | 'email'>> & { description?: string | null }
 export type Session = { sessionId: string; maskedEmail: string; otpExpiresAt: string }
-export type Verified = { status: 'OTP_VERIFIED'; nextStep: 'SET_PASSWORD' | 'ENTER_PASSWORD'; registrationToken: string; expiresIn: number; invitationStatus: 'PENDING' }
+export type Verified = { nextStep: 'SET_PASSWORD' | 'ENTER_PASSWORD'; registrationToken: string; expiresIn: number }
 export type Accepted = { athleteId: number; userId: number; status: 'CONNECTED'; invitationStatus: 'ACCEPTED' }
 export type Request = <T>(path: string, options?: { method?: string; headers?: Record<string, string>; body?: unknown; signal?: AbortSignal }) => Promise<T | { data: T } | null>
 
 export function createAthleteApi(request: Request, accessToken?: string) {
   const athletes = '/api/v1/coaches/me/athletes'
   const invitations = '/api/v1/coaches/me/athlete-invitations'
-  const sessions = '/api/v1/users/athlete-invitations/acceptance-sessions'
+  const sessions = '/api/v1/auth/athlete-invitations/acceptance-sessions'
   function query(params: Query) {
     const search = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => { if (value !== undefined && value !== '') search.set(key, String(value)) })
@@ -45,10 +45,10 @@ export function createAthleteApi(request: Request, accessToken?: string) {
     invitation: (id: number, signal?: AbortSignal) => call<Invitation>(`${invitations}/${id}`, 'GET', undefined, signal),
     resend: (id: number) => call<Invitation>(`${invitations}/${id}/resend`, 'POST'),
     revoke: (id: number) => call<void>(`${invitations}/${id}/revoke`, 'POST'),
-    start: (code: string, email: string) => call<Session>(sessions, 'POST', { code, email }),
+    start: (invitationCode: string) => call<Session>(sessions, 'POST', { invitationCode }),
     verify: (id: string, otp: string) => call<Verified>(`${sessions}/${encodeURIComponent(id)}/verify-otp`, 'POST', { otp }),
     complete: (id: string, registrationToken: string, password: string) => call<Accepted>(`${sessions}/${encodeURIComponent(id)}/complete-registration`, 'POST', { registrationToken, password }),
-    resendOtp: (id: string) => call<Pick<Session, 'otpExpiresAt'>>(`${sessions}/${encodeURIComponent(id)}/resend-otp`, 'POST'),
+    resendOtp: (id: string) => call<Pick<Session, 'otpExpiresAt'> & Partial<Session>>(`${sessions}/${encodeURIComponent(id)}/resend-otp`, 'POST'),
   }
 }
 export type AthleteApi = ReturnType<typeof createAthleteApi>

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { purchaseReturnPath } from '../features/auth/utils/purchase-return'
 import RequireAuth from '../features/auth/components/RequireAuth'
 import { useAuth } from '../features/auth/context/auth-context'
 import { useTranslation } from 'react-i18next'
@@ -30,8 +31,9 @@ const AssessmentPage = lazy(() => import('../features/assessment/pages/Assessmen
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { isAuthenticated, isInitializing } = useAuth()
+  const returnTo = purchaseReturnPath(useLocation().search)
   if (isInitializing) return <main className="flex min-h-screen items-center justify-center bg-page"><Spinner size="lg" className="text-brand-hover" /></main>
-  return isAuthenticated ? <Navigate to="/dashboard" replace /> : children
+  return isAuthenticated ? <Navigate to={returnTo ?? "/dashboard"} replace /> : children
 }
 
 function RootRoute() {
@@ -105,6 +107,7 @@ function AppRouter() {
           </>
         )}
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
+        <Route path="/register/invitation" element={<AcceptInvitationPage />} />
         <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
         <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
         <Route path="/forgot-password" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />

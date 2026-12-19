@@ -1,23 +1,24 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import AuthLayout from '../components/AuthLayout'
 import PasswordResetIdentifierStep from '../components/PasswordResetIdentifierStep'
+import { AuthBack, AuthButton, AuthCodeInput, AuthError, AuthHeading, AuthInput, AuthProgress } from '../components/AuthControls'
 import { authService } from '../services/auth.service'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import type { OtpChannel } from '../types/auth-config.types'
-import { useTranslation } from 'react-i18next'
-import { Button, Input } from '../../../shared/components/ui'
+import { useAuthAction } from '../hooks/useAuthAction'
+import { isCompleteOtp } from '../../../shared/utils/verification-code'
 
-type ResetStep = 'IDENTIFIER' | 'VERIFY' | 'NEW_PASSWORD' | 'SUCCESS'
+type Step = 'IDENTIFIER' | 'VERIFY' | 'NEW_PASSWORD' | 'SUCCESS'
 const channels: OtpChannel[] = ['EMAIL', 'PHONE']
-const inputClassName = 'h-11 w-full rounded-md border border-border-default bg-surface px-3 text-[13px] text-fg outline-none transition placeholder:text-fg-muted focus:border-fg'
-const labelClassName = 'text-[11px] font-medium text-fg'
 
-function ForgotPasswordPage() {
+export default function ForgotPasswordPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [step, setStep] = useState<ResetStep>('IDENTIFIER')
+  const [step, setStep] = useState<Step>('IDENTIFIER')
   const [channel, setChannel] = useState<OtpChannel>('EMAIL')
+  const [verificationChannel, setVerificationChannel] = useState<OtpChannel>('EMAIL')
   const [identifier, setIdentifier] = useState('')
   const [otp, setOtp] = useState('')
   const [mfaToken, setMfaToken] = useState('')
@@ -25,135 +26,108 @@ function ForgotPasswordPage() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
-  const isEmail = channel === 'EMAIL'
-
-  function handleError(error: unknown) {
+  const [secondChallenge, setSecondChallenge] = useState(false)
+  const { pending, run } = useAuthAction<'request' | 'verify' | 'reset'>(error => {
     setErrorMessage(getUserErrorMessage(error, t, 'errors.action'))
-  }
+  })
+  const busy = pending !== null
+  const steps = [t('auth.identifierStep'), t('auth.verifyStep'), t('ui.New password')]
 
-  async function requestCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setErrorMessage('')
-    try {
-      setIsLoading(true)
+  function requestCode() {
+    void run('request', async () => {
+      setErrorMessage('')
       const response = await authService.initiatePasswordReset({ identifier: identifier.trim() })
       setMfaToken(response.data.challenge.mfaToken)
+      setVerificationChannel(response.data.challenge.channel === 'SMS' ? 'PHONE' : 'EMAIL')
+      setOtp('')
+      setSecondChallenge(false)
       setStep('VERIFY')
-    } catch (error) {
-      handleError(error)
-    } finally {
-      setIsLoading(false)
-    }
+    })
   }
 
-  async function verifyCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setErrorMessage('')
-    try {
-      setIsLoading(true)
-      const response = await authService.verifyPasswordReset({ mfaToken, otp })
+  function verifyCode(code: string) {
+    if (!mfaToken || !isCompleteOtp(code)) return
+    void run('verify', async () => {
+      setErrorMessage('')
+      const response = await authService.verifyPasswordReset({ mfaToken, otp: code })
       if (response.data.step === 'OTP_REQUIRED') {
         setMfaToken(response.data.challenge.mfaToken)
-        setChannel(response.data.challenge.channel === 'SMS' ? 'PHONE' : 'EMAIL')
+        setVerificationChannel(response.data.challenge.channel === 'SMS' ? 'PHONE' : 'EMAIL')
         setOtp('')
-        setErrorMessage(t('ui.A second verification code is required. Check your other verification channel.'))
+        setSecondChallenge(true)
         return
       }
       setPasswordResetToken(response.data.passwordReset.passwordResetToken)
+      setOtp('')
       setStep('NEW_PASSWORD')
-    } catch (error) {
-      handleError(error)
-    } finally {
-      setIsLoading(false)
-    }
+    })
   }
 
-  async function resetPassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setErrorMessage('')
+  function resetPassword() {
     if (password !== confirmPassword) {
       setErrorMessage(t('ui.Passwords do not match.'))
       return
     }
-    try {
-      setIsLoading(true)
+    void run('reset', async () => {
+      setErrorMessage('')
       await authService.completePasswordReset({ passwordResetToken, newPassword: password })
       setStep('SUCCESS')
-    } catch (error) {
-      handleError(error)
-    } finally {
-      setIsLoading(false)
-    }
+    })
   }
 
   function goBack() {
+    if (busy) return
     setErrorMessage('')
-    if (step === 'VERIFY') {
-      setOtp('')
-      setStep('IDENTIFIER')
-    } else if (step === 'NEW_PASSWORD') {
-      setStep('VERIFY')
-    }
+    setOtp('')
+    setMfaToken('')
+    setPasswordResetToken('')
+    setStep('IDENTIFIER')
   }
 
   return (
     <AuthLayout>
-      <div className="w-full">
-        {step === 'IDENTIFIER' && (
-          <PasswordResetIdentifierStep
-            channels={channels}
-            channel={channel}
-            onChannelChange={setChannel}
-            identifier={identifier}
-            onIdentifierChange={setIdentifier}
-            errorMessage={errorMessage}
-            isLoading={isLoading}
-            onSubmit={requestCode}
-          />
-        )}
-        {step === 'VERIFY' && (
-          <>
-            <div className="mb-6">
-              <h1 className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.5px] text-fg">{t('ui.Verify your {{channel}}', { channel: t(isEmail ? 'ui.Email' : 'ui.Phone') })}</h1>
-              <p className="text-[13px] leading-relaxed text-fg-secondary">{t('ui.Enter the verification code sent to {{identifier}}.', { identifier })}</p>
+      <div className="auth-step" key={step}>
+        {step === 'IDENTIFIER' && <PasswordResetIdentifierStep channels={channels} channel={channel}
+          onChannelChange={value => { if (value !== channel) { setChannel(value); setIdentifier(''); setErrorMessage('') } }}
+          identifier={identifier} onIdentifierChange={value => { setIdentifier(value); setErrorMessage('') }} errorMessage={errorMessage}
+          isLoading={busy} onSubmit={event => { event.preventDefault(); requestCode() }} />}
+        {step === 'VERIFY' && <>
+          <AuthProgress steps={steps} active={1} />
+          <AuthHeading title={t('ui.Verify your {{channel}}', { channel: t(verificationChannel === 'EMAIL' ? 'ui.Email' : 'ui.Phone') })}
+            description={secondChallenge ? t('ui.A second verification code is required. Check your other verification channel.') :
+              t('ui.Enter the verification code sent to your {{channel}}.', { channel: t(verificationChannel === 'EMAIL' ? 'ui.Email address' : 'ui.Phone number') })} />
+          <form onSubmit={event => { event.preventDefault(); verifyCode(otp) }} className="auth-form">
+            <AuthCodeInput key={mfaToken} id="reset-otp" value={otp} onChange={code => { setOtp(code); setErrorMessage('') }}
+              onComplete={verifyCode} disabled={busy} invalid={Boolean(errorMessage)} />
+            <AuthError message={errorMessage} />
+            <AuthButton type="submit" loading={busy} loadingLabel={t('auth.verifying')} disabled={!isCompleteOtp(otp)}>{t('ui.Verify code')}</AuthButton>
+            <AuthBack onClick={goBack} disabled={busy} />
+          </form>
+        </>}
+        {step === 'NEW_PASSWORD' && <>
+          <AuthProgress steps={steps} active={2} />
+          <AuthHeading title={t('ui.Create a new password')} description={t('ui.Choose a new password for your Vigo account.')} />
+          <form onSubmit={event => { event.preventDefault(); resetPassword() }} className="auth-form">
+            <div className="auth-password-field">
+              <AuthInput id="new-password" label={t('ui.New password')} type={showPassword ? 'text' : 'password'} autoComplete="new-password"
+                placeholder={t('ui.Create a password')} value={password} onChange={event => setPassword(event.target.value)}
+                minLength={8} maxLength={72} required disabled={busy} className="auth-input--password" />
+              <button type="button" onClick={() => setShowPassword(value => !value)} disabled={busy} aria-label={t(showPassword ? 'ui.Hide password' : 'ui.Show password')}
+                aria-pressed={showPassword} className="auth-password-toggle">{t(showPassword ? 'ui.Hide' : 'ui.Show')}</button>
             </div>
-            <form onSubmit={verifyCode} className="flex flex-col gap-5">
-              <Input id="reset-otp" label={t("ui.Verification code")} labelClassName={labelClassName} type="text" inputMode="numeric" autoComplete="one-time-code" placeholder={t("ui.Enter code")} value={otp} onChange={(event) => setOtp(event.target.value)} minLength={6} maxLength={6} pattern="[0-9]{6}" required className={inputClassName} />
-              {errorMessage && <p role="alert" className="rounded-md bg-danger-surface px-3 py-2 text-[12px] text-danger-fg">{errorMessage}</p>}
-              <Button type="submit" loading={isLoading} className="h-11 w-full text-[13px]">{t('ui.Verify code')}</Button>
-              <button type="button" onClick={goBack} className="h-8 text-[11px] text-fg hover:underline">{t("ui.Back")}</button>
-            </form>
-          </>
-        )}
-        {step === 'NEW_PASSWORD' && (
-          <>
-            <div className="mb-6">
-              <h1 className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.5px] text-fg">{t("ui.Create a new password")}</h1>
-              <p className="text-[13px] leading-relaxed text-fg-secondary">{t("ui.Choose a new password for your Vigo account.")}</p>
-            </div>
-            <form onSubmit={resetPassword} className="flex flex-col gap-4">
-              <div className="relative">
-                <Input id="new-password" label={t("ui.New password")} labelClassName={labelClassName} type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder={t("ui.Create a password")} value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} maxLength={72} required className={`${inputClassName} pe-14`} />
-                <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? t('ui.Hide password') : t('ui.Show password')} className="absolute bottom-0 end-0 flex h-11 w-12 items-center justify-center text-[11px] text-fg-secondary hover:text-fg">{showPassword ? t('ui.Hide') : t('ui.Show')}</button>
-              </div>
-              <Input id="confirm-password" label={t("ui.Confirm password")} labelClassName={labelClassName} type="password" autoComplete="new-password" placeholder={t("ui.Enter your password again")} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={8} maxLength={72} required className={inputClassName} />
-              {errorMessage && <p role="alert" className="rounded-md bg-danger-surface px-3 py-2 text-[12px] text-danger-fg">{errorMessage}</p>}
-              <Button type="submit" loading={isLoading} className="mt-1 h-11 w-full text-[13px]">{t('ui.Reset password')}</Button>
-              <button type="button" onClick={goBack} className="h-8 text-[11px] text-fg hover:underline">{t("ui.Back")}</button>
-            </form>
-          </>
-        )}
-        {step === 'SUCCESS' && (
-          <div>
-            <h1 className="mb-2 text-[25px] leading-tight font-bold tracking-[-0.5px] text-fg">{t("ui.Password updated")}</h1>
-            <p className="mb-5 text-[12px] leading-relaxed text-fg-secondary">{t("ui.Your password has been changed. Log in with your new password to continue.")}</p>
-            <Button type="button" onClick={() => navigate('/login')} className="h-11 w-full text-[13px]">{t("ui.Log in")}</Button>
-          </div>
-        )}
+            <AuthInput id="confirm-password" label={t('ui.Confirm password')} type="password" autoComplete="new-password" placeholder={t('ui.Enter your password again')}
+              value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} minLength={8} maxLength={72} required disabled={busy} />
+            <AuthError message={errorMessage} />
+            <AuthButton type="submit" loading={busy}>{t('ui.Reset password')}</AuthButton>
+            <AuthBack onClick={goBack} disabled={busy} />
+          </form>
+        </>}
+        {step === 'SUCCESS' && <>
+          <AuthHeading title={t('ui.Password updated')} description={t('ui.Your password has been changed. Log in with your new password to continue.')} />
+          <AuthButton type="button" onClick={() => navigate('/login')} className="w-full">{t('ui.Log in')}</AuthButton>
+        </>}
       </div>
     </AuthLayout>
   )
 }
-export default ForgotPasswordPage

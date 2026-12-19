@@ -14,12 +14,13 @@ const PAGE_SIZE = 12
 function CoachAvatar({ coach }: { coach: CoachDirectoryItem }) {
   const [failed, setFailed] = useState(false)
   const name = coach.displayName?.trim() || 'Vigo'
+  const avatar = getAvatarUrl(coach.avatarUrl)
   const initials = name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
 
   return (
     <div className="athlete-coach-avatar">
-      {coach.avatarUrl && !failed ? (
-        <img src={getAvatarUrl(coach.avatarUrl)} alt="" onError={() => setFailed(true)} />
+      {avatar && !failed ? (
+        <img src={avatar} alt="" onError={() => setFailed(true)} />
       ) : (
         <span aria-hidden="true">{initials || 'V'}</span>
       )}
@@ -57,10 +58,11 @@ export default function AthleteCoachDirectoryPage() {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError('')
-
-    coachService.search({ page: pageNumber, size: PAGE_SIZE })
+    void Promise.resolve().then(() => {
+      if (!active) return
+      setLoading(true)
+      setError('')
+      return coachService.search({ page: pageNumber, size: PAGE_SIZE })
       .then(result => {
         if (active) setPage(result)
       })
@@ -70,11 +72,12 @@ export default function AthleteCoachDirectoryPage() {
       .finally(() => {
         if (active) setLoading(false)
       })
+    })
 
     return () => { active = false }
   }, [pageNumber, retry, t])
 
-  const coaches = page?.content ?? []
+  const coaches = useMemo(() => page?.content ?? [], [page])
   const specialties = useMemo(
     () => [...new Set(coaches.flatMap(coach => coach.specialties ?? []).filter(Boolean))],
     [coaches],

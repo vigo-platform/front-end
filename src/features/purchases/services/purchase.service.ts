@@ -1,46 +1,77 @@
-import { apiRequest } from '../../../shared/api/client'
+import { ApiError, apiRequest } from '../../../shared/api/client'
+import type { ApiResponse } from '../../../shared/api/types'
 import type { OrderDetails, OrderPage, SubscriptionPage } from '../types/purchase.types'
 
 const auth = (accessToken: string) => ({
   headers: { Authorization: `Bearer ${accessToken}` },
+  cache: 'no-store' as const,
 })
+const positiveId = (value: number) => Number.isSafeInteger(value) && value > 0
+
+function invalidResponse(): never {
+  throw new ApiError(null, 'INVALID_PURCHASE_RESPONSE', 502, null)
+}
+
+function data<T>(response: ApiResponse<T>): T {
+  if (!response || !response.success || response.data == null) {
+    throw new ApiError(null, response?.code ?? 'INVALID_PURCHASE_RESPONSE', 502, response?.data)
+  }
+  return response.data
+}
+
+function validateOrder(order: OrderDetails, orderId?: string | number) {
+  if (!order || !positiveId(order.orderId) || (orderId !== undefined && String(order.orderId) !== String(orderId)) ||
+      !order.plan || !positiveId(order.plan.planId) || !positiveId(order.plan.coachId) ||
+      typeof order.plan.title !== 'string' || typeof order.plan.currency !== 'string' ||
+      !Number.isSafeInteger(order.plan.amount) || order.plan.amount < 0 ||
+      !positiveId(order.plan.durationDays) || !['CREATED', 'PROCESSING', 'SETTLED', 'CANCELLED'].includes(order.status) ||
+      ![null, 'PENDING', 'ACTIVATED'].includes(order.subscriptionActivationStatus)) invalidResponse()
+  return order
+}
 
 export const purchaseService = {
   async createPurchase(accessToken: string, planId: number, idempotencyKey: string) {
-    return (await apiRequest<{ orderId: number }>(
+    const result = data(await apiRequest<{ orderId: number }>(
       `/api/v1/users/me/plans/${encodeURIComponent(String(planId))}/purchase`,
       { ...auth(accessToken), method: 'POST', body: { idempotencyKey } },
-    )).data
+    ))
+    if (!positiveId(result.orderId)) invalidResponse()
+    return result
   },
 
   async getOrder(accessToken: string, orderId: string | number, signal?: AbortSignal) {
-    return (await apiRequest<OrderDetails>(
+    return validateOrder(data(await apiRequest<OrderDetails>(
       `/api/v1/orders/${encodeURIComponent(String(orderId))}`,
       { ...auth(accessToken), signal },
-    )).data
+    )), orderId)
   },
 
   async payOrderForTesting(accessToken: string, orderId: string | number) {
-    return (await apiRequest<OrderDetails>(
+    return validateOrder(data(await apiRequest<OrderDetails>(
       `/api/v1/orders/${encodeURIComponent(String(orderId))}/fake-payment`,
       { ...auth(accessToken), method: 'POST' },
-    )).data
+    )), orderId)
   },
 
-  async listOrders(accessToken: string, page = 0, size = 20, filters: Record<string, string> = {}) {
+  async listOrders(accessToken: string, page = 0, size = 20, filters: Record<string, string> = {}, signal?: AbortSignal) {
     const query = new URLSearchParams({ page: String(page), size: String(size) })
     Object.entries(filters).forEach(([key, value]) => { if (value.trim()) query.set(key, value.trim()) })
-    return (await apiRequest<OrderPage>(
+    const result = data(await apiRequest<OrderPage>(
       `/api/v1/orders?${query.toString()}`,
-      auth(accessToken),
-    )).data
+      { ...auth(accessToken), signal },
+    ))
+    if (!Array.isArray(result.items)) invalidResponse()
+    result.items.forEach(order => validateOrder(order))
+    return result
   },
 
-  async listSubscriptions(accessToken: string, active: boolean, page = 0, size = 20) {
+  async listSubscriptions(accessToken: string, active: boolean, page = 0, size = 20, signal?: AbortSignal) {
     const query = new URLSearchParams({ active: String(active), page: String(page), size: String(size) })
-    return (await apiRequest<SubscriptionPage>(
+    const result = data(await apiRequest<SubscriptionPage>(
       `/api/v1/users/me/subscriptions?${query.toString()}`,
-      auth(accessToken),
-    )).data
+      { ...auth(accessToken), signal },
+    ))
+    if (!Array.isArray(result.content)) invalidResponse()
+    return result
   },
 }

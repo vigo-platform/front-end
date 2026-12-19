@@ -1,64 +1,89 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../shared/api/client'
+import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { Button } from '../../../shared/components/ui'
 import { useAuth } from '../../auth/context/auth-context'
+import { purchaseAuthUrl } from '../../auth/utils/purchase-return'
 import { purchaseService } from '../services/purchase.service'
+import { getPurchaseIntent, rememberPurchaseOrder } from '../utils/purchase-intent'
 
 export default function PurchasePlanAction({ planId }: { planId: number }) {
   const { t } = useTranslation()
-  const { accessToken, user, isPreview } = useAuth()
+  const { accessToken, user, isPreview, isInitializing } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null)
+  const [errorCode, setErrorCode] = useState('')
+  const inFlight = useRef(false)
+  const mounted = useRef(true)
 
-  if (isPreview) return null
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
+  if (isInitializing) return <p role="status" className="text-sm text-fg-muted">{t('orderCheckout.loading')}</p>
+  if (isPreview) return <p className="text-sm text-fg-secondary">{t('purchaseAction.preview')}</p>
   if (!accessToken || !user) {
     return (
-      <section className="rounded-3xl border border-border-default bg-surface p-5 sm:p-7">
-        <h2 className="text-lg font-bold text-fg">{t('purchaseAction.title')}</h2>
-        <p className="mt-2 text-sm leading-6 text-fg-secondary">{t('purchaseAction.signInDescription')}</p>
-        <Link to="/login" state={{ from: location.pathname }} className="mt-4 inline-flex rounded-full bg-brand px-5 py-3 text-sm font-bold text-on-brand">{t('auth.login')}</Link>
-      </section>
+      <div className="space-y-3">
+        <p className="text-sm leading-6 text-fg-secondary">{t('purchaseAction.signInDescription')}</p>
+        <Link to={purchaseAuthUrl('/login', location.pathname)} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-on-brand hover:bg-brand-hover">{t('purchaseAction.signInAndContinue')}</Link>
+        <Link to={purchaseAuthUrl('/register', location.pathname)} className="block text-center text-sm font-semibold text-fg-secondary hover:underline">{t('ui.Create an account')}</Link>
+      </div>
     )
   }
-
-  if (user.role !== 'ATHLETE') return null
+  if (user.role !== 'ATHLETE' || user.status !== 'ACTIVE') return <p className="rounded-xl bg-surface-muted p-3 text-sm text-fg-secondary">{t('purchaseAction.athleteOnly')}</p>
 
   async function startPurchase() {
-    if (!accessToken || busy) return
-    const key = idempotencyKey ?? crypto.randomUUID()
-    setIdempotencyKey(key)
+    if (!accessToken || !user || user.role !== 'ATHLETE' || user.status !== 'ACTIVE' || inFlight.current) return
+    inFlight.current = true
     setBusy(true)
     setError('')
+    setErrorCode('')
     try {
-      const result = await purchaseService.createPurchase(accessToken, planId, key)
-      navigate(`/athlete/orders/${result.orderId}`)
+      const intent = getPurchaseIntent(user.user_id, planId)
+      if (intent.orderId && Number.isSafeInteger(intent.orderId) && intent.orderId > 0) {
+        navigate(`/athlete/orders/${intent.orderId}`)
+        return
+      }
+      const result = await purchaseService.createPurchase(accessToken, planId, intent.key)
+      rememberPurchaseOrder(user.user_id, planId, intent.key, result.orderId)
+      if (mounted.current) navigate(`/athlete/orders/${result.orderId}`)
     } catch (requestError) {
-      const apiError = requestError instanceof ApiError ? requestError : null
-      const fallback = t('purchaseAction.createError')
-      setError(apiError?.serverMessage || fallback)
+      if (!mounted.current) return
+      const code = requestError instanceof ApiError ? requestError.code : ''
+      setErrorCode(code)
+      const knownErrors: Record<string, string> = {
+        PLAN_PURCHASE_ALREADY_OPEN: 'activePlan',
+        ATHLETE_HAS_ACTIVE_COACH: 'activeCoach',
+        PLAN_ARCHIVED: 'unavailablePlan',
+        PLAN_INACTIVE: 'unavailablePlan',
+        ORDER_UNAVAILABLE: 'createError',
+        ORDER_INVALID_RESPONSE: 'createError',
+      }
+      setError(knownErrors[code] ? t(`purchaseAction.${knownErrors[code]}`) : getUserErrorMessage(requestError, t, 'purchaseAction.createError'))
     } finally {
-      setBusy(false)
+      inFlight.current = false
+      if (mounted.current) setBusy(false)
     }
   }
 
   return (
-    <section className="rounded-3xl border border-success-border bg-success-surface p-5 sm:p-7">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-[9px] font-bold uppercase tracking-[1.4px] text-success-fg">{t('purchaseAction.checkoutLabel')}</p>
-          <h2 className="mt-2 text-lg font-bold text-fg">{t('purchaseAction.readyTitle')}</h2>
-          <p className="mt-1 text-sm leading-6 text-fg-secondary">{t('purchaseAction.detailsNote')}</p>
-        </div>
-        <button type="button" disabled={busy} onClick={() => void startPurchase()} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold text-on-brand transition hover:bg-brand-hover disabled:cursor-wait disabled:opacity-60">
-          {busy ? (t('purchaseAction.creatingOrder')) : (t('purchaseAction.continue'))}
-        </button>
-      </div>
-      {error && <p role="alert" className="mt-4 rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg">{error}</p>}
-    </section>
+    <div className="space-y-3">
+      <p className="text-sm leading-6 text-fg-secondary">{t('purchaseAction.detailsNote')}</p>
+      {error && <div role="alert" className="rounded-xl border border-danger-border bg-danger-surface p-3 text-sm leading-6 text-danger-fg">{error}</div>}
+      {errorCode === 'PLAN_PURCHASE_ALREADY_OPEN' || errorCode === 'ATHLETE_HAS_ACTIVE_COACH' ? (
+        <Link className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-on-brand" to="/athlete/subscriptions">{t('orderCheckout.viewSubscriptions')}</Link>
+      ) : (
+        <Button type="button" size="lg" loading={busy} onClick={() => void startPurchase()} className="w-full rounded-xl">
+          {busy ? t('purchaseAction.creatingOrder') : error ? t('purchaseAction.retryOrder') : t('purchaseAction.continue')}
+        </Button>
+      )}
+      <Link to="/athlete/orders" className="block text-center text-sm font-semibold text-fg-secondary hover:underline">{t('purchaseHistory.myOrders')}</Link>
+    </div>
   )
 }

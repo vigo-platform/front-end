@@ -11,7 +11,8 @@ export function getUserErrorMessage(
   fallbackKey: string,
 ): string {
   if (error instanceof ApiError) {
-    if (error.code === 'INVALID_CREDENTIALS' || error.code === 'INVALID_OTP') {
+    if (error.code === 'INVALID_OTP') return t('errors.invalidOtp')
+    if (error.code === 'INVALID_CREDENTIALS') {
       return t('errors.invalidCredentials')
     }
     if (error.code === 'SESSION_EXPIRED') return t('errors.sessionExpired')

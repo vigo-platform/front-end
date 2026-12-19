@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -422,6 +422,8 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
 }
 
 function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDetail; locale: string; tr: Translate; isPreview: boolean }) {
+  const review = useRef<HTMLDialogElement>(null)
+  const { user } = useAuth()
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const days = (value: number) => tr(`${number(value)} days`, `${number(value)} روز`)
   const title = plan.title || tr('Coaching plan', 'برنامه مربیگری')
@@ -448,11 +450,8 @@ function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDet
         {(plan.duration_days != null || plan.first_delivery_days != null) && <dl className="mb-4 grid divide-y divide-border-default">{timing.map(item => item.value != null && <div key={item.icon} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
           <dt className="inline-flex items-center gap-2 font-bold text-muted"><Icon name={item.icon} size={17} />{item.label}</dt><dd className="font-extrabold">{days(item.value)}</dd>
         </div>)}</dl>}
-        {isPreview ? (
-          <p className="rounded-xl bg-sage px-4 py-3 text-center text-sm leading-6 text-muted">{tr('Purchasing is unavailable in preview mode.', 'امکان خرید در حالت پیش‌نمایش وجود ندارد.')}</p>
-        ) : (
-          <PurchasePlanAction planId={plan.id} />
-        )}
+        <button type="button" className={`${action} w-full justify-between`} onClick={() => review.current?.showModal()}>{tr('Buy this plan', 'خرید این برنامه')}<span className={arrow}><Icon name="right" size={17} /></span></button>
+        <p className="mt-3 text-center text-sm text-muted">{isPreview ? tr('Preview only — no order will be placed.', 'فقط پیش‌نمایش؛ سفارشی ثبت نمی‌شود.') : tr('Review the plan before creating your order.', 'پیش از ثبت سفارش، مشخصات برنامه را بررسی کنید.')}</p>
       </div>
     </aside>
     {(hasOverview || hasDetails) && <div className="grid min-w-0 gap-4 lg:col-start-1 lg:row-start-2">
@@ -472,7 +471,13 @@ function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDet
         {!!plan.general_fields?.length && <div className={`${plan.features?.length ? 'mt-4' : ''} rounded-xl bg-sage p-3 sm:p-4`}><h3 className="mb-2 font-extrabold">{tr('Plan specifications', 'مشخصات برنامه')}</h3><Fields fields={plan.general_fields} t={tr} locale={locale} /></div>}
       </Block>}
     </div>}
-
+    <dialog ref={review} aria-labelledby="plan-review-title" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%_-_2rem))] overflow-y-auto rounded-3xl border border-edge bg-panel p-5 text-ink backdrop:bg-black/65 sm:p-6">
+      <div className="flex items-center justify-between gap-3"><h2 id="plan-review-title" className="text-xl font-extrabold">{tr('Review your plan', 'بررسی نهایی برنامه')}</h2><form method="dialog"><button autoFocus className="grid size-9 place-items-center rounded-full border border-edge text-xl hover:bg-sage" aria-label={tr('Close', 'بستن')}>×</button></form></div>
+      <div className="mt-4 rounded-xl bg-sage p-4"><h3 dir="auto" className="mb-2 font-extrabold break-words">{title}</h3><PlanMoney plan={plan} tr={tr} locale={locale} />
+        {timing.map(item => item.value != null && <p key={item.icon} className="mt-2 text-sm text-muted">{item.label}: {days(item.value)}</p>)}
+      </div>
+      <div className="mt-5"><PurchasePlanAction key={`${user?.user_id ?? 'guest'}:${plan.id}`} planId={plan.id} /></div>
+    </dialog>
   </div>
 }
 

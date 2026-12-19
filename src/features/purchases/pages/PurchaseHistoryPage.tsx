@@ -3,7 +3,12 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
-import { ApiError } from '../../../shared/api/client'
+import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { Button } from '../../../shared/components/ui'
+import Skeleton from '../../../shared/components/feedback/Skeleton'
+import PlanIcon from '../../coaches/components/plans/PlanIcon'
+import { formatOrderAmount, getOrderState } from '../utils/order-state'
+import OrderStatusBadge from '../components/OrderStatusBadge'
 import { useAuth } from '../../auth/context/auth-context'
 import { purchaseService } from '../services/purchase.service'
 import type { OrderDetails, Subscription } from '../types/purchase.types'
@@ -36,13 +41,7 @@ const emptyFilters = {
   currency: '',
 }
 
-function amountLabel(amount: number | null, currency: string | null, locale: string) {
-  if (amount == null || !currency) return '—'
-  const unit = currency === 'IRR' ? (locale === 'fa' ? 'ریال' : 'IRR') : currency
-  return `${new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US').format(amount)} ${unit}`
-}
-
-function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boolean; view?: View }) {
+function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: boolean; view?: View }) {
   const { t, i18n } = useTranslation()
   const { accessToken, isPreview } = useAuth()
   const fa = i18n.language.startsWith('fa')
@@ -53,10 +52,12 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [revision, setRevision] = useState(0)
   const [error, setError] = useState('')
   const [filterDraft, setFilterDraft] = useState({ ...emptyFilters })
   const [filters, setFilters] = useState<Record<string, string>>({})
   const [statusMenuOpen, setStatusMenuOpen] = useState(false)
+  const [advancedFilters, setAdvancedFilters] = useState(admin)
   const statusFilterRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -78,6 +79,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
   useEffect(() => {
     if (!accessToken) return
     let active = true
+    const controller = new AbortController()
     const load = async () => {
       setLoading(true)
       setError('')
@@ -109,14 +111,14 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
       }
       try {
         if (view === 'orders') {
-          const result = await purchaseService.listOrders(accessToken, page, 20, filters)
+          const result = await purchaseService.listOrders(accessToken, page, 20, filters, controller.signal)
           if (active) {
             setOrders(result.items)
             setTotalPages(result.totalPages)
             setTotalElements(result.totalElements)
           }
         } else {
-          const result = await purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20)
+          const result = await purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20, controller.signal)
           if (active) {
             setSubscriptions(result.content)
             setTotalPages(result.totalPages)
@@ -125,15 +127,14 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
         }
       } catch (requestError: unknown) {
         if (!active) return
-        const apiError = requestError instanceof ApiError ? requestError : null
-        setError(apiError?.serverMessage || (t('purchaseHistory.loadError')))
+        setError(getUserErrorMessage(requestError, t, 'purchaseHistory.loadError'))
       } finally {
         if (active) setLoading(false)
       }
     }
     void load()
-    return () => { active = false }
-  }, [accessToken, admin, isPreview, view, subscriptionTab, page, filters, t])
+    return () => { active = false; controller.abort() }
+  }, [accessToken, admin, isPreview, view, subscriptionTab, page, filters, t, revision])
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -156,6 +157,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     setError('')
   }
 
+  const browsePath = isPreview ? '/_preview/athlete/coaches' : '/athlete/coaches'
   const isOrders = view === 'orders'
   const title = isOrders
     ? (admin ? (t('purchaseHistory.platformOrders')) : (t('purchaseHistory.myOrders')))
@@ -166,10 +168,13 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
 
   const content = (
     <div className={`w-full space-y-6 ${admin ? 'mx-auto max-w-[1180px]' : ''}`}>
-      <header>
-        <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-success-fg">{t('purchaseHistory.account')}</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">{title}</h1>
-        <p className="mt-2 text-sm text-fg-secondary">{subtitle}</p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div><h1 className="text-3xl font-extrabold tracking-tight text-fg">{title}</h1>
+        <p className="mt-2 text-sm text-fg-secondary">{subtitle}</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" disabled={loading} onClick={() => setRevision(value => value + 1)} className="rounded-xl"><PlanIcon name="restore" size={16} />{t('purchaseHistory.refresh')}</Button>
+          {!admin && <Link to={browsePath} className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand">{t('purchaseHistory.browse')}</Link>}
+        </div>
       </header>
 
       <section className="rounded-3xl border border-border-default bg-surface p-4 sm:p-6">
@@ -195,7 +200,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 onClick={() => setStatusMenuOpen((open) => !open)}
                 className="mt-1 flex h-10 w-full items-center justify-between rounded-lg border border-border-default bg-surface px-3 text-sm font-medium text-fg shadow-sm transition hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               >
-                <span>{filterDraft.status || t('purchaseHistory.allStatuses')}</span>
+                <span>{filterDraft.status ? t(`purchaseHistory.${filterDraft.status.toLowerCase()}`) : t('purchaseHistory.allStatuses')}</span>
                 <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`h-4 w-4 text-fg-muted transition-transform ${statusMenuOpen ? 'rotate-180' : ''}`}>
                   <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -204,10 +209,10 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 <div role="listbox" aria-label={t('purchaseHistory.orderStatus')} className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-border-default bg-surface p-1.5 shadow-xl shadow-black/10 ring-1 ring-black/5">
                   {[
                     { value: '', label: t('purchaseHistory.allStatuses') },
-                    { value: 'CREATED', label: 'CREATED' },
-                    { value: 'PROCESSING', label: 'PROCESSING' },
-                    { value: 'SETTLED', label: 'SETTLED' },
-                    { value: 'CANCELLED', label: 'CANCELLED' },
+                    { value: 'CREATED', label: t('purchaseHistory.created') },
+                    { value: 'PROCESSING', label: t('purchaseHistory.processing') },
+                    { value: 'SETTLED', label: t('purchaseHistory.settled') },
+                    { value: 'CANCELLED', label: t('purchaseHistory.cancelled') },
                   ].map((option) => {
                     const selected = filterDraft.status === option.value
                     return (
@@ -239,8 +244,8 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
               ['title', t('purchaseHistory.exactPlanTitle'), null],
               ['amount', t('purchaseHistory.exactAmount'), 0],
               ['currency', t('purchaseHistory.currencyPlaceholder'), null],
-            ] as [string, string, number | null][]).map(([key, label, min]) => (
-              <label key={key} className="text-sm font-semibold text-fg-secondary">
+            ] as [string, string, number | null][]).filter(([key]) => advancedFilters || ['orderId', 'title'].includes(key)).map(([key, label, min]) => (
+              <label key={key} className="text-[10px] font-semibold text-fg-secondary">
                 {label}
                 <input
                   value={filterDraft[key as keyof typeof filterDraft]}
@@ -255,9 +260,10 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 />
               </label>
             ))}
-            <div className="flex items-end gap-2">
-              <button type="submit" className="h-10 rounded-full bg-brand px-4 text-sm font-bold text-on-brand">{t('purchaseHistory.applyFilters')}</button>
-              <button type="button" onClick={clearFilters} className="h-10 rounded-full border border-border-default px-4 text-sm font-semibold text-fg-secondary">{t('purchaseHistory.clear')}</button>
+            <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
+              <button type="submit" className="h-10 rounded-full bg-brand px-4 text-xs font-bold text-on-brand">{t('purchaseHistory.applyFilters')}</button>
+              <button type="button" onClick={clearFilters} className="h-10 rounded-full border border-border-default px-4 text-xs font-semibold text-fg-secondary">{t('purchaseHistory.clear')}</button>
+              {!admin && <button type="button" aria-expanded={advancedFilters} onClick={() => setAdvancedFilters(value => !value)} className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-fg-secondary hover:bg-surface-muted"><PlanIcon name="sliders" size={15} />{t(advancedFilters ? 'purchaseHistory.lessFilters' : 'purchaseHistory.moreFilters')}</button>}
             </div>
           </form>
         )}
@@ -274,29 +280,28 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
         </div>
 
         {loading ? (
-          <div role="status" className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.loading')}</div>
+          <div role="status" aria-label={t('purchaseHistory.loading')} className="grid gap-3">{[1, 2, 3].map(n => <Skeleton key={n} className="h-20 rounded-2xl" />)}</div>
         ) : error ? (
-          <div role="alert" className="rounded-2xl border border-danger-border bg-danger-surface px-5 py-8 text-center text-sm text-danger-fg">{error}</div>
+          <div role="alert" className="rounded-2xl border border-danger-border bg-danger-surface px-5 py-8 text-center text-sm text-danger-fg">{error}<div className="mt-3"><Button type="button" variant="outline" onClick={() => setRevision(value => value + 1)}>{t('purchaseHistory.refresh')}</Button></div></div>
         ) : isOrders ? (
           orders.length ? (
             <div className="divide-y divide-border-default">
               {orders.map((order) => (
-                <article key={order.orderId} className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-fg">{order.plan.title}</p>
-                    <p className="mt-1 text-sm text-fg-muted">#{order.orderId} · {new Date(order.createdAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US')}</p>
+                <article key={order.orderId} className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-muted text-fg"><PlanIcon name="stack" size={20} /></span>
+                    <div className="min-w-0"><p dir="auto" className="break-words text-sm font-bold text-fg">{order.plan.title}</p>
+                    <p className="mt-1 text-xs text-fg-muted"><bdi>#{order.orderId}</bdi> · {new Date(order.createdAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US')}</p></div>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-sm font-bold text-fg">{amountLabel(order.plan.amount, order.plan.currency, i18n.language)}</span>
-                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${order.status === 'SETTLED' && order.subscriptionActivationStatus === 'ACTIVATED' ? 'bg-success-surface text-success-fg' : 'bg-warning-surface text-warning-fg'}`}>
-                      {order.subscriptionActivationStatus === 'ACTIVATED' ? (t('purchaseHistory.activated')) : order.status}
-                    </span>
-                    {!isPreview && <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="text-sm font-bold text-success-fg hover:underline">{t('purchaseHistory.details')} →</Link>}
+                    <span className="text-sm font-bold text-fg">{formatOrderAmount(order.plan.amount, order.plan.currency, i18n.language)}</span>
+                    <OrderStatusBadge order={order} />
+                    {!isPreview && <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-default px-3 text-xs font-bold text-fg hover:bg-surface-muted">{t(admin ? 'purchaseHistory.details' : getOrderState(order) === 'awaitingPayment' ? 'orderCheckout.continuePayment' : getOrderState(order) === 'activationPending' ? 'orderCheckout.checkActivation' : 'purchaseHistory.details')} <span className={fa ? 'rotate-180' : ''}><PlanIcon name="arrow" size={15} /></span></Link>}
                   </div>
                 </article>
               ))}
             </div>
-          ) : <p className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.noOrders')}</p>
+          ) : <p className="py-12 text-center text-sm text-fg-muted">{t(Object.keys(filters).length ? 'purchaseHistory.emptyFiltered' : 'purchaseHistory.noOrders')}</p>
         ) : subscriptions.length ? (
           <div className="divide-y divide-border-default">
             {subscriptions.map((subscription) => (
@@ -307,10 +312,10 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                   {subscription.planArchived && <p className="mt-1 text-sm text-warning-fg">{t('purchaseHistory.archivedPlanNote')}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-sm font-bold text-fg">{amountLabel(subscription.amount, subscription.currency, i18n.language)}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{subscription.status}</span>
-                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-bold text-on-brand shadow-sm transition hover:bg-brand-hover">{t('purchaseHistory.viewOrder')} →</Link>}
-                  {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-bold text-on-brand shadow-sm transition hover:bg-brand-hover">{t('assessment.start')} →</Link>}
+                  <span className="text-sm font-bold text-fg">{formatOrderAmount(subscription.amount, subscription.currency, i18n.language)}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{t(subscription.status === 'ACTIVE' ? 'orderCheckout.subscriptionActive' : subscription.status === 'EXPIRED' ? 'orderCheckout.subscriptionExpired' : 'orderCheckout.subscriptionCancelled')}</span>
+                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
+                  {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand">{t('assessment.start')} →</Link>}
                 </div>
               </article>
             ))}
@@ -334,4 +339,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
   return <AthleteWorkspaceShell active={isOrders ? 'orders' : 'subscriptions'}>{content}</AthleteWorkspaceShell>
 }
 
-export default PurchaseHistoryPage
+export default function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boolean; view?: View }) {
+  const { user } = useAuth()
+  return <PurchaseHistoryContent key={`${user?.user_id}:${admin}:${view}`} admin={admin} view={view} />
+}

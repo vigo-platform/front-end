@@ -1,0 +1,188 @@
+import { test, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { getOrderState, canPayOrder, formatOrderAmount } from '../src/features/purchases/utils/order-state.ts'
+import { getPurchaseIntent, readPurchaseIntent, rememberPurchaseOrder, finishPurchaseIntent } from '../src/features/purchases/utils/purchase-intent.ts'
+import { purchaseAuthUrl, purchaseReturnPath } from '../src/features/auth/utils/purchase-return.ts'
+
+// Use the actual purchase service while replacing ONLY the HTTP client. This
+// makes the endpoint and body assertions repeatable without production access.
+const calls = []
+let answer
+globalThis.__purchaseTestRequest = (url, options) => {
+  calls.push({ url, options })
+  return Promise.resolve(answer)
+}
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === '../../../shared/api/client' && context.parentURL?.endsWith('/purchase.service.ts')) {
+      return { url: 'test:purchase-http', shortCircuit: true }
+    }
+    return next(specifier, context)
+  },
+  load(url, context, next) {
+    if (url === 'test:purchase-http') {
+      return { format: 'module', shortCircuit: true, source: `
+        export class ApiError extends Error {
+          constructor(message, code, status, data) {
+            super(message ?? code); Object.assign(this, { code, status, data })
+          }
+        }
+        export function apiRequest(url, options) { return globalThis.__purchaseTestRequest(url, options) }
+      ` }
+    }
+    return next(url, context)
+  },
+})
+const { purchaseService } = await import('../src/features/purchases/services/purchase.service.ts')
+hooks.deregister()
+
+let storage
+beforeEach(() => {
+  storage = new Map()
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true, value: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
+    },
+  })
+  calls.length = 0
+})
+
+const created = {
+  orderId: 4, purchaseReference: 5, athleteId: 9, status: 'CREATED',
+  plan: { planId: 2, coachId: 2, title: 'الماس', amount: 20000000, currency: 'IRR', durationDays: 30 },
+  createdAt: '2026-12-19T13:41:25.383560Z', settledAt: null, subscriptionActivationStatus: null,
+}
+const pending = { ...created, status: 'SETTLED', settledAt: '2026-12-19T13:44:24.648539Z', subscriptionActivationStatus: 'PENDING' }
+const settled = { ...pending, subscriptionActivationStatus: 'ACTIVATED' }
+const success = data => ({ success: true, code: 'SUCCESS', data })
+
+test('create purchase sends the exact idempotency key and bearer header; uses the returned ID', async () => {
+  answer = success({ orderId: 4 })
+  const { key } = getPurchaseIntent('9', 2)
+  assert.deepEqual(await purchaseService.createPurchase('token', 2, key), { orderId: 4 })
+  assert.deepEqual(calls, [{ url: '/api/v1/users/me/plans/2/purchase', options: {
+    headers: { Authorization: 'Bearer token' }, cache: 'no-store', method: 'POST', body: { idempotencyKey: key },
+  } }])
+})
+
+test('purchase key stays stable across retries and is scoped to the athlete and plan', () => {
+  const intent = getPurchaseIntent('9', 2)
+  assert.equal(getPurchaseIntent('9', 2).key, intent.key)
+  assert.notEqual(getPurchaseIntent('9', 3).key, intent.key)
+  assert.notEqual(getPurchaseIntent('10', 2).key, intent.key)
+  rememberPurchaseOrder('9', 2, intent.key, 4)
+  assert.deepEqual(readPurchaseIntent('9', 2), { key: intent.key, orderId: 4 })
+  finishPurchaseIntent('9', 2, 5)
+  assert.equal(readPurchaseIntent('9', 2).orderId, 4)
+  finishPurchaseIntent('9', 2, 4)
+  assert.notEqual(getPurchaseIntent('9', 2).key, intent.key)
+})
+
+test('only CREATED and SETTLED/PENDING can invoke fake payment', () => {
+  for (const [order, expected, payable] of [
+    [created, 'awaitingPayment', true],
+    [pending, 'activationPending', true],
+    [settled, 'activated', false],
+    [{ ...created, status: 'CANCELLED' }, 'cancelled', false],
+    [{ ...created, status: 'PROCESSING' }, 'processing', false],
+    [{ ...settled, subscriptionActivationStatus: null }, 'settled', false],
+  ]) {
+    assert.equal(getOrderState(order), expected)
+    assert.equal(canPayOrder(order), payable)
+  }
+})
+
+test('order quote and list use documented endpoints, status and pagination', async () => {
+  answer = success(created)
+  assert.deepEqual(await purchaseService.getOrder('token', 4), created)
+  assert.equal(calls[0].url, '/api/v1/orders/4')
+  assert.equal(calls[0].options.cache, 'no-store')
+  answer = success({ items: [created], page: 0, size: 20, totalElements: 1, totalPages: 1 })
+  assert.equal((await purchaseService.listOrders('token', 0, 20, { status: 'CREATED', title: 'الماس' })).items[0].orderId, 4)
+  const url = new URL(calls[1].url, 'https://example.test')
+  assert.equal(url.pathname, '/api/v1/orders')
+  assert.equal(url.searchParams.get('page'), '0')
+  assert.equal(url.searchParams.get('size'), '20')
+  assert.equal(url.searchParams.get('status'), 'CREATED')
+  assert.equal(url.searchParams.get('title'), 'الماس')
+})
+
+test('fake payment is a bodyless POST using the same order ID for activation retries', async () => {
+  answer = success(pending)
+  assert.equal(getOrderState(await purchaseService.payOrderForTesting('token', 4)), 'activationPending')
+  answer = success(settled)
+  assert.equal(getOrderState(await purchaseService.payOrderForTesting('token', 4)), 'activated')
+  assert.equal(calls.length, 2)
+  for (const call of calls) {
+    assert.equal(call.url, '/api/v1/orders/4/fake-payment')
+    assert.equal(call.options.method, 'POST')
+    assert.equal(call.options.body, undefined)
+  }
+})
+
+test('subscriptions use content (not items) and active filter', async () => {
+  answer = success({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+  await purchaseService.listSubscriptions('token', true)
+  await purchaseService.listSubscriptions('token', false)
+  assert.equal(calls[0].url, '/api/v1/users/me/subscriptions?active=true&page=0&size=20')
+  assert.equal(calls[1].url, '/api/v1/users/me/subscriptions?active=false&page=0&size=20')
+})
+
+test('unexpected successful responses never create a checkout with invalid data', async () => {
+  for (const malformed of [null, { success: false, data: null }, success({ orderId: 0 }), success({ orderId: '4' })]) {
+    answer = malformed
+    await assert.rejects(purchaseService.createPurchase('token', 2, 'key'))
+  }
+  answer = success({ ...created, orderId: 12 })
+  await assert.rejects(purchaseService.getOrder('token', 4))
+  answer = success({ ...created, plan: null })
+  await assert.rejects(purchaseService.getOrder('token', 4))
+})
+
+test('money is displayed in rials without a tenfold conversion', () => {
+  assert.equal(formatOrderAmount(20000000, 'IRR', 'en-US'), '20,000,000 IRR')
+  assert.equal(formatOrderAmount(20000000, 'IRR', 'fa-IR'), '۲۰٬۰۰۰٬۰۰۰ ریال')
+  assert.equal(formatOrderAmount(null, 'IRR', 'fa'), '—')
+})
+
+test('login return URLs accept only local checkout routes', () => {
+  const path = '/coaches/2/plans/2'
+  assert.equal(purchaseReturnPath(purchaseAuthUrl('/login', path).split('?')[1]), path)
+  assert.equal(purchaseReturnPath('?returnTo=%2Fathlete%2Forders%2F4'), '/athlete/orders/4')
+  for (const unsafe of ['https://example.test','//example.test','/admin/orders/4','/coaches/2/plans/2?x=y','/athlete/orders/0']) {
+    assert.equal(purchaseReturnPath(new URLSearchParams({ returnTo: unsafe }).toString()), null)
+  }
+})
+
+test('503 after settlement is reconciled via GET and retry keeps the original order ID', async () => {
+  const { settleOrder } = await import('../src/features/purchases/utils/settle-order.ts')
+  const error = Object.assign(new Error('pending'), { status: 503, code: 'SUBSCRIPTION_ACTIVATION_PENDING' })
+  const requests = []
+  let activationAttempt = 0
+  const client = {
+    async payOrderForTesting(token, id) {
+      requests.push(['POST', token, id])
+      if (++activationAttempt === 1) throw error
+      return settled
+    },
+    async getOrder(token, id) {
+      requests.push(['GET', token, id])
+      return pending
+    },
+  }
+  assert.deepEqual(await settleOrder(client, 'token', 4), { order: pending, failed: true, error })
+  assert.deepEqual(await settleOrder(client, 'token', 4), { order: settled, failed: false })
+  assert.deepEqual(requests, [['POST', 'token', 4], ['GET', 'token', 4], ['POST', 'token', 4]])
+})
+
+test('lost payment response may still be fully activated; if GET also fails, status remains unknown', async () => {
+  const { settleOrder } = await import('../src/features/purchases/utils/settle-order.ts')
+  const error = new TypeError('Network unavailable')
+  const client = { payOrderForTesting: async () => { throw error }, getOrder: async () => settled }
+  assert.deepEqual(await settleOrder(client, 'token', 4), { order: settled, failed: true, error })
+  client.getOrder = async () => { throw error }
+  assert.deepEqual(await settleOrder(client, 'token', 4), { order: null, failed: true, error })
+})

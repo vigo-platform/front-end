@@ -20,11 +20,9 @@ function AuthLayout({ children }: AuthLayoutProps) {
         </header>
 
         <div className="auth-redesign__content">
-          <div className="auth-redesign__eyebrow"><span aria-hidden="true" />{t('auth.trainClearly')}</div>
           <div className="auth-redesign__card">
             {children}
           </div>
-          <p className="auth-redesign__footnote">{t('auth.sharedSpace')}</p>
         </div>
       </section>
 

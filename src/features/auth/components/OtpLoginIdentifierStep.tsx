@@ -1,12 +1,15 @@
-import type { FormEventHandler } from 'react'
-import { Link } from 'react-router-dom'
+import type { FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { purchaseAuthUrl, purchaseReturnPath } from '../utils/purchase-return'
+import { AuthOptionsSkeleton } from '../../../shared/components/feedback/LoadingStates'
+import { Icon } from '../../athlete-management/ui'
 import OtpChannelSelector from './OtpChannelSelector'
 import type { OtpChannel } from '../types/auth-config.types'
-import { useTranslation } from 'react-i18next'
-import { AuthOptionsSkeleton } from '../../../shared/components/feedback/LoadingStates'
-import { Button, Input } from '../../../shared/components/ui'
+import { AuthButton, AuthError, AuthHeading, AuthInput, AuthProgress } from './AuthControls'
+import { toAsciiDigits } from '../../../shared/utils/verification-code'
 
-interface OtpLoginIdentifierStepProps {
+interface Props {
   channels: OtpChannel[]
   activeChannel: OtpChannel
   isConfigLoading: boolean
@@ -15,130 +18,60 @@ interface OtpLoginIdentifierStepProps {
   errorMessage: string
   isLoading: boolean
   identifier: string
-  inputClassName: string
-  labelClassName: string
   onIdentifierChange: (value: string) => void
   onChannelChange: (channel: OtpChannel) => void
-  onSubmit: FormEventHandler<HTMLFormElement>
+  onSubmit: () => void
   onUsePassword: () => void
 }
 
-function OtpLoginIdentifierStep({
-  channels,
-  activeChannel,
-  isConfigLoading,
-  isLoginDisabled,
-  configError,
-  errorMessage,
-  isLoading,
-  identifier,
-  inputClassName,
-  labelClassName,
-  onIdentifierChange,
-  onChannelChange,
-  onSubmit,
-  onUsePassword,
-}: OtpLoginIdentifierStepProps) {
+export default function OtpLoginIdentifierStep({
+  channels, activeChannel, isConfigLoading, isLoginDisabled, configError, errorMessage,
+  isLoading, identifier, onIdentifierChange, onChannelChange, onSubmit, onUsePassword,
+}: Props) {
   const { t } = useTranslation()
+  const returnTo = purchaseReturnPath(useLocation().search)
   const isEmail = activeChannel === 'EMAIL'
+  const otpAvailable = channels.includes(activeChannel)
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (isLoading || isLoginDisabled || !identifier.trim()) return
+    const submitter = (event.nativeEvent as SubmitEvent).submitter
+    if (submitter?.getAttribute('value') === 'password' || !otpAvailable) onUsePassword()
+    else onSubmit()
+  }
 
   return (
     <>
-      <div className="mb-7">
-        <h1 className="mb-2 text-[26px] leading-tight font-bold tracking-[-0.5px] text-fg">
-          {t("ui.Welcome back")}
-        </h1>
-        <p className="text-[13px] leading-[1.6] text-fg-secondary">
-          {t("ui.Log in to your Vigo workspace and pick up where you left off.")}
-        </p>
-      </div>
-
-      {isConfigLoading ? (
-        <AuthOptionsSkeleton />
-      ) : isLoginDisabled ? (
-        <p role="status" className="rounded-md bg-surface-muted px-3 py-3 text-[12px] text-fg-secondary">
-          {configError || 'Login is currently disabled. Please try again later.'}
-        </p>
-      ) : channels.length === 0 ? (
-        <p
-          role="status"
-          className="rounded-md bg-surface-muted px-3 py-3 text-[12px] leading-relaxed text-fg-secondary"
-        >
-          {t("ui.Login is currently unavailable. Please try again later.")}
-        </p>
+      <AuthProgress steps={[t('auth.identifierStep'), t('auth.loginStep')]} active={0} />
+      <AuthHeading title={t('ui.Welcome back')} description={t('auth.loginChoice')} />
+      {isConfigLoading ? <AuthOptionsSkeleton /> : isLoginDisabled ? (
+        <p role="status" className="auth-error">{configError || t('ui.Login is currently disabled. Please try again later.')}</p>
       ) : (
-        <form onSubmit={onSubmit} className="flex flex-col gap-5">
-          <OtpChannelSelector
-            channels={channels}
-            value={activeChannel}
-            onChange={onChannelChange}
-          />
-
-          <Input
-            id="identifier"
-            label={t(isEmail ? 'ui.Email address' : 'ui.Phone number')}
-            labelClassName={labelClassName}
-            type={isEmail ? 'email' : 'tel'}
-            inputMode={isEmail ? 'email' : 'tel'}
-            autoComplete={isEmail ? 'email' : 'tel'}
-            placeholder={isEmail ? 'you@example.com' : t('ui.Enter your phone number')}
-            value={identifier}
-            onChange={(event) => onIdentifierChange(event.target.value)}
-            required
-            className={inputClassName}
-          />
-
-          <p className="-mt-2 text-[12px] leading-relaxed text-fg-secondary">
-            {t('ui.We\'ll send a verification code to your {{channel}}.', { channel: t(isEmail ? 'ui.Email address' : 'ui.Phone number') })}
-          </p>
-
-          {configError && (
-            <p role="alert" className="text-[12px] text-red-600">
-              {configError}
-            </p>
-          )}
-
-          {errorMessage && (
-            <p
-              role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-[12px] leading-relaxed text-red-700"
-            >
-              {errorMessage}
-            </p>
-          )}
-
-          <Button type="submit" loading={isLoading} size="md" className="h-11 w-full text-[13px]">
-            {t('ui.Continue')}
-          </Button>
+        <form onSubmit={handleSubmit} className="auth-form">
+          <OtpChannelSelector channels={['EMAIL', 'PHONE']} value={activeChannel} onChange={onChannelChange} disabled={isLoading} />
+          <AuthInput id="identifier" name="username" label={t(isEmail ? 'ui.Email address' : 'ui.Phone number')}
+            type={isEmail ? 'email' : 'tel'} inputMode={isEmail ? 'email' : 'tel'} autoComplete="username"
+            dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'}
+            value={identifier} onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
+            required disabled={isLoading} />
+          <AuthError message={configError || errorMessage} />
+          <div className="auth-login-actions">
+            <AuthButton type={otpAvailable ? "submit" : "button"} name="method" value="otp" disabled={!otpAvailable} loading={isLoading}
+              loadingLabel={t('auth.sendingCode')}>
+              <span>{t('auth.continueOtp')}</span><Icon name="arrow" size={18} className="rtl:rotate-180 shrink-0" />
+            </AuthButton>
+            <AuthButton type="submit" name="method" value="password" variant="outline" disabled={isLoading}>
+              {t('auth.withPassword')}
+            </AuthButton>
+          </div>
+          <p className="auth-form-hint">{otpAvailable ? t('auth.otpChoiceHint') : t('auth.otpUnavailable')}</p>
         </form>
       )}
-
-      <div className="mt-4 text-center">
-        <button
-          type="button"
-          onClick={onUsePassword}
-          className="text-[11px] font-medium text-fg hover:underline"
-        >
-          {t("ui.Log in with password instead")}
-        </button>
+      <div className="auth-links-row">
+        <span>{t('ui.New to Vigo?')} <Link to={purchaseAuthUrl('/register', returnTo)}>{t('ui.Create an account')}</Link></span>
+        <Link to="/forgot-password">{t('ui.Forgot password?')}</Link>
       </div>
-      <div className="mt-2 text-center">
-        <Link to="/forgot-password" className="text-[11px] font-medium text-fg hover:underline">
-          {t("ui.Forgot password?")}
-        </Link>
-      </div>
-
-      <p className="mt-7 text-center text-[11px] text-fg">
-        {t('ui.New to Vigo?')}{' '}
-        <Link
-          to="/register"
-          className="ms-1 font-medium text-fg no-underline hover:underline"
-        >
-          {t("ui.Create an account")}
-        </Link>
-      </p>
     </>
   )
 }
-
-export default OtpLoginIdentifierStep

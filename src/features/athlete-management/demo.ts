@@ -64,12 +64,12 @@ export function makeDemoApi() {
     const url = new URL(path, 'https://example.invalid')
     const parts = url.pathname.split('/').slice(1)
     const params = url.searchParams
-    if (parts[2] === 'users') {
+    if (parts[2] === 'auth') {
       const fields = (body ?? {}) as Record<string, string>
       if (!parts[5]) {
-        const invitation = invitations.find(item => item.code?.toUpperCase() === fields.code.toUpperCase() && item.email?.toLowerCase() === fields.email.toLowerCase() && item.status === 'PENDING') ?? fail(404)
+        const invitation = invitations.find(item => item.code?.toUpperCase() === fields.invitationCode.toUpperCase() && item.email && item.status === 'PENDING') ?? fail(404)
         if (Date.parse(invitation.expiresAt) <= Date.now()) fail(409)
-        const result = { sessionId: crypto.randomUUID(), maskedEmail: fields.email.replace(/^(.).*(@.+)$/, '$1***$2'), otpExpiresAt: new Date(Date.now() + 300000).toISOString() }
+        const result = { sessionId: crypto.randomUUID(), maskedEmail: invitation.email!.replace(/^(.).*(@.+)$/, '$1***$2'), otpExpiresAt: new Date(Date.now() + 300000).toISOString() }
         sessionTokens.set(result.sessionId, { ...result, invitationId: invitation.id, inviteCode: invitation.code })
         return result
       }
