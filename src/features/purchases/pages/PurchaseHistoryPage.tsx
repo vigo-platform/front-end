@@ -165,7 +165,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     : (t('purchaseHistory.subscriptionsDescription'))
 
   const content = (
-    <div className="w-full space-y-6">
+    <div className={`w-full space-y-6 ${admin ? 'mx-auto max-w-[1180px]' : ''}`}>
       <header>
         <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-success-fg">{t('purchaseHistory.account')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">{title}</h1>
