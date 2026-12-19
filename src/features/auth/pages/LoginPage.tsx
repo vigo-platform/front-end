@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import OtpLoginIdentifierStep from '../components/OtpLoginIdentifierStep'
 import { authService } from '../services/auth.service'
@@ -16,6 +16,8 @@ type LoginStep = 'IDENTIFIER' | 'VERIFY' | 'NEW_PASSWORD'
 function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnTo = (location.state as { from?: string } | null)?.from
   const { signIn } = useAuth()
 
   const { config, settings, isLoading: isConfigLoading, error: configError } =
@@ -84,7 +86,7 @@ function LoginPage() {
 
       if (response.data.step === 'SUCCESS' && response.data.tokens) {
         await signIn(response.data.tokens)
-        navigate('/dashboard')
+        navigate(returnTo || '/dashboard', { replace: true })
         return
       }
 
@@ -119,7 +121,7 @@ function LoginPage() {
 
       if (response.data.step === 'SUCCESS' && response.data.tokens) {
         await signIn(response.data.tokens)
-        navigate('/dashboard')
+        navigate(returnTo || '/dashboard', { replace: true })
         return
       }
 
