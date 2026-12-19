@@ -25,9 +25,9 @@ export const notificationService = {
     )).data
   },
 
-  async markAsRead(accessToken: string, notificationId: number) {
+  async markAsRead(accessToken: string, notificationId: string) {
     return (await apiRequest<null>(
-      `/api/v1/notification/notifications/${encodeURIComponent(String(notificationId))}/read`,
+      `/api/v1/notification/notifications/${encodeURIComponent(notificationId)}/read`,
       { ...auth(accessToken), method: 'PATCH' },
     )).data
   },
