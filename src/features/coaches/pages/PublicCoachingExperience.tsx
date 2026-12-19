@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CoachPublicLayout from '../components/CoachPublicLayout'
+import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { coachService } from '../services/coach.service'
 import { planService } from '../services/plan.service'
 import { getAvatarUrl } from '../utils/avatar'
@@ -16,7 +17,7 @@ import PurchasePlanAction from '../../purchases/components/PurchasePlanAction'
 
 const PAGE_SIZE = 20
 
-function PublicCoachingExperience() {
+function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }) {
   const { t, i18n } = useTranslation()
   const { coachId, planId } = useParams()
   const { isPreview } = useAuth()
@@ -31,7 +32,7 @@ function PublicCoachingExperience() {
   const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
   const locale = fa ? 'fa-IR' : 'en-US'
   const tr = (en: string, faText: string) => fa ? faText : en
-  const coachesPath = isPreview ? '/_preview/athlete/coaches' : '/coaches'
+  const coachesPath = isPreview ? '/_preview/athlete/coaches' : workspace ? '/athlete/coaches' : '/coaches'
   const number = (value: number) => formatNumber(value, locale)
   const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${pageNumber}-${retry}`
   const loading = requestState.key !== requestKey || !requestState.done
@@ -81,8 +82,8 @@ function PublicCoachingExperience() {
   const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
 
-  return (
-    <CoachPublicLayout title={pageTitle} wide={!coachId || !planId}>
+  const experience = (
+
       <main className={`coach-directory-page inner-page ${coachId && !planId ? 'coach-profile-page' : ''} ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
         {!coachId ? (
           <>
@@ -165,8 +166,10 @@ function PublicCoachingExperience() {
         )}
         <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3 text-sm font-semibold text-muted"><span>VIGO · Coaching</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>
       </main>
-    </CoachPublicLayout>
-  )
+    )
+  return workspace
+    ? <AthleteWorkspaceShell active="coaches">{experience}</AthleteWorkspaceShell>
+    : <CoachPublicLayout title={pageTitle} wide={!coachId || !planId}>{experience}</CoachPublicLayout>
 }
 
 type Translate = (en: string, fa: string) => string
