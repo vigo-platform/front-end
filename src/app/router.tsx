@@ -26,6 +26,7 @@ const ForgotPasswordPage = lazy(() => import('../features/auth/pages/ForgotPassw
 const AdminDashboardPage = lazy(() => import('../features/admin/pages/AdminDashboardPage'))
 const PurchaseHistoryPage = lazy(() => import('../features/purchases/pages/PurchaseHistoryPage'))
 const OrderCheckoutPage = lazy(() => import('../features/purchases/pages/OrderCheckoutPage'))
+const AssessmentPage = lazy(() => import('../features/assessment/pages/AssessmentPage'))
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { isAuthenticated, isInitializing } = useAuth()
@@ -76,9 +77,9 @@ function AppRouter() {
               <Route path="subscriptions" element={<PurchaseHistoryPage view="subscriptions" />} />
               <Route path="workouts" element={<Navigate to="/_preview/athlete" replace />} />
               <Route path="workouts/:workoutId" element={<Navigate to="/_preview/athlete" replace />} />
-              <Route path="coaches" element={<CoachDirectoryPage />} />
-              <Route path="coaches/:coachId" element={<CoachProfilePage />} />
-              <Route path="coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage />} />
+              <Route path="coaches" element={<CoachDirectoryPage workspace />} />
+              <Route path="coaches/:coachId" element={<CoachProfilePage workspace />} />
+              <Route path="coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage workspace />} />
             </Route>
             <Route path="/_preview/admin" element={<PreviewWorkspaceRoute role="ADMIN" />}>
               <Route index element={<AdminDashboardPage />} />
@@ -113,11 +114,15 @@ function AppRouter() {
         <Route path="/athlete/profile" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/settings" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/notifications" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
+        <Route path="/athlete/coaches" element={<RequireAuth allowedRoles={['ATHLETE']}><CoachDirectoryPage workspace /></RequireAuth>} />
+        <Route path="/athlete/coaches/:coachId" element={<RequireAuth allowedRoles={['ATHLETE']}><CoachProfilePage workspace /></RequireAuth>} />
+        <Route path="/athlete/coaches/:coachId/plans/:planId" element={<RequireAuth allowedRoles={['ATHLETE']}><CoachPlanDetailPage workspace /></RequireAuth>} />
         <Route path="/athlete/files" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteDashboardPage /></RequireAuth>} />
         <Route path="/athlete/purchases" element={<RequireAuth allowedRoles={['ATHLETE']}><Navigate to="/athlete/orders" replace /></RequireAuth>} />
         <Route path="/athlete/orders" element={<RequireAuth allowedRoles={['ATHLETE']}><PurchaseHistoryPage view="orders" /></RequireAuth>} />
         <Route path="/athlete/subscriptions" element={<RequireAuth allowedRoles={['ATHLETE']}><PurchaseHistoryPage view="subscriptions" /></RequireAuth>} />
         <Route path="/athlete/orders/:orderId" element={<RequireAuth allowedRoles={['ATHLETE']}><OrderCheckoutPage /></RequireAuth>} />
+        <Route path="/athlete/orders/:orderId/assessment" element={<RequireAuth allowedRoles={['ATHLETE']}><AssessmentPage mode="athlete" /></RequireAuth>} />
         <Route path="/workouts" element={<Navigate to="/athlete" replace />} />
         <Route path="/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><Navigate to="/athlete" replace /></RequireAuth>} />
         <Route path="/coaches" element={<CoachDirectoryPage />} />
@@ -134,6 +139,7 @@ function AppRouter() {
         <Route path="/coach/plans/archived" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/athletes" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/subscriptions" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach/subscriptions/:subscriptionId/assessment" element={<RequireAuth allowedRoles={['COACH']}><AssessmentPage mode="coach" /></RequireAuth>} />
         <Route path="/coach/delivery" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/files" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
         <Route path="/coach/notifications" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />

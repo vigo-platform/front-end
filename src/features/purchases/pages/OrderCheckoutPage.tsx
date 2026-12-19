@@ -105,7 +105,7 @@ function OrderCheckoutPage({ admin = false }: { admin?: boolean }) {
               <section className="rounded-3xl border border-success-border bg-success-surface p-6 sm:p-8">
                 <h2 className="text-lg font-bold text-fg">{t('orderCheckout.purchaseCompleted')}</h2>
                 <p className="mt-2 text-sm leading-6 text-fg-secondary">{t('orderCheckout.activationConfirmed')}</p>
-                {!admin && <Link to="/athlete/subscriptions" className="mt-4 inline-flex rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-on-brand">{t('orderCheckout.viewSubscriptions')}</Link>}
+                {!admin && <div className="mt-4 flex flex-wrap gap-3"><Link to="/athlete/subscriptions" className="inline-flex min-h-11 items-center rounded-full border border-border-default px-5 text-sm font-bold text-fg">{t('orderCheckout.viewSubscriptions')}</Link><Link to={`/athlete/orders/${orderId}/assessment`} className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-sm font-bold text-on-brand">{t('assessment.start')}</Link></div>}
               </section>
             ) : !admin ? (
               <section className="rounded-3xl border border-border-default bg-surface p-6 sm:p-8">

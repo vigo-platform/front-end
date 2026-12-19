@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../shared/api/client'
 import { useAuth } from '../../auth/context/auth-context'
@@ -9,6 +9,7 @@ export default function PurchasePlanAction({ planId }: { planId: number }) {
   const { t } = useTranslation()
   const { accessToken, user, isPreview } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null)
@@ -20,7 +21,7 @@ export default function PurchasePlanAction({ planId }: { planId: number }) {
       <section className="rounded-3xl border border-border-default bg-surface p-5 sm:p-7">
         <h2 className="text-lg font-bold text-fg">{t('purchaseAction.title')}</h2>
         <p className="mt-2 text-sm leading-6 text-fg-secondary">{t('purchaseAction.signInDescription')}</p>
-        <Link to="/login" className="mt-4 inline-flex rounded-full bg-brand px-5 py-3 text-sm font-bold text-on-brand">{t('auth.login')}</Link>
+        <Link to="/login" state={{ from: location.pathname }} className="mt-4 inline-flex rounded-full bg-brand px-5 py-3 text-sm font-bold text-on-brand">{t('auth.login')}</Link>
       </section>
     )
   }

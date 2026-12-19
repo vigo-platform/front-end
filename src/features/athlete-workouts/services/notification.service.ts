@@ -1,38 +1,19 @@
-import { apiRequest } from '../../../shared/api/client'
+import { notificationService as sharedNotificationService } from '../../notifications/services/notification.service'
+import type { NotificationItem } from '../../notifications/types/notification.types'
 
-export interface AthleteNotification {
-  id: string
-  title: string
-  body: string
-  created_at: string
-  read_at: string | null
-}
-
-interface NotificationPage {
-  items: AthleteNotification[]
-  page: number
-  size: number
-}
-
-interface UnreadCount {
-  unread_count: number
-}
-
-const auth = (accessToken: string) => ({ headers: { Authorization: `Bearer ${accessToken}` } })
+export type AthleteNotification = NotificationItem
 
 export const notificationService = {
   async list(accessToken: string, page = 0, size = 20) {
-    const query = new URLSearchParams({ page: String(page), size: String(size) })
-    return (await apiRequest<NotificationPage>(`/api/v1/notification/notifications?${query}`, auth(accessToken))).data
+    return sharedNotificationService.getNotifications(accessToken, page, size)
   },
+
   async unreadCount(accessToken: string) {
-    const result = (await apiRequest<UnreadCount>('/api/v1/notification/notifications/unread-count', auth(accessToken))).data
+    const result = await sharedNotificationService.getUnreadCount(accessToken)
     return result.unread_count ?? 0
   },
+
   async markRead(accessToken: string, id: string) {
-    return (await apiRequest<null>(`/api/v1/notification/notifications/${encodeURIComponent(id)}/read`, {
-      ...auth(accessToken),
-      method: 'PATCH',
-    })).data
+    return sharedNotificationService.markAsRead(accessToken, id)
   },
 }

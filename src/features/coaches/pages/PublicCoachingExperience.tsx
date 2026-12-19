@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import CoachPublicLayout from '../components/CoachPublicLayout'
+import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { coachService } from '../services/coach.service'
 import { planService } from '../services/plan.service'
 import { getAvatarUrl } from '../utils/avatar'
@@ -12,10 +13,11 @@ import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { CoachProfileSkeleton } from '../../../shared/components/feedback/LoadingStates'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
+import PurchasePlanAction from '../../purchases/components/PurchasePlanAction'
 
 const PAGE_SIZE = 20
 
-function PublicCoachingExperience() {
+function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }) {
   const { t, i18n } = useTranslation()
   const { coachId, planId } = useParams()
   const { isPreview } = useAuth()
@@ -30,7 +32,7 @@ function PublicCoachingExperience() {
   const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
   const locale = fa ? 'fa-IR' : 'en-US'
   const tr = (en: string, faText: string) => fa ? faText : en
-  const coachesPath = isPreview ? '/_preview/athlete/coaches' : '/coaches'
+  const coachesPath = isPreview ? '/_preview/athlete/coaches' : workspace ? '/athlete/coaches' : '/coaches'
   const number = (value: number) => formatNumber(value, locale)
   const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${pageNumber}-${retry}`
   const loading = requestState.key !== requestKey || !requestState.done
@@ -80,8 +82,8 @@ function PublicCoachingExperience() {
   const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
 
-  return (
-    <CoachPublicLayout title={pageTitle} wide={!coachId || !planId}>
+  const experience = (
+
       <main className={`coach-directory-page inner-page ${coachId && !planId ? 'coach-profile-page' : ''} ${fa ? 'font-vazirmatn' : 'font-manrope'}`}>
         {!coachId ? (
           <>
@@ -154,7 +156,7 @@ function PublicCoachingExperience() {
         ) : planId ? (
           <>
             <Link to={`${coachesPath}/${coachId}`} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coach', 'بازگشت به مربی')}</Link>
-            {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} /> : null}
+            {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} isPreview={isPreview} /> : null}
           </>
         ) : (
           <>
@@ -164,8 +166,10 @@ function PublicCoachingExperience() {
         )}
         <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3 text-sm font-semibold text-muted"><span>VIGO · Coaching</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>
       </main>
-    </CoachPublicLayout>
-  )
+    )
+  return workspace
+    ? <AthleteWorkspaceShell active="coaches"><div className="coach-public-design">{experience}</div></AthleteWorkspaceShell>
+    : <CoachPublicLayout title={pageTitle} wide={!coachId || !planId}>{experience}</CoachPublicLayout>
 }
 
 type Translate = (en: string, fa: string) => string
@@ -417,8 +421,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
   </>
 }
 
-function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale: string; tr: Translate }) {
-  const review = useRef<HTMLDialogElement>(null)
+function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDetail; locale: string; tr: Translate; isPreview: boolean }) {
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const days = (value: number) => tr(`${number(value)} days`, `${number(value)} روز`)
   const title = plan.title || tr('Coaching plan', 'برنامه مربیگری')
@@ -445,8 +448,11 @@ function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale
         {(plan.duration_days != null || plan.first_delivery_days != null) && <dl className="mb-4 grid divide-y divide-border-default">{timing.map(item => item.value != null && <div key={item.icon} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
           <dt className="inline-flex items-center gap-2 font-bold text-muted"><Icon name={item.icon} size={17} />{item.label}</dt><dd className="font-extrabold">{days(item.value)}</dd>
         </div>)}</dl>}
-        <button type="button" className={`${action} w-full justify-between`} onClick={() => review.current?.showModal()}>{tr('Review this plan', 'بررسی نهایی برنامه')}<span className={arrow}><Icon name="right" size={17} /></span></button>
-        <p className="mt-3 text-center text-sm text-muted">{tr('Online checkout isn’t available in this preview.', 'پرداخت آنلاین در این پیش‌نمایش در دسترس نیست.')}</p>
+        {isPreview ? (
+          <p className="rounded-xl bg-sage px-4 py-3 text-center text-sm leading-6 text-muted">{tr('Purchasing is unavailable in preview mode.', 'امکان خرید در حالت پیش‌نمایش وجود ندارد.')}</p>
+        ) : (
+          <PurchasePlanAction planId={plan.id} />
+        )}
       </div>
     </aside>
     {(hasOverview || hasDetails) && <div className="grid min-w-0 gap-4 lg:col-start-1 lg:row-start-2">
@@ -466,14 +472,7 @@ function PlanDetails({ plan, locale, tr }: { plan: CoachPublicPlanDetail; locale
         {!!plan.general_fields?.length && <div className={`${plan.features?.length ? 'mt-4' : ''} rounded-xl bg-sage p-3 sm:p-4`}><h3 className="mb-2 font-extrabold">{tr('Plan specifications', 'مشخصات برنامه')}</h3><Fields fields={plan.general_fields} t={tr} locale={locale} /></div>}
       </Block>}
     </div>}
-    <dialog ref={review} aria-labelledby="plan-review-title" className="m-auto w-[min(32rem,calc(100%_-_2rem))] rounded-2xl border border-edge bg-panel p-5 text-ink backdrop:bg-black/65 sm:p-6">
-      <h2 id="plan-review-title" className="text-xl font-extrabold">{tr('Review your plan', 'بررسی نهایی برنامه')}</h2>
-      <div className="mt-4 rounded-xl bg-sage p-4"><h3 dir="auto" className="mb-2 font-extrabold break-words">{title}</h3><PlanMoney plan={plan} tr={tr} locale={locale} />
-        {timing.map(item => item.value != null && <p key={item.icon} className="mt-2 text-sm text-muted">{item.label}: {days(item.value)}</p>)}
-      </div>
-      <p className="mt-3 text-sm leading-6 text-muted">{tr('This is a preview. No order has been placed and you won’t be charged.', 'این فقط پیش‌نمایش است. سفارشی ثبت نشده و مبلغی پرداخت نمی‌شود.')}</p>
-      <form method="dialog" className="mt-4"><button autoFocus className={outline}>{tr('Back to plan', 'بازگشت به برنامه')}</button></form>
-    </dialog>
+
   </div>
 }
 

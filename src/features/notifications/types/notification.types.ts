@@ -1,5 +1,5 @@
 export interface NotificationItem {
-  id: number
+  id: string
   title: string
   body: string
   created_at: string

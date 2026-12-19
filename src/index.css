@@ -206,7 +206,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 }
 
 :root {
-  --auth-visual-background: url('/auth-background.png');
+  --auth-visual-background: url('/auth-background.webp');
 }
 
 /* Public coaching experience — Vigo visual language */
@@ -348,7 +348,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 .auth-redesign__visual-image,
 .auth-redesign__visual-overlay { position: absolute; inset: 0; }
 .auth-redesign__visual-image {
-  background: url('/auth-background.png') center / cover no-repeat;
+  background: url('/auth-background.webp') center / cover no-repeat;
   filter: saturate(.72);
 }
 .auth-redesign__visual-overlay {
