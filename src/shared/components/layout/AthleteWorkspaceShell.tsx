@@ -3,19 +3,20 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../../features/auth/context/auth-context'
 
-type Section = 'overview' | 'files' | 'notifications' | 'profile' | 'orders' | 'subscriptions' | 'settings'
+type Section = 'overview' | 'files' | 'notifications' | 'profile' | 'orders' | 'subscriptions' | 'settings' | 'coaches'
 
 function Pulse() {
   return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l2.2-6 4.1 12 2.2-6H21"/></svg>
 }
 
-function Glyph({ type }: { type: 'user' | 'bell' | 'file' | 'purchase' | 'settings' }) {
+function Glyph({ type }: { type: 'user' | 'bell' | 'file' | 'purchase' | 'settings' | 'coach' }) {
   const paths = {
     settings: <><circle cx="12" cy="12" r="3"/><path d="M19 13.5a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2.8-2.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1L7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.8 2.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></>,
     user: <><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></>,
     bell: <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>,
     file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></>,
     purchase: <><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></>,
+    coach: <><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"/></>,
   }
   return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type]}</svg>
 }
@@ -26,11 +27,12 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
   const [drawer, setDrawer] = useState(false)
   const isFa = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const root = isPreview ? '/_preview/athlete' : '/athlete'
-  const nav: { key: Section; to: string; label: string; icon: 'overview' | 'file' | 'bell' | 'user' | 'purchase' | 'settings' }[] = [
+  const nav: { key: Section; to: string; label: string; icon: 'overview' | 'file' | 'bell' | 'user' | 'purchase' | 'settings' | 'coach' }[] = [
     { key: 'overview', to: root, label: 'athleteDashboard.overview', icon: 'overview' },
     { key: 'files', to: root + '/files', label: 'athleteDashboard.myFiles', icon: 'file' },
     { key: 'orders', to: root + '/orders', label: 'navigation.orders', icon: 'purchase' },
     { key: 'subscriptions', to: root + '/subscriptions', label: 'navigation.subscriptions', icon: 'purchase' },
+    { key: 'coaches', to: root + '/coaches', label: 'navigation.discoverCoaches', icon: 'coach' },
     { key: 'notifications', to: root + '/notifications', label: 'athleteDashboard.notifications', icon: 'bell' },
     { key: 'profile', to: root + '/profile', label: 'athleteDashboard.profile', icon: 'user' },
     { key: 'settings', to: root + '/settings', label: 'navigation.settings', icon: 'settings' },
@@ -51,7 +53,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
             <small>{t('navigation.main')}</small>
             {nav.map(item => (
               <Link key={item.key} to={item.to} aria-current={item.key === active ? 'page' : undefined} onClick={() => setDrawer(false)} className={`athlete-nav-item ${item.key === active ? 'active' : ''}`}>
-                <span className="athlete-nav-icon">{item.icon === 'overview' ? <Pulse /> : <Glyph type={item.icon === 'settings' ? 'settings' : item.icon === 'file' ? 'file' : item.icon === 'bell' ? 'bell' : item.icon === 'purchase' ? 'purchase' : 'user'} />}</span>
+                <span className="athlete-nav-icon">{item.icon === 'overview' ? <Pulse /> : <Glyph type={item.icon === 'settings' ? 'settings' : item.icon === 'file' ? 'file' : item.icon === 'bell' ? 'bell' : item.icon === 'purchase' ? 'purchase' : item.icon === 'coach' ? 'coach' : 'user'} />}</span>
                 <span>{t(item.label)}</span>
               </Link>
             ))}
