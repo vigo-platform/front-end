@@ -168,7 +168,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
       </main>
     )
   return workspace
-    ? <AthleteWorkspaceShell active="coaches">{experience}</AthleteWorkspaceShell>
+    ? <AthleteWorkspaceShell active="coaches"><div className="coach-public-design">{experience}</div></AthleteWorkspaceShell>
     : <CoachPublicLayout title={pageTitle} wide={!coachId || !planId}>{experience}</CoachPublicLayout>
 }
 
