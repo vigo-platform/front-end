@@ -33,7 +33,7 @@ const previewSubs: CoachSubscription[] = [
   { subscription_id: 103, athlete_id: 503, athlete_display_name: 'امیرحسین نوری', plan_id: 10, plan_title: 'فیتنس حرفه‌ای', subscription_status: 'ACTIVE', starts_at: '2026-11-20', ends_at: '2026-12-20', delivery_status: 'DELIVERED', program_revision: 1, program_assigned_at: '2026-11-21' },
 ]
 const previewFiles: CoachFile[] = [
-  { file_id: 'preview-file-001', coach_id: 123, athlete_id: 502, category: 'TRAINING', title: 'برنامه تمرینی مهسا', description: 'برنامه ماه دوم', latest_version: 2, content_type: 'application/pdf', size_bytes: 204800, created_at: '2026-11-25T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' },
+  { file_id: 'preview-file-001', coach_id: 123, athlete_id: '9c279da3-4441-4cc3-aa46-f6fbe3293b45', category: 'WORKOUT', title: 'برنامه تمرینی مهسا', description: 'برنامه ماه دوم', latest_version: 2, content_type: 'application/pdf', size_bytes: 204800, created_at: '2026-11-25T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' },
   { file_id: 'preview-file-002', coach_id: 123, athlete_id: null, category: 'NUTRITION', title: 'راهنمای تغذیه پایه', description: 'راهنمای عمومی', latest_version: 1, content_type: 'application/pdf', size_bytes: 438200, created_at: '2026-11-20T10:00:00Z', updated_at: '2026-11-20T10:00:00Z' },
 ]
 const previewNotes: NotificationItem[] = [
