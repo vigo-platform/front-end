@@ -64,6 +64,9 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   const subscriptionId = mode === 'coach' ? Number(rawSubscriptionId) : subscription?.subscriptionId ?? 0
 
   const load = useCallback(async () => {
+    // Defer state updates until after the calling effect has completed.
+    await Promise.resolve()
+
     if (!accessToken) {
       setLoading(false)
       setError(t('assessment.errorDescription'))
@@ -131,13 +134,13 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
     } finally {
       if (activeRequest.current) setLoading(false)
     }
-  }, [accessToken, mode, orderId, rawSubscriptionId, reloadKey, t])
+  }, [accessToken, mode, orderId, rawSubscriptionId, t])
 
   useEffect(() => {
     activeRequest.current = true
     void load()
     return () => { activeRequest.current = false }
-  }, [load])
+  }, [load, reloadKey])
 
   const requiredCount = assessment?.requiredCount ?? 0
   const answeredRequiredCount = useMemo(() => assessment?.questions.filter(question =>
