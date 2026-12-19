@@ -17,7 +17,14 @@ function LoginPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const returnTo = (location.state as { from?: string } | null)?.from
+  const requestedReturn = (location.state as {
+    from?: string | { pathname?: string; search?: string; hash?: string }
+  } | null)?.from
+  const returnTo = typeof requestedReturn === 'string'
+    ? requestedReturn
+    : requestedReturn?.pathname
+      ? `${requestedReturn.pathname}${requestedReturn.search ?? ''}${requestedReturn.hash ?? ''}`
+      : undefined
   const { signIn } = useAuth()
 
   const { config, settings, isLoading: isConfigLoading, error: configError } =
