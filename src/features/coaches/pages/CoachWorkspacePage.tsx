@@ -37,9 +37,9 @@ const previewFiles: CoachFile[] = [
   { file_id: 'preview-file-002', coach_id: 123, athlete_id: null, category: 'NUTRITION', title: 'راهنمای تغذیه پایه', description: 'راهنمای عمومی', latest_version: 1, content_type: 'application/pdf', size_bytes: 438200, created_at: '2026-11-20T10:00:00Z', updated_at: '2026-11-20T10:00:00Z' },
 ]
 const previewNotes: NotificationItem[] = [
-  { id: 1, title: 'اشتراک جدید', body: 'سارا احمدی پلن فیتنس حرفه‌ای را خریداری کرد.', created_at: '2026-12-04T10:00:00Z', read_at: null },
-  { id: 2, title: 'برنامه تحویل داده شد', body: 'نسخه دوم برنامه مهسا کریمی با موفقیت ثبت شد.', created_at: '2026-12-03T08:30:00Z', read_at: '2026-12-03T09:00:00Z' },
-  { id: 3, title: 'اشتراک جدید', body: 'نسترن محمدی به پلن شروع قدرتمند پیوست.', created_at: '2026-12-02T15:20:00Z', read_at: null },
+  { id: '1', title: 'اشتراک جدید', body: 'سارا احمدی پلن فیتنس حرفه‌ای را خریداری کرد.', created_at: '2026-12-04T10:00:00Z', read_at: null },
+  { id: '2', title: 'برنامه تحویل داده شد', body: 'نسخه دوم برنامه مهسا کریمی با موفقیت ثبت شد.', created_at: '2026-12-03T08:30:00Z', read_at: '2026-12-03T09:00:00Z' },
+  { id: '3', title: 'اشتراک جدید', body: 'نسترن محمدی به پلن شروع قدرتمند پیوست.', created_at: '2026-12-02T15:20:00Z', read_at: null },
 ]
 const serviceNames: Record<string, string> = { WORKOUT: 'تمرین', NUTRITION: 'تغذیه', SUPPLEMENT: 'مکمل', CHAT_SUPPORT: 'پشتیبانی چت' }
 const pageNames: Record<Page, string> = { athletes: 'athleteManagement:athletes', dashboard: 'coachWorkspace.pageNames.dashboard', profile: 'coachWorkspace.pageNames.profile', plans: 'coachWorkspace.pageNames.plans', 'create-plan': 'coachWorkspace.pageNames.createPlan', archived: 'coachWorkspace.pageNames.archived', subscriptions: 'coachWorkspace.pageNames.subscriptions', delivery: 'coachWorkspace.pageNames.delivery', files: 'coachWorkspace.pageNames.files', notifications: 'coachWorkspace.pageNames.notifications', settings: 'coachWorkspace.pageNames.settings' }
