@@ -309,8 +309,8 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-sm font-bold text-fg">{amountLabel(subscription.amount, subscription.currency, i18n.language)}</span>
                   <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{subscription.status}</span>
-                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-sm font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
-                  {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="text-sm font-bold text-success-fg hover:underline">{t('assessment.start')} →</Link>}
+                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-bold text-on-brand shadow-sm transition hover:bg-brand-hover">{t('purchaseHistory.viewOrder')} →</Link>}
+                  {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="inline-flex min-h-10 items-center justify-center rounded-full bg-brand px-4 py-2 text-sm font-bold text-on-brand shadow-sm transition hover:bg-brand-hover">{t('assessment.start')} →</Link>}
                 </div>
               </article>
             ))}
