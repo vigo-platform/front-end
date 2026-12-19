@@ -125,8 +125,6 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
       const apiError = requestError instanceof ApiError ? requestError : null
       if (apiError?.status === 404) {
         setNotFound(true)
-      } else if (apiError?.status === 501) {
-        setError(t('assessment.unavailable'))
       } else {
         setError(apiError?.serverMessage || t('assessment.errorDescription'))
       }
@@ -238,6 +236,18 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
       setError(t('assessment.missingRequired'))
       return
     }
+    const invalidIntegers = assessment.questions.filter(question => {
+      if (question.type !== 'INTEGER') return false
+      const value = answers[question.code]
+      return typeof value !== 'number' || !Number.isInteger(value) ||
+        (question.min !== null && value < question.min) ||
+        (question.max !== null && value > question.max)
+    })
+    if (invalidIntegers.length) {
+      setFieldErrors(Object.fromEntries(invalidIntegers.map(question => [question.code, 'INVALID_RANGE'])))
+      setError(t('assessment.validationError'))
+      return
+    }
     void sendRequest({
       action: 'SUBMIT',
       formVersion: assessment.formVersion,
@@ -343,7 +353,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
                       {mode === 'coach' ? (
                         <p className="rounded-xl bg-surface-subtle px-4 py-3 text-sm font-semibold text-fg">{value ?? t('assessment.noAnswer')}</p>
                       ) : (
-                        <input type="number" inputMode="numeric" min={question.min ?? undefined} max={question.max ?? undefined} step={1} value={value ?? ''} placeholder={t('assessment.integerPlaceholder')} onChange={event => updateAnswer(question, event.target.value)} className="h-12 w-full rounded-xl border border-border-default bg-surface-subtle px-4 text-sm text-fg outline-none transition focus:border-brand" />
+                        <input type="text" inputMode="numeric" pattern="[0-9۰-۹٠-٩]*" value={value ?? ''} placeholder={t('assessment.integerPlaceholder')} onChange={event => updateAnswer(question, event.target.value)} className="h-12 w-full rounded-xl border border-border-default bg-surface-subtle px-4 text-sm text-fg outline-none transition focus:border-brand" />
                       )}
                       {question.min !== null && question.max !== null && <p className="mt-2 text-xs text-fg-muted">{t('assessment.minMax', { min: question.min, max: question.max })}</p>}
                     </div>
