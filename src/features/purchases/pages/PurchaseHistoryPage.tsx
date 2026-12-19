@@ -165,9 +165,9 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
     : (t('purchaseHistory.subscriptionsDescription'))
 
   const content = (
-    <div className="mx-auto w-full max-w-[1180px] space-y-6">
+    <div className="w-full space-y-6">
       <header>
-        <p className="text-[9px] font-bold uppercase tracking-[1.5px] text-success-fg">{t('purchaseHistory.account')}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-success-fg">{t('purchaseHistory.account')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">{title}</h1>
         <p className="mt-2 text-sm text-fg-secondary">{subtitle}</p>
       </header>
@@ -175,10 +175,10 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
       <section className="rounded-3xl border border-border-default bg-surface p-4 sm:p-6">
         {!isOrders && (
           <div className="flex flex-wrap gap-2 border-b border-border-default pb-4">
-            <button type="button" aria-pressed={subscriptionTab === 'active'} onClick={() => changeSubscriptionTab('active')} className={`rounded-full px-4 py-2.5 text-xs font-bold transition ${subscriptionTab === 'active' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
+            <button type="button" aria-pressed={subscriptionTab === 'active'} onClick={() => changeSubscriptionTab('active')} className={`rounded-full px-4 py-2.5 text-sm font-bold transition ${subscriptionTab === 'active' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
               {t('purchaseHistory.activeSubscriptions')}
             </button>
-            <button type="button" aria-pressed={subscriptionTab === 'past'} onClick={() => changeSubscriptionTab('past')} className={`rounded-full px-4 py-2.5 text-xs font-bold transition ${subscriptionTab === 'past' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
+            <button type="button" aria-pressed={subscriptionTab === 'past'} onClick={() => changeSubscriptionTab('past')} className={`rounded-full px-4 py-2.5 text-sm font-bold transition ${subscriptionTab === 'past' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
               {t('purchaseHistory.pastSubscriptions')}
             </button>
           </div>
@@ -186,14 +186,14 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
 
         {isOrders && (
           <form onSubmit={applyFilters} className="grid gap-3 rounded-2xl bg-surface-subtle p-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div ref={statusFilterRef} className="relative text-[10px] font-semibold text-fg-secondary">
+            <div ref={statusFilterRef} className="relative text-sm font-semibold text-fg-secondary">
               <span>{t('purchaseHistory.orderStatus')}</span>
               <button
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={statusMenuOpen}
                 onClick={() => setStatusMenuOpen((open) => !open)}
-                className="mt-1 flex h-10 w-full items-center justify-between rounded-lg border border-border-default bg-surface px-3 text-xs font-medium text-fg shadow-sm transition hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="mt-1 flex h-10 w-full items-center justify-between rounded-lg border border-border-default bg-surface px-3 text-sm font-medium text-fg shadow-sm transition hover:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               >
                 <span>{filterDraft.status || t('purchaseHistory.allStatuses')}</span>
                 <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`h-4 w-4 text-fg-muted transition-transform ${statusMenuOpen ? 'rotate-180' : ''}`}>
@@ -220,7 +220,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                           setFilterDraft((value) => ({ ...value, status: option.value }))
                           setStatusMenuOpen(false)
                         }}
-                        className={`flex min-h-9 w-full items-center justify-between rounded-lg px-3 text-right text-xs transition ${selected ? 'bg-brand/10 font-bold text-fg' : 'text-fg-secondary hover:bg-surface-muted hover:text-fg'}`}
+                        className={`flex min-h-9 w-full items-center justify-between rounded-lg px-3 text-right text-sm transition ${selected ? 'bg-brand/10 font-bold text-fg' : 'text-fg-secondary hover:bg-surface-muted hover:text-fg'}`}
                       >
                         <span>{option.label}</span>
                         {selected && <span aria-hidden="true" className="text-sm font-bold text-brand">✓</span>}
@@ -240,7 +240,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
               ['amount', t('purchaseHistory.exactAmount'), 0],
               ['currency', t('purchaseHistory.currencyPlaceholder'), null],
             ] as [string, string, number | null][]).map(([key, label, min]) => (
-              <label key={key} className="text-[10px] font-semibold text-fg-secondary">
+              <label key={key} className="text-sm font-semibold text-fg-secondary">
                 {label}
                 <input
                   value={filterDraft[key as keyof typeof filterDraft]}
@@ -251,13 +251,13 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                   maxLength={key === 'title' ? 100 : key === 'currency' ? 3 : undefined}
                   pattern={key === 'currency' ? '[A-Z]{3}' : undefined}
                   placeholder={key === 'currency' ? 'IRR' : undefined}
-                  className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-xs text-fg"
+                  className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-sm text-fg"
                 />
               </label>
             ))}
             <div className="flex items-end gap-2">
-              <button type="submit" className="h-10 rounded-full bg-brand px-4 text-xs font-bold text-on-brand">{t('purchaseHistory.applyFilters')}</button>
-              <button type="button" onClick={clearFilters} className="h-10 rounded-full border border-border-default px-4 text-xs font-semibold text-fg-secondary">{t('purchaseHistory.clear')}</button>
+              <button type="submit" className="h-10 rounded-full bg-brand px-4 text-sm font-bold text-on-brand">{t('purchaseHistory.applyFilters')}</button>
+              <button type="button" onClick={clearFilters} className="h-10 rounded-full border border-border-default px-4 text-sm font-semibold text-fg-secondary">{t('purchaseHistory.clear')}</button>
             </div>
           </form>
         )}
@@ -270,7 +270,7 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 ? (t('purchaseHistory.activeSubscriptions'))
                 : (t('purchaseHistory.expiredCancelledSubscriptions'))}
           </h2>
-          <span className="text-[10px] text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalElements)} {t('purchaseHistory.items')}</span>
+          <span className="text-sm text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalElements)} {t('purchaseHistory.items')}</span>
         </div>
 
         {loading ? (
@@ -284,14 +284,14 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
                 <article key={order.orderId} className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-fg">{order.plan.title}</p>
-                    <p className="mt-1 text-[10px] text-fg-muted">#{order.orderId} · {new Date(order.createdAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US')}</p>
+                    <p className="mt-1 text-sm text-fg-muted">#{order.orderId} · {new Date(order.createdAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US')}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-sm font-bold text-fg">{amountLabel(order.plan.amount, order.plan.currency, i18n.language)}</span>
-                    <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${order.status === 'SETTLED' && order.subscriptionActivationStatus === 'ACTIVATED' ? 'bg-success-surface text-success-fg' : 'bg-warning-surface text-warning-fg'}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${order.status === 'SETTLED' && order.subscriptionActivationStatus === 'ACTIVATED' ? 'bg-success-surface text-success-fg' : 'bg-warning-surface text-warning-fg'}`}>
                       {order.subscriptionActivationStatus === 'ACTIVATED' ? (t('purchaseHistory.activated')) : order.status}
                     </span>
-                    {!isPreview && <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.details')} →</Link>}
+                    {!isPreview && <Link to={`${admin ? '/admin/orders' : '/athlete/orders'}/${order.orderId}`} className="text-sm font-bold text-success-fg hover:underline">{t('purchaseHistory.details')} →</Link>}
                   </div>
                 </article>
               ))}
@@ -303,14 +303,14 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
               <article key={subscription.subscriptionId} className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-fg">{subscription.planTitle}</p>
-                  <p className="mt-1 text-[10px] text-fg-muted">#{subscription.subscriptionId} · {subscription.startsAt ? new Date(subscription.startsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'} – {subscription.endsAt ? new Date(subscription.endsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'}</p>
-                  {subscription.planArchived && <p className="mt-1 text-[10px] text-warning-fg">{t('purchaseHistory.archivedPlanNote')}</p>}
+                  <p className="mt-1 text-sm text-fg-muted">#{subscription.subscriptionId} · {subscription.startsAt ? new Date(subscription.startsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'} – {subscription.endsAt ? new Date(subscription.endsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'}</p>
+                  {subscription.planArchived && <p className="mt-1 text-sm text-warning-fg">{t('purchaseHistory.archivedPlanNote')}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-sm font-bold text-fg">{amountLabel(subscription.amount, subscription.currency, i18n.language)}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{subscription.status}</span>
-                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
-                  {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="text-xs font-bold text-success-fg hover:underline">{t('assessment.start')} →</Link>}
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{subscription.status}</span>
+                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-sm font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
+                  {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="text-sm font-bold text-success-fg hover:underline">{t('assessment.start')} →</Link>}
                 </div>
               </article>
             ))}
@@ -319,10 +319,10 @@ function PurchaseHistoryPage({ admin = false, view = 'orders' }: { admin?: boole
 
         {!loading && !error && totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border-default pt-4">
-            <span className="text-[10px] text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(page + 1)} / {new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalPages)}</span>
+            <span className="text-sm text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(page + 1)} / {new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalPages)}</span>
             <div className="flex gap-2">
-              <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="rounded-full border border-border-default px-4 py-2 text-xs font-semibold disabled:opacity-40">{t('purchaseHistory.previous')}</button>
-              <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-border-default px-4 py-2 text-xs font-semibold disabled:opacity-40">{t('purchaseHistory.next')}</button>
+              <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="rounded-full border border-border-default px-4 py-2 text-sm font-semibold disabled:opacity-40">{t('purchaseHistory.previous')}</button>
+              <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-border-default px-4 py-2 text-sm font-semibold disabled:opacity-40">{t('purchaseHistory.next')}</button>
             </div>
           </div>
         )}
