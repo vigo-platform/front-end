@@ -353,7 +353,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
                       {mode === 'coach' ? (
                         <p className="rounded-xl bg-surface-subtle px-4 py-3 text-sm font-semibold text-fg">{value ?? t('assessment.noAnswer')}</p>
                       ) : (
-                        <input type="text" inputMode="numeric" pattern="[0-9۰-۹٠-٩]*" value={value ?? ''} placeholder={t('assessment.integerPlaceholder')} onChange={event => updateAnswer(question, event.target.value)} className="h-12 w-full rounded-xl border border-border-default bg-surface-subtle px-4 text-sm text-fg outline-none transition focus:border-brand" />
+                        <input type="text" inputMode="numeric" pattern="-?[0-9۰-۹٠-٩]*" value={value ?? ''} placeholder={t('assessment.integerPlaceholder')} onChange={event => updateAnswer(question, event.target.value)} className="h-12 w-full rounded-xl border border-border-default bg-surface-subtle px-4 text-sm text-fg outline-none transition focus:border-brand" />
                       )}
                       {question.min !== null && question.max !== null && <p className="mt-2 text-xs text-fg-muted">{t('assessment.minMax', { min: question.min, max: question.max })}</p>}
                     </div>
@@ -370,7 +370,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
               <p className="text-xs leading-6 text-fg-secondary">{t('assessment.healthPrivacy')}</p>
               {isSubmitted && <p className="text-xs leading-6 text-fg-muted">{t('assessment.submittedNote')}</p>}
               <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-surface-subtle p-4 text-sm leading-6 text-fg">
-                <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="mt-1 h-4 w-4 accent-[var(--color-brand)]" />
+                <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="mt-1 h-4 w-4 accent-brand" />
                 <span><b className="block">{t('assessment.confirmTitle')}</b><span className="mt-1 block text-xs text-fg-secondary">{t('assessment.confirmLabel')}</span></span>
               </label>
               <p className="text-xs text-fg-muted">{t('assessment.confirmDescription')}</p>
