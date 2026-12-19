@@ -263,7 +263,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
 
   const title = t('assessment.title')
   const content = (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mx-auto w-full space-y-6">
       <Link to={mode === 'coach' ? '/coach/subscriptions' : '/athlete/subscriptions'} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-fg-secondary hover:text-fg">
         <span aria-hidden="true">{fa ? '→' : '←'}</span>{t('assessment.back')}
       </Link>
