@@ -3,7 +3,7 @@ import { apiDownload, apiRequest } from '../../../shared/api/client'
 export interface CoachFile {
   file_id: string
   coach_id: number
-  athlete_id: number | null
+  athlete_id: string | null
   category: string
   title: string
   description: string | null
@@ -30,18 +30,28 @@ export const coachFileService = {
     return (await apiRequest<CoachFilePage>(`/api/v1/files?${query}`, auth(token))).data
   },
 
-  async upload(token: string, file: File, data: { title: string; description?: string; category: string; athleteId?: number }) {
+  async upload(token: string, file: File, data: { title: string; description?: string; category: 'WORKOUT' | 'DIET' | 'SUPPLEMENT' | 'OTHER'; athleteId: string }) {
     const body = new FormData()
     body.append('file', file)
     body.append('title', data.title)
     body.append('category', data.category)
     if (data.description) body.append('description', data.description)
-    if (data.athleteId !== undefined) body.append('athlete_id', String(data.athleteId))
+    body.append('athlete_id', data.athleteId)
     return (await apiRequest<CoachFile>('/api/v1/files', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       body,
     })).data
+  },
+
+
+  async uploadSubscriptionProgram(token: string, subscriptionId: string | number, file: File) {
+    const body = new FormData()
+    body.append('file', file)
+    return (await apiRequest<{ file_id: string }>(
+      `/api/v1/coaches/me/subscriptions/${encodeURIComponent(String(subscriptionId))}/program-files`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body },
+    )).data
   },
 
   async update(token: string, id: string, data: { title?: string; description?: string; category?: string }) {
