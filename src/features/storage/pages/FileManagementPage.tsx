@@ -1,5 +1,8 @@
+import PaginatedContent from '../../../shared/pagination/PaginatedContent'
+import Pagination from '../../../shared/pagination/Pagination'
+import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
@@ -46,12 +49,8 @@ function FileManagementPage() {
   const { t, i18n } = useTranslation()
   const { accessToken, user, isPreview } = useAuth()
   const isCoach = user?.role === 'COACH'
-  const [files, setFiles] = useState<StoredFile[]>([])
-  const [page, setPage] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
+  const [listRevision, setListRevision] = useState(0)
   const [category, setCategory] = useState<FileCategory | ''>('')
-  const [isLoading, setIsLoading] = useState(!isPreview)
-  const [loadError, setLoadError] = useState('')
   const [selectedFile, setSelectedFile] = useState<StoredFileDetail | null>(null)
   const [isLoadingDetails, setIsLoadingDetails] = useState(false)
   const [actionMessage, setActionMessage] = useState('')
@@ -72,30 +71,15 @@ function FileManagementPage() {
   const [editCategory, setEditCategory] = useState<FileCategory>('WORKOUT')
   const [isEditing, setIsEditing] = useState(false)
 
-  const loadFiles = useCallback(async () => {
-    if (!accessToken) { setIsLoading(false); return }
-    setIsLoading(true)
-    setLoadError('')
-    try {
-      const result = await storageService.listFiles(accessToken, { category: category || undefined, page, size: PAGE_SIZE })
-      setFiles(result.content ?? [])
-      setTotalPages(result.total_pages ?? 0)
-    } catch (error) {
-      setFiles([])
-      setTotalPages(0)
-      setLoadError(getUserErrorMessage(error, t, 'storage.loadError'))
-    } finally {
-      setIsLoading(false)
-    }
-  }, [accessToken, category, page, t])
-
-  useEffect(() => {
-    const task = window.setTimeout(() => {
-      void loadFiles()
-    }, 0)
-
-    return () => window.clearTimeout(task)
-  }, [loadFiles])
+  const loadPage = useCallback((page: number, signal: AbortSignal) => {
+    if (!accessToken) throw new Error('Missing access token')
+    return storageService.listFiles(accessToken, { category: category || undefined, page, size: PAGE_SIZE }, signal)
+  }, [accessToken, category])
+  const pager = usePaginatedQuery(loadPage, { enabled: !!accessToken && !isPreview, revision: listRevision })
+  const files = pager.data?.content ?? []
+  const isLoading = pager.loading
+  const loadError = pager.error ? getUserErrorMessage(pager.error, t, 'storage.loadError') : ''
+  const loadFiles = () => pager.refresh()
 
   async function openDetails(file: StoredFile) {
     if (!accessToken) return
@@ -140,8 +124,7 @@ function FileManagementPage() {
       setUploadFile(null)
       const input = document.getElementById('storage-upload-file') as HTMLInputElement | null
       if (input) input.value = ''
-      if (page === 0) await loadFiles()
-      else setPage(0)
+      setListRevision(value => value + 1)
     } catch (error) {
       setActionError(getUserErrorMessage(error, t, 'storage.uploadError'))
     } finally {
@@ -168,7 +151,7 @@ function FileManagementPage() {
       if (input) input.value = ''
       const detail = await storageService.getFile(accessToken, selectedFile.file_id)
       setSelectedFile(detail)
-      await loadFiles()
+      setListRevision(value => value + 1)
     } catch (error) {
       setActionError(getUserErrorMessage(error, t, 'storage.versionError'))
     } finally {
@@ -195,7 +178,7 @@ function FileManagementPage() {
       setSelectedFile({ ...selectedFile, ...updated })
       setIsEditing(false)
       setActionMessage(t('storage.updateSuccess'))
-      await loadFiles()
+      setListRevision(value => value + 1)
     } catch (error) {
       setActionError(getUserErrorMessage(error, t, 'storage.updateError'))
     } finally {
@@ -212,7 +195,7 @@ function FileManagementPage() {
       await storageService.deleteFile(accessToken, selectedFile.file_id)
       setSelectedFile(null)
       setActionMessage(t('storage.deleteSuccess'))
-      await loadFiles()
+      setListRevision(value => value + 1)
     } catch (error) {
       setActionError(getUserErrorMessage(error, t, 'storage.deleteError'))
     } finally {
@@ -304,16 +287,17 @@ function FileManagementPage() {
                 <h2 className="text-[17px] font-bold text-fg">{t('storage.files')}</h2>
                 <p className="mt-1 text-[10px] text-fg-muted">{files.length} / {PAGE_SIZE}</p>
               </div>
-              <select value={category} onChange={(event) => { setCategory(event.target.value as FileCategory | ''); setPage(0) }} className="h-9 rounded-full border border-border-default bg-surface-subtle px-3 text-[10px] text-fg outline-none focus:border-brand">
+              <select value={category} onChange={(event) => { setCategory(event.target.value as FileCategory | '') }} className="h-9 rounded-full border border-border-default bg-surface-subtle px-3 text-[10px] text-fg outline-none focus:border-brand">
                 <option value="">{t('storage.allCategories')}</option>
                 {categories.map((item) => <option key={item} value={item}>{t('storage.' + item)}</option>)}
               </select>
             </div>
 
-            {isLoading ? (
+            <PaginatedContent page={pager.page} pendingPage={pager.pendingPage} hasData={!!pager.data}>
+            {isLoading && !pager.data ? (
               <div className="flex min-h-48 items-center justify-center"><Spinner size="lg" className="text-brand-hover" /></div>
-            ) : loadError ? (
-              <div role="alert" className="mt-5 rounded-xl border border-danger-border bg-danger-surface px-4 py-6 text-center text-[11px] text-danger-fg">{loadError}</div>
+            ) : loadError && !pager.data ? (
+              <div role="alert" className="mt-5 rounded-xl border border-danger-border bg-danger-surface px-4 py-6 text-center text-[11px] text-danger-fg">{loadError}<button type="button" className="ms-2 underline" onClick={pager.retry}>{t('ui.Retry')}</button></div>
             ) : files.length === 0 ? (
               <div className="mt-5 rounded-xl border border-dashed border-border-default bg-surface-subtle px-5 py-12 text-center">
                 <p className="text-[12px] font-semibold text-fg">{t('storage.noFiles')}</p>
@@ -336,13 +320,9 @@ function FileManagementPage() {
               </div>
             )}
 
-            <div className="mt-5 flex items-center justify-between border-t border-border-default pt-4">
-              <span className="text-[9px] text-fg-muted">{t('storage.page')} {page + 1} {t('storage.of')} {Math.max(totalPages, 1)}</span>
-              <div className="flex gap-2">
-                <button type="button" disabled={page <= 0 || isLoading} onClick={() => setPage((value) => Math.max(0, value - 1))} className="rounded-full border border-border-default px-3 py-2 text-[9px] font-semibold text-fg disabled:opacity-40">{t('storage.previous')}</button>
-                <button type="button" disabled={page + 1 >= totalPages || isLoading} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-border-default px-3 py-2 text-[9px] font-semibold text-fg disabled:opacity-40">{t('storage.next')}</button>
-              </div>
-            </div>
+            </PaginatedContent>
+            {pager.data && <Pagination className="mt-5 border-t border-border-default" page={pager.page} totalPages={pager.totalPages} range={pager.range} pendingPage={pager.pendingPage} onPageChange={pager.goTo} error={loadError} onRetry={pager.retry}/>}
+
           </div>
 
           <aside className="min-w-0 rounded-[20px] border border-border-default bg-surface p-5 sm:p-6">

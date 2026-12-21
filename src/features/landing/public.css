@@ -20,41 +20,42 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 30;
-  background: color-mix(in srgb, var(--page) 88%, transparent);
-  backdrop-filter: blur(20px);
-  padding-block: 12px;
+  background: transparent;
+  padding-block: 10px;
 }
 .nav-content {
   position: relative;
-  min-height: 66px;
+  min-height: 64px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: clamp(16px, 3vw, 48px);
+  gap: clamp(14px, 2.2vw, 36px);
   padding: 8px 18px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 79%, transparent);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
   color: var(--foreground);
   border: 1px solid var(--border-default);
-  border-radius: 20px;
-  box-shadow: 0 5px 25px rgb(16 23 17 / 5%);
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgb(16 23 17 / 4%);
   font-size: 13px;
   font-weight: 650;
 }
 .nav-brand { display: flex; padding: 6px 6px; align-items: center; }
-.nav-brand img { width: 83px; }
+.nav-brand img { width: 94px; }
 [data-theme='dark'] .nav-brand img { filter: invert(1); }
 .public-nav nav { display: flex; align-items: center; justify-self: center; gap: 4px; min-width: 0; color: var(--foreground-secondary); }
-.public-nav nav a { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; white-space: nowrap; padding: 11px 14px; transition: background .2s, color .2s; }
+.public-nav nav a { display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; white-space: nowrap; padding: 10px 12px; transition: background .2s, color .2s; }
 .public-nav nav a:hover { background: var(--surface-muted); color: var(--foreground); }
-.public-nav nav a[aria-current] { background: var(--success-surface); color: var(--accent-ink); font-weight: 800; }
+.public-nav nav a[aria-current] { background: var(--success-surface); color: var(--accent-ink); font-weight: 750; }
 .nav-actions { display: flex; align-items: center; gap: 12px; }
 .nav-preferences { display: flex; align-items: center; gap: 4px; }
 .nav-actions button {
   width: 38px;
   height: 38px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
   text-transform: uppercase;
   font: 800 12px Manrope, sans-serif;
   color: var(--foreground-secondary);
@@ -74,9 +75,9 @@
   padding: 10px 24px;
   background: var(--brand);
   color: var(--on-brand);
-  border-radius: 13px;
+  border-radius: 11px;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 750;
   transition: background .2s, transform .2s, box-shadow .2s;
 }
 .sport-button svg, .steps-title svg, .hero-arrows svg { width: 20px; height: 20px; flex-shrink: 0; }
@@ -109,7 +110,7 @@
   .nav-actions, .nav-account { gap: 8px; }
   .nav-account { padding-inline-start: 8px; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1080px) {
   .public-nav { padding-block: 8px; }
   .nav-content { display: flex; justify-content: space-between; min-height: 60px; padding: 8px 10px; border-radius: 16px; gap: 8px; }
   .nav-brand img { width: 73px; }
@@ -148,16 +149,12 @@
   .nav-brand img { width: 52px; }
 }
 .coach-application aside {
-  --foreground: var(--sidebar-foreground);
-  --foreground-secondary: #d2ded0;
-  --foreground-muted: var(--sidebar-muted);
-  --surface: var(--sidebar-hover);
-  --border-default: rgb(255 255 255 / 18%);
-  --accent-ink: var(--hero-accent);
-  background: linear-gradient(150deg, rgb(16 23 17 / 85%), var(--sidebar)), url('/images/landing/feature-workout-execution.webp') center / cover;
+  --accent-ink: var(--success-foreground);
+  background: var(--banner-surface);
+  color: var(--foreground);
 }
 .coach-application aside h2 { font-weight: 850; font-size: clamp(28px, 3vw, 42px); line-height: 1.35; }
-.coach-application .text-brand { color: var(--accent-ink); }
+.coach-application aside .text-brand { color: var(--accent-ink); }
 .coach-application button[type='submit'] { border-radius: 12px; }
 .coach-application:dir(rtl) [aria-hidden='true'] { display: inline-flex; scale: -1 1; }
 
@@ -171,3 +168,51 @@
 .nav-dashboard svg {width:15px;height:15px;flex-shrink:0;color:var(--accent-ink);}
 @media(max-width:540px){.nav-dashboard{gap:5px;padding:4px 6px}.nav-user-avatar{width:28px;height:28px}.nav-user-text strong{display:none}.nav-user-text small{font-size:11px}.nav-dashboard svg{display:none}}
 .nav-user-avatar img { width:100%;height:100%;object-fit:cover;border-radius:inherit; }
+
+/* A restrained, floating navigation bar: clean logo, soft tabs, grouped preferences. */
+.public-nav { padding-block: 14px; }
+.nav-content {
+  min-height: 72px;
+  padding-inline: clamp(14px, 2vw, 25px);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 83%, transparent);
+  box-shadow: 0 5px 24px -12px color-mix(in srgb, var(--foreground) 17%, transparent);
+  transition: background .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.public-nav[data-scrolled='true'] .nav-content {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 9px 30px -14px color-mix(in srgb, var(--foreground) 24%, transparent);
+}
+.nav-brand { flex-shrink: 0; padding: 8px 4px; }
+.nav-brand img { width: 101px; }
+.public-nav nav { gap: 5px; }
+.public-nav nav a { min-height: 41px; padding: 10px clamp(9px, 1.15vw, 15px); border-radius: 12px; font-size: 13px; }
+.public-nav nav a[aria-current] { background: var(--success-surface); color: var(--success-foreground); box-shadow: inset 0 0 0 1px var(--success-border); }
+.nav-preferences {
+  gap: 2px; padding: 3px; border: 1px solid var(--border-default); border-radius: 13px;
+  background: color-mix(in srgb, var(--surface-subtle) 86%, transparent);
+}
+.nav-preferences button { width: 34px; height: 34px; border-radius: 9px; }
+.nav-account { gap: 14px; }
+.nav-account .sport-button { min-height: 44px; padding-inline: 16px; border-radius: 13px; }
+.nav-login { color: var(--foreground-secondary); }
+.nav-dashboard { border-radius: 14px; }
+@media (max-width: 1150px) { .nav-account { gap: 8px; } .nav-brand img { width: 87px; } }
+@media (max-width: 1080px) {
+  .public-nav { padding-block: 10px; }
+  .nav-content { min-height: 64px; padding-inline: 12px; border-radius: 18px; }
+  .nav-brand img { width: 78px; }
+  .nav-account .sport-button { min-height: 42px; }
+  .public-nav nav.is-open { padding: 12px; }
+  .public-nav nav a { min-height: 45px; }
+}
+@media (max-width: 540px) {
+  .nav-content { width: calc(100% - 24px); padding-inline: 8px; gap: 5px; }
+  .nav-brand img { width: 63px; }
+  .nav-preferences { padding: 2px; gap: 0; }
+  .nav-preferences button { width: 29px; height: 34px; }
+  .nav-account .sport-button { min-height: 38px; padding-inline: 9px; border-radius: 10px; }
+  .nav-actions { gap: 4px; }
+}
+@media (max-width: 360px) { .nav-brand img { width: 53px; } .nav-account .sport-button { padding-inline: 7px; } .nav-preferences button { width: 27px; } }
+@media (prefers-reduced-motion: reduce) { .nav-content { transition: none; } }

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { moveSlide, resetSlideClock, SLIDE_DURATION, startSlideCountdown } from '../src/features/landing/pages/slideCountdown.ts'
 
 function setup() {
@@ -110,4 +111,16 @@ test('the same slide retains its countdown and arrows wrap in both directions', 
   assert.equal(moveSlide(0, 3, -1), 2)
   assert.equal(moveSlide(2, 3), 0)
   assert.equal(moveSlide(0, 3), 1)
+})
+
+
+test('hero photos crossfade on fixed layers without backdrop filters, masks or transforms', () => {
+  const css = readFileSync(new URL('../src/features/landing/pages/landing.css', import.meta.url), 'utf8')
+  const photoCss = css.slice(css.indexOf('.hero-background {'), css.indexOf('.hero-inner {'))
+  assert.doesNotMatch(photoCss, /(?:backdrop-filter|mask-image|transform|animation):/)
+  assert.match(photoCss, /\.hero-background\s*\{\s*position:\s*absolute;\s*inset:\s*0;/)
+  assert.match(photoCss, /\.hero-photos\s*\{[^}]*width:\s*57%/)
+  assert.match(photoCss, /var\(--banner-surface\) 44%/)
+  assert.match(photoCss, /transition:\s*opacity 0s linear \.6s/)
+  assert.match(photoCss, /\.hero-art\[data-active='true'\]\s*\{[^}]*transition:\s*opacity \.6s ease/)
 })

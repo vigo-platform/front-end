@@ -6,6 +6,7 @@ interface LoadingButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children?: ReactNode
   spinnerClassName?: string
   loadingLabel?: string
+  loadingSize?: 'compact' | 'regular' | 'wide'
   /** For standalone click actions; forms and grouped mutations use controlled loading. */
   onAction?: () => Promise<unknown>
 }
@@ -17,6 +18,7 @@ function LoadingButton({
   className = '',
   spinnerClassName = '',
   loadingLabel,
+  loadingSize,
   onAction,
   onClick,
   ...props
@@ -42,16 +44,16 @@ function LoadingButton({
       onClick={onAction ? () => void runAction() : onClick}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
+      data-loading-size={loadingSize}
       className={`vigo-loading-button ${className}`.trim()}
     >
       <span className="vigo-button-label">{children}</span>
-      {busy && <>
+      {busy && (
         <span className="vigo-button-indicator" aria-hidden="true">
-          <Spinner size="sm" decorative inheritColor className={spinnerClassName} />
+          <Spinner size={loadingLabel || loadingSize === 'compact' ? 'sm' : 'md'} decorative inheritColor className={spinnerClassName} />
           {loadingLabel && <span className="vigo-button-indicator-label">{loadingLabel}</span>}
         </span>
-        <span className="vigo-button-rail" aria-hidden="true" />
-      </>}
+      )}
     </button>
   )
 }

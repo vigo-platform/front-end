@@ -1,6 +1,6 @@
 
 .admin-vigo-root{--av-bg:var(--page);--av-surface:var(--surface);--av-surface-soft:var(--surface-muted);--av-text:var(--foreground);--av-muted:var(--foreground-muted);--av-line:var(--border-default);--av-lime:var(--brand);--av-lime-deep:var(--brand-hover);--av-dark:var(--sidebar);--av-dark-muted:var(--foreground-muted);min-height:100vh;padding:18px;background:var(--page);color:var(--av-text);font-family:inherit;box-sizing:border-box}
-.admin-vigo-shell{display:flex;min-height:calc(100vh - 36px);max-width:1600px;margin:0 auto;overflow:hidden;border:1px solid rgba(255,255,255,.4);border-radius:28px;background:var(--av-bg);box-shadow:0 22px 70px rgba(28,37,31,.18)}
+.admin-vigo-shell{display:flex;min-height:calc(100vh - 36px);max-width:1600px;margin:0 auto;overflow:hidden;border:1px solid var(--border-default);border-radius:28px;background:var(--av-bg);box-shadow:var(--shell-shadow)}
 .admin-vigo-sidebar{width:258px;flex:0 0 258px;min-height:calc(100vh - 36px);padding:28px 20px 20px;background:var(--av-surface);border-inline-end:1px solid var(--av-line);display:flex;flex-direction:column;position:sticky;top:18px;height:calc(100vh - 36px);z-index:60}
 .admin-vigo-brand{display:flex;align-items:center;gap:12px;padding:0 8px 34px}.admin-brand-mark{width:42px;height:42px;border-radius:14px;background:var(--av-lime);color:var(--on-brand);display:grid;place-items:center}.admin-vigo-brand b{font-size:17px;letter-spacing:2px;display:block}.admin-vigo-brand small{display:block;color:var(--av-muted);font-size:10px;margin-top:3px}
 .admin-nav-caption{font-size:9px;font-weight:800;letter-spacing:1.6px;color:var(--av-muted);padding:0 12px;margin:0 0 12px;text-transform:uppercase}.admin-vigo-nav{display:grid;gap:5px}.admin-vigo-nav button{height:43px;border:0;border-radius:13px;padding:0 13px;background:transparent;color:var(--av-muted);display:flex;align-items:center;gap:12px;text-align:start;font:inherit;font-size:11px;font-weight:650;cursor:pointer;transition:background .16s,color .16s}.admin-vigo-nav button span{flex:1}.admin-vigo-nav button:hover{background:var(--av-surface-soft);color:var(--av-text)}.admin-vigo-nav button.active{background:var(--av-lime);color:var(--on-brand)}.admin-vigo-nav button i{font-style:normal;min-width:21px;height:21px;padding:0 5px;border-radius:99px;background:rgba(20,35,20,.12);display:grid;place-items:center;font-size:9px}.account-caption{margin-top:30px}
@@ -31,7 +31,7 @@
 .admin-vigo-content{width:100%;min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 @media(max-width:760px){
  .admin-vigo-root{padding:10px}
- .admin-vigo-shell{height:100%;min-height:0;border:1px solid rgba(255,255,255,.4);border-radius:20px}
+ .admin-vigo-shell{height:100%;min-height:0;border:1px solid var(--border-default);border-radius:20px}
  .admin-vigo-content{padding:20px 14px 24px}
  .admin-vigo-sidebar{position:fixed;inset-block:10px;inset-inline-start:10px;height:calc(100dvh - 20px);min-height:0;border-radius:18px}
 }
@@ -87,3 +87,31 @@
 
 
 .admin-profile-card .profile-big-avatar{object-fit:cover}
+
+/* Admin workspace shares the same theme and surface hierarchy as coach/athlete. */
+.admin-vigo-nav button { border-radius:10px; }
+.admin-vigo-nav button.active { background:var(--success-surface); color:var(--success-foreground); box-shadow:inset 0 0 0 1px var(--success-border); font-weight:750; }
+.admin-hero { background:var(--banner-surface); color:var(--foreground); border:1px solid var(--success-border); border-radius:18px; }
+.admin-hero:before,.admin-hero:after { display:none; }
+.admin-hero-copy p,.admin-hero-mark small { color:var(--foreground-secondary); }
+.admin-hero-secondary { border-color:var(--border-strong); color:var(--foreground); border-radius:10px; }
+.admin-hero-secondary:hover { background:var(--surface-muted); }
+.admin-primary-btn { border-radius:10px; }
+.hero-ring { border-color:var(--success-border); background:var(--success-surface); color:var(--success-foreground); box-shadow:none; }
+.vigo-metric,.admin-panel { border-radius:16px; }
+.vigo-metric.metric-accent { background:var(--success-surface); color:var(--success-foreground); border-color:var(--success-border); }
+.vigo-metric.metric-accent small,.vigo-metric.metric-accent p { color:var(--success-foreground)!important; }
+.admin-quick-grid button>span { background:var(--success-surface); color:var(--success-foreground); }
+@media(min-width:761px) {
+  .admin-vigo-nav button { font-size:13px; }
+  .vigo-metric small,.admin-recent-copy b { font-size:12px; }
+  .vigo-metric p,.admin-recent-copy small { font-size:11px; }
+  .admin-hero-copy p { font-size:13px; }
+}
+/* Fixed columns and logical alignment survive long names and every page swap. */
+.vigo-admin-users-table,.vigo-admin-paged-table { table-layout:fixed; }
+.vigo-admin-users-table th,.vigo-admin-paged-table th { height:48px; padding-block:0; vertical-align:middle; text-align:start; }
+.vigo-admin-users-table td,.vigo-admin-paged-table td { min-width:0; vertical-align:middle; text-align:start; overflow-wrap:anywhere; }
+.vigo-admin-users-table th:last-child,.vigo-admin-users-table td:last-child,.vigo-admin-paged-table th:last-child,.vigo-admin-paged-table td:last-child { text-align:end; }
+.vigo-admin-paged-table .admin-row-actions { justify-content:flex-end; }
+.vigo-admin-paged-table td small { overflow-wrap:anywhere; white-space:normal; }

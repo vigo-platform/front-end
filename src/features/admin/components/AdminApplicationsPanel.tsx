@@ -1,16 +1,17 @@
+import PaginatedContent from '../../../shared/pagination/PaginatedContent'
+import Pagination, { type PaginationProps } from '../../../shared/pagination/Pagination'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useTranslation } from 'react-i18next'
-import type { AdminCoachApplication, AdminPage, CoachApplicationStatus } from '../types/admin.types'
+import type { AdminCoachApplication, CoachApplicationStatus } from '../types/admin.types'
 
 interface Props {
   rows: AdminCoachApplication[]
-  page: AdminPage<AdminCoachApplication>
   loading: boolean
+  hasData: boolean
   status: CoachApplicationStatus | ''
-  pageIndex: number
+  pagination: PaginationProps
   onStatusChange: (value: CoachApplicationStatus | '') => void
-  onPageChange: (value: number) => void
   onSelect: (application: AdminCoachApplication) => void
   onReview: (application: AdminCoachApplication, action: 'approve' | 'reject') => void
   busyId: string | null
@@ -36,7 +37,7 @@ function StatusBadge({ value }: { value: string }) {
   return <span className={'inline-flex rounded-full border px-3 py-1 text-[9px] font-semibold ' + tone}>{t('ui.' + value)}</span>
 }
 
-function AdminApplicationsPanel({ rows, page, loading, status, pageIndex, onStatusChange, onPageChange, onSelect, onReview, busyId, busyAction }: Props) {
+function AdminApplicationsPanel({ rows, loading, hasData, status, pagination, onStatusChange, onSelect, onReview, busyId, busyAction }: Props) {
   const { t, i18n } = useTranslation()
   const fieldClass = 'h-10 rounded-xl border border-border-default bg-surface-subtle px-3 text-[10px] text-fg outline-none focus:border-brand'
 
@@ -59,7 +60,8 @@ function AdminApplicationsPanel({ rows, page, loading, status, pageIndex, onStat
         </label>
       </div>
 
-      {loading && rows.length === 0 ? (
+      <PaginatedContent page={pagination.page} pendingPage={pagination.pendingPage} hasData={hasData}>
+      {loading && !hasData ? (
         <div aria-busy="true" className="grid gap-3 py-5 lg:grid-cols-2">
           {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-44 rounded-2xl"/>)}
         </div>
@@ -99,21 +101,15 @@ function AdminApplicationsPanel({ rows, page, loading, status, pageIndex, onStat
             )
           })}
         </div>
-      ) : (
+      ) : pagination.error && !hasData ? null : (
         <div className="py-16 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-muted text-xl text-fg-muted">✓</span>
           <p className="mt-4 text-[12px] font-semibold text-fg">{t('ui.No coach applications in this queue.')}</p>
         </div>
       )}
+      </PaginatedContent>
 
-      <div className="flex flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[10px] text-fg-muted">{t('ui.{{count}} applications', { count: formatNumber(page.total_elements, i18n.language) })}</p>
-        <div className="flex items-center gap-2">
-          <button type="button" disabled={pageIndex <= 0 || loading} onClick={() => onPageChange(pageIndex - 1)} className="rounded-full border border-border-default px-3.5 py-2 text-[10px] text-fg-secondary disabled:opacity-35">{t('ui.Previous')}</button>
-          <span className="min-w-14 text-center text-[10px] text-fg-secondary">{formatNumber(pageIndex + 1, i18n.language)} / {formatNumber(Math.max(1, page.total_pages), i18n.language)}</span>
-          <button type="button" disabled={pageIndex + 1 >= page.total_pages || loading} onClick={() => onPageChange(pageIndex + 1)} className="rounded-full border border-border-default px-3.5 py-2 text-[10px] text-fg-secondary disabled:opacity-35">{t('ui.Next')}</button>
-        </div>
-      </div>
+      <Pagination {...pagination} className="border-t border-border-default"/>
     </section>
   )
 }

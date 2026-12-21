@@ -13,11 +13,13 @@ interface Props {
   identifier: string
   onIdentifierChange: (value: string) => void
   errorMessage: string
+  retrySeconds: number
+  requestBlocked: boolean
   isLoading: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }
 
-export default function PasswordResetIdentifierStep({ channels, channel, onChannelChange, identifier, onIdentifierChange, errorMessage, isLoading, onSubmit }: Props) {
+export default function PasswordResetIdentifierStep({ channels, channel, onChannelChange, identifier, onIdentifierChange, errorMessage, retrySeconds, requestBlocked, isLoading, onSubmit }: Props) {
   const { t } = useTranslation()
   const isEmail = channel === 'EMAIL'
   return (
@@ -31,8 +33,8 @@ export default function PasswordResetIdentifierStep({ channels, channel, onChann
           dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'} value={identifier}
           onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
           required disabled={isLoading} />
-        <AuthError message={errorMessage} />
-        <AuthButton type="submit" loading={isLoading} loadingLabel={t('auth.sendingCode')}>{t('ui.Send verification code')}</AuthButton>
+        <AuthError message={errorMessage} retrySeconds={retrySeconds} />
+        <AuthButton type="submit" disabled={requestBlocked} loading={isLoading} loadingLabel={t('auth.sendingCode')}>{t('ui.Send verification code')}</AuthButton>
       </form>
       <div className="auth-links-row auth-links-row--center"><span>{t('ui.Remember your password?')} <Link to="/login">{t('ui.Log in')}</Link></span></div>
     </>

@@ -1,6 +1,10 @@
+import PaginatedContent from '../../../shared/pagination/PaginatedContent'
+import Pagination, { type PaginationProps } from '../../../shared/pagination/Pagination'
+import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
+import { VigoTrack } from '../../../shared/components/ui/VigoTrace'
 import Spinner from '../../../shared/components/feedback/Spinner'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
@@ -78,15 +82,17 @@ function AdminDashboardPage() {
   const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
   const [page, setPage] = useState<Page>('dashboard')
   const [drawer, setDrawer] = useState(false)
-  const [users, setUsers] = useState<AdminPage<AdminUser>>(makePreviewPage(previewAdminUsers))
-  const [coaches, setCoaches] = useState<AdminPage<AdminCoachApplication>>(makePreviewPage(previewCoachApplications.filter(x => x.status === 'APPROVED')))
-  const [applications, setApplications] = useState<AdminPage<AdminCoachApplication>>(makePreviewPage(previewCoachApplications))
+  const [users, setUsers] = useState<AdminPage<AdminUser>>(makePreviewPage([]))
+  const [mockUsers, setMockUsers] = useState(previewAdminUsers)
+  const [applications, setApplications] = useState<AdminPage<AdminCoachApplication>>(makePreviewPage([]))
+  const [mockApplications, setMockApplications] = useState(previewCoachApplications)
   const [userQuery, setUserQuery] = useState('')
   const [role, setRole] = useState<UserRole | ''>('')
   const [status, setStatus] = useState<UserStatus | ''>('')
   const [applicationStatus, setApplicationStatus] = useState<CoachApplicationStatus | ''>('PENDING')
-  const [userPage, setUserPage] = useState(0)
-  const [applicationPage, setApplicationPage] = useState(0)
+  const [effectiveQuery, setEffectiveQuery] = useState('')
+  const [usersRevision, setUsersRevision] = useState(0)
+  const [applicationsRevision, setApplicationsRevision] = useState(0)
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
   const [selectedApplication, setSelectedApplication] = useState<AdminCoachApplication | null>(null)
   const [selectedIsCoach, setSelectedIsCoach] = useState(false)
@@ -94,14 +100,47 @@ function AdminDashboardPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [busyAction, setBusyAction] = useState<'approve' | 'reject' | null>(null)
   const [loading, setLoading] = useState(false)
-  const [totalUsers, setTotalUsers] = useState(previewAdminUsers.length)
-  const [pendingCount, setPendingCount] = useState(previewCoachApplications.filter(x => x.status === 'PENDING').length)
+  const [totalUsers, setTotalUsers] = useState(preview ? previewAdminUsers.length : 0)
+  const [pendingCount, setPendingCount] = useState(preview ? previewCoachApplications.filter(x => x.status === 'PENDING').length : 0)
   const [notifications, setNotifications] = useState<AthleteNotification[]>(preview ? previewAdminNotifications : [])
-  const [files, setFiles] = useState<StoredFile[]>(preview ? previewAdminFiles : [])
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof userService.getMe>> | null>(preview ? previewAdmin : null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEffectiveQuery(userQuery.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [userQuery])
+  const loadUsers = useCallback((index: number, signal: AbortSignal) => {
+    if (preview) { const q = effectiveQuery.toLowerCase(); return Promise.resolve(makePreviewPage(mockUsers.filter(item => (!q || item.email.toLowerCase().includes(q) || item.display_name?.toLowerCase().includes(q)) && (!role || item.role === role) && (!status || item.status === status)), index, 10)) }
+    if (!accessToken) throw new Error('Missing access token')
+    return adminService.listUsers(accessToken, { page: index, size: 10, role, status, q: effectiveQuery }, signal)
+  }, [accessToken, preview, mockUsers, role, status, effectiveQuery])
+  const loadApplications = useCallback((index: number, signal: AbortSignal) => {
+    if (preview) return Promise.resolve(makePreviewPage(mockApplications.filter(item => !applicationStatus || item.status === applicationStatus), index, 10))
+    if (!accessToken) throw new Error('Missing access token')
+    return adminService.listCoachApplications(accessToken, { page: index, size: 10, status: applicationStatus }, signal)
+  }, [accessToken, preview, mockApplications, applicationStatus])
+  const loadCoaches = useCallback((index: number, signal: AbortSignal) => {
+    if (preview) return Promise.resolve(makePreviewPage(mockApplications.filter(item => item.status === 'APPROVED'), index, 20))
+    if (!accessToken) throw new Error('Missing access token')
+    return adminService.listCoaches(accessToken, { page: index, size: 20 }, signal)
+  }, [accessToken, preview, mockApplications])
+  const loadFiles = useCallback((index: number, signal: AbortSignal) => {
+    if (preview) return Promise.resolve(makePreviewPage(previewAdminFiles, index, 20))
+    if (!accessToken) throw new Error('Missing access token')
+    return storageService.listFiles(accessToken, { page: index, size: 20 }, signal)
+  }, [accessToken, preview])
+  const canLoad = preview || !!accessToken
+  const usersPager = usePaginatedQuery(loadUsers, { enabled: canLoad && page === 'users', revision: usersRevision })
+  const applicationsPager = usePaginatedQuery(loadApplications, { enabled: canLoad && page === 'applications', revision: applicationsRevision })
+  const coachesPager = usePaginatedQuery(loadCoaches, { enabled: canLoad && page === 'coaches', revision: applicationsRevision })
+  const filesPager = usePaginatedQuery(loadFiles, { enabled: canLoad && page === 'files' })
+  const displayUsers = usersPager.data ?? makePreviewPage<AdminUser>([])
+  const displayApplications = applicationsPager.data ?? makePreviewPage<AdminCoachApplication>([])
+  function controls(pager: { page: number; totalPages: number; range?: PaginationProps['range']; pendingPage: number | null; error: unknown; goTo: (page: number) => void; retry: () => void }): PaginationProps {
+    return { page: pager.page, totalPages: pager.totalPages, range: pager.range, pendingPage: pager.pendingPage, onPageChange: pager.goTo, error: pager.error ? getUserErrorMessage(pager.error, t, 'errors.loadData') : undefined, onRetry: pager.retry }
+  }
   const changePage = (next: Page) => { setPage(next); setDrawer(false); document.querySelector('.admin-vigo-content')?.scrollTo({ top: 0, behavior: 'smooth' }) }
   useEffect(() => {
     if (preview || !accessToken) return
@@ -110,10 +149,11 @@ function AdminDashboardPage() {
     const loadSummary = async () => {
       try {
         const [u, a] = await Promise.all([
-          adminService.listUsers(accessToken, { page: 0, size: 1 }),
-          adminService.listCoachApplications(accessToken, { page: 0, size: 1, status: 'PENDING' }),
+          adminService.listUsers(accessToken, { page: 0, size: 4 }),
+          adminService.listCoachApplications(accessToken, { page: 0, size: 4, status: 'PENDING' }),
         ])
         if (!alive) return
+        setUsers(u); setApplications(a)
         setTotalUsers(u.total_elements)
         setPendingCount(a.total_elements)
       } catch (e) {
@@ -128,27 +168,7 @@ function AdminDashboardPage() {
     if (!accessToken || preview) return
     let alive = true
     const loadPage = async () => {
-    if (page === 'users') {
-      setLoading(true)
-      adminService.listUsers(accessToken, { page: userPage, size: 10, role, status, q: userQuery })
-        .then(result => { if (alive) setUsers(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadUsers')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'applications') {
-      setLoading(true)
-      adminService.listCoachApplications(accessToken, { page: applicationPage, size: 10, status: applicationStatus })
-        .then(result => { if (alive) setApplications(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadApplications')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'coaches') {
-      setLoading(true)
-      adminService.listCoaches(accessToken, { page: 0, size: 20 })
-        .then(result => { if (alive) setCoaches(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'files') {
-      setLoading(true)
-      storageService.listFiles(accessToken, { page: 0, size: 20 })
-        .then(result => { if (alive) setFiles(result.content ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'notifications') {
+    if (page === 'notifications') {
       setLoading(true)
       notificationService.list(accessToken, 0, 50)
         .then(result => { if (alive) setNotifications(result.items ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
@@ -160,13 +180,9 @@ function AdminDashboardPage() {
     }
     void loadPage()
     return () => { alive = false }
-  }, [accessToken, preview, page, userPage, role, status, userQuery, applicationPage, applicationStatus, t])
+  }, [accessToken, preview, page, t])
 
   const unread = notifications.filter(n => !n.read_at).length
-  const displayUsers = preview ? makePreviewPage(previewAdminUsers.filter(item => {
-    const q = userQuery.trim().toLowerCase()
-    return (!q || item.email.toLowerCase().includes(q) || item.display_name?.toLowerCase().includes(q)) && (!role || item.role === role) && (!status || item.status === status)
-  }), userPage, 10) : users
 
   async function openUser(item: AdminUser) {
     setSelectedIsCoach(false); setSelectedApplication(null); setSelectedUser(null)
@@ -184,6 +200,8 @@ function AdminDashboardPage() {
     setBusyId(item.user_id); setError('')
     try {
       const updated = preview ? { ...item, status: next } : await adminService.setUserStatus(accessToken, item.user_id, { status: next, ...(reason?.trim() ? { reason: reason.trim() } : {}) })
+      if (preview) setMockUsers(old => old.map(x => x.user_id === updated.user_id ? updated : x))
+      setUsersRevision(value => value + 1)
       setUsers(old => ({ ...old, content: old.content.map(x => x.user_id === updated.user_id ? updated : x) }))
       setSelectedUser(updated); setNotice(lang === 'fa' ? 'وضعیت حساب به‌روزرسانی شد.' : 'Account status updated.')
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.updateAccount')) }
@@ -209,6 +227,8 @@ function AdminDashboardPage() {
       const updated = preview
         ? { ...item, status: action === 'approve' ? 'APPROVED' as const : 'REJECTED' as const, rejection_reason: action === 'reject' ? reason : null }
         : action === 'approve' ? await adminService.approveCoachApplication(accessToken, item.coach_id) : await adminService.rejectCoachApplication(accessToken, item.coach_id, reason.trim())
+      if (preview) setMockApplications(old => old.map(x => x.coach_id === updated.coach_id ? updated : x))
+      setApplicationsRevision(value => value + 1)
       setApplications(old => ({ ...old, content: old.content.map(x => x.coach_id === updated.coach_id ? updated : x) }))
       setSelectedApplication(updated)
       setPendingCount(n => Math.max(0, n - (item.status === 'PENDING' ? 1 : 0)))
@@ -236,7 +256,8 @@ function AdminDashboardPage() {
       const updated = preview ? { ...item, status: action === 'approve' ? 'APPROVED' as const : 'REJECTED' as const } : action === 'approve'
         ? await adminService.approveCoach(accessToken, item.coach_id)
         : await adminService.rejectCoach(accessToken, item.coach_id, reason.trim())
-      setCoaches(old => ({ ...old, content: old.content.map(x => x.coach_id === updated.coach_id ? updated : x) }))
+      if (preview) setMockApplications(old => old.map(x => x.coach_id === updated.coach_id ? updated : x))
+      setApplicationsRevision(value => value + 1)
       setSelectedApplication(updated)
       setNotice(lang === 'fa' ? 'وضعیت مربی به‌روزرسانی شد.' : 'Coach status updated.')
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.action')) }
@@ -264,8 +285,8 @@ function AdminDashboardPage() {
   }
 
   const nav: Page[] = ['dashboard', 'users', 'coaches', 'applications', 'files', 'notifications', 'profile', 'settings']
-  const pendingRows = (preview ? previewCoachApplications : applications.content).filter(x => x.status === 'PENDING').slice(0, 4)
-  const allUsers = preview ? previewAdminUsers : users.content
+  const pendingRows = (preview ? mockApplications : applications.content).filter(x => x.status === 'PENDING').slice(0, 4)
+  const allUsers = preview ? mockUsers : users.content
   const heading = labels[page][lang]
 
   return (
@@ -287,7 +308,7 @@ function AdminDashboardPage() {
         <section className="admin-vigo-main">
           <header className="admin-vigo-topbar">
             <button className="admin-icon-btn admin-menu" onClick={() => setDrawer(true)} aria-label="Menu"><Icon name="menu"/></button>
-            <div className="admin-top-search"><Icon name="search"/><input placeholder={lang === 'fa' ? 'جست‌وجو در داشبورد...' : 'Search dashboard...'} onKeyDown={e => { if (e.key === 'Enter') { setUserQuery((e.currentTarget as HTMLInputElement).value); changePage('users') } }}/><kbd>⌘ K</kbd></div>
+            <div className="admin-top-search"><Icon name="search"/><input placeholder={lang === 'fa' ? 'جست‌وجو در داشبورد...' : 'Search dashboard...'} onKeyDown={e => { if (e.key === 'Enter') { setUserQuery(e.currentTarget.value); setEffectiveQuery(e.currentTarget.value.trim()); changePage('users') } }}/><kbd>⌘ K</kbd></div>
             <div className="admin-top-actions">
               <button className="admin-icon-btn admin-top-bell" onClick={() => changePage('notifications')} aria-label="Notifications"><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button>
               <button className="admin-profile-chip" onClick={() => changePage('profile')}><span className="admin-avatar">{(user?.display_name || 'A').slice(0, 1)}</span><span><b>{user?.display_name || 'Administrator'}</b><small>{lang === 'fa' ? 'مدیر سیستم' : 'Administrator'}</small></span></button>
@@ -298,10 +319,10 @@ function AdminDashboardPage() {
             {error && <div className="admin-alert alert-error" role="alert">{error}<button onClick={() => setError('')}>×</button></div>}
             {notice && <div className="admin-alert alert-success" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
             {page === 'dashboard' && <DashboardView lang={lang} userName={user?.display_name || 'Admin'} totalUsers={totalUsers} pendingCount={pendingCount} unread={unread} go={changePage} pendingRows={pendingRows} recentUsers={allUsers.slice(0, 4)} onApplication={openApplication}/>}
-            {page === 'users' && <AdminUsersPanel rows={displayUsers.content} page={displayUsers} loading={loading} query={userQuery} role={role} status={status} pageIndex={userPage} onQueryChange={v => { setUserQuery(v); setUserPage(0) }} onRoleChange={v => { setRole(v); setUserPage(0) }} onStatusChange={v => { setStatus(v); setUserPage(0) }} onPageChange={setUserPage} onSelect={item => void openUser(item)} onToggleStatus={item => void changeUserStatus(item)} busyId={busyId} currentUserId={user?.user_id} totalCount={displayUsers.total_elements}/>}
-            {page === 'applications' && <AdminApplicationsPanel rows={applications.content} page={applications} loading={loading} status={applicationStatus} pageIndex={applicationPage} onStatusChange={v => { setApplicationStatus(v); setApplicationPage(0) }} onPageChange={setApplicationPage} onSelect={item => void openApplication(item)} busyAction={busyAction} onReview={(item, action) => void reviewApplication(item, action)} busyId={busyId}/>}
-            {page === 'coaches' && <CoachesView lang={lang} rows={coaches.content} loading={loading} onSelect={item => void openCoach(item)} busyId={busyId} busyAction={busyAction} onReview={(item, action) => void reviewCoach(item, action)}/>}
-            {page === 'files' && <FilesView lang={lang} rows={files} loading={loading} onDownload={download}/>}
+            {page === 'users' && <AdminUsersPanel rows={displayUsers.content} loading={usersPager.loading} hasData={!!usersPager.data} query={userQuery} role={role} status={status} pagination={controls(usersPager)} onQueryChange={setUserQuery} onRoleChange={setRole} onStatusChange={setStatus} onSelect={item => void openUser(item)} onToggleStatus={item => void changeUserStatus(item)} busyId={busyId} currentUserId={user?.user_id} totalCount={displayUsers.total_elements}/>}
+            {page === 'applications' && <AdminApplicationsPanel rows={displayApplications.content} loading={applicationsPager.loading} hasData={!!applicationsPager.data} status={applicationStatus} pagination={controls(applicationsPager)} onStatusChange={setApplicationStatus} onSelect={item => void openApplication(item)} busyAction={busyAction} onReview={(item, action) => void reviewApplication(item, action)} busyId={busyId}/>}
+            {page === 'coaches' && <><CoachesView lang={lang} rows={coachesPager.data?.content ?? []} loading={coachesPager.loading && !coachesPager.data} hasData={!!coachesPager.data} pagination={controls(coachesPager)} onSelect={item => void openCoach(item)} busyId={busyId} busyAction={busyAction} onReview={(item, action) => void reviewCoach(item, action)}/></>}
+            {page === 'files' && <><FilesView lang={lang} rows={filesPager.data?.content ?? []} loading={filesPager.loading && !filesPager.data} hasData={!!filesPager.data} pagination={controls(filesPager)} onDownload={download}/></>}
             {page === 'notifications' && <NotificationsView lang={lang} rows={notifications} loading={loading} onRead={markRead} onReadAll={markAllRead}/>}
             {page === 'profile' && <ProfileView lang={lang} profile={profile} loading={loading}/>}
             {page === 'settings' && <SettingsView theme={theme} setTheme={setTheme}/>}
@@ -318,19 +339,19 @@ function DashboardView({ lang, userName, totalUsers, pendingCount, unread, go, p
   const fa = lang === 'fa'
   return <>
     <div className="admin-dashboard-heading"><div><p>{fa ? 'امروز چه خبر است؟' : 'YOUR PLATFORM AT A GLANCE'}</p><h1>{fa ? 'سلام ' + userName + '، آماده‌ای؟' : 'Welcome back, ' + userName}</h1><span>{fa ? 'این هم خلاصه‌ای از وضعیت کاربران و درخواست‌های پلتفرم.' : 'Here is a quick overview of users and coach applications.'}</span></div><button className="admin-primary-btn" onClick={() => go('applications')}><Icon name="check"/>{fa ? 'بررسی درخواست‌ها' : 'Review applications'}</button></div>
-    <section className="admin-hero"><div className="admin-hero-copy"><Badge tone="success">{fa ? 'دسترسی مدیر فعال است' : 'Administrator access active'}</Badge><h2>{fa ? 'مدیریت هوشمند، تجربه بهتر برای همه.' : 'A better experience starts with better management.'}</h2><p>{fa ? 'کاربران را مدیریت کنید، درخواست مربی‌ها را بررسی کنید و سلامت فضای ویگو را زیر نظر داشته باشید.' : 'Manage accounts, review coach applications, and keep the Vigo workspace running smoothly.'}</p><div><button className="admin-primary-btn" onClick={() => go('users')}><Icon name="users"/>{fa ? 'مدیریت کاربران' : 'Manage users'}</button><button className="admin-hero-secondary" onClick={() => go('coaches')}>{fa ? 'مشاهده مربی‌ها' : 'View coaches'}</button></div></div><div className="admin-hero-mark"><div className="hero-ring"><Icon name="award" size={46}/></div><p>{fa ? 'فضای مدیریت ویگو' : 'VIGO ADMIN WORKSPACE'}</p><small>{fa ? 'همه چیز در یک نگاه' : 'Everything in one place'}</small></div></section>
+    <section className="admin-hero"><VigoTrack className="dashboard-track-art" /><div className="admin-hero-copy"><Badge tone="success">{fa ? 'دسترسی مدیر فعال است' : 'Administrator access active'}</Badge><h2>{fa ? 'مدیریت هوشمند، تجربه بهتر برای همه.' : 'A better experience starts with better management.'}</h2><p>{fa ? 'کاربران را مدیریت کنید، درخواست مربی‌ها را بررسی کنید و سلامت فضای ویگو را زیر نظر داشته باشید.' : 'Manage accounts, review coach applications, and keep the Vigo workspace running smoothly.'}</p><div><button className="admin-primary-btn" onClick={() => go('users')}><Icon name="users"/>{fa ? 'مدیریت کاربران' : 'Manage users'}</button><button className="admin-hero-secondary" onClick={() => go('coaches')}>{fa ? 'مشاهده مربی‌ها' : 'View coaches'}</button></div></div><div className="admin-hero-mark"><div className="hero-ring"><Icon name="award" size={46}/></div><p>{fa ? 'فضای مدیریت ویگو' : 'VIGO ADMIN WORKSPACE'}</p><small>{fa ? 'همه چیز در یک نگاه' : 'Everything in one place'}</small></div></section>
     <section className="admin-metric-grid"><Metric icon="users" label={fa ? 'کل کاربران' : 'Platform users'} value={fmt(totalUsers, lang)} note={fa ? 'حساب‌های ثبت‌شده در پلتفرم' : 'Registered platform accounts'}/><Metric icon="clock" label={fa ? 'در انتظار بررسی' : 'Pending applications'} value={fmt(pendingCount, lang)} note={fa ? 'نیازمند اقدام مدیر' : 'Requires administrator review'} accent/><Metric icon="award" label={fa ? 'مربی‌های تأییدشده' : 'Approved coaches'} value="—" note={fa ? 'آمار مستقل در API موجود نیست' : 'No dedicated aggregate endpoint'}/><Metric icon="bell" label={fa ? 'اعلان خوانده‌نشده' : 'Unread notifications'} value={fmt(unread, lang)} note={fa ? 'در مرکز اعلان‌ها' : 'In notification center'}/></section>
     <section className="admin-dashboard-grid"><article className="admin-panel admin-recent-apps"><PanelTitle title={fa ? 'درخواست‌های اخیر مربیگری' : 'Recent coach applications'} action={<button className="admin-text-btn" onClick={() => go('applications')}>{fa ? 'مشاهده همه' : 'View all'} <Icon name="arrow" size={14}/></button>}/>{pendingRows.length ? pendingRows.map(item => <button className="admin-recent-row" key={item.coach_id} onClick={() => onApplication(item)}><span className="admin-small-avatar">{(item.display_name || 'C').slice(0,1)}</span><span className="admin-recent-copy"><b>{item.display_name}</b><small>{item.headline || item.email || (fa ? 'متقاضی مربیگری' : 'Coach applicant')}</small></span><Badge tone="warning">{fa ? 'در انتظار' : 'Pending'}</Badge><Icon name="arrow" size={15}/></button>) : <div className="admin-empty-inline">{fa ? 'درخواست در انتظاری وجود ندارد.' : 'No pending applications.'}</div>}</article><article className="admin-panel admin-quick-panel"><PanelTitle title={fa ? 'دسترسی سریع' : 'Quick actions'}/><div className="admin-quick-grid"><button onClick={() => go('users')}><span><Icon name="users"/></span><b>{fa ? 'کاربران' : 'Users'}</b><Icon name="arrow" size={14}/></button><button onClick={() => go('applications')}><span><Icon name="award"/></span><b>{fa ? 'درخواست‌ها' : 'Applications'}</b><Icon name="arrow" size={14}/></button><button onClick={() => go('files')}><span><Icon name="file"/></span><b>{fa ? 'فایل‌ها' : 'Files'}</b><Icon name="arrow" size={14}/></button><button onClick={() => go('notifications')}><span><Icon name="bell"/></span><b>{fa ? 'اعلان‌ها' : 'Notifications'}</b><Icon name="arrow" size={14}/></button></div></article><article className="admin-panel admin-recent-users"><PanelTitle title={fa ? 'کاربران اخیر' : 'Recent users'} action={<button className="admin-text-btn" onClick={() => go('users')}>{fa ? 'همه کاربران' : 'All users'} <Icon name="arrow" size={14}/></button>}/>{recentUsers.map(item => <div className="admin-recent-row" key={item.user_id}><span className="admin-small-avatar">{(item.display_name || item.email || 'U').slice(0,1)}</span><span className="admin-recent-copy"><b>{item.display_name || item.email}</b><small>{item.email}</small></span><Badge tone={item.status === 'ACTIVE' ? 'success' : 'danger'}>{item.status === 'ACTIVE' ? (fa ? 'فعال' : 'Active') : (fa ? 'تعلیق' : 'Suspended')}</Badge></div>)}</article></section>
   </>
 }
 
-function CoachesView({ lang, rows, loading, onSelect, onReview, busyId, busyAction }: { lang: 'fa'|'en'; rows: AdminCoachApplication[]; loading: boolean; busyId: string | null; busyAction: 'approve'|'reject'|null; onSelect: (item: AdminCoachApplication) => void; onReview: (item: AdminCoachApplication, action: 'approve'|'reject') => void }) {
+function CoachesView({ lang, rows, loading, hasData, pagination, onSelect, onReview, busyId, busyAction }: { lang: 'fa'|'en'; rows: AdminCoachApplication[]; loading: boolean; hasData: boolean; pagination: PaginationProps; busyId: string | null; busyAction: 'approve'|'reject'|null; onSelect: (item: AdminCoachApplication) => void; onReview: (item: AdminCoachApplication, action: 'approve'|'reject') => void }) {
   const fa = lang === 'fa'
-  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'مربی‌های تأییدشده' : 'Approved coaches'}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{(fa ? ['مربی', 'تخصص', 'سابقه', 'ورزشکار فعال', 'وضعیت', 'جزئیات'] : ['Coach', 'Specialties', 'Experience', 'Active athletes', 'Status', 'Details']).map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(item => <tr key={item.coach_id}><td><b>{item.display_name}</b><small>{item.email || item.headline}</small></td><td>{item.specialties.slice(0,3).join('، ') || '—'}</td><td>{fmt(item.experience_years, lang)} {fa ? 'سال' : 'years'}</td><td>{item.active_athletes_count ?? '—'}</td><td><Badge tone={item.status === 'REJECTED' ? 'danger' : item.status === 'PENDING' ? 'warning' : 'success'}>{item.status === 'REJECTED' ? (fa ? 'ردشده' : 'Rejected') : item.status === 'PENDING' ? (fa ? 'در انتظار' : 'Pending') : (fa ? 'تأییدشده' : 'Approved')}</Badge></td><td><div className="admin-row-actions"><button className="admin-table-action" onClick={() => onSelect(item)}>{fa ? 'مشاهده' : 'View'}</button>{item.status === 'PENDING' && <><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'approve'} onClick={() => onReview(item, 'approve')}>{fa ? 'تأیید' : 'Approve'}</LoadingButton><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'reject'} onClick={() => onReview(item, 'reject')}>{fa ? 'رد' : 'Reject'}</LoadingButton></>}</div></td></tr>)}</tbody></table></div> : <div className="admin-empty-inline">{fa ? 'مربی تأییدشده‌ای یافت نشد.' : 'No approved coaches found.'}</div>}</section>
+  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'مربی‌های تأییدشده' : 'Approved coaches'}/><PaginatedContent page={pagination.page} pendingPage={pagination.pendingPage} hasData={hasData} table={rows.length > 0}>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table vigo-admin-paged-table"><colgroup><col style={{width:'27%'}}/><col style={{width:'20%'}}/><col style={{width:'11%'}}/><col style={{width:'13%'}}/><col style={{width:'12%'}}/><col style={{width:'17%'}}/></colgroup><thead><tr>{(fa ? ['مربی', 'تخصص', 'سابقه', 'ورزشکار فعال', 'وضعیت', 'جزئیات'] : ['Coach', 'Specialties', 'Experience', 'Active athletes', 'Status', 'Details']).map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(item => <tr key={item.coach_id}><td><b>{item.display_name}</b><small>{item.email || item.headline}</small></td><td>{item.specialties.slice(0,3).join('، ') || '—'}</td><td>{fmt(item.experience_years, lang)} {fa ? 'سال' : 'years'}</td><td>{item.active_athletes_count ?? '—'}</td><td><Badge tone={item.status === 'REJECTED' ? 'danger' : item.status === 'PENDING' ? 'warning' : 'success'}>{item.status === 'REJECTED' ? (fa ? 'ردشده' : 'Rejected') : item.status === 'PENDING' ? (fa ? 'در انتظار' : 'Pending') : (fa ? 'تأییدشده' : 'Approved')}</Badge></td><td><div className="admin-row-actions"><button className="admin-table-action" onClick={() => onSelect(item)}>{fa ? 'مشاهده' : 'View'}</button>{item.status === 'PENDING' && <><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'approve'} onClick={() => onReview(item, 'approve')}>{fa ? 'تأیید' : 'Approve'}</LoadingButton><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'reject'} onClick={() => onReview(item, 'reject')}>{fa ? 'رد' : 'Reject'}</LoadingButton></>}</div></td></tr>)}</tbody></table></div> : pagination.error && !hasData ? null : <div className="admin-empty-inline">{fa ? 'مربی تأییدشده‌ای یافت نشد.' : 'No approved coaches found.'}</div>}</PaginatedContent><Pagination {...pagination} className="mt-3 border-t border-border-default"/></section>
 }
-function FilesView({ lang, rows, loading, onDownload }: { lang: 'fa'|'en'; rows: StoredFile[]; loading: boolean; onDownload: (file: StoredFile) => Promise<void> }) {
+function FilesView({ lang, rows, loading, hasData, pagination, onDownload }: { lang: 'fa'|'en'; rows: StoredFile[]; loading: boolean; hasData: boolean; pagination: PaginationProps; onDownload: (file: StoredFile) => Promise<void> }) {
   const fa = lang === 'fa'
-  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'فایل‌های پلتفرم' : 'Platform files'}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{(fa ? ['فایل', 'دسته‌بندی', 'شناسه مربی', 'نسخه', 'آخرین تغییر', 'عملیات'] : ['File', 'Category', 'Coach ID', 'Version', 'Updated', 'Actions']).map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(file => <tr key={file.file_id}><td><b>{file.title}</b><small>{file.file_id}</small></td><td>{file.category}</td><td>{file.coach_id}</td><td>v{file.latest_version}</td><td>{dateLabel(file.updated_at, lang)}</td><td><LoadingButton className="admin-table-action" onAction={() => onDownload(file)}><Icon name="download" size={15}/>{fa ? 'دانلود' : 'Download'}</LoadingButton></td></tr>)}</tbody></table></div> : <div className="admin-empty-inline">{fa ? 'فایلی برای نمایش وجود ندارد.' : 'No files available.'}</div>}</section>
+  return <section className="admin-panel admin-list-panel"><PanelTitle title={fa ? 'فایل‌های پلتفرم' : 'Platform files'}/><PaginatedContent page={pagination.page} pendingPage={pagination.pendingPage} hasData={hasData} table={rows.length > 0}>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table vigo-admin-paged-table"><colgroup><col style={{width:'27%'}}/><col style={{width:'14%'}}/><col style={{width:'20%'}}/><col style={{width:'10%'}}/><col style={{width:'17%'}}/><col style={{width:'12%'}}/></colgroup><thead><tr>{(fa ? ['فایل', 'دسته‌بندی', 'شناسه مربی', 'نسخه', 'آخرین تغییر', 'عملیات'] : ['File', 'Category', 'Coach ID', 'Version', 'Updated', 'Actions']).map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(file => <tr key={file.file_id}><td><b>{file.title}</b><small>{file.file_id}</small></td><td>{file.category}</td><td>{file.coach_id}</td><td>v{file.latest_version}</td><td>{dateLabel(file.updated_at, lang)}</td><td><LoadingButton className="admin-table-action" onAction={() => onDownload(file)}><Icon name="download" size={15}/>{fa ? 'دانلود' : 'Download'}</LoadingButton></td></tr>)}</tbody></table></div> : pagination.error && !hasData ? null : <div className="admin-empty-inline">{fa ? 'فایلی برای نمایش وجود ندارد.' : 'No files available.'}</div>}</PaginatedContent><Pagination {...pagination} className="mt-3 border-t border-border-default"/></section>
 }
 function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: 'fa'|'en'; rows: AthleteNotification[]; loading: boolean; onRead: (item: AthleteNotification) => Promise<void>; onReadAll: () => Promise<void> }) {
   const fa = lang === 'fa'

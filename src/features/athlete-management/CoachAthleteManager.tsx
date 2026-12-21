@@ -1,9 +1,13 @@
+import PaginatedContent from '../../shared/pagination/PaginatedContent'
+import Pagination from '../../shared/pagination/Pagination'
+import { usePaginatedQuery } from '../../shared/pagination/usePaginatedQuery'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Spinner, Skeleton, TableRowsSkeleton } from '../../shared/components/feedback'
+import { Spinner, Skeleton } from '../../shared/components/feedback'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { athleteStatuses, invitationStatuses, errorKey, type Athlete, type AthleteApi, type Invitation, type Lookup, type Page, type Update } from './api'
 import { Badge, Button, Field, Icon, Modal, type IconName } from './ui'
+import './athlete-directory.css'
 import { asciiDigits, control, dateText } from './utils'
 
 export type View = 'athletes' | 'invitations' | 'archive'
@@ -76,27 +80,24 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
   const [status, setStatus] = useState('')
   const [athleteId, setAthleteId] = useState('')
   const [sort, setSort] = useState('createdAt,desc')
-  const [page, setPage] = useState(0)
-  const [retry, setRetry] = useState(0)
   const invites = view === 'invitations'
   const pageSize = 6
   useEffect(() => {
-    const timer = window.setTimeout(() => { setQ(asciiDigits(search.trim())); setPage(0) }, 250)
+    const timer = window.setTimeout(() => setQ(asciiDigits(search.trim())), 250)
     return () => window.clearTimeout(timer)
   }, [search])
-  const load = useCallback(async (signal: AbortSignal): Promise<Page<Athlete | Invitation>> => {
+  const load = useCallback((page: number, signal: AbortSignal): Promise<Page<Athlete | Invitation>> => {
     const params = { q, sort, status, page, size: pageSize }
-    const fetchPage = (requestedPage: number) => invites
-      ? api.invitations({ ...params, page: requestedPage, athleteId: athleteId ? Number(athleteId) : undefined }, signal)
-      : api.athletes({ ...params, page: requestedPage, source, archived: view === 'archive' }, signal)
-    const result = await fetchPage(page)
-    if (page > 0 && page >= result.totalPages) return fetchPage(Math.max(0, result.totalPages - 1))
-    return result
-  }, [api, invites, q, sort, status, page, athleteId, source, view])
-  const { data, error } = useRead(load, `${revision}:${retry}`)
+    return invites
+      ? api.invitations({ ...params, athleteId: athleteId ? Number(athleteId) : undefined }, signal)
+      : api.athletes({ ...params, source, archived: view === 'archive' }, signal)
+  }, [api, invites, q, sort, status, athleteId, source, view])
+  const pager = usePaginatedQuery(load, { revision })
+  const { data } = pager
+  const error = pager.error ? errorKey(pager.error) : undefined
   const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
-  const clear = () => { setSearch(''); setQ(''); setSource(''); setStatus(''); setAthleteId(''); setPage(0) }
-  return <div className="overflow-hidden rounded-[20px] border border-border-default bg-surface">
+  const clear = () => { setSearch(''); setQ(''); setSource(''); setStatus(''); setAthleteId('') }
+  return <div className="vigo-athlete-directory overflow-hidden rounded-[20px] border border-border-default bg-surface">
     <div className="flex flex-wrap gap-x-5 gap-y-1 border-b border-border-default px-4 sm:px-6" aria-label={t('management')}>
       {([['athletes', 'users'], ['invitations', 'mail'], ['archive', 'archive']] as [View, IconName][]).map(([tab, icon]) => <button key={tab} type="button" aria-pressed={tab === view} onClick={() => onViewChange(tab)} className={`inline-flex min-h-12 items-center gap-2 border-b-2 px-1 text-sm font-bold ${tab === view ? 'border-brand text-fg' : 'border-transparent text-fg-secondary hover:text-fg'}`}><Icon name={icon} size={17}/>{t(tab)}</button>)}
     </div>
@@ -105,22 +106,22 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
       <div className="flex flex-wrap gap-2">
         <label className="relative min-w-44 flex-1"><span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-muted"><Icon name="search" size={17}/></span><input type="search" className={`${control} ps-9`} value={search} aria-label={t('search')} placeholder={t('search')} onChange={event => setSearch(event.target.value)}/></label>
         <div className="flex flex-wrap gap-2">
-          <Select label={t('statuses')} value={status} change={value => { setStatus(value); setPage(0) }} options={[['', t('statuses')], ...(invites ? invitationStatuses : athleteStatuses).map(value => [value, t(value)] as [string, string])]}/>
-          {invites ? <input className={`${control} max-w-32`} inputMode="numeric" aria-label={t('athleteId')} placeholder={t('athleteId')} value={athleteId} onChange={event => { setAthleteId(asciiDigits(event.target.value).replace(/\D/g, '').slice(0, 15)); setPage(0) }}/> : <Select label={t('sources')} value={source} change={value => { setSource(value); setPage(0) }} options={[['', t('sources')], ['COACH_ADDED', t('COACH_ADDED')], ['PURCHASE', t('PURCHASE')]]}/>}
-          <Select label={t('date')} value={sort} change={value => { setSort(value); setPage(0) }} options={[['createdAt,desc', t('recent')], ['createdAt,asc', t('oldest')]]}/>
+          <Select label={t('statuses')} value={status} change={value => { setStatus(value) }} options={[['', t('statuses')], ...(invites ? invitationStatuses : athleteStatuses).map(value => [value, t(value)] as [string, string])]}/>
+          {invites ? <input className={`${control} max-w-32`} inputMode="numeric" aria-label={t('athleteId')} placeholder={t('athleteId')} value={athleteId} onChange={event => { setAthleteId(asciiDigits(event.target.value).replace(/\D/g, '').slice(0, 15)) }}/> : <Select label={t('sources')} value={source} change={value => { setSource(value) }} options={[['', t('sources')], ['COACH_ADDED', t('COACH_ADDED')], ['PURCHASE', t('PURCHASE')]]}/>}
+          <Select label={t('date')} value={sort} change={value => { setSort(value) }} options={[['createdAt,desc', t('recent')], ['createdAt,asc', t('oldest')]]}/>
         </div>
       </div>
     </div>
-    <div aria-busy={!data && !error}>
-      {error ? <div className="flex flex-wrap items-center gap-3 px-6 py-8 text-sm text-danger-fg" role="alert">{t(error)}<Button onClick={() => setRetry(value => value + 1)}>{t('retry')}</Button></div> : !data ? <div className="px-6"><TableRowsSkeleton rows={5} columns={4}/></div>
-        : data.content.length ? <div role="table" aria-label={t(invites ? 'invitations' : 'roster')}>
-          <div role="row" className="hidden grid-cols-[1.1fr_1.12fr_1fr_.8fr_.8fr_44px] items-center gap-3 border-y border-border-default bg-surface-subtle px-6 py-3 text-sm font-bold text-fg-secondary lg:grid">
-            {[t('name'), t('contact'), t(invites ? 'athleteId' : 'source'), t('status'), t(invites ? 'expires' : 'date'), <span className="sr-only">{t('actions')}</span>].map((label, index) => <div role="columnheader" key={index}>{label}</div>)}
-          </div>
-          {data.content.map((record, index) => <RecordRow key={record.id} record={record} index={index} open={() => open({ kind: invites ? 'invitation' : 'athlete', id: record.id })}/>)}
-        </div> : <div className="grid justify-items-center gap-2 border-t border-border-default px-6 py-10 text-center"><span className="grid size-11 place-items-center rounded-xl bg-surface-muted"><Icon name={invites ? 'mail' : 'users'}/></span><b>{t('empty')}</b><p className="text-sm text-fg-muted">{t('emptyHint')}</p>{(q || source || status || athleteId) && <Button onClick={clear}>{t('resetFilters')}</Button>}</div>}
+    <div className="vigo-directory-table" role="table" aria-label={t(invites ? 'invitations' : 'roster')}>
+      <PaginatedContent page={pager.page} pendingPage={pager.pendingPage} hasData={!!data} header={<div role="row" className="vigo-directory-head">
+        {[t('name'), t('contact'), t(invites ? 'athleteId' : 'source'), t('status'), t(invites ? 'expires' : 'date'), t('actions')].map((label, index) => <div role="columnheader" key={index}>{label}</div>)}
+      </div>}>
+        {error && !data ? <div className="flex flex-wrap items-center gap-3 px-6 py-8 text-sm text-danger-fg" role="alert">{t(error)}<Button onClick={pager.retry}>{t('retry')}</Button></div> : !data ? <DirectorySkeleton rows={pageSize}/>
+          : data.content.length ? <div role="rowgroup">{data.content.map((record, index) => <RecordRow key={record.id} record={record} index={index} open={() => open({ kind: invites ? 'invitation' : 'athlete', id: record.id })}/>)}</div>
+          : <div className="grid justify-items-center gap-2 border-t border-border-default px-6 py-10 text-center"><span className="grid size-11 place-items-center rounded-xl bg-surface-muted"><Icon name={invites ? 'mail' : 'users'}/></span><b>{t('empty')}</b><p className="text-sm text-fg-muted">{t('emptyHint')}</p>{(q || source || status || athleteId) && <Button onClick={clear}>{t('resetFilters')}</Button>}</div>}
+      </PaginatedContent>
     </div>
-    {data && data.totalElements > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default px-4 py-3 sm:px-6"><p className="text-sm text-fg-secondary">{t('results', { from: number(data.page * pageSize + 1), to: number(data.page * pageSize + data.content.length), total: number(data.totalElements) })}</p><div className="flex gap-2"><Button className="px-3" disabled={data.page === 0} onClick={() => setPage(data.page - 1)}>{t('previous')}</Button><Button className="px-3" disabled={data.page + 1 >= data.totalPages} onClick={() => setPage(data.page + 1)}>{t('next')}</Button></div></div>}
+    {data && <Pagination className="border-t border-border-default px-4 sm:px-6" page={pager.page} totalPages={pager.totalPages} range={pager.range} pendingPage={pager.pendingPage} onPageChange={pager.goTo} error={error ? t(error) : undefined} onRetry={pager.retry}/>}
   </div>
 }
 
@@ -179,16 +180,26 @@ function Select({ label, value, change, options }: { label: string; value: strin
 }
 const tones = ['bg-[#ebeed9] text-[#4f5b24]', 'bg-[#ece6f6] text-[#56416f]', 'bg-[#f3e7db] text-[#6b4a2c]', 'bg-[#e5edf4] text-[#34556b]', 'bg-[#f3e6e9] text-[#703e4a]', 'bg-[#e4eee6] text-[#345944]']
 const fullName = (record: Athlete | Invitation) => `${record.firstName ?? ''} ${record.lastName ?? ''}`.trim()
+function DirectorySkeleton({ rows }: { rows: number }) {
+  return <div aria-hidden="true">{Array.from({ length: rows }, (_, index) => <div key={index} className="vigo-directory-row vigo-directory-skeleton">
+    <div className="vigo-directory-name"><Skeleton className="size-9 shrink-0 rounded-full"/><Skeleton className="h-3 w-24 max-w-full"/></div>
+    <div className="vigo-directory-contact"><Skeleton className="h-3 w-32 max-w-full"/><Skeleton className="h-3 w-24 max-w-full"/></div>
+    <div className="vigo-directory-source"><Skeleton className="h-3 w-20 max-w-full"/></div>
+    <div className="vigo-directory-status"><Skeleton className="h-6 w-24 max-w-full rounded-full"/></div>
+    <div className="vigo-directory-date"><Skeleton className="h-3 w-16 max-w-full"/></div>
+    <div className="vigo-directory-action"><Skeleton className="size-8 rounded-xl"/></div>
+  </div>)}</div>
+}
 function RecordRow({ record, index, open }: { record: Athlete | Invitation; index: number; open: () => void }) {
   const { t, i18n } = useTranslation('athleteManagement')
   const name = fullName(record) || t('noName')
-  return <div role="row" className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-border-default px-4 py-3 last:border-b-0 hover:bg-surface-subtle sm:px-6 lg:grid-cols-[1.1fr_1.12fr_1fr_.8fr_.8fr_44px]">
-    <div role="cell" className="flex min-w-0 items-center gap-2.5"><span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-extrabold ${tones[index % tones.length]}`}>{name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}</span><b className="break-words text-sm" dir="auto">{name}</b></div>
-    <div role="cell" className="col-start-1 min-w-0 text-sm text-fg-secondary lg:col-auto"><bdi className="block break-all text-sm" dir="ltr">{record.email || '—'}</bdi>{record.phoneNumber && <bdi className="block" dir="ltr">{record.phoneNumber}</bdi>}</div>
-    <div role="cell" className="col-start-1 text-sm text-fg-secondary lg:col-auto">{'source' in record ? t(record.source) : `${t('athleteId')} ${new Intl.NumberFormat(i18n.language, { useGrouping: false }).format(record.athleteId)}`}</div>
-    <div role="cell" className="col-start-2 row-start-2 lg:col-auto lg:row-auto"><Badge status={record.status}/></div>
-    <div role="cell" className="text-sm text-fg-secondary">{dateText('expiresAt' in record ? record.expiresAt : record.createdAt, i18n.language)}</div>
-    <div role="cell" className="col-start-2 row-start-1 lg:col-auto lg:row-auto"><Button className="border-transparent px-0" aria-label={`${t('details')} — ${name}`} onClick={open}><Icon name="dots" size={19}/></Button></div>
+  return <div role="row" className="vigo-directory-row">
+    <div role="cell" className="vigo-directory-name"><span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-extrabold ${tones[index % tones.length]}`}>{name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}</span><b className="text-sm" dir="auto">{name}</b></div>
+    <div role="cell" className="vigo-directory-contact text-sm text-fg-secondary"><bdi dir="ltr">{record.email || '—'}</bdi>{record.phoneNumber && <bdi dir="ltr" className="text-xs text-fg-muted">{record.phoneNumber}</bdi>}</div>
+    <div role="cell" className="vigo-directory-source text-sm text-fg-secondary"><span className="vigo-directory-mobile-label">{t('source' in record ? 'source' : 'athleteId')}</span>{'source' in record ? t(record.source) : new Intl.NumberFormat(i18n.language, { useGrouping: false }).format(record.athleteId)}</div>
+    <div role="cell" className="vigo-directory-status"><span className="vigo-directory-mobile-label">{t('status')}</span><Badge status={record.status}/></div>
+    <div role="cell" className="vigo-directory-date text-sm text-fg-secondary"><span className="vigo-directory-mobile-label">{t('expiresAt' in record ? 'expires' : 'date')}</span>{dateText('expiresAt' in record ? record.expiresAt : record.createdAt, i18n.language)}</div>
+    <div role="cell" className="vigo-directory-action"><Button className="border-transparent px-0" aria-label={`${t('details')} — ${name}`} onClick={open}><Icon name="dots" size={19}/></Button></div>
   </div>
 }
 
@@ -289,14 +300,15 @@ function EditAthlete({ athlete, pending, save, close }: { athlete: Athlete; pend
 }
 function History({ api, id, revision, open }: { api: AthleteApi; id: number; revision: number; open: (id: number) => void }) {
   const { t, i18n } = useTranslation('athleteManagement')
-  const [page, setPage] = useState(0)
   const [status, setStatus] = useState('')
-  const [retry, setRetry] = useState(0)
-  const load = useCallback((signal: AbortSignal) => api.athleteInvitations(id, { page, size: 5, status, sort: 'createdAt,desc' }, signal), [api, id, page, status])
-  const { data, error } = useRead(load, `${revision}:${retry}`)
-  return <div className="space-y-2 border-t border-border-default pt-4"><Select label={t('statuses')} value={status} change={value => { setStatus(value); setPage(0) }} options={[['', t('statuses')], ...invitationStatuses.map(value => [value, t(value)] as [string, string])]}/>
-    {error ? <><Feedback error={error}/><Button onClick={() => setRetry(retry + 1)}>{t('retry')}</Button></> : !data ? <div className="flex min-h-24 items-center justify-center"><Spinner size="lg"/></div> : !data.content.length ? <p className="text-sm">{t('empty')}</p> : data.content.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle p-2 text-sm"><span>{dateText(invitation.createdAt, i18n.language)}</span><Badge status={invitation.status}/><Button onClick={() => open(invitation.id)}>{t('details')}</Button></div>)}
-    {data && data.totalPages > 1 && <div className="flex gap-2"><Button disabled={!page} onClick={() => setPage(page - 1)}>{t('previous')}</Button><Button disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{t('next')}</Button></div>}
+  const load = useCallback((page: number, signal: AbortSignal) => api.athleteInvitations(id, { page, size: 5, status, sort: 'createdAt,desc' }, signal), [api, id, status])
+  const pager = usePaginatedQuery(load, { revision })
+  const { data } = pager
+  const error = pager.error ? errorKey(pager.error) : undefined
+  return <div className="space-y-2 border-t border-border-default pt-4"><Select label={t('statuses')} value={status} change={value => { setStatus(value) }} options={[['', t('statuses')], ...invitationStatuses.map(value => [value, t(value)] as [string, string])]}/>
+    <PaginatedContent page={pager.page} pendingPage={pager.pendingPage} hasData={!!data}><div className="space-y-2">{error && !data ? <><Feedback error={error}/><Button onClick={pager.retry}>{t('retry')}</Button></> : !data ? <div className="flex min-h-24 items-center justify-center"><Spinner size="lg"/></div> : !data.content.length ? <p className="text-sm">{t('empty')}</p> : data.content.map(invitation => <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-subtle p-2 text-sm"><span>{dateText(invitation.createdAt, i18n.language)}</span><Badge status={invitation.status}/><Button onClick={() => open(invitation.id)}>{t('details')}</Button></div>)}
+    </div></PaginatedContent>
+    {data && <Pagination page={pager.page} totalPages={pager.totalPages} range={pager.range} pendingPage={pager.pendingPage} onPageChange={pager.goTo} error={error ? t(error) : undefined} onRetry={pager.retry}/>}
   </div>
 }
 function InvitationDetails({ id, api, revision, saved }: { id: number; api: AthleteApi; revision: number; saved: (inv?: Invitation) => void }) {

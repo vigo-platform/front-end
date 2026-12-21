@@ -39,6 +39,7 @@ function Button({
       {...props}
       disabled={disabled}
       loading={loading}
+      loadingSize={size === 'sm' ? 'compact' : size === 'lg' ? 'wide' : undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-lg font-semibold',
         'transition-[color,background-color,border-color,box-shadow,transform,filter] duration-150 ease-out',

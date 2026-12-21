@@ -44,7 +44,7 @@ export const storageService = {
     })).data
   },
 
-  async listFiles(accessToken: string, filters: FileListFilters = {}) {
+  async listFiles(accessToken: string, filters: FileListFilters = {}, signal?: AbortSignal) {
     const query = queryString({
       athlete_id: filters.athlete_id,
       coach_id: filters.coach_id,
@@ -52,7 +52,7 @@ export const storageService = {
       page: filters.page ?? 0,
       size: filters.size ?? 20,
     })
-    return (await apiRequest<StoredFilePage>('/api/v1/files?' + query, auth(accessToken))).data
+    return (await apiRequest<StoredFilePage>('/api/v1/files?' + query, { ...auth(accessToken), signal })).data
   },
 
   async getFile(accessToken: string, fileId: string) {

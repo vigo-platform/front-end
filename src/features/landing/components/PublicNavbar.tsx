@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getAvatarUrl } from '../../coaches/utils/avatar'
@@ -21,23 +21,30 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
   const { isAuthenticated, isInitializing, user } = useAuth()
   const accountPath = dashboardPath ?? '/dashboard'
   const dashboardLabel = faLabel(i18n.resolvedLanguage, 'داشبورد من', 'My dashboard')
-  const fa = i18n.resolvedLanguage === 'fa'
+  const fa = i18n.resolvedLanguage?.startsWith('fa') ?? false
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
   const avatar = getAvatarUrl(user?.avatar_url)
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeMenu = () => setMenuOpen(false)
   const links = [
     ['/', fa ? 'خانه' : 'Home'],
-    ['/coaches', t('ui.Coaches')],
-    ['/#how-it-works', fa ? 'نحوه کار' : 'How it works'],
-    ...(!isAuthenticated ? [['/coaches/apply', fa ? 'مربی شوید' : 'Become a coach']] : []),
+    ['/#coaches', fa ? 'امکانات مربی' : 'Coach tools'],
+    ['/coaches', fa ? 'یافتن مربی' : 'Find a coach'],
+    ['/#how-it-works', fa ? 'برای ورزشکاران' : 'For athletes'],
   ]
-  const active = pathname === '/' && hash === '#how-it-works' ? '/#how-it-works'
+  const active = pathname === '/' && ['#coaches', '#how-it-works'].includes(hash) ? `/${hash}`
     : pathname.startsWith('/coaches/') && pathname !== '/coaches/apply' ? '/coaches' : pathname
 
   return (
-    <header className="public-nav" onKeyDown={event => {
+    <header className="public-nav" data-scrolled={scrolled} onKeyDown={event => {
       if (event.key === 'Escape' && menuOpen) {
         closeMenu()
         menuButton.current?.focus()

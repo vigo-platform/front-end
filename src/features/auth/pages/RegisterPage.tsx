@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AuthLayout from '../components/AuthLayout'
 import RegisterIdentifierStep from '../components/RegisterIdentifierStep'
-import { AuthBack, AuthButton, AuthCodeInput, AuthError, AuthHeading, AuthIdentity, AuthInput, AuthProgress } from '../components/AuthControls'
+import { AuthBack, AuthButton, AuthCodeInput, AuthError, AuthHeading, AuthIdentity, AuthInput, AuthProgress, AuthSuccess, PasswordRequirements } from '../components/AuthControls'
 import { authService } from '../services/auth.service'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { useAuthConfig } from '../hooks/useAuthConfig'
@@ -11,6 +11,7 @@ import { useAuthAction } from '../hooks/useAuthAction'
 import type { OtpChannel } from '../types/auth-config.types'
 import { purchaseAuthUrl, purchaseReturnPath } from '../utils/purchase-return'
 import { useAuth } from '../context/auth-context'
+import { passwordErrorKey } from '../utils/password-policy'
 import { isCompleteOtp } from '../../../shared/utils/verification-code'
 
 type RegisterStep = 'IDENTIFIER' | 'VERIFY' | 'COMPLETE' | 'SUCCESS'
@@ -34,8 +35,8 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [resent, setResent] = useState(false)
-  const { pending, run } = useAuthAction<'request' | 'resend' | 'verify' | 'complete'>(error => {
-    setErrorMessage(getUserErrorMessage(error, t, 'errors.action'))
+  const { pending, run, retrySeconds, isBlocked } = useAuthAction<'request' | 'resend' | 'verify' | 'complete'>(error => {
+    setErrorMessage(getUserErrorMessage(error, t, 'errors.action', false))
   })
   const busy = pending !== null
   const activeChannel = selectedChannel && availableChannels.includes(selectedChannel) ? selectedChannel : availableChannels[0] ?? 'EMAIL'
@@ -70,6 +71,8 @@ export default function RegisterPage() {
   }
 
   function completeAccount() {
+    const invalid = passwordErrorKey(password)
+    if (invalid) { setErrorMessage(t(invalid)); return }
     void run('complete', async () => {
       setErrorMessage('')
       const response = await authService.completeSignup({
@@ -100,7 +103,7 @@ export default function RegisterPage() {
         {step === 'IDENTIFIER' && <RegisterIdentifierStep
           availableChannels={availableChannels} activeChannel={activeChannel} isConfigLoading={isConfigLoading}
           isRegistrationDisabled={settings?.registerEnabled !== true} configError={configError ?? ''}
-          errorMessage={errorMessage} isLoading={busy} identifier={identifier}
+          errorMessage={errorMessage} retrySeconds={retrySeconds} requestBlocked={isBlocked('request')} isLoading={busy} identifier={identifier}
           onIdentifierChange={value => { setIdentifier(value); setErrorMessage('') }}
           onChannelChange={channel => { if (channel !== activeChannel) { setSelectedChannel(channel); setIdentifier(''); setErrorMessage('') } }}
           onSubmit={event => { event.preventDefault(); requestCode() }}
@@ -115,15 +118,15 @@ export default function RegisterPage() {
               onComplete={verifyCode} disabled={busy} invalid={Boolean(errorMessage)} />
             <div className="auth-resend-row">
               <span>{t("ui.Didn't receive the code?")}</span>
-              <AuthButton type="button" variant="ghost" loading={pending === 'resend'} disabled={busy}
+              <AuthButton type="button" variant="ghost" loading={pending === 'resend'} disabled={busy || isBlocked('resend')}
                 loadingLabel={t('auth.sendingCode')} onClick={() => requestCode(true)}>
                 {t('ui.Resend code')}
               </AuthButton>
             </div>
             {resent && <p className="auth-form-hint text-success-fg" role="status">{t('auth.codeResent')}</p>}
-            <AuthError message={errorMessage} />
+            <AuthError message={errorMessage} retrySeconds={retrySeconds} />
             <AuthButton type="submit" loading={pending === 'verify'} loadingLabel={t('auth.verifying')}
-              disabled={!isCompleteOtp(otp) || busy}>{t('ui.Verify')}</AuthButton>
+              disabled={!isCompleteOtp(otp) || busy || isBlocked('verify')}>{t('ui.Verify')}</AuthButton>
             <AuthBack onClick={goBack} disabled={busy} />
           </form>
         </>}
@@ -132,31 +135,30 @@ export default function RegisterPage() {
           <AuthHeading title={t('ui.Complete your registration')} description={t('ui.Finish setting up your account with your name and password.')} />
           <form onSubmit={event => { event.preventDefault(); completeAccount() }} className="auth-form">
             <div className="auth-name-fields">
-              <AuthInput id="firstName" label={t('ui.First name')} type="text" autoComplete="given-name" value={firstName}
-                onChange={event => setFirstName(event.target.value)} required disabled={busy} />
-              <AuthInput id="lastName" label={t('ui.Last name')} type="text" autoComplete="family-name" value={lastName}
-                onChange={event => setLastName(event.target.value)} required disabled={busy} />
+              <AuthInput id="firstName" label={t('ui.First name')} type="text" autoComplete="given-name" maxLength={100} value={firstName}
+                onChange={event => { setFirstName(event.target.value); setErrorMessage('') }} required disabled={busy} />
+              <AuthInput id="lastName" label={t('ui.Last name')} type="text" autoComplete="family-name" maxLength={100} value={lastName}
+                onChange={event => { setLastName(event.target.value); setErrorMessage('') }} required disabled={busy} />
             </div>
             <div className="auth-password-field">
               <AuthInput id="password" label={t('ui.Password')} type={showPassword ? 'text' : 'password'} autoComplete="new-password"
-                placeholder={t('ui.Create a password')} value={password} onChange={event => setPassword(event.target.value)}
-                minLength={8} maxLength={32} pattern={String.raw`(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,32}`}
+                placeholder={t('ui.Create a password')} value={password} onChange={event => { setPassword(event.target.value); setErrorMessage('') }}
+                minLength={8} maxLength={72}
                 required disabled={busy} className="auth-input--password" />
               <button type="button" onClick={() => setShowPassword(previous => !previous)} disabled={busy}
                 aria-label={t(showPassword ? 'ui.Hide password' : 'ui.Show password')} aria-pressed={showPassword} className="auth-password-toggle">
                 {t(showPassword ? 'ui.Hide' : 'ui.Show')}
               </button>
             </div>
-            <p className="auth-form-hint">{t('auth.passwordHint')}</p>
-            <AuthError message={errorMessage} />
-            <AuthButton type="submit" loading={pending === 'complete'} loadingLabel={t('auth.creatingAccount')}>{t('ui.Create account')}</AuthButton>
+            <PasswordRequirements value={password} />
+            <AuthError message={errorMessage} retrySeconds={retrySeconds} />
+            <AuthButton type="submit" loading={pending === 'complete'} loadingLabel={t('auth.creatingAccount')} disabled={isBlocked('complete')}>{t('ui.Create account')}</AuthButton>
             <AuthBack onClick={goBack} disabled={busy}>{t('auth.changeIdentifier')}</AuthBack>
           </form>
         </>}
-        {step === 'SUCCESS' && <>
-          <AuthHeading title={t('ui.Account created')} description={t('ui.Your account is ready. You can now log in to continue.')} />
+        {step === 'SUCCESS' && <AuthSuccess title={t('ui.Account created')} description={t('ui.Your account is ready. You can now log in to continue.')}>
           <AuthButton type="button" onClick={() => navigate(purchaseAuthUrl('/login', returnTo))} className="w-full">{t('ui.Log in')}</AuthButton>
-        </>}
+        </AuthSuccess>}
       </div>
     </AuthLayout>
   )

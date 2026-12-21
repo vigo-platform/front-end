@@ -1,5 +1,6 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
@@ -31,8 +32,24 @@ test('busy submit is disabled and keeps the original accessible label in the lay
   assert.match(html, /aria-busy="true"/)
   assert.match(html, /class="vigo-button-label">Save plan/)
   assert.match(html, /vigo-button-indicator" aria-hidden="true"/)
-  assert.match(html, /vigo-button-rail/)
+  assert.doesNotMatch(html, /vigo-button-rail/)
   assert.doesNotMatch(html, /role="status"/)
+})
+
+test('button sizes select the appropriate contraction without removing the label', () => {
+  assert.match(render(Button, { size: 'sm', loading: true }, 'Save'), /data-loading-size="compact"/)
+  assert.match(render(Button, { size: 'lg', loading: true }, 'Save'), /data-loading-size="wide"/)
+  assert.match(render(LoadingButton, { loading: true, loadingSize: 'regular' }, 'Save'), /data-loading-size="regular"/)
+})
+
+test('shared loading motion contracts the painted button and rounds it without a progress rail', () => {
+  const css = readFileSync(new URL('../src/shared/components/feedback/feedback.css', import.meta.url), 'utf8')
+  for (const width of ['60', '65', '70']) assert.match(css, new RegExp(`--vigo-busy-width: \\.${width}`))
+  assert.match(css, /scale: var\(--vigo-busy-width\) var\(--vigo-busy-height\)/)
+  assert.match(css, /border-radius: 2rem/)
+  assert.match(css, /transition-property: scale, border-radius/)
+  assert.match(css, /prefers-reduced-motion: reduce/)
+  assert.doesNotMatch(css, /vigo-button-rail/)
 })
 
 test('a disabled but idle action does not display a loader', () => {

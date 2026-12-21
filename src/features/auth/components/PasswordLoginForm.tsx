@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { passwordErrorKey } from '../utils/password-policy'
 import { isCompleteOtp } from '../../../shared/utils/verification-code'
 import { purchaseAuthUrl, authReturnPath } from '../utils/purchase-return'
 import { useAuth } from '../context/auth-context'
 import { authService } from '../services/auth.service'
 import type { LoginResponseData } from '../types/auth.types'
 import { useAuthAction } from '../hooks/useAuthAction'
-import { AuthBack, AuthButton, AuthCodeInput, AuthError, AuthHeading, AuthIdentity, AuthInput, AuthProgress } from './AuthControls'
+import { AuthBack, AuthButton, AuthCodeInput, AuthError, AuthHeading, AuthIdentity, AuthInput, AuthProgress, PasswordRequirements } from './AuthControls'
 
 type Step = 'CREDENTIALS' | 'VERIFY' | 'NEW_PASSWORD'
 
@@ -26,8 +27,8 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
   const [passwordChangeToken, setPasswordChangeToken] = useState('')
   const [step, setStep] = useState<Step>('CREDENTIALS')
   const [errorMessage, setErrorMessage] = useState('')
-  const { pending, run } = useAuthAction<'login' | 'verify' | 'password'>(error => {
-    setErrorMessage(getUserErrorMessage(error, t, 'errors.login'))
+  const { pending, run, retrySeconds, isBlocked } = useAuthAction<'login' | 'verify' | 'password'>(error => {
+    setErrorMessage(getUserErrorMessage(error, t, 'errors.login', false))
   })
   const busy = pending !== null
 
@@ -66,10 +67,8 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
   }
 
   function updatePassword() {
-    if (!newPassword.trim()) {
-      setErrorMessage(t('ui.Password cannot contain only whitespace.'))
-      return
-    }
+    const invalid = passwordErrorKey(newPassword)
+    if (invalid) { setErrorMessage(t(invalid)); return }
     void run('password', async () => {
       setErrorMessage('')
       const response = await authService.completeExpiredPassword({ passwordChangeToken, newPassword })
@@ -77,7 +76,7 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
         await signIn(response.data.tokens)
         navigate(returnTo ?? '/dashboard', { replace: true })
       } else {
-        navigate(purchaseAuthUrl('/login', returnTo), { replace: true, state: { message: t('ui.Your password was updated. Please sign in.') } })
+        navigate(purchaseAuthUrl('/login', returnTo), { replace: true, state: { passwordUpdated: true } })
         onUseOtp()
       }
     })
@@ -105,8 +104,8 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
               aria-label={t(visible ? 'ui.Hide password' : 'ui.Show password')} aria-pressed={visible}>{t(visible ? 'ui.Hide' : 'ui.Show')}</button>
           </div>
           <div className="auth-password-links"><Link to="/forgot-password">{t('ui.Forgot password?')}</Link></div>
-          <AuthError message={errorMessage} />
-          <AuthButton type="submit" loading={pending === 'login'} loadingLabel={t('auth.signingIn')}>{t('ui.Log in')}</AuthButton>
+          <AuthError message={errorMessage} retrySeconds={retrySeconds} />
+          <AuthButton type="submit" loading={pending === 'login'} loadingLabel={t('auth.signingIn')} disabled={isBlocked('login')}>{t('ui.Log in')}</AuthButton>
           <AuthBack onClick={onUseOtp} disabled={busy}>{t('auth.backToMethods')}</AuthBack>
         </form>
       </>}
@@ -114,16 +113,18 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
       {step === 'VERIFY' && <form onSubmit={event => { event.preventDefault(); verify(otp) }} className="auth-form">
         <AuthCodeInput id="password-login-otp" value={otp} onChange={code => { setOtp(code); setErrorMessage('') }}
           onComplete={verify} disabled={busy} invalid={Boolean(errorMessage)} />
-        <AuthError message={errorMessage} />
-        <AuthButton type="submit" loading={pending === 'verify'} loadingLabel={t('auth.verifying')} disabled={!isCompleteOtp(otp)}>{t('ui.Verify')}</AuthButton>
+        <AuthError message={errorMessage} retrySeconds={retrySeconds} />
+        <AuthButton type="submit" loading={pending === 'verify'} loadingLabel={t('auth.verifying')} disabled={!isCompleteOtp(otp) || isBlocked('verify')}>{t('ui.Verify')}</AuthButton>
         <AuthBack disabled={busy} onClick={() => { setOtp(''); setMfaToken(''); setErrorMessage(''); setStep('CREDENTIALS') }} />
       </form>}
 
       {step === 'NEW_PASSWORD' && <form className="auth-form" onSubmit={event => { event.preventDefault(); updatePassword() }}>
         <AuthInput id="expired-new-password" label={t('ui.New password')} type="password" autoComplete="new-password"
-          value={newPassword} onChange={event => setNewPassword(event.target.value)} minLength={8} maxLength={72} required disabled={busy} />
-        <AuthError message={errorMessage} />
-        <AuthButton type="submit" loading={busy}>{t('ui.Update password')}</AuthButton>
+          value={newPassword} onChange={event => { setNewPassword(event.target.value); setErrorMessage('') }} minLength={8} maxLength={72} required disabled={busy} />
+        <PasswordRequirements value={newPassword} />
+        <AuthError message={errorMessage} retrySeconds={retrySeconds} />
+        <AuthButton type="submit" loading={busy} disabled={isBlocked('password')}>{t('ui.Update password')}</AuthButton>
+        <AuthBack onClick={onUseOtp} disabled={busy} />
       </form>}
     </div>
   )

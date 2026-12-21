@@ -18,10 +18,10 @@ function queryString(params: RelationQuery = {}) {
 }
 
 export const relationshipService = {
-  async getMyAthletes(accessToken: string, params: RelationQuery = {}) {
+  async getMyAthletes(accessToken: string, params: RelationQuery = {}, signal?: AbortSignal) {
     return (await apiRequest<RelationPage>(
       `/api/v1/coaches/me/athletes${queryString(params)}`,
-      auth(accessToken),
+      { ...auth(accessToken), signal },
     )).data
   },
 

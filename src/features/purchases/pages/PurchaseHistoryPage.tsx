@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import PaginatedContent from '../../../shared/pagination/PaginatedContent'
+import Pagination from '../../../shared/pagination/Pagination'
+import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
@@ -47,14 +50,6 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
   const { accessToken, isPreview } = useAuth()
   const fa = i18n.language.startsWith('fa')
   const [subscriptionTab, setSubscriptionTab] = useState<SubscriptionTab>('active')
-  const [page, setPage] = useState(0)
-  const [orders, setOrders] = useState<OrderDetails[]>([])
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
-  const [totalPages, setTotalPages] = useState(0)
-  const [totalElements, setTotalElements] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [revision, setRevision] = useState(0)
-  const [error, setError] = useState('')
   const [filterDraft, setFilterDraft] = useState({ ...emptyFilters })
   const [filters, setFilters] = useState<Record<string, string>>({})
   const [statusMenuOpen, setStatusMenuOpen] = useState(false)
@@ -77,15 +72,9 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
     }
   }, [statusMenuOpen])
 
-  useEffect(() => {
-    if (!accessToken) return
-    let active = true
-    const controller = new AbortController()
-    const load = async () => {
-      setLoading(true)
-      setError('')
-      if (isPreview) {
-        if (view === 'orders') {
+  const loadPage = useCallback(async (page: number, signal: AbortSignal) => {
+    if (isPreview) {
+      if (view === 'orders') {
           const filtered = previewOrders.filter((order) =>
             (admin || order.athleteId === 101) &&
             (!filters.status || order.status === filters.status) &&
@@ -98,64 +87,37 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
             (!filters.amount || String(order.plan.amount) === filters.amount) &&
             (!filters.currency || order.plan.currency === filters.currency),
           )
-          setOrders(filtered.slice(page * 20, page * 20 + 20))
-          setTotalElements(filtered.length)
-          setTotalPages(Math.ceil(filtered.length / 20))
-        } else {
-          const filtered = previewSubscriptions.filter((subscription) => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
-          setSubscriptions(filtered.slice(page * 20, page * 20 + 20))
-          setTotalElements(filtered.length)
-          setTotalPages(Math.ceil(filtered.length / 20))
-        }
-        setLoading(false)
-        return
+        return { page, size: 20, items: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
       }
-      try {
-        if (view === 'orders') {
-          const result = await purchaseService.listOrders(accessToken, page, 20, filters, controller.signal)
-          if (active) {
-            setOrders(result.items)
-            setTotalPages(result.totalPages)
-            setTotalElements(result.totalElements)
-          }
-        } else {
-          const result = await purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20, controller.signal)
-          if (active) {
-            setSubscriptions(result.content)
-            setTotalPages(result.totalPages)
-            setTotalElements(result.totalElements)
-          }
-        }
-      } catch (requestError: unknown) {
-        if (!active) return
-        setError(getUserErrorMessage(requestError, t, 'purchaseHistory.loadError'))
-      } finally {
-        if (active) setLoading(false)
-      }
+      const filtered = previewSubscriptions.filter(subscription => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
+      return { page, size: 20, content: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
     }
-    void load()
-    return () => { active = false; controller.abort() }
-  }, [accessToken, admin, isPreview, view, subscriptionTab, page, filters, t, revision])
+    if (!accessToken) throw new Error('Missing access token')
+    return view === 'orders' ? purchaseService.listOrders(accessToken, page, 20, filters, signal) : purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20, signal)
+  }, [accessToken, admin, isPreview, view, subscriptionTab, filters])
+  const pager = usePaginatedQuery(loadPage, { enabled: !!accessToken || !!isPreview })
+  const data = pager.data
+  const orders = data && 'items' in data ? data.items : []
+  const subscriptions = data && 'content' in data ? data.content : []
+  const totalElements = data?.totalElements ?? 0
+  const loading = pager.loading
+  const error = pager.error ? getUserErrorMessage(pager.error, t, 'purchaseHistory.loadError') : ''
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextFilters = Object.fromEntries(
       Object.entries(filterDraft).filter(([, value]) => value.trim()),
     )
-    setFilters(nextFilters)
-    setPage(0)
+    setFilters(previous => JSON.stringify(previous) === JSON.stringify(nextFilters) ? previous : nextFilters)
   }
 
   function clearFilters() {
     setFilterDraft({ ...emptyFilters })
-    setFilters({})
-    setPage(0)
+    setFilters(previous => Object.keys(previous).length ? {} : previous)
   }
 
   function changeSubscriptionTab(next: SubscriptionTab) {
     setSubscriptionTab(next)
-    setPage(0)
-    setError('')
   }
 
   const browsePath = isPreview ? '/_preview/athlete/coaches' : '/athlete/coaches'
@@ -173,7 +135,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
         <div><h1 className="text-3xl font-extrabold tracking-tight text-fg">{title}</h1>
         <p className="mt-2 text-sm text-fg-secondary">{subtitle}</p></div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" loading={loading} onClick={() => setRevision(value => value + 1)} className="rounded-xl"><PlanIcon name="restore" size={16} />{t('purchaseHistory.refresh')}</Button>
+          <Button type="button" variant="outline" loading={loading && pager.pendingPage === pager.page} disabled={loading} onClick={() => void pager.refresh()} className="rounded-xl"><PlanIcon name="restore" size={16} />{t('purchaseHistory.refresh')}</Button>
           {!admin && <Link to={browsePath} className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand">{t('purchaseHistory.browse')}</Link>}
         </div>
       </header>
@@ -280,10 +242,11 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
           <span className="text-sm text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalElements)} {t('purchaseHistory.items')}</span>
         </div>
 
-        {loading ? (
+        <PaginatedContent page={pager.page} pendingPage={pager.pendingPage} hasData={!!data}>
+        {loading && !data ? (
           <div role="status" aria-label={t('purchaseHistory.loading')} className="grid gap-3">{[1, 2, 3].map(n => <Skeleton key={n} className="h-20 rounded-2xl" />)}</div>
-        ) : error ? (
-          <div role="alert" className="rounded-2xl border border-danger-border bg-danger-surface px-5 py-8 text-center text-sm text-danger-fg">{error}<div className="mt-3"><Button type="button" variant="outline" onClick={() => setRevision(value => value + 1)}>{t('purchaseHistory.refresh')}</Button></div></div>
+        ) : error && !data ? (
+          <div role="alert" className="rounded-2xl border border-danger-border bg-danger-surface px-5 py-8 text-center text-sm text-danger-fg">{error}<div className="mt-3"><Button type="button" variant="outline" onClick={() => void pager.refresh()}>{t('purchaseHistory.refresh')}</Button></div></div>
         ) : isOrders ? (
           orders.length ? (
             <div className="divide-y divide-border-default">
@@ -324,15 +287,9 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
           </div>
         ) : <p className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.empty')}</p>}
 
-        {!loading && !error && totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-border-default pt-4">
-            <span className="text-sm text-fg-muted">{new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(page + 1)} / {new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(totalPages)}</span>
-            <div className="flex gap-2">
-              <button type="button" disabled={page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="rounded-full border border-border-default px-4 py-2 text-sm font-semibold disabled:opacity-40">{t('purchaseHistory.previous')}</button>
-              <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-full border border-border-default px-4 py-2 text-sm font-semibold disabled:opacity-40">{t('purchaseHistory.next')}</button>
-            </div>
-          </div>
-        )}
+        </PaginatedContent>
+        {data && <Pagination className="border-t border-border-default" page={pager.page} totalPages={pager.totalPages} range={pager.range} pendingPage={pager.pendingPage} onPageChange={pager.goTo} error={error} onRetry={pager.retry}/>}
+
       </section>
     </div>
   )

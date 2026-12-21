@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { Input } from '../../../shared/components/ui'
 import { Icon } from '../../athlete-management/ui'
+import { passwordRequirements } from '../utils/password-policy'
 import SegmentedCodeInput from '../../../shared/components/forms/SegmentedCodeInput'
 
 export function AuthButton({ loading = false, loadingLabel, children, className = '', variant = 'primary', disabled, ...props }:
@@ -10,14 +11,27 @@ export function AuthButton({ loading = false, loadingLabel, children, className 
   const { t } = useTranslation()
   return (
     <LoadingButton {...props} disabled={disabled} loading={loading} loadingLabel={loadingLabel ?? t('auth.working')}
+      loadingSize={variant === 'primary' ? 'wide' : variant === 'ghost' ? 'compact' : 'regular'}
       className={`auth-action auth-action--${variant} ${loading ? 'auth-action--busy' : ''} ${className}`}>
       {children}
     </LoadingButton>
   )
 }
 
-export function AuthInput({ className = '', labelClassName = '', ...props }: ComponentProps<typeof Input>) {
-  return <Input {...props} className={`auth-input ${className}`} labelClassName={`auth-label ${labelClassName}`} />
+export function AuthInput({ className = '', labelClassName = '', onInvalid, onInput, ...props }: ComponentProps<typeof Input>) {
+  const { t } = useTranslation()
+  return <Input {...props} className={`auth-input ${className}`} labelClassName={`auth-label ${labelClassName}`}
+    onInvalid={event => {
+      const input = event.currentTarget
+      const validity = input.validity
+      const key = validity.valueMissing ? 'errors.fieldRequired'
+        : input.type === 'email' && validity.typeMismatch ? 'errors.invalidIdentifier'
+        : validity.tooShort && input.autocomplete === 'new-password' ? 'errors.passwordTooShort'
+        : 'errors.fieldInvalid'
+      input.setCustomValidity(t(key))
+      onInvalid?.(event)
+    }}
+    onInput={event => { event.currentTarget.setCustomValidity(''); onInput?.(event) }} />
 }
 
 export function AuthHeading({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
@@ -28,6 +42,14 @@ export function AuthHeading({ title, description, children }: { title: string; d
       {children}
     </div>
   )
+}
+
+export function AuthSuccess({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return <div className="auth-success">
+    <span className="auth-success__icon" aria-hidden="true"><Icon name="check" size={29} /></span>
+    <AuthHeading title={title} description={description} />
+    {children}
+  </div>
 }
 
 export function AuthProgress({ steps, active }: { steps: string[]; active: number }) {
@@ -55,8 +77,33 @@ export function AuthIdentity({ identifier, onEdit, disabled }: { identifier: str
   )
 }
 
-export function AuthError({ message }: { message?: string | null }) {
-  return message ? <p className="auth-error" role="alert">{message}</p> : null
+export function AuthError({ message, retrySeconds = 0 }: { message?: string | null; retrySeconds?: number }) {
+  const { t, i18n } = useTranslation()
+  if (!message && retrySeconds <= 0) return null
+  const digits = new Intl.NumberFormat(i18n.language, { minimumIntegerDigits: 2, useGrouping: false })
+  const wait = `${digits.format(Math.floor(retrySeconds / 60))}:${digits.format(retrySeconds % 60)}`
+  return <div className="auth-error" data-kind={retrySeconds > 0 ? 'wait' : 'error'}>
+    <span className="auth-error__icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        {retrySeconds > 0 ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> : <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16.4h.01" /></>}
+      </svg>
+    </span>
+    <div className="auth-error__body">
+      {message && <p role="alert">{message}</p>}
+      {retrySeconds > 0 && <p className="auth-error__retry">{t('errors.retryCountdown', { time: wait })}</p>}
+    </div>
+  </div>
+}
+
+export function PasswordRequirements({ value }: { value: string }) {
+  const { t } = useTranslation()
+  const requirements = passwordRequirements(value)
+  return <ul className="auth-password-rules">
+    {(['min', 'max'] as const).map(rule => <li key={rule} data-met={value.length > 0 && requirements[rule]}>
+      <span aria-hidden="true">{value.length > 0 && requirements[rule] ? <Icon name="check" size={13} /> : <span />}</span>
+      {t(rule === 'min' ? 'errors.passwordMin' : 'errors.passwordMax')}
+    </li>)}
+  </ul>
 }
 
 export function AuthCodeInput(props: Omit<ComponentProps<typeof SegmentedCodeInput>, 'label' | 'hint' | 'alphanumeric' | 'length'>) {

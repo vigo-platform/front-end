@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import PaginatedContent from '../../../shared/pagination/PaginatedContent'
+import Pagination from '../../../shared/pagination/Pagination'
+import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { relationshipService } from '../services/relationship.service'
-import type { CoachAthleteRelation, RelationPage, RelationStatus } from '../types/relationship.types'
+import type { CoachAthleteRelation, RelationStatus } from '../types/relationship.types'
 import { previewCoachRelations } from '../../auth/data/dashboard-preview'
 
 interface CoachAthletesPanelProps {
@@ -26,48 +29,20 @@ function initials(name: string) {
 
 function CoachAthletesPanel({ accessToken, preview, onTotalChange }: CoachAthletesPanelProps) {
   const { t, i18n } = useTranslation()
-  const [page, setPage] = useState<RelationPage | null>(null)
   const [status, setStatus] = useState<'ALL' | RelationStatus>('ALL')
-  const [pageNumber, setPageNumber] = useState(0)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [loading, setLoading] = useState(!preview)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (preview || !accessToken) return
-    let active = true
-    Promise.resolve()
-      .then(() => {
-        if (!active) return undefined
-        setLoading(true)
-        setError('')
-        return relationshipService.getMyAthletes(accessToken, {
-          page: pageNumber,
-          size: 5,
-          ...(status === 'ALL' ? {} : { status }),
-        })
-      })
-      .then((result) => {
-        if (active && result) {
-          setPage(result)
-          onTotalChange?.(result.total_elements)
-        }
-      }).catch(() => {
-      if (active) {
-        setPage(null)
-        setError(t('relationships.loadError'))
-      }
-    }).finally(() => {
-      if (active) setLoading(false)
-    })
-    return () => { active = false }
-  }, [accessToken, onTotalChange, pageNumber, preview, reloadKey, status, t])
-
+  const loadPage = useCallback((page: number, signal: AbortSignal) => {
+    if (!accessToken) throw new Error('Missing access token')
+    return relationshipService.getMyAthletes(accessToken, { page, size: 5, ...(status === 'ALL' ? {} : { status }) }, signal)
+  }, [accessToken, status])
+  const pager = usePaginatedQuery(loadPage, { enabled: !preview && !!accessToken })
+  const page = pager.data
+  const loading = pager.loading
+  const error = pager.error ? t('relationships.loadError') : ''
+  useEffect(() => { if (page) onTotalChange?.(page.total_elements) }, [page, onTotalChange])
   const relations: CoachAthleteRelation[] = useMemo(() => {
     const source = preview ? previewCoachRelations : page?.content ?? []
     return status === 'ALL' ? source : source.filter((relation) => relation.status === status)
   }, [page, preview, status])
-  const totalPages = preview ? 1 : page?.total_pages ?? 0
 
   return (
     <article className="rounded-[20px] border border-border-default bg-surface p-6 sm:p-7">
@@ -86,7 +61,7 @@ function CoachAthletesPanel({ accessToken, preview, onTotalChange }: CoachAthlet
           {t('relationships.filter')}
           <select
             value={status}
-            onChange={(event) => { setStatus(event.target.value as 'ALL' | RelationStatus); setPageNumber(0) }}
+            onChange={(event) => { setStatus(event.target.value as 'ALL' | RelationStatus) }}
             className="ms-2 rounded-lg border border-border-default bg-surface px-2.5 py-1.5 text-[10px] text-fg"
           >
             <option value="ALL">{t('relationships.allStatuses')}</option>
@@ -94,14 +69,15 @@ function CoachAthletesPanel({ accessToken, preview, onTotalChange }: CoachAthlet
             <option value="EXPIRED">{t('ui.EXPIRED')}</option>
           </select>
         </label>
-        {!preview && <button type="button" onClick={() => { setPageNumber(0); setReloadKey((value) => value + 1) }} className="text-[10px] font-semibold text-success-fg hover:underline">{t('relationships.refresh')}</button>}
+        {!preview && <button type="button" onClick={() => void pager.refresh(0)} className="text-[10px] font-semibold text-success-fg hover:underline">{t('relationships.refresh')}</button>}
       </div>
 
-      {error ? (
+      <PaginatedContent page={pager.page} pendingPage={pager.pendingPage} hasData={!!page || preview}>
+      {error && !page ? (
         <div role="alert" className="mt-5 rounded-xl border border-danger-border bg-danger-surface px-4 py-5 text-center">
           <p className="text-[11px] font-semibold text-danger-fg">{error}</p>
         </div>
-      ) : loading ? (
+      ) : loading && !page ? (
         <div className="mt-5 rounded-xl border border-border-default bg-surface-subtle px-4 py-7 text-center text-[11px] text-fg-muted">{t('ui.Loading...')}</div>
       ) : relations.length ? (
         <>
@@ -120,13 +96,7 @@ function CoachAthletesPanel({ accessToken, preview, onTotalChange }: CoachAthlet
               </div>
             ))}
           </div>
-          {!preview && totalPages > 1 && (
-            <div className="mt-4 flex items-center justify-between border-t border-border-default pt-3">
-              <button type="button" disabled={pageNumber <= 0 || loading} onClick={() => setPageNumber((value) => value - 1)} className="text-[10px] font-semibold text-success-fg disabled:opacity-40">{t('relationships.previous')}</button>
-              <span className="text-[9px] text-fg-muted">{t('relationships.page')} {pageNumber + 1} / {totalPages}</span>
-              <button type="button" disabled={pageNumber + 1 >= totalPages || loading} onClick={() => setPageNumber((value) => value + 1)} className="text-[10px] font-semibold text-success-fg disabled:opacity-40">{t('relationships.next')}</button>
-            </div>
-          )}
+
         </>
       ) : (
         <div className="mt-5 rounded-xl border border-dashed border-border-default bg-surface-subtle px-5 py-7 text-center">
@@ -134,6 +104,8 @@ function CoachAthletesPanel({ accessToken, preview, onTotalChange }: CoachAthlet
           <p className="mt-1 text-[10px] text-fg-muted">{t('relationships.noAthletesDescription')}</p>
         </div>
       )}
+      </PaginatedContent>
+      {!preview && page && <Pagination className="mt-3 border-t border-border-default" page={pager.page} totalPages={pager.totalPages} range={pager.range} pendingPage={pager.pendingPage} onPageChange={pager.goTo} error={error} onRetry={pager.retry}/>}
     </article>
   )
 }

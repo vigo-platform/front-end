@@ -100,3 +100,12 @@
 @media (prefers-reduced-motion:reduce) {
   .cd-dashboard * { transition-duration:.01ms!important; }
 }
+
+.cd-hero { background:var(--banner-surface); color:var(--foreground); border:1px solid var(--success-border); border-radius:18px; }
+.cd-hero-art,.cd-hero:after { display:none; }
+.cd-hero-copy { width:100%; }
+.cd-hero-copy p { color:var(--foreground-secondary); }
+.cd-hero-secondary { color:var(--foreground); border-color:var(--border-strong); border-radius:10px; }
+.cd-hero-secondary:hover { background:var(--surface-muted); }
+.cd-hero-primary { background:var(--brand)!important; color:var(--on-brand)!important; border-radius:10px!important; }
+.cd-stat-card { border-radius:16px; }

@@ -288,7 +288,7 @@ function CoachApplicationPage() {
             <aside className="relative overflow-hidden rounded-3xl border border-border-default bg-surface-muted p-6 sm:p-8">
               <div className="pointer-events-none absolute -end-24 -top-24 h-64 w-64 rounded-full bg-brand/10 blur-3xl" />
               <div className="relative">
-                <img src="/vigo-logo.svg" className="w-20 invert" alt="Vigo" />
+                <img src="/vigo-logo.svg" className="w-20 vigo-logo" alt="Vigo" />
                 <p className="mt-10 text-xs font-bold uppercase tracking-[0.18em] text-brand">{t('ui.COACH APPLICATION')}</p>
                 <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg">{t('ui.Join the Vigo coaching team')}</h2>
                 <p className="mt-4 text-sm leading-7 text-fg-secondary">{t('ui.Share your expertise with athletes ready to change.')}</p>

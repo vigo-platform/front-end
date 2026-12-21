@@ -1,19 +1,27 @@
-/* One motion language for all VIGO requests. The button keeps its layout size;
-   independent scale makes the elastic feedback invisible to its neighbours. */
+/* Preserve the layout footprint while the painted button contracts into a capsule. */
 .vigo-loading-button.vigo-loading-button {
+  --vigo-busy-width: .65;
+  --vigo-busy-height: .87;
   position: relative;
   isolation: isolate;
   scale: 1;
-  transition-property: scale, transform, color, background-color, border-color, box-shadow, filter, opacity;
-  transition-duration: 320ms;
-  transition-timing-function: cubic-bezier(.22, 1.45, .36, 1);
+  transform-origin: center;
+  transition-property: scale, border-radius, transform, color, background-color, border-color, box-shadow, filter, opacity;
+  transition-duration: 460ms;
+  transition-timing-function: cubic-bezier(.2, 1.35, .36, 1);
 }
+.vigo-loading-button:is(.w-full, [data-loading-size="wide"]) { --vigo-busy-width: .60; --vigo-busy-height: .85; }
+.vigo-loading-button[data-loading-size="regular"] { --vigo-busy-width: .65; --vigo-busy-height: .87; }
+.vigo-loading-button[data-loading-size="compact"] { --vigo-busy-width: .70; --vigo-busy-height: .90; }
 .vigo-loading-button:not(:disabled):active { scale: .96 .94; }
 button.vigo-loading-button[aria-busy="true"]:disabled {
   overflow: hidden;
   opacity: 1;
   cursor: progress;
-  scale: .92 .97;
+  scale: var(--vigo-busy-width) var(--vigo-busy-height);
+  border-radius: 2rem;
+  transition-duration: 380ms;
+  transition-timing-function: cubic-bezier(.26, 1.12, .36, 1);
   transform: none;
   filter: none;
 }
@@ -25,83 +33,66 @@ button.vigo-loading-button[aria-busy="true"]:disabled {
   text-align: inherit;
   min-width: 0;
   max-width: 100%;
-  transition: opacity 160ms ease, transform 280ms cubic-bezier(.2,.8,.2,1);
+  transition: opacity 220ms ease 90ms, transform 380ms cubic-bezier(.2,1.25,.36,1), filter 220ms ease 40ms;
 }
 .vigo-loading-button[aria-busy="true"] > .vigo-button-label {
   opacity: 0;
-  transform: scale(.85);
+  transform: scale(.78);
+  filter: blur(3px);
+  transition: opacity 110ms ease, transform 200ms ease, filter 150ms ease;
 }
 .vigo-button-indicator {
   position: absolute;
-  inset: 0;
+  inset-block: 0;
+  inset-inline: calc((1 - var(--vigo-busy-width)) * 50%);
+  /* Counter-scale the indicator so the bars and text stay crisp and undistorted. */
+  scale: calc(1 / var(--vigo-busy-width)) calc(1 / var(--vigo-busy-height));
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   padding-inline: 5px;
   pointer-events: none;
-  animation: vigo-indicator-in 300ms cubic-bezier(.22,1.35,.36,1) both;
+  animation: vigo-indicator-in 350ms 45ms cubic-bezier(.2,1.2,.36,1) both;
 }
 .vigo-button-indicator-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.vigo-button-rail {
-  position: absolute;
-  inset-inline: 11%;
-  bottom: 3px;
-  height: 2px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  pointer-events: none;
-}
-.vigo-button-rail::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: 44%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, transparent, currentColor, transparent);
-  animation: vigo-rail 1.35s cubic-bezier(.5,0,.5,1) infinite;
-}
-[dir="rtl"] .vigo-button-rail::after { animation-direction: reverse; }
+.vigo-loading-button[data-loading-size="compact"] .vigo-button-indicator-label { display: none; }
 @keyframes vigo-indicator-in {
-  from { opacity: 0; transform: scale(.65); }
-  to { opacity: 1; transform: scale(1); }
-}
-@keyframes vigo-rail {
-  from { transform: translateX(-105%); }
-  to { transform: translateX(235%); }
+  from { opacity: 0; transform: scale(.72); filter: blur(3px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
 }
 .vigo-spinner {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  gap: .13em;
-  width: 1.15em;
-  height: 1em;
+  gap: .15em;
+  width: 1.2em;
+  height: 1.12em;
   line-height: 1;
   direction: ltr;
-  transform: skewX(-15deg);
+  transform: skewX(-17deg);
 }
 .vigo-spinner > i {
   display: block;
-  width: .18em;
-  height: .75em;
+  width: .17em;
+  height: .85em;
   background: currentColor;
-  border-radius: .2em;
+  border-radius: 999px;
   transform-origin: center;
-  animation: vigo-pulse 1.05s cubic-bezier(.45,0,.25,1) infinite;
+  animation: vigo-pulse 1.12s cubic-bezier(.4,0,.25,1) infinite;
 }
-.vigo-spinner > i:nth-child(2) { animation-delay: -150ms; }
-.vigo-spinner > i:nth-child(3) { animation-delay: -300ms; }
+.vigo-spinner > i:nth-child(2) { animation-delay: -155ms; }
+.vigo-spinner > i:nth-child(3) { animation-delay: -310ms; }
 @keyframes vigo-pulse {
-  0%, 100% { transform: scaleY(.42); opacity: .48; }
-  45% { transform: scaleY(1.13); opacity: 1; }
+  0%, 100% { transform: translateY(.035em) scaleY(.42); opacity: .42; }
+  38% { transform: translateY(-.05em) scaleY(1.11); opacity: 1; }
+  65% { transform: translateY(0) scaleY(.77); opacity: .76; }
 }
 .vigo-skeleton {
   position: relative;
@@ -122,9 +113,9 @@ button.vigo-loading-button[aria-busy="true"]:disabled {
   .vigo-loading-button.vigo-loading-button { transition: none; }
   .vigo-loading-button:not(:disabled):active,
   button.vigo-loading-button[aria-busy="true"]:disabled { scale: 1; }
-  .vigo-button-label { transition: none; transform: none; }
-  .vigo-button-indicator, .vigo-spinner > i, .vigo-button-rail::after, .vigo-skeleton::after { animation: none !important; }
+  .vigo-button-label, .vigo-loading-button[aria-busy="true"] > .vigo-button-label { transition: none; transform: none; filter: none; }
+  .vigo-button-indicator { inset-inline: 0; scale: 1; }
+  .vigo-button-indicator, .vigo-spinner > i, .vigo-skeleton::after { animation: none !important; }
   .vigo-spinner > i:nth-child(2) { opacity: .65; }
-  .vigo-button-rail::after { width: 100%; }
   .vigo-skeleton::after { display: none; }
 }

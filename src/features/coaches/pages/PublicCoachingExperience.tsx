@@ -1,7 +1,11 @@
+import PaginatedContent from '../../../shared/pagination/PaginatedContent'
+import Pagination from '../../../shared/pagination/Pagination'
+import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { VigoTrack } from '../../../shared/components/ui/VigoTrace'
 import CoachPublicLayout from '../components/CoachPublicLayout'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { coachService } from '../services/coach.service'
@@ -21,10 +25,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const { coachId, planId } = useParams()
   const { isPreview } = useAuth()
   const pageSize = workspace ? 12 : 20
-  const [page, setPage] = useState<CoachPage | null>(null)
   const [coach, setCoach] = useState<CoachProfile | null>(null)
   const [plan, setPlan] = useState<CoachPublicPlanDetail | null>(null)
-  const [pageNumber, setPageNumber] = useState(0)
   const searchInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [specialty, setSpecialty] = useState('')
@@ -35,57 +37,49 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const tr = (en: string, faText: string) => fa ? faText : en
   const coachesPath = isPreview ? '/_preview/athlete/coaches' : workspace ? '/athlete/coaches' : '/coaches'
   const number = (value: number) => formatNumber(value, locale)
-  const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${pageNumber}-${retry}`
-  const loading = requestState.key !== requestKey || !requestState.done
-  const error = requestState.key === requestKey ? requestState.error : ''
+  const [search, setSearch] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [query])
+  // Public API currently accepts only page/size. For an active search, load and
+  // filter the full catalog once per effective query, then paginate the matches.
+  const directoryLoader = useMemo(() => {
+    let matches: CoachPage['content'] | undefined
+    return async (page: number, signal: AbortSignal): Promise<CoachPage> => {
+      if (!search && !specialty) return coachService.search({ page, size: pageSize }, signal)
+      if (!matches) {
+        const first = await coachService.search({ page: 0, size: 100 }, signal)
+        const all = [...first.content]
+        for (let index = 1; index < first.totalPages; index++) {
+          if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+          all.push(...(await coachService.search({ page: index, size: 100 }, signal)).content)
+        }
+        if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+        const term = search.toLocaleLowerCase(locale)
+        matches = all.filter(item => (!specialty || item.specialties?.includes(specialty)) && (!term || `${item.displayName} ${item.headline ?? ''} ${item.bio ?? ''} ${item.specialties?.join(' ') ?? ''}`.toLocaleLowerCase(locale).includes(term)))
+      }
+      return { page, size: pageSize, totalElements: matches.length, totalPages: Math.ceil(matches.length / pageSize), content: matches.slice(page * pageSize, (page + 1) * pageSize) }
+    }
+  }, [search, specialty, locale, pageSize, retry, coachId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const directory = usePaginatedQuery(directoryLoader, { enabled: !coachId })
+  const page = directory.data
+  const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${retry}`
+  const loading = !coachId ? directory.loading : requestState.key !== requestKey || !requestState.done
+  const error = !coachId ? (directory.error ? getUserErrorMessage(directory.error, t, 'errors.loadCoaches') : '') : requestState.key === requestKey ? requestState.error : ''
 
   useEffect(() => {
+    if (!coachId) return
     let active = true
-    const finish = (errorMessage = '') => {
-      if (active) setRequestState({ key: requestKey, done: true, error: errorMessage })
-    }
-
-    if (!coachId) {
-      coachService.search({ page: pageNumber, size: pageSize })
-        .then(result => { if (active) setPage(result); finish() })
-        .catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoaches')))
-    } else if (!planId) {
-      const controller = new AbortController()
-      coachService.getProfile(coachId, controller.signal)
-        .then(result => { if (active) setCoach(result); finish() })
-        .catch(err => { if (!controller.signal.aborted) finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile')) })
-      return () => { active = false; controller.abort() }
-    } else {
-      const controller = new AbortController()
-      planService.getPublicPlan(coachId, planId, controller.signal)
-        .then(result => { if (active) setPlan(result); finish() })
-        .catch(err => {
-          if (active && !controller.signal.aborted) finish(getUserErrorMessage(err, t, 'publicPlan.loadError'))
-        })
-      return () => { active = false; controller.abort() }
-    }
-
-    return () => { active = false }
-  }, [coachId, planId, pageNumber, pageSize, retry, t, requestKey])
-
+    const controller = new AbortController()
+    const finish = (errorMessage = '') => { if (active && !controller.signal.aborted) setRequestState({ key: requestKey, done: true, error: errorMessage }) }
+    if (!planId) coachService.getProfile(coachId, controller.signal).then(result => { if (active) setCoach(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile')))
+    else planService.getPublicPlan(coachId, planId, controller.signal).then(result => { if (active) setPlan(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'publicPlan.loadError')))
+    return () => { active = false; controller.abort() }
+  }, [coachId, planId, retry, t, requestKey])
   useEffect(() => { window.scrollTo(0, 0) }, [coachId, planId])
-
-  const coaches = useMemo(() => page?.content ?? [], [page])
-  const specialties = useMemo(() => [...new Set(coaches.flatMap(item => item.specialties ?? []).filter(Boolean))], [coaches])
-  const visible = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase(locale)
-    return coaches.filter(item =>
-      (!specialty || item.specialties?.includes(specialty)) &&
-      (!term || `${item.displayName} ${item.headline ?? ''} ${item.bio ?? ''} ${item.specialties?.join(' ') ?? ''}`
-        .toLocaleLowerCase(locale).includes(term)),
-    )
-  }, [coaches, query, specialty, locale])
-
-  function changePage(next: number) {
-    setSpecialty('')
-    setPageNumber(next)
-    document.getElementById('coach-directory')?.scrollIntoView()
-  }
+  const visible = page?.content ?? []
+  const specialties = [...new Set([...(specialty ? [specialty] : []), ...visible.flatMap(item => item.specialties ?? []).filter(Boolean)])]
 
   const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
@@ -96,6 +90,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
       {!coachId ? (
         <>
           <section className="directory-banner">
+            <VigoTrack className="public-banner-track public-banner-track--photo" />
             <div className="public-width">
               <p className="sport-kicker">{tr('Vigo coaches', 'مربیان ویگو')}</p>
               <h1>{tr('Find your', 'مربی خودت رو')} <span>{tr('coach.', 'پیدا کن.')}</span></h1>
@@ -120,10 +115,10 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
           <section className="public-width listing-wrap" id="coach-directory">
             <div className="listing-title">
               <h2>{tr('Explore coaches', 'فهرست مربیان')}</h2>
-              {!loading && !error && page && (
+              {page && (
                 <span aria-live="polite">
                   {query.trim() || specialty
-                    ? tr(`${number(visible.length)} matches on this page`, `${number(visible.length)} نتیجه در این صفحه`)
+                    ? tr(`${number(page.totalElements)} matches`, `${number(page.totalElements)} نتیجه`)
                     : tr(`${number(page.totalElements)} coaches`, `${number(page.totalElements)} مربی`)}
                 </span>
               )}
@@ -143,13 +138,14 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
               ))}
             </div>}
 
-            {error ? (
+            <PaginatedContent page={directory.page} pendingPage={directory.pendingPage} hasData={!!page}>
+            {error && !page ? (
               <div className="api-state error" role="alert">
                 <strong>{tr('Could not load coaches', 'دریافت اطلاعات مربیان ممکن نشد')}</strong>
                 <span>{error}</span>
                 {retryAction}
               </div>
-            ) : loading ? (
+            ) : loading && !page ? (
               <div className="coach-grid" role="status" aria-busy="true">
                 <span className="sr-only">{tr('Loading coaches', 'در حال دریافت مربیان')}</span>
                 {Array.from({ length: 6 }, (_, index) => <Skeleton className="h-80 rounded-2xl" key={index} />)}
@@ -176,13 +172,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
               </div>
             )}
 
-            {!error && !!page && page.totalPages > 1 && (
-              <nav className="pagination" aria-label={tr('Coach directory pages', 'صفحه‌های فهرست مربیان')}>
-                <button disabled={loading || pageNumber <= 0} onClick={() => changePage(pageNumber - 1)}>{tr('Previous', 'قبلی')}</button>
-                <span>{tr('Page', 'صفحه')} {number(pageNumber + 1)} {tr('of', 'از')} {number(page.totalPages)}</span>
-                <button disabled={loading || pageNumber + 1 >= page.totalPages} onClick={() => changePage(pageNumber + 1)}>{tr('Next', 'بعدی')}</button>
-              </nav>
-            )}
+            </PaginatedContent>
+            {page && <Pagination page={directory.page} totalPages={directory.totalPages} range={directory.range} pendingPage={directory.pendingPage} onPageChange={directory.goTo} error={error} onRetry={directory.retry}/>}
           </section>
         </>
       ) : planId ? (
@@ -399,6 +390,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
 
   return <>
     <section className="profile-hero">
+      <VigoTrack className="public-banner-track" />
       <div className="profile-photo">
         <Photo
           src={getAvatarUrl(coach.avatar_url)}
@@ -486,6 +478,7 @@ function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDet
   const hasDetails = !!(plan.features?.length || plan.general_fields?.length)
   return <div className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)] ${hasOverview || hasDetails ? 'lg:grid-rows-[auto_1fr]' : ''}`}>
     <section className={`coach-plan-banner ${tile} ${tones.forest} relative isolate flex min-h-60 flex-col justify-end overflow-hidden p-5 sm:p-8`}>
+      <VigoTrack className="public-banner-track" />
       <div className="mb-auto flex items-center gap-2 pb-6 text-sm font-extrabold text-lime"><Icon name="pulse" />{tr('VIGO coaching plan', 'برنامه مربیگری ویگو')}</div>
       <h1 dir="auto" className="text-3xl leading-tight font-extrabold break-words sm:text-5xl">{title}</h1>
       {plan.summary && <p dir="auto" className="mt-3 max-w-prose leading-7 break-words">{plan.summary}</p>}

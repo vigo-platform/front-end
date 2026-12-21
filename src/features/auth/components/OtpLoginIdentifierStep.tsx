@@ -16,6 +16,8 @@ interface Props {
   isLoginDisabled: boolean
   configError: string
   errorMessage: string
+  retrySeconds: number
+  requestBlocked: boolean
   isLoading: boolean
   identifier: string
   onIdentifierChange: (value: string) => void
@@ -25,7 +27,7 @@ interface Props {
 }
 
 export default function OtpLoginIdentifierStep({
-  channels, activeChannel, isConfigLoading, isLoginDisabled, configError, errorMessage,
+  channels, activeChannel, isConfigLoading, isLoginDisabled, configError, errorMessage, retrySeconds, requestBlocked,
   isLoading, identifier, onIdentifierChange, onChannelChange, onSubmit, onUsePassword,
 }: Props) {
   const { t } = useTranslation()
@@ -46,7 +48,7 @@ export default function OtpLoginIdentifierStep({
       <AuthProgress steps={[t('auth.identifierStep'), t('auth.loginStep')]} active={0} />
       <AuthHeading title={t('ui.Welcome back')} description={t('auth.loginChoice')} />
       {isConfigLoading ? <AuthOptionsSkeleton /> : isLoginDisabled ? (
-        <p role="status" className="auth-error">{configError || t('ui.Login is currently disabled. Please try again later.')}</p>
+        <AuthError message={configError || t('ui.Login is currently disabled. Please try again later.')} />
       ) : (
         <form onSubmit={handleSubmit} className="auth-form">
           <OtpChannelSelector channels={['EMAIL', 'PHONE']} value={activeChannel} onChange={onChannelChange} disabled={isLoading} />
@@ -55,9 +57,9 @@ export default function OtpLoginIdentifierStep({
             dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'}
             value={identifier} onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
             required disabled={isLoading} />
-          <AuthError message={configError || errorMessage} />
+          <AuthError message={configError || errorMessage} retrySeconds={retrySeconds} />
           <div className="auth-login-actions">
-            <AuthButton type={otpAvailable ? "submit" : "button"} name="method" value="otp" disabled={!otpAvailable} loading={isLoading}
+            <AuthButton type={otpAvailable ? "submit" : "button"} name="method" value="otp" disabled={!otpAvailable || requestBlocked} loading={isLoading}
               loadingLabel={t('auth.sendingCode')}>
               <span>{t('auth.continueOtp')}</span><Icon name="arrow" size={18} className="rtl:rotate-180 shrink-0" />
             </AuthButton>

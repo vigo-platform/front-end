@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <script>
@@ -8,14 +8,20 @@
           const storedPreference = localStorage.getItem('vigo-theme');
           const preference = storedPreference === 'light' || storedPreference === 'dark' || storedPreference === 'system'
             ? storedPreference
-            : 'system';
+            : 'light';
           const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           const theme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
           document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          const language = localStorage.getItem('vigo-language');
+          if (language === 'en' || language?.startsWith('en-')) {
+            document.documentElement.lang = 'en';
+            document.documentElement.dir = 'ltr';
+          }
           document.documentElement.dataset.themePreference = preference;
         } catch {
           document.documentElement.dataset.theme = 'light';
-          document.documentElement.dataset.themePreference = 'system';
+          document.documentElement.dataset.themePreference = 'light';
         }
       })();
     </script>

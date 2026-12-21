@@ -85,14 +85,14 @@ function toCoachProfilePayload(data: CoachProfileRequest): CoachProfileApiReques
 }
 
 export const coachService = {
-  async search(params: CoachDirectoryQuery = {}): Promise<CoachDirectoryPage> {
+  async search(params: CoachDirectoryQuery = {}, signal?: AbortSignal): Promise<CoachDirectoryPage> {
     const query = new URLSearchParams()
 
     if (params.page !== undefined) query.set('page', String(params.page))
     if (params.size !== undefined) query.set('size', String(params.size))
 
     const suffix = query.size > 0 ? '?' + query.toString() : ''
-    const response = await apiRequest<CoachDirectoryPage>('/api/v1/coaches' + suffix)
+    const response = await apiRequest<CoachDirectoryPage>('/api/v1/coaches' + suffix, { signal })
     return response.data
   },
 

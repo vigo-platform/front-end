@@ -1,0 +1,64 @@
+/* Pager controls share the design tokens and keep the committed page highlighted. */
+.vigo-pagination { container: vigo-pager / inline-size; display:grid; gap:9px; inline-size:100%; min-width:0; padding-block:15px; color:var(--foreground-secondary); }
+.vigo-pagination-row { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.vigo-pagination-summary-group { display:grid; gap:3px; }
+.vigo-pagination-range { font-size:11px; font-variant-numeric:tabular-nums; color:var(--foreground-muted); white-space:nowrap; }
+.vigo-pagination-summary { display:inline-flex; align-items:baseline; gap:5px; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--foreground-muted); }
+.vigo-pagination-summary b { color:var(--foreground); font-size:14px; font-weight:850; animation:vigo-pager-summary-in 300ms cubic-bezier(.22,.8,.3,1) both; }
+.vigo-pagination-controls { display:flex; align-items:center; justify-content:center; max-width:100%; gap:7px; }
+.vigo-pagination-window { display:flex; align-items:center; gap:4px; min-width:0; padding:4px; border:1px solid var(--border-default); border-radius:15px; background:var(--surface-subtle); }
+.vigo-page-button { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:38px; min-width:38px; padding:0 10px; border:1px solid var(--border-default); border-radius:11px; background:var(--surface); color:var(--foreground-secondary); font-size:12px; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; transition:background 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 230ms ease, opacity 180ms ease, scale 230ms cubic-bezier(.22,1.3,.3,1); }
+.vigo-page-number { border-color:transparent; min-width:34px; min-height:34px; padding-inline:8px; background:transparent; animation:vigo-page-number-in 300ms cubic-bezier(.22,.8,.25,1) backwards; }
+.vigo-page-button:not(:disabled):hover { border-color:var(--border-strong); color:var(--foreground); background:var(--surface-muted); }
+.vigo-page-button:not(:disabled):active { scale:.94; }
+.vigo-page-button:disabled { opacity:.42; cursor:not-allowed; }
+.vigo-page-button[aria-current="page"] { opacity:1; background:var(--brand); color:var(--on-brand); border-color:transparent; cursor:default; box-shadow:0 3px 9px color-mix(in srgb,var(--brand) 25%,transparent); animation:vigo-page-current-in 300ms cubic-bezier(.22,1.35,.35,1) backwards; }
+.vigo-page-button[data-pending]:not([aria-current]) { opacity:1; color:var(--success-foreground); border-color:var(--brand); background:var(--success-surface); cursor:progress; animation:vigo-page-pop 320ms cubic-bezier(.2,1.4,.4,1) both; }
+.vigo-page-button:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+.vigo-page-gap { width:17px; flex:none; text-align:center; color:var(--foreground-muted); font-weight:700; font-size:12px; animation:vigo-page-number-in 250ms ease both; }
+.vigo-pagination-arrow-next { rotate:180deg; }
+.vigo-pagination-status { display:flex; align-items:center; gap:8px; font-size:12px; animation:vigo-page-status 200ms ease both; }
+.vigo-pagination-error { color:var(--danger-foreground); flex-wrap:wrap; }
+.vigo-pagination-error button { font-weight:800; text-decoration:underline; }
+
+/* The old list stays in layout during loading, with feedback over the data itself. */
+.vigo-paginated-content { min-width:0; }
+.vigo-page-viewport { position:relative; isolation:isolate; min-width:0; }
+.vigo-page-body { display:flow-root; min-width:0; transition:opacity 180ms ease, filter 220ms ease; }
+.vigo-page-body[data-committed] { animation:vigo-page-enter 330ms cubic-bezier(.22,.8,.28,1) backwards; }
+.vigo-page-viewport[data-loading] > .vigo-page-body { opacity:.55; filter:blur(1.5px); user-select:none; animation:none; }
+.vigo-page-viewport[data-table] .vigo-page-body[data-committed] { animation:none; }
+.vigo-page-viewport[data-table] .vigo-page-body[data-committed] tbody { animation:vigo-page-enter 330ms cubic-bezier(.22,.8,.28,1) backwards; }
+.vigo-page-viewport[data-table] .vigo-page-body tbody { transition:opacity 180ms ease, filter 220ms ease; }
+.vigo-page-viewport[data-table][data-loading] > .vigo-page-body { opacity:1; filter:none; }
+.vigo-page-viewport[data-table][data-loading] tbody { opacity:.55; filter:blur(1.5px); animation:none; }
+.vigo-page-overlay { position:absolute; inset:0; display:grid; place-items:center; z-index:2; background:color-mix(in srgb,var(--surface) 22%,transparent); animation:vigo-page-overlay-in 180ms ease both; }
+.vigo-page-viewport[data-table] > .vigo-page-overlay { inset-block-start:48px; }
+.vigo-page-loader { position:absolute; left:50%; inset-block-start:var(--vigo-loader-center,50%); translate:-50% -50%; display:inline-flex; width:max-content; max-width:calc(100% - 24px); align-items:center; gap:10px; padding:9px 16px 9px 10px; padding-inline:10px 16px; border:1px solid var(--border-default); border-radius:999px; background:var(--surface); color:var(--foreground); font-size:12px; font-weight:750; line-height:1.55; box-shadow:0 7px 26px rgb(0 0 0 / 9%),0 0 0 5px color-mix(in srgb,var(--surface) 70%,transparent); animation:vigo-page-loader-in 280ms cubic-bezier(.2,1.25,.4,1) both; }
+.vigo-page-loader-mark { display:grid; width:34px; height:34px; flex:none; place-items:center; border-radius:50%; background:var(--success-surface); color:var(--success-foreground); }
+@keyframes vigo-page-enter { from { opacity:.2; transform:translateY(8px); filter:blur(2.5px); } to { opacity:1; transform:none; filter:blur(0); } }
+@keyframes vigo-page-overlay-in { from { opacity:0; } to { opacity:1; } }
+@keyframes vigo-page-loader-in { from { opacity:0; transform:translateY(4px) scale(.86); } to { opacity:1; transform:none; } }
+@keyframes vigo-page-pop { from { scale:.84; } to { scale:1; } }
+@keyframes vigo-page-current-in { from { scale:.86; } to { scale:1; } }
+@keyframes vigo-page-number-in { from { opacity:0; transform:translateY(4px) scale(.9); } to { opacity:1; transform:none; } }
+@keyframes vigo-pager-summary-in { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+@keyframes vigo-page-status { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:none; } }
+@container vigo-pager (max-width: 470px) {
+  .vigo-pagination-row { justify-content:center; gap:9px; }
+  .vigo-pagination-summary-group { inline-size:100%; justify-items:center; }
+  .vigo-pagination-summary { justify-content:center; }
+  .vigo-pagination-window { gap:3px; padding:3px; }
+  .vigo-page-arrow span { display:none; }
+  .vigo-page-button { min-width:33px; min-height:34px; padding-inline:6px; }
+  .vigo-page-number { min-width:29px; min-height:32px; }
+}
+@container vigo-pager (max-width: 315px) {
+  .vigo-page-number:not([data-near]), .vigo-page-gap { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .vigo-page-button,.vigo-page-body { transition:none; }
+  .vigo-page-button[data-pending],.vigo-page-button[aria-current="page"],.vigo-page-number,.vigo-page-gap,.vigo-pagination-summary b,.vigo-pagination-status,.vigo-page-body[data-committed],.vigo-page-overlay,.vigo-page-loader { animation:none; }
+  .vigo-page-viewport[data-loading] > .vigo-page-body,.vigo-page-viewport[data-table][data-loading] tbody { filter:none; }
+  .vigo-page-viewport[data-table] .vigo-page-body[data-committed] tbody { animation:none; transition:none; }
+}

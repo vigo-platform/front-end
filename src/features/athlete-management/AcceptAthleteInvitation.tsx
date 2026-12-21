@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Spinner from '../../shared/components/feedback/Spinner'
 import { Input } from '../../shared/components/ui'
-import { AuthButton } from '../auth/components/AuthControls'
+import { AuthButton, AuthError } from '../auth/components/AuthControls'
 import type { AthleteApi } from './api'
 import { Icon } from './ui'
 import InvitationCodeInput from './InvitationCodeInput'
@@ -126,9 +126,7 @@ export default function AcceptAthleteInvitation({ api, linkCode = null, loginHre
           </div>
         )}
         {resent && !otp && !expired && !error && <p role="status" className="text-sm text-success-fg">{t('resent')}</p>}
-        {error && <p role="alert" className="rounded-xl bg-danger-surface px-3 py-2 text-sm leading-6 text-danger-fg">
-          {t(error)}
-        </p>}
+        {error && <AuthError message={t(error)} />}
         {retrySeconds > 0 && <p className="text-sm text-fg-secondary">{t(submitBlocked ? 'wait' : 'resendWait', { time: clock(retrySeconds) })}</p>}
         {!expired && <AuthButton type="submit" className="w-full" loading={pending === 'submit'}
           loadingLabel={t(step === 'otp' ? 'translation:auth.verifying' : step === 'code' ? 'translation:auth.sendingCode' : 'translation:auth.working')}

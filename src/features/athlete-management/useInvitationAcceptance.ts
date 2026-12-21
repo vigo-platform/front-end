@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { retryAfterSeconds } from '../../shared/api/error-codes'
 import { errorKey, type AthleteApi, type Session, type Verified } from './api'
 
 type Stage =
@@ -9,6 +10,9 @@ type Stage =
 function invitationError(failure: unknown) {
   const { code, status } = (failure ?? {}) as { code?: string; status?: number }
   switch (code) {
+    case 'LOGIN_TEMPORARILY_LOCKED': return 'loginLocked'
+    case 'OTP_DELIVERY_UNAVAILABLE':
+    case 'AUTH_SERVICE_UNAVAILABLE': return 'unavailable'
     case 'INVALID_REGISTRATION_TOKEN': return 'expiredSession'
     case 'INVALID_INVITATION': return 'invalidInvite'
     case 'REGISTRATION_IN_PROGRESS': return 'processing'
@@ -53,9 +57,11 @@ export function useInvitationAcceptance(api: AthleteApi, linkCode: string | null
 
   function handleFailure(failure: unknown) {
     const key = invitationError(failure)
-    const { code, data } = (failure ?? {}) as { code?: string; data?: { retryAfterSeconds?: number } }
-    if (key === 'rateLimit' && data?.retryAfterSeconds) {
-      setLimit({ until: Date.now() + data.retryAfterSeconds * 1000, deliveryOnly: code === 'OTP_COOLDOWN' })
+    const { code } = (failure ?? {}) as { code?: string }
+    const retry = retryAfterSeconds(failure)
+    if ((key === 'rateLimit' || key === 'loginLocked') && retry > 0) {
+      setLimit({ until: Date.now() + retry * 1000, deliveryOnly: code === 'OTP_COOLDOWN' })
+      if (key === 'loginLocked') setError(key)
       return
     }
     if (key === 'expiredSession' || key === 'invalidInvite') setStage({ step: 'code' })

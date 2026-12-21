@@ -16,7 +16,7 @@ Use these shared components for every new asynchronous UI state. Avoid visible t
 
 - Mark loading regions with `aria-busy="true"` and provide an accessible label.
 - Keep visual loading feedback free of explanatory text.
-- The elastic button transition, three-bar pulse, progress rail and shimmer respect `prefers-reduced-motion`. The indicator inherits the button foreground; standalone indicators use the theme brand color.
+- The elastic button transition, three-bar pulse and shimmer respect `prefers-reduced-motion`. Buttons visually contract to 60–70% of their width while keeping their layout footprint; use `loadingSize="compact"` for small/icon controls or `loadingSize="wide"` for full-width actions. The indicator inherits the button foreground; standalone indicators use the theme brand color.
 - Keep skeleton dimensions close to the final content to avoid layout shifts.
 
 Add reusable, domain-specific skeleton compositions to `LoadingStates.tsx`; keep the low-level primitives in this folder.

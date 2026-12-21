@@ -97,9 +97,9 @@ function toAdminCoachApplication(data: unknown): AdminCoachApplication {
 }
 
 export const adminService = {
-  async listUsers(token: string, filters: AdminUserFilters = {}) {
+  async listUsers(token: string, filters: AdminUserFilters = {}, signal?: AbortSignal) {
     const query = queryString({ page: filters.page ?? 0, size: filters.size ?? 10, role: filters.role, status: filters.status, q: filters.q?.trim() })
-    return normalizePage<AdminUser>((await apiRequest<unknown>('/api/v1/users?' + query, auth(token))).data, normalizeUserProfile)
+    return normalizePage<AdminUser>((await apiRequest<unknown>('/api/v1/users?' + query, { ...auth(token), signal })).data, normalizeUserProfile)
   },
   async getUser(token: string, id: string) {
     return normalizeUserProfile((await apiRequest<unknown>('/api/v1/users/' + encodeURIComponent(id), auth(token))).data)
@@ -109,9 +109,9 @@ export const adminService = {
       ...auth(token), method: 'PATCH', body: { status: body.status, ...(body.reason ? { reason: body.reason } : {}) },
     })).data)
   },
-  async listCoachApplications(token: string, filters: AdminCoachFilters = {}) {
+  async listCoachApplications(token: string, filters: AdminCoachFilters = {}, signal?: AbortSignal) {
     const query = queryString({ page: filters.page ?? 0, size: filters.size ?? 10, status: filters.status })
-    return normalizePage<AdminCoachApplication>((await apiRequest<unknown>('/api/v1/admin/coaches/applications?' + query, auth(token))).data, toAdminCoachApplication)
+    return normalizePage<AdminCoachApplication>((await apiRequest<unknown>('/api/v1/admin/coaches/applications?' + query, { ...auth(token), signal })).data, toAdminCoachApplication)
   },
   async getCoachApplication(token: string, id: string) {
     return toAdminCoachApplication((await apiRequest<unknown>('/api/v1/admin/coaches/applications/' + encodeURIComponent(id), auth(token))).data)
@@ -122,9 +122,9 @@ export const adminService = {
   async rejectCoachApplication(token: string, id: string, reason: string) {
     return toAdminCoachApplication((await apiRequest<unknown>('/api/v1/admin/coaches/applications/' + encodeURIComponent(id) + '/reject', { ...auth(token), method: 'POST', body: { reason } })).data)
   },
-  async listCoaches(token: string, filters: AdminCoachFilters = {}) {
+  async listCoaches(token: string, filters: AdminCoachFilters = {}, signal?: AbortSignal) {
     const query = queryString({ page: filters.page ?? 0, size: filters.size ?? 10, status: filters.status })
-    return normalizePage<AdminCoachApplication>((await apiRequest<unknown>('/api/v1/admin/coaches?' + query, auth(token))).data, normalizeLegacyCoach)
+    return normalizePage<AdminCoachApplication>((await apiRequest<unknown>('/api/v1/admin/coaches?' + query, { ...auth(token), signal })).data, normalizeLegacyCoach)
   },
   async getCoach(token: string, id: string) {
     return normalizeLegacyCoach((await apiRequest<unknown>('/api/v1/admin/coaches/' + encodeURIComponent(id), auth(token))).data)

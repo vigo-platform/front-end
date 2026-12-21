@@ -16,6 +16,8 @@ interface Props {
   isRegistrationDisabled: boolean
   configError: string
   errorMessage: string
+  retrySeconds: number
+  requestBlocked: boolean
   isLoading: boolean
   identifier: string
   onIdentifierChange: (value: string) => void
@@ -25,7 +27,7 @@ interface Props {
 
 export default function RegisterIdentifierStep({
   availableChannels, activeChannel, isConfigLoading, isRegistrationDisabled,
-  configError, errorMessage, isLoading, identifier, onIdentifierChange, onChannelChange, onSubmit,
+  configError, errorMessage, retrySeconds, requestBlocked, isLoading, identifier, onIdentifierChange, onChannelChange, onSubmit,
 }: Props) {
   const { t } = useTranslation()
   const returnTo = purchaseReturnPath(useLocation().search)
@@ -36,7 +38,7 @@ export default function RegisterIdentifierStep({
       <AuthProgress steps={[t('auth.identifierStep'), t('auth.verifyStep'), t('auth.accountStep')]} active={0} />
       <AuthHeading title={t('ui.Create your account')} description={t('ui.Join Vigo to bring your training and coaching together.')} />
       {isConfigLoading ? <AuthOptionsSkeleton /> : isRegistrationDisabled || availableChannels.length === 0 ? (
-        <p role="status" className="auth-error">{configError || t('ui.Registration is currently unavailable. Please try again later.')}</p>
+        <AuthError message={configError || t('ui.Registration is currently unavailable. Please try again later.')} />
       ) : (
         <form onSubmit={onSubmit} className="auth-form">
           <OtpChannelSelector channels={availableChannels} value={activeChannel} onChange={onChannelChange} disabled={isLoading} />
@@ -46,8 +48,8 @@ export default function RegisterIdentifierStep({
             value={identifier} onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
             required disabled={isLoading} />
           <p className="auth-form-hint">{t('auth.otpChoiceHint')}</p>
-          <AuthError message={configError || errorMessage} />
-          <AuthButton type="submit" loading={isLoading} loadingLabel={t('auth.sendingCode')}>
+          <AuthError message={configError || errorMessage} retrySeconds={retrySeconds} />
+          <AuthButton type="submit" disabled={requestBlocked} loading={isLoading} loadingLabel={t('auth.sendingCode')}>
             {t('ui.Continue')}<Icon name="arrow" size={18} className="rtl:rotate-180" />
           </AuthButton>
         </form>

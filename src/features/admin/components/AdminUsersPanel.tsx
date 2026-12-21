@@ -1,21 +1,23 @@
+import Skeleton from '../../../shared/components/feedback/Skeleton'
+import PaginatedContent from '../../../shared/pagination/PaginatedContent'
+import Pagination, { type PaginationProps } from '../../../shared/pagination/Pagination'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AdminPage, AdminUser } from '../types/admin.types'
+import type { AdminUser } from '../types/admin.types'
 import type { UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
 
 interface Props {
   rows: AdminUser[]
-  page: AdminPage<AdminUser>
   loading: boolean
+  hasData: boolean
   query: string
   role: UserRole | ''
   status: UserStatus | ''
-  pageIndex: number
+  pagination: PaginationProps
   onQueryChange: (value: string) => void
   onRoleChange: (value: UserRole | '') => void
   onStatusChange: (value: UserStatus | '') => void
-  onPageChange: (value: number) => void
   onSelect: (user: AdminUser) => void
   onToggleStatus: (user: AdminUser) => void
   busyId: string | null
@@ -66,11 +68,10 @@ function FilterDropdown({ label, value, options, onChange }: { label: string; va
 }
 
 function AdminUsersPanel({
-  rows, page, loading, query, role, status, pageIndex, onQueryChange, onRoleChange,
-  onStatusChange, onPageChange, onSelect, onToggleStatus, busyId, currentUserId, totalCount,
+  rows, loading, hasData, query, role, status, pagination, onQueryChange, onRoleChange,
+  onStatusChange, onSelect, onToggleStatus, busyId, currentUserId, totalCount,
 }: Props) {
   const { t, i18n } = useTranslation()
-  const pages = Math.max(1, page.total_pages || 1)
   const fieldClass = 'h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3.5 text-[11px] text-fg outline-none transition focus:border-brand focus:ring-2 focus:ring-focus-ring'
 
   return (
@@ -104,20 +105,22 @@ function AdminUsersPanel({
         ]} onChange={value => onStatusChange(value as UserStatus | '')} />
       </div>
 
+      <PaginatedContent page={pagination.page} pendingPage={pagination.pendingPage} hasData={hasData} table>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[690px] border-collapse text-start">
+        <table className="vigo-admin-users-table w-full min-w-[690px] table-fixed border-collapse text-start">
+          <colgroup><col style={{ width:'35%' }}/><col style={{ width:'13%' }}/><col style={{ width:'16%' }}/><col style={{ width:'17%' }}/><col style={{ width:'19%' }}/></colgroup>
           <thead>
             <tr className="border-y border-border-default text-[9px] font-bold text-fg-muted">
-              <th className="px-3 py-4">{t('ui.User')}</th>
-              <th className="px-3 py-4">{t('ui.Role')}</th>
-              <th className="px-3 py-4">{t('ui.Status')}</th>
-              <th className="px-3 py-4">{t('ui.Joined')}</th>
-              <th className="px-3 py-4 text-end">{t('ui.Action')}</th>
+              <th scope="col" className="px-3 text-start">{t('ui.User')}</th>
+              <th scope="col" className="px-3 text-start">{t('ui.Role')}</th>
+              <th scope="col" className="px-3 text-start">{t('ui.Status')}</th>
+              <th scope="col" className="px-3 text-start">{t('ui.Joined')}</th>
+              <th scope="col" className="px-3 text-end">{t('ui.Action')}</th>
             </tr>
           </thead>
           <tbody>
-            {loading && rows.length === 0 ? (
-              <tr><td colSpan={5} className="px-3 py-12 text-center text-xs text-fg-muted">{t('ui.Loading data…')}</td></tr>
+            {loading && !hasData ? (
+              Array.from({ length: 5 }, (_, index) => <tr key={index} aria-hidden="true" className="border-b border-border-default"><td className="px-3 py-4"><div className="flex items-center gap-3"><Skeleton className="size-10 shrink-0 rounded-full"/><div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-24 max-w-full"/><Skeleton className="h-2.5 w-32 max-w-full"/></div></div></td><td className="px-3 py-4"><Skeleton className="h-3 w-16 max-w-full"/></td><td className="px-3 py-4"><Skeleton className="h-6 w-20 max-w-full rounded-full"/></td><td className="px-3 py-4"><Skeleton className="h-3 w-20 max-w-full"/></td><td className="px-3 py-4"><Skeleton className="ms-auto h-9 w-20 max-w-full rounded-xl"/></td></tr>)
             ) : rows.map((item) => {
               const name = item.display_name || item.email || t('ui.Unnamed user')
               const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
@@ -125,11 +128,11 @@ function AdminUsersPanel({
               return (
                 <tr key={item.user_id} className="border-b border-border-default last:border-0">
                   <td className="px-3 py-4">
-                    <button type="button" onClick={() => onSelect(item)} className="flex min-w-0 items-center gap-3 text-start">
+                    <button type="button" onClick={() => onSelect(item)} className="flex w-full min-w-0 items-center gap-3 text-start">
                       {item.avatar_url ? <img src={item.avatar_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[11px] font-bold text-success-fg">{initials || 'V'}</span>}
-                      <span className="min-w-0">
-                        <span className="block max-w-[220px] truncate text-[11px] font-bold text-fg">{name}</span>
-                        <span className="mt-1 block max-w-[220px] truncate text-[10px] text-fg-muted">{item.email}</span>
+                      <span className="flex min-w-0 flex-1 flex-col items-start">
+                        <span className="block max-w-full truncate text-[11px] font-bold text-fg">{name}</span>
+                        <bdi dir="ltr" className="mt-1 block max-w-full truncate text-[10px] font-normal text-fg-muted">{item.email}</bdi>
                       </span>
                     </button>
                   </td>
@@ -146,17 +149,12 @@ function AdminUsersPanel({
             })}
           </tbody>
         </table>
-        {!loading && rows.length === 0 && <div className="px-3 py-12 text-center text-[11px] text-fg-muted">{t('ui.No users match these filters.')}</div>}
+        {!loading && !pagination.error && rows.length === 0 && <div className="px-3 py-12 text-center text-[11px] text-fg-muted">{t('ui.No users match these filters.')}</div>}
       </div>
+      </PaginatedContent>
 
-      <div className="flex flex-col gap-3 border-t border-border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[10px] text-fg-muted">{t('ui.{{count}} users found', { count: formatNumber(totalCount, i18n.language) })}</p>
-        <div className="flex items-center gap-2">
-          <button type="button" disabled={pageIndex <= 0 || loading} onClick={() => onPageChange(pageIndex - 1)} className="rounded-full border border-border-default px-3.5 py-2 text-[10px] text-fg-secondary disabled:opacity-35">{t('ui.Previous')}</button>
-          <span className="min-w-14 text-center text-[10px] text-fg-secondary">{formatNumber(pageIndex + 1, i18n.language)} / {formatNumber(pages, i18n.language)}</span>
-          <button type="button" disabled={pageIndex + 1 >= pages || loading} onClick={() => onPageChange(pageIndex + 1)} className="rounded-full border border-border-default px-3.5 py-2 text-[10px] text-fg-secondary disabled:opacity-35">{t('ui.Next')}</button>
-        </div>
-      </div>
+      <Pagination {...pagination} className="border-t border-border-default"/>
+
     </section>
   )
 }
