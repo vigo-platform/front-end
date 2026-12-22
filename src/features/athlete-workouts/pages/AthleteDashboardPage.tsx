@@ -127,17 +127,17 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const loadSubscriptions = useCallback(async (page: number, signal: AbortSignal) => {
     if (isPreview) {
         const now = Date.now()
-        const example: Subscription = { subscriptionId: 8401, orderId: 7301, planId: 401, coachId: 202, planTitle: isPersian ? 'برنامه استقامت و قدرت' : 'Strength & conditioning', amount: 1800000, currency: 'IRR', durationDays: 90, status: 'ACTIVE', planArchived: false, startsAt: new Date(now - 86400000).toISOString(), endsAt: new Date(now + 89 * 86400000).toISOString(), createdAt: new Date(now - 86400000).toISOString() }
+        const example: Subscription = { subscriptionId: 8401, programRevision: 3, publishedServices: ["WORKOUT","NUTRITION"], sharedFileAvailable: true, orderId: 7301, planId: 401, coachId: 202, planTitle: isPersian ? 'برنامه استقامت و قدرت' : 'Strength & conditioning', amount: 1800000, currency: 'IRR', durationDays: 90, status: 'ACTIVE', planArchived: false, startsAt: new Date(now - 86400000).toISOString(), endsAt: new Date(now + 89 * 86400000).toISOString(), createdAt: new Date(now - 86400000).toISOString() }
       return { page: 0, size: 20, content: [example], totalPages: 1, totalElements: 1 }
     }
     if (!accessToken) throw new Error('Missing access token')
     return purchaseService.listSubscriptions(accessToken, true, page, 20, signal)
   }, [accessToken, isPreview, isPersian])
-  const subscriptionsPager = usePaginatedQuery(loadSubscriptions, { enabled: (section === 'overview' || section === 'files') && (!!accessToken || isPreview), revision: section })
+  const subscriptionsPager = usePaginatedQuery(loadSubscriptions, { enabled: section === 'files' && (!!accessToken || isPreview), revision: section })
   const subscriptions = subscriptionsPager.data?.content ?? []
   const subscriptionLoading = subscriptionsPager.loading
   const subscriptionError = subscriptionsPager.error ? getUserErrorMessage(subscriptionsPager.error, t, 'errors.action') : ''
-  const totalSubscriptions = subscriptionsPager.data?.totalElements ?? 0
+
 
   const markNotificationAsRead = async (id: string) => {
     if (!accessToken) return
@@ -193,15 +193,13 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   return (
     <AthleteWorkspaceShell active={section}>
       <div className="mx-auto w-full max-w-[1536px] space-y-5">
-        <header className="flex flex-wrap items-end justify-between gap-4">
+        {section !== 'overview' && <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-sm font-semibold text-brand">
               {translate('فضای ورزشکار', 'ATHLETE WORKSPACE')}
             </p>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              {section === 'overview'
-                ? translate('داشبورد ورزشکار', 'Athlete dashboard')
-                : section === 'files'
+              {section === 'files'
                   ? translate('فایل‌های من', 'My files')
                   : section === 'notifications'
                     ? translate('اعلان‌ها', 'Notifications')
@@ -214,7 +212,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
               )}
             </p>
           </div>
-        </header>
+        </header>}
 
         {error && (
           <p
@@ -248,15 +246,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             </div>
           </section>
         ) : section === 'overview' ? (
-          <AthleteOverview
-            profile={profile}
-            subscriptions={subscriptions}
-            notifications={notifications}
-            unread={unreadCount}
-            total={totalSubscriptions}
-            subscriptionLoading={subscriptionLoading}
-            subscriptionError={subscriptionError}
-          />
+          <AthleteOverview name={profile?.display_name} unread={unreadCount} notifications={notifications}/>
         ) : section === 'files' ? (
           <AthleteSubscriptionFiles subscriptions={subscriptions} page={subscriptionsPager.page} totalPages={subscriptionsPager.totalPages} range={subscriptionsPager.range} loading={subscriptionLoading} pendingPage={subscriptionsPager.pendingPage} hasData={!!subscriptionsPager.data} error={subscriptionError} onPageChange={subscriptionsPager.goTo} onRefresh={() => subscriptionsPager.refresh()} onRetry={subscriptionsPager.retry} />
         ) : section === 'notifications' ? (

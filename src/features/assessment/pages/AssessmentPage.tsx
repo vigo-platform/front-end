@@ -1,6 +1,6 @@
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../../shared/api/client'
 import { useAuth } from '../../auth/context/auth-context'
@@ -8,7 +8,6 @@ import { purchaseService } from '../../purchases/services/purchase.service'
 import type { Subscription } from '../../purchases/types/purchase.types'
 import { assessmentService } from '../services/assessment.service'
 import type { AssessmentAnswerValue, AssessmentForm, AssessmentQuestion, SaveAssessmentRequest } from '../types/assessment.types'
-import AppShell from '../../../shared/components/layout/AppShell'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import Spinner from '../../../shared/components/feedback/Spinner'
 
@@ -43,6 +42,9 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   const { t, i18n } = useTranslation()
   const { accessToken } = useAuth()
   const params = useParams()
+  const returnTo: unknown = useLocation().state?.assessmentReturnTo
+  const coachReturnPath = typeof returnTo === 'string' && /^\/coach\/(?:subscriptions|delivery)(?:\?[^#]*)?$/.test(returnTo)
+    ? returnTo : '/coach/subscriptions'
   const orderId = params.orderId ?? ''
   const rawSubscriptionId = params.subscriptionId ?? ''
   const fa = i18n.resolvedLanguage?.startsWith('fa') ?? i18n.language.startsWith('fa')
@@ -63,7 +65,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   const [notice, setNotice] = useState('')
   const activeRequest = useRef(0)
 
-  const subscriptionId = mode === 'coach' ? Number(rawSubscriptionId) : subscription?.subscriptionId ?? 0
+  const subscriptionId = rawSubscriptionId ? Number(rawSubscriptionId) : subscription?.subscriptionId ?? 0
 
   const load = useCallback(async (requestId: number) => {
 
@@ -87,7 +89,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
 
     try {
       let targetId = Number(rawSubscriptionId)
-      if (mode === 'athlete') {
+      if (mode === 'athlete' && !rawSubscriptionId) {
         if (!/^\d+$/.test(orderId)) {
           setNotFound(true)
           return
@@ -266,7 +268,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   const title = t('assessment.title')
   const content = (
     <div className={`mx-auto w-full space-y-6 ${mode === 'coach' ? 'max-w-4xl' : ''}`}>
-      <Link to={mode === 'coach' ? '/coach/subscriptions' : '/athlete/subscriptions'} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-fg-secondary hover:text-fg">
+      <Link to={mode === 'coach' ? coachReturnPath : '/athlete/subscriptions'} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-fg-secondary hover:text-fg">
         <span aria-hidden="true">{fa ? '→' : '←'}</span>{t('assessment.back')}
       </Link>
 
@@ -392,6 +394,6 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   )
 
   return mode === 'coach'
-    ? <AppShell title={title}>{content}</AppShell>
+    ? content
     : <AthleteWorkspaceShell active="subscriptions">{content}</AthleteWorkspaceShell>
 }

@@ -1,119 +1,160 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../../../shared/api/client'
-import { getUserErrorMessage } from '../../../shared/api/user-error'
-import LoadingButton from '../../../shared/components/feedback/LoadingButton'
-import { MAX_PROGRAM_BYTES, subscriptionFilesService, type ProgramAssignment } from '../../storage/services/subscription-files.service'
-import { isLiveSubscription } from '../utils/subscription-access'
+import { Link, useLocation } from 'react-router-dom'
+import { LoadingButton, Spinner } from '../../../shared/components/feedback'
+import PrivateFileAction from '../../storage/components/PrivateFileAction'
+import { subscriptionFilesService as files, type CatalogFile } from '../../storage/services/subscription-files.service'
+import { coachSubscriptionService as subscriptions } from '../services/subscription.service'
 import type { CoachSubscription } from '../types/coach.types'
+import { isLiveSubscription } from '../utils/subscription-access'
+import { programError, programLabel } from '../utils/program'
+import SharedGuide, { DocumentPicker } from './SharedGuide'
 
-export default function CoachProgramDelivery({ item, token, preview, onAssigned, onRefresh, onBusyChange, operationInProgress }: {
-  item: CoachSubscription
-  token: string | null
-  preview: boolean
-  onAssigned: (assignment: ProgramAssignment) => void
-  onRefresh: () => Promise<void>
-  onBusyChange: (busy: boolean) => void
-  operationInProgress: boolean
+async function readDelivery(token:string,id:number) {
+  const [detail,catalog] = await Promise.all([subscriptions.detail(token,id),files.catalog(token,id)])
+  return {detail,catalog}
+}
+export default function CoachProgramDelivery({item,token,preview,onBusyChange,onChange}: {
+  item:CoachSubscription; token:string; preview:boolean; onBusyChange:(value:boolean)=>void; onChange:(term:CoachSubscription)=>void
 }) {
-  const { t, i18n } = useTranslation()
-  const fa = i18n.resolvedLanguage?.startsWith('fa')
-  const tr = (f: string, e: string) => fa ? f : e
-  const [file, setFile] = useState<File | null>(null)
-  const [uploaded, setUploaded] = useState<{ fileId: string; expectedRevision: number } | null>(null)
-  const [stage, setStage] = useState<'upload' | 'assign' | null>(null)
-  const [feedback, setFeedback] = useState('')
-  const [error, setError] = useState(false)
-  const [conflict, setConflict] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const location = useLocation()
+  const { i18n } = useTranslation()
+  const fa = i18n.dir() === 'rtl'
+  const tr = (f:string,e:string)=>fa?f:e
+  const id = item.subscription_id
+  const [model,setModel] = useState<{detail:CoachSubscription;catalog:CatalogFile[]} | null>(preview?{detail:item,catalog:[]}:null)
+  const [picks,setPicks] = useState<Record<string,string>>({})
+  const [local,setLocal] = useState<Record<string,File|null>>({})
+  const [busy,setBusy] = useState('')
+  const [error,setError] = useState('')
+  const [notice,setNotice] = useState('')
+  const [failedService,setFailedService] = useState('')
+  const [retry,refresh] = useState(0)
+  const [stale,setStale] = useState(false)
   const lock = useRef(false)
-  const live = isLiveSubscription(item)
-  const busy = stage !== null
-  const blocked = operationInProgress && !busy
-  const date = (value: string | null) => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'
+  useEffect(()=>{
+    if (preview) return
+    let alive = true
+    readDelivery(token,id).then(value=>{if(alive){setModel(value);setStale(false)}})
+      .catch(e=>{if(alive){setError(programError(e,fa));setStale(true)}})
+    return ()=>{alive=false}
+  },[token,id,preview,fa,retry])
+  const s = model?.detail ?? item
+  const catalog = model?.catalog ?? []
+  const services = s.required_services
+  const live = isLiveSubscription(s)
+  const blocked = !!busy || stale || !live || !s.can_send_program
+  const drafts = (code:string)=>catalog.filter(f=>f.service===code && f.file_status==='DRAFT')
+  const bundle = services.flatMap(service=>{
+    const candidates = drafts(service)
+    const pick = candidates.find(f=>f.file_id===picks[service]) ?? (candidates.length===1 ? candidates[0] : null)
+    return pick ? [{service,file_id:pick.file_id}] : []
+  })
+  const ready = s.can_publish && bundle.length===services.length && services.length>0 && !Object.values(local).some(Boolean)
+  const name = (f:CatalogFile)=>f.original_filename || f.file_id.slice(0,8)
+  const previewButton = (f:CatalogFile)=><PrivateFileAction key={f.file_id} label={tr('مشاهده','Preview')} preview={preview} request={()=>files.preview(token,id,f.file_id)}/>
 
-  const select = (next: File | null) => {
-    if (lock.current || blocked) return
-    setUploaded(null); setFile(null); setFeedback(''); setError(false); setConflict(false)
-    if (!next) return
-    if (!next.size || next.size > MAX_PROGRAM_BYTES) {
-      setError(true); setFeedback(tr('فایل باید غیرخالی و حداکثر ۲۰ مگابایت باشد.', 'Choose a non-empty file up to 20 MiB.'))
-      if (inputRef.current) inputRef.current.value = ''
-      return
-    }
-    setFile(next)
-  }
-
-  const deliver = async () => {
-    if (!file || lock.current || blocked || !live || conflict || (!token && !preview)) return
-    lock.current = true
-    onBusyChange(true)
-    setFeedback(''); setError(false)
-    let pending = uploaded
-    try {
-      if (!pending) {
-        setStage('upload')
-        const expectedRevision = item.program_revision
-        const result = preview ? { file_id: 'preview-file' } : await subscriptionFilesService.uploadProgram(token!, item.subscription_id, file)
-        pending = { fileId: result.file_id, expectedRevision }
-        setUploaded(pending)
-      }
-      setStage('assign')
-      const result = preview ? {
-        subscription_id: item.subscription_id, file_id: pending.fileId, delivery_status: 'DELIVERED' as const,
-        program_revision: pending.expectedRevision + 1, program_assigned_at: new Date().toISOString(),
-      } : await subscriptionFilesService.assignProgram(token!, item.subscription_id, pending.fileId, pending.expectedRevision)
-      onAssigned(result)
-      setFile(null); setUploaded(null)
-      if (inputRef.current) inputRef.current.value = ''
-      setFeedback(tr('برنامه با موفقیت تحویل شد.', 'Program delivered successfully.'))
-    } catch (cause) {
-      setError(true)
-      const code = cause instanceof ApiError ? cause.code : ''
-      if (code === 'PROGRAM_REVISION_CONFLICT') {
-        setConflict(true)
-        setFeedback(tr('نسخه برنامه تغییر کرده است. وضعیت اشتراک را تازه‌سازی کنید و دوباره فایل را انتخاب کنید.', 'The program revision changed. Refresh the subscription and choose a file again.'))
-      } else if (cause instanceof ApiError && cause.status === 429) setFeedback(tr('سرور در حال پردازش فایل‌های دیگر است؛ دوباره تلاش کنید.', 'The upload service is busy. Please retry.'))
-      else if (code === 'SUBSCRIPTION_NOT_ACTIVE') setFeedback(tr('این اشتراک دیگر فعال نیست.', 'This subscription is no longer active.'))
-      else if (cause instanceof ApiError && cause.status === 415) setFeedback(tr('فرمت یا محتوای فایل پشتیبانی نمی‌شود.', 'The file format or contents are unsupported.'))
-      else setFeedback(getUserErrorMessage(cause, t, 'errors.action'))
-    } finally { setStage(null); lock.current = false; onBusyChange(false) }
-  }
-
-  return <div className="cw-delivery-layout">
-    <section className="cw-card space-y-5">
-      <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{tr('تحویل برنامه اختصاصی', 'Deliver personal program')}</h2><p className="mt-1 text-sm text-fg-muted">{tr('فایل به همین اشتراک متصل می‌شود، نه به کل پلن.', 'The file is linked to this subscription, not the entire plan.')}</p></div><span className="rounded-full bg-success-surface px-3 py-1 text-xs font-bold text-success-fg">{tr('خصوصی', 'Private')}</span></div>
-      <div className="grid grid-cols-2 gap-3 text-xs font-bold">
-        <div className={`rounded-xl border p-3 ${stage === 'upload' || uploaded ? 'border-brand bg-success-surface text-success-fg' : 'border-border-default text-fg-muted'}`}>{tr('۱. بارگذاری فایل', '1. Upload file')} {uploaded && '✓'}</div>
-        <div className={`rounded-xl border p-3 ${stage === 'assign' ? 'border-brand bg-success-surface text-success-fg' : 'border-border-default text-fg-muted'}`}>{tr('۲. اتصال و تحویل', '2. Assign & deliver')}</div>
-      </div>
-      <label className={`cw-upload-zone cw-program-picker relative ${!live || busy || blocked || conflict ? 'is-disabled' : ''}`}>
-        <span className="cw-program-picker-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" /></svg></span>
-        <b className="max-w-full break-all">{file?.name ?? tr('فایل برنامه را انتخاب کنید', 'Choose your program file')}</b>
-        <span>{file ? `${(file.size / 1024 / 1024).toFixed(2)} MiB` : tr('PDF, DOCX, XLSX, PNG, JPG, TXT · حداکثر ۲۰ مگابایت', 'PDF, DOCX, XLSX, PNG, JPG, TXT · Up to 20 MiB')}</span>
-        <span className="cw-program-picker-cta">{file ? tr('تغییر فایل', 'Change file') : tr('انتخاب فایل', 'Choose file')}</span>
-        <input ref={inputRef} className="sr-only" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.txt" disabled={!live || busy || blocked || conflict} onChange={event => select(event.target.files?.[0] ?? null)} />
-      </label>
-      {uploaded && !busy && <p className="text-xs text-success-fg">{tr('فایل بارگذاری شده است؛ برای تلاش مجدد فقط مرحله تحویل انجام می‌شود.', 'File uploaded; retry will only repeat the assignment.')}</p>}
-      {feedback && <p role={error ? 'alert' : 'status'} className={`rounded-xl p-3 text-sm ${error ? 'bg-danger-surface text-danger-fg' : 'bg-success-surface text-success-fg'}`}>{feedback}</p>}
-      {conflict && <LoadingButton className="cw-btn cw-btn-secondary" onAction={async () => {
+  async function run(key:string,action:()=>Promise<void>) {
+    if(lock.current) return
+    lock.current=true;setBusy(key);onBusyChange(true);setError('');setNotice('');setFailedService('')
+    try { await action() }
+    catch(e){setError(programError(e,fa));if(services.includes(key))setFailedService(key)}
+    finally {
+      if (!preview) {
         try {
-          await onRefresh()
-          setUploaded(null); setFile(null); setConflict(false); setFeedback(''); setError(false)
-          if (inputRef.current) inputRef.current.value = ''
-        } catch (cause) { setFeedback(getUserErrorMessage(cause, t, 'errors.action')) }
-      }}>{tr('تازه‌سازی اطلاعات اشتراک', 'Refresh subscription')}</LoadingButton>}
-      {!live && <p className="text-sm text-warning-fg">{tr('فقط برای اشتراک فعال امکان تحویل برنامه وجود دارد.', 'Only active subscriptions can receive programs.')}</p>}
-      <LoadingButton className="cw-btn cw-btn-primary w-full" onAction={deliver} loading={busy} disabled={!file || !live || blocked || conflict}
-        loadingLabel={stage === 'assign' ? tr('در حال تحویل', 'Delivering') : tr('در حال بارگذاری', 'Uploading')}>
-        {uploaded ? tr('تلاش مجدد برای تحویل', 'Retry delivery') : item.delivery_status === 'DELIVERED' ? tr('تحویل نسخه جدید', 'Deliver new revision') : tr('بارگذاری و تحویل برنامه', 'Upload & deliver')}
-      </LoadingButton>
+          const value=await readDelivery(token,id)
+          setModel(value);onChange(value.detail);setStale(false)
+        } catch(e){setStale(true);setError(programError(e,fa))}
+      }
+      setBusy('');onBusyChange(false);lock.current=false
+    }
+  }
+  function simulate(next:CatalogFile[],shared=s.shared_file_available) {
+    const missing_services=services.filter(code=>!next.some(f=>f.service===code && f.file_status==='DRAFT'))
+    setModel({catalog:next,detail:{...s,shared_file_available:shared,missing_services,can_publish:shared && !missing_services.length}})
+  }
+  async function upload(code:string) {
+    const file = local[code]
+    if (!file) return
+    const result = preview ? {file_id:crypto.randomUUID()} : await files.uploadProgram(token,id,file,code)
+    if (preview) simulate([...catalog,{file_id:result.file_id,file_status:'DRAFT',service:code,original_filename:file.name,size_bytes:file.size,program_revision:null,uploaded_at:new Date().toISOString()}])
+    setPicks(old=>({...old,[code]:result.file_id}));setLocal(old=>({...old,[code]:null}))
+  }
+  async function publish() {
+    if (!ready || blocked) return
+    if (preview) {
+      const term:CoachSubscription={...s,delivery_status:'DELIVERED',workflow_status:'DELIVERED',program_revision:s.program_revision+1,can_publish:false,published_services:services,program_assigned_at:new Date().toISOString()}
+      setModel({detail:term,catalog:catalog.map(f=>bundle.some(b=>b.file_id===f.file_id)?{...f,file_status:'CURRENT',program_revision:term.program_revision}:f.file_status==='CURRENT'?{...f,file_status:'SUPERSEDED'}:f)})
+      onChange(term)
+    } else await files.assignProgram(token,id,bundle,s.program_revision)
+    setPicks({});setNotice(tr('برنامه با موفقیت منتشر شد.','Program published.'))
+  }
+  const alert = <div role="alert" className="vg-error vg-line">{error}
+    {stale && <button type="button" className="cw-btn cw-btn-secondary" onClick={()=>{setError('');refresh(n=>n+1)}}>{tr('تازه‌سازی','Reload')}</button>}
+  </div>
+  if (!model) return error ? alert : <Spinner/>
+  return <div className="vg-stack mt-4">
+    <section className="cw-card vg-stack">
+      <div className="vg-line"><h2>{s.athlete_display_name} · {s.plan_title}</h2><span className="cw-badge cw-success">{programLabel(s.workflow_status,fa)}</span></div>
+      <div className="vg-line">
+        <p>{s.account_linked ? tr('حساب متصل','Account linked') : tr('هنوز به حساب متصل نشده','Account not linked yet')} · {tr('پایان اشتراک ','Ends ')}{new Date(s.ends_at).toLocaleDateString(fa?'fa-IR':'en-US')}</p>
+        {s.assessment_status==='SUBMITTED' && live && !preview && <Link className="text-brand font-bold" to={`/coach/subscriptions/${id}/assessment`} state={{ assessmentReturnTo: location.pathname + location.search }}>{tr('مشاهده ارزیابی','View assessment')}</Link>}
+      </div>
+      {!!s.program_revision && <p>{tr(`نسخه ${s.program_revision} در دسترس ورزشکار است. برای جایگزینی، فایل‌های جدید همه خدمات را آماده کنید.`,`Revision ${s.program_revision} remains available until you publish a fresh set.`)}</p>}
+      {(!live || !s.can_send_program) && <p className="vg-inset">{programLabel(s.workflow_status,fa)}</p>}
     </section>
-    <section className="cw-card cw-subscription-summary">
-      <span className="cw-large-avatar">{item.athlete_display_name?.slice(0, 1) || '?'}</span>
-      <small>{tr('برنامه برای', 'Program for')}</small><h2>{item.athlete_display_name}</h2><p>{item.plan_title} · <bdi>#{item.subscription_id}</bdi></p>
-      <span className={`cw-badge ${item.delivery_status === 'DELIVERED' ? 'cw-success' : 'cw-warning'}`}>{item.delivery_status === 'DELIVERED' ? tr('تحویل داده شده', 'Delivered') : tr('در انتظار برنامه', 'Awaiting program')}</span>
-      <div className="cw-meta"><span><small>{tr('نسخه فعلی', 'Current revision')}</small><b>{item.program_revision || '—'}</b></span><span><small>{tr('تاریخ تحویل', 'Delivered on')}</small><b>{date(item.program_assigned_at)}</b></span><span><small>{tr('پایان اشتراک', 'Subscription ends')}</small><b>{date(item.ends_at)}</b></span></div>
-    </section>
+    <div className="cw-create-layout">
+      <div className="vg-stack">
+        {services.map((code,index)=>{
+          const selected = bundle.find(f=>f.service===code)
+          const label = programLabel(code,fa)
+          return <section className="cw-card vg-stack" key={code}>
+            <div className="vg-line"><h2><span className="vg-step">{index+1}</span>{label}</h2>
+              <small>{local[code] ? tr('در انتظار بارگذاری','Not uploaded') : selected ? tr('✓ آماده انتشار','✓ Selected') : tr('انتخاب فایل','Choose file')}</small>
+            </div>
+            {drafts(code).map(f=><div key={f.file_id} className="vg-inset vg-stack">
+              <label className="vg-choice"><input type="radio" name={code} disabled={blocked} checked={selected?.file_id===f.file_id} onChange={()=>setPicks(old=>({...old,[code]:f.file_id}))}/>
+                <span><bdi>{name(f)}</bdi><small>{f.uploaded_at && new Date(f.uploaded_at).toLocaleString(fa?'fa-IR':'en-US')}</small></span>
+              </label>
+              <div className="vg-line">{live && previewButton(f)}
+                <LoadingButton className="text-danger-fg text-xs" loading={busy===f.file_id} disabled={blocked} onAction={async()=>{
+                  if (!window.confirm(tr('این پیش‌نویس حذف شود؟','Discard this draft?'))) return
+                  await run(f.file_id,async()=>{if(preview) simulate(catalog.filter(x=>x!==f));else await files.discard(token,id,f.file_id)})
+                }}>{tr('حذف پیش‌نویس','Discard draft')}</LoadingButton>
+              </div>
+            </div>)}
+            {error && failedService===code && alert}
+            {s.can_send_program && live && <>
+              <DocumentPicker value={local[code] ?? null} label={tr('فایل اختصاصی ','Personal file — ')+label} disabled={blocked} choose={file=>setLocal(old=>({...old,[code]:file}))}/>
+              {local[code] && <div className="vg-line">
+                <LoadingButton className="cw-btn cw-btn-primary" disabled={blocked} loading={busy===code} onAction={()=>run(code,()=>upload(code))}>{tr('بارگذاری پیش‌نویس','Upload draft')}</LoadingButton>
+                <button disabled={blocked} onClick={()=>setLocal(old=>({...old,[code]:null}))}>{tr('انصراف','Cancel')}</button>
+              </div>}
+            </>}
+          </section>
+        })}
+        {catalog.some(f=>f.file_status==='CURRENT'||f.file_status==='SUPERSEDED') && <details className="cw-card">
+          <summary>{tr('نسخه‌های منتشرشده','Published revisions')}</summary>
+          {catalog.filter(f=>f.file_status==='CURRENT'||f.file_status==='SUPERSEDED').map(f=><div className="vg-line py-2" key={f.file_id}>
+            <span>{programLabel(f.service,fa)} · {tr('نسخه ','Revision ')}{f.program_revision} · <bdi>{name(f)}</bdi></span>{live && previewButton(f)}
+          </div>)}
+        </details>}
+      </div>
+      <div className="vg-stack vg-side">
+        <fieldset disabled={!!busy && busy!=='guide'} className="cw-card min-w-0">
+          <SharedGuide token={token} preview={preview} planId={s.plan_id} attached={s.shared_file_available}
+            onBusy={v=>{setBusy(v?'guide':'');onBusyChange(v)}} onChange={attached=>{if(preview) simulate(catalog,attached);else {setStale(true);refresh(n=>n+1)}}}/>
+        </fieldset>
+        <section className="cw-card vg-stack">
+          <div className="vg-line"><b>{tr('انتشار برنامه','Publish program')}</b><bdi>{bundle.length} / {services.length}</bdi></div>
+          <progress value={bundle.length} max={services.length||1}/>
+          {bundle.map(b=><small key={b.service}>{programLabel(b.service,fa)} · <bdi>{name(catalog.find(f=>f.file_id===b.file_id)!)}</bdi></small>)}
+          <p>{Object.values(local).some(Boolean) ? tr('فایل‌های انتخاب‌شده را بارگذاری کنید.','Upload the selected files.') : !s.shared_file_available && !s.can_publish && s.source!=='LEGACY' ? programLabel('PLAN_FILE_REQUIRED',fa) : tr('فقط فایل‌های انتخاب‌شده با هم منتشر می‌شوند.','Selected files will be published together.')}</p>
+          {error && !failedService && alert}
+          {notice && <strong role="status" className="text-success-fg">{notice}</strong>}
+          <LoadingButton className="cw-btn cw-btn-primary" disabled={blocked||!ready} loading={busy==='publish'} onAction={()=>run('publish',publish)}>{tr('انتشار نسخه ','Publish revision ')}{s.program_revision+1}</LoadingButton>
+        </section>
+      </div>
+    </div>
   </div>
 }

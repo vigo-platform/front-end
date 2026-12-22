@@ -89,17 +89,19 @@ function AppRouter() {
               <Route path="orders" element={<PurchaseHistoryPage admin />} />
             </Route>
             <Route path="/_preview/coach" element={<PreviewWorkspaceRoute role="COACH" />}>
-              <Route index element={<CoachWorkspacePage isPreview />} />
-              <Route path="profile" element={<CoachWorkspacePage isPreview />} />
-              <Route path="athletes" element={<CoachWorkspacePage isPreview />} />
-              <Route path="plans" element={<CoachWorkspacePage isPreview />} />
-              <Route path="plans/new" element={<CoachWorkspacePage isPreview />} />
-              <Route path="plans/archived" element={<CoachWorkspacePage isPreview />} />
-              <Route path="subscriptions" element={<CoachWorkspacePage isPreview />} />
-              <Route path="delivery" element={<CoachWorkspacePage isPreview />} />
-              <Route path="files" element={<CoachWorkspacePage isPreview />} />
-              <Route path="notifications" element={<CoachWorkspacePage isPreview />} />
-              <Route path="settings" element={<CoachWorkspacePage isPreview />} />
+              <Route element={<CoachWorkspacePage isPreview />}>
+                <Route index element={<></>} />
+                <Route path="profile" element={<></>} />
+                <Route path="athletes" element={<></>} />
+                <Route path="plans" element={<></>} />
+                <Route path="plans/new" element={<></>} />
+                <Route path="subscriptions" element={<></>} />
+                <Route path="delivery" element={<></>} />
+                <Route path="files" element={<></>} />
+                <Route path="notifications" element={<></>} />
+                <Route path="settings" element={<></>} />
+              </Route>
+              <Route path="plans/archived" element={<Navigate to="/_preview/coach/plans?view=archived" replace />} />
               <Route path="exercises" element={<ExerciseLibraryPage />} />
               <Route path="workouts" element={<CoachWorkoutsPage />} />
               <Route path="workouts/new" element={<WorkoutBuilderPage />} />
@@ -125,6 +127,7 @@ function AppRouter() {
         <Route path="/athlete/orders" element={<RequireAuth allowedRoles={['ATHLETE']}><PurchaseHistoryPage view="orders" /></RequireAuth>} />
         <Route path="/athlete/subscriptions" element={<RequireAuth allowedRoles={['ATHLETE']}><PurchaseHistoryPage view="subscriptions" /></RequireAuth>} />
         <Route path="/athlete/orders/:orderId" element={<RequireAuth allowedRoles={['ATHLETE']}><OrderCheckoutPage /></RequireAuth>} />
+        <Route path="/athlete/subscriptions/:subscriptionId/assessment" element={<RequireAuth allowedRoles={['ATHLETE']}><AssessmentPage mode="athlete" /></RequireAuth>} />
         <Route path="/athlete/orders/:orderId/assessment" element={<RequireAuth allowedRoles={['ATHLETE']}><AssessmentPage mode="athlete" /></RequireAuth>} />
         <Route path="/workouts" element={<Navigate to="/athlete" replace />} />
         <Route path="/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><Navigate to="/athlete" replace /></RequireAuth>} />
@@ -135,18 +138,24 @@ function AppRouter() {
         <Route path="/admin" element={<RequireAuth allowedRoles={['ADMIN']}><AdminDashboardPage /></RequireAuth>} />
         <Route path="/admin/orders" element={<RequireAuth allowedRoles={['ADMIN']}><PurchaseHistoryPage admin /></RequireAuth>} />
         <Route path="/admin/orders/:orderId" element={<RequireAuth allowedRoles={['ADMIN']}><OrderCheckoutPage admin /></RequireAuth>} />
-        <Route path="/coach" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/profile" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/plans" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/plans/new" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/plans/archived" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/athletes" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/subscriptions" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/subscriptions/:subscriptionId/assessment" element={<RequireAuth allowedRoles={['COACH']}><AssessmentPage mode="coach" /></RequireAuth>} />
-        <Route path="/coach/delivery" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/files" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/notifications" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
-        <Route path="/coach/settings" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>} />
+        <Route path="/coach" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkspacePage /></RequireAuth>}>
+          <Route index element={<></>} />
+          <Route path="profile" element={<></>} />
+          <Route path="plans" element={<></>} />
+          <Route path="plans/new" element={<></>} />
+          <Route path="athletes" element={<></>} />
+          <Route path="subscriptions" element={<></>} />
+          <Route path="subscriptions/:subscriptionId/assessment" element={
+            <Suspense fallback={<div className="flex min-h-48 items-center justify-center"><Spinner size="lg" /></div>}>
+              <AssessmentPage mode="coach" />
+            </Suspense>
+          } />
+          <Route path="delivery" element={<></>} />
+          <Route path="files" element={<></>} />
+          <Route path="notifications" element={<></>} />
+          <Route path="settings" element={<></>} />
+        </Route>
+        <Route path="/coach/plans/archived" element={<RequireAuth allowedRoles={['COACH']}><Navigate to="/coach/plans?view=archived" replace /></RequireAuth>} />
         <Route path="/coach/exercises" element={<RequireAuth allowedRoles={['COACH']}><ExerciseLibraryPage /></RequireAuth>} />
         <Route path="/coach/workouts" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkoutsPage /></RequireAuth>} />
         <Route path="/coach/workouts/new" element={<RequireAuth allowedRoles={['COACH']}><WorkoutBuilderPage /></RequireAuth>} />

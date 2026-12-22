@@ -1,3 +1,4 @@
+import { sendMultipart } from './upload'
 import type { ApiErrorPayload, ApiResponse } from './types'
 import i18n from '../../i18n'
 import { parseRetryAfter } from './error-codes'
@@ -45,17 +46,18 @@ function requestHeaders(options: RequestOptions, hasJsonBody: boolean) {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: requestHeaders(options, options.body !== undefined && !isFormData),
-    body: options.body === undefined
-      ? undefined
-      : isFormData
-        ? options.body as FormData
-        : JSON.stringify(options.body),
+  const { body, ...init } = options
+  if (body instanceof FormData) {
+    const { payload, status, retry } = await sendMultipart(API_BASE_URL + path, body, requestHeaders(options, false), init)
+    if (status < 200 || status >= 300 || (status !== 204 && !(payload as ApiResponse<T>)?.success))
+      throw localizedError(payload, status, retry)
+    return payload as ApiResponse<T>
+  }
+  const response = await fetch(API_BASE_URL + path, {
+    ...init,
+    headers: requestHeaders(options, body !== undefined),
+    body: JSON.stringify(body),
   })
-
   const payload = await response.json().catch(() => null)
   if (!response.ok) throw localizedError(payload, response.status, response.headers.get('Retry-After'))
   return payload as ApiResponse<T>

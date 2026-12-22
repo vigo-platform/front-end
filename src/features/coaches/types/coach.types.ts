@@ -158,6 +158,7 @@ export interface CoachPlanFieldValueInput {
 }
 
 export interface CoachPlanCreateRequest {
+  privateOnly?: boolean
   title: string
   summary?: string | null
   description?: string | null
@@ -191,6 +192,8 @@ export interface CoachOwnedPlanSummary extends CoachPublicPlanSummary {
 }
 
 export interface ManagedCoachPlan {
+  privateOnly?: boolean
+  structureLocked?: boolean
   planId: number
   coachId: number
   title: string
@@ -265,7 +268,23 @@ export type CoachProgramDeliveryStatus = 'WAITING_FOR_PROGRAM' | 'DELIVERED'
 
 export interface CoachSubscription {
   subscription_id: number
-  athlete_id: number
+  athlete_id: number | null
+  roster_athlete_id: number | null
+  account_linked: boolean
+  source: 'COACH_ASSIGNED' | 'SITE_PURCHASE' | 'LEGACY'
+  workflow_status: string
+  assessment_status: string
+  can_publish: boolean
+  can_send_program: boolean
+  shared_file_available: boolean
+  required_services: string[]
+  missing_services: string[]
+  published_services: string[]
+  draft_services: string[]
+  amount?: number | null
+  currency?: string | null
+  duration_days?: number | null
+  description?: string | null
   athlete_display_name: string
   plan_id: number
   plan_title: string

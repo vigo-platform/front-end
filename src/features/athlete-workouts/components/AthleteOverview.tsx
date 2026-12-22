@@ -1,19 +1,39 @@
-import { VigoTrack } from '../../../shared/components/ui/VigoTrace'
-import type { UserProfile } from '../types/user.types'
-import type { Subscription } from '../../purchases/types/purchase.types'
-import Skeleton from '../../../shared/components/feedback/Skeleton'
-import type { AthleteNotification } from '../services/notification.service'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-type Props={profile:UserProfile|null;subscriptions:Subscription[];notifications:AthleteNotification[];unread:number;total:number;subscriptionLoading:boolean;subscriptionError:string}
-function Icon({name}:{name:'file'|'download'|'arrow'}){const d={file:'M13 2H5v20h14V8z M13 2v6h6',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',arrow:'m9 5 7 7-7 7'};return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d[name]}/></svg>}
-export default function AthleteOverview({profile,subscriptions,notifications,unread,total,subscriptionLoading,subscriptionError}:Props){
- const {i18n}=useTranslation();const fa=i18n.resolvedLanguage?.startsWith('fa');const tr=(f:string,e:string)=>fa?f:e
- const date=(v:string)=>new Intl.DateTimeFormat(fa?'fa-IR':'en-US',{dateStyle:'medium'}).format(new Date(v))
- return <div className="grid gap-5 lg:grid-cols-[1.46fr_1fr]">
- <div className="grid min-w-0 gap-5">
- <section className="training-card relative flex min-h-[324px] flex-col overflow-hidden rounded-2xl p-6 sm:p-8"><div className="training-photo pointer-events-none absolute inset-y-0 end-0 -z-0 w-[63%]"/><VigoTrack className="dashboard-track-art" /><div className="relative z-10 mb-4 grid size-12 place-items-center rounded-2xl bg-success-surface text-success-fg"><Icon name="file"/></div><p className="relative z-10 mb-1 text-sm font-medium text-fg-secondary">{tr('برنامه اختصاصی شما','YOUR PERSONAL PROGRAM')}</p><h2 className="relative z-10 text-3xl font-bold leading-tight sm:text-4xl">{tr('برنامه تمرینی','Training program')}</h2><p className="relative z-10 mt-3 max-w-sm text-sm leading-7 text-fg-secondary">{tr('آخرین نسخه برنامه تمرینی خود را از طریق اشتراک دریافت کنید.','Download the latest training program for your subscription.')}</p><div className="relative z-10 mt-auto flex flex-wrap items-center gap-3 pt-6"><Link to="files" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-on-brand hover:brightness-110"><Icon name="download"/>{tr('دریافت برنامه‌ها','Get your programs')}</Link></div></section>
- <div className="grid gap-5 sm:grid-cols-2"><section className="rounded-2xl border border-border-default bg-[var(--card)] p-5 sm:p-7"><h2 className="font-bold">{tr('پروفایل من','My profile')}</h2><div className="mt-4 flex items-center gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--soft)] text-[var(--muted)]">{profile?.display_name?.slice(0,1)||'?'}</span><div className="min-w-0 break-all"><strong>{profile?.display_name||tr('حساب ورزشکار','Athlete account')}</strong><p className="text-sm text-[var(--muted)]">{profile?.email||'—'}</p></div></div><Link className="mt-5 inline-flex min-h-10 items-center rounded-full border border-[var(--line)] px-4 text-sm" to="profile">{tr('مشاهده پروفایل','View profile')}</Link></section><section className="account-summary rounded-2xl p-5 sm:p-7"><h2 className="font-bold">{tr('خلاصه حساب','Account at a glance')}</h2><div className="mt-5 grid grid-cols-2 gap-3">{[[total,tr('اشتراک‌های فعال','Active subscriptions')],[unread,tr('اعلان خوانده‌نشده','Unread notifications')]].map(([n,label])=><div key={String(label)} className="border-s-2 border-[var(--accent)] ps-3"><div className="text-2xl font-bold">{n}</div><div className="text-sm text-[var(--muted)]">{label}</div></div>)}</div></section></div></div>
- <div className="grid content-start gap-5"><section className="rounded-2xl bg-transparent px-0 py-2 lg:min-h-[292px] lg:px-3"><div className="flex items-center justify-between gap-2"><h2 className="text-xl font-bold">{tr('برنامه‌های اشتراک','Subscription programs')}</h2><Link to="files" className="rounded-full border border-[var(--line)] px-4 py-2 text-sm">{tr('مشاهده همه','View all')}</Link></div><div className="mt-3 flex min-h-0 flex-col rounded-2xl border border-[var(--line)] px-3 lg:min-h-[192px]">{subscriptionLoading ? <Skeleton className="h-36 rounded-xl"/> : subscriptionError ? <p className="p-4 text-sm text-danger-fg" role="alert">{subscriptionError}</p> : subscriptions.slice(0,3).map(f=><div key={f.subscriptionId} className="flex min-h-16 items-center gap-3 border-b border-[var(--line)] last:border-0"><span className="grid size-10 place-items-center rounded-xl bg-[var(--soft)]"><Icon name="file"/></span><span className="min-w-0 flex-1"><strong className="block break-words">{f.planTitle}</strong><span className="text-sm text-[var(--muted)]">#{f.subscriptionId} · {f.endsAt ? date(f.endsAt) : '—'}</span></span></div>)}{!subscriptionLoading&&!subscriptionError&&subscriptions.length===0&&<p className="flex flex-1 items-center justify-center py-8 text-center text-sm text-[var(--muted)]">{tr('اشتراک فعالی ندارید','No active subscriptions')}</p>}</div></section>
- <section className="flex flex-col rounded-2xl border border-border-default bg-[var(--card)] p-5 sm:p-7 lg:min-h-[292px]"><div className="flex items-center justify-between gap-2"><h2 className="text-xl font-bold">{tr('اعلان‌ها','Notifications')}</h2><Link to="notifications" className="rounded-full border border-[var(--line)] px-4 py-2 text-sm">{tr('مشاهده همه','View all')}</Link></div>{notifications.slice(0,2).map(n=><article key={n.id} className="border-b border-[var(--line)] py-4 last:border-0 lg:min-h-[76px]"><strong>{n.title}</strong><p className="mt-1 text-sm text-[var(--muted)]">{n.body}</p></article>)}{notifications.length===0&&<p className="flex flex-1 items-center justify-center py-6 text-center text-sm text-[var(--muted)]">{tr('اعلانی برای نمایش نیست','No notifications to display')}</p>}</section></div></div>
+import { Brief, Overview } from '../../dashboard/components/Overview'
+import type { AthleteNotification } from '../services/notification.service'
+import SubscriptionFileActions from '../../purchases/components/SubscriptionFileActions'
+
+export default function AthleteOverview({name, notifications, unread}: {name?: string | null; notifications: AthleteNotification[]; unread: number}) {
+  const { i18n } = useTranslation()
+  const fa = i18n.dir() === 'rtl'
+  const tr = (f:string,e:string) => fa ? f : e
+  const locale = fa ? 'fa-IR' : 'en-US'
+  return <Overview role="athlete" sample={{
+    statistics:{activeSubscriptions:2,expiringSubscriptions:1}, actionRequired:{pendingAssessments:0,pendingPrograms:1},
+    recentActivity:{lastFivePrograms:[{subscriptionId:8401,coachDisplayName:tr('آرمان صالحی','Arman'),planId:401,planTitle:tr('برنامه استقامت و قدرت','Strength & conditioning'),programRevision:3,programAssignedAt:new Date().toISOString(),endsAt:'2099-01-01',publishedServices:['WORKOUT','NUTRITION'],sharedFileAvailable:true}]},
+  }}>{({statistics:s,actionRequired:a,recentActivity}) => <>
+    <Brief title={tr('سلام، ','Welcome, ') + (name?.split(' ')[0] || tr('ورزشکار','Athlete'))}
+      subtitle={a.pendingAssessments ? tr('برای شروع برنامه، ارزیابی اشتراکت را تکمیل کن.','Complete your assessment to start your program.') : s.activeSubscriptions ? tr('برنامه‌ها و فایل‌های هر مربی را اینجا دنبال کن.','Keep track of programs from your coaches.') : tr('برای شروع، مربی و پلن مناسب خودت را پیدا کن.','Find your coach to get started.')}
+      focus={[tr('اشتراک فعال','Active plans'),s.activeSubscriptions]}
+      actions={<><Link to={a.pendingAssessments ? 'subscriptions' : s.activeSubscriptions ? 'files' : 'coaches'}>{a.pendingAssessments ? tr('تکمیل ارزیابی','Assessments') : s.activeSubscriptions ? tr('فایل‌های من','My files') : tr('انتخاب مربی','Find a coach')}</Link>
+        <Link to={a.pendingAssessments ? 'files' : 'subscriptions'}>{a.pendingAssessments ? tr('فایل‌های من','My files') : tr('اشتراک‌ها','Subscriptions')}</Link></>}
+      metrics={[[tr('ارزیابی باقی‌مانده','Assessments due'),a.pendingAssessments],[tr('در انتظار برنامه','Awaiting program'),a.pendingPrograms],[tr('پایان در ۷ روز آینده','Expiring in 7 days'),s.expiringSubscriptions],[tr('اعلان خوانده‌نشده','Unread notifications'),unread]]}/>
+    <div className="vg-columns">
+      <section className="vg-panel">
+        <header><h2>{tr('آخرین برنامه‌ها','Latest programs')}</h2><Link to="files">{tr('همه فایل‌ها','All files')}</Link></header>
+        {recentActivity.lastFivePrograms.map(p => <article className="vg-row" key={p.subscriptionId}>
+          <div className="min-w-0 space-y-3">
+            <div><b>{p.planTitle}</b><small>{p.coachDisplayName} · {tr('نسخه ','Revision ')}{p.programRevision.toLocaleString(locale)} · {new Date(p.programAssignedAt).toLocaleDateString(locale)}</small></div>
+            <SubscriptionFileActions subscription={{...p,status:'ACTIVE'}}/>
+          </div>
+        </article>)}
+        {!recentActivity.lastFivePrograms.length && <p className="vg-empty">{tr('بعد از تحویل مربی، فایل‌های هر برنامه اینجا نمایش داده می‌شوند.','Programs will appear here after delivery.')}</p>}
+      </section>
+      <section className="vg-panel"><header><h2>{tr('اعلان‌های اخیر','Notifications')}</h2><Link to="notifications">{tr('مشاهده همه','View all')}</Link></header>
+        {notifications.slice(0,3).map(n => <article className="vg-row" key={n.id}><span><b>{n.title}</b><small>{n.body}</small></span></article>)}
+        {!notifications.length && <p className="vg-empty">{tr('اعلانی ندارید.','No notifications.')}</p>}
+      </section>
+    </div>
+  </>}</Overview>
 }

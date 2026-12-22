@@ -71,3 +71,11 @@ export class PagedQuery<T extends PageResult> {
   retry = () => this.goTo(this.state.failedPage ?? this.state.data?.page ?? 0, true)
   refresh = (page = this.state.data?.page ?? 0) => { this.cache.clear(); return this.goTo(page, true) }
 }
+
+export function pageNumbers(page: number, total: number): (number | string)[] {
+  if (total <= 0) return []
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index)
+  if (page <= 3) return [0, 1, 2, 3, 4, 'gap-end', total - 1]
+  if (page >= total - 4) return [0, 'gap-start', total - 5, total - 4, total - 3, total - 2, total - 1]
+  return [0, 'gap-start', page - 1, page, page + 1, 'gap-end', total - 1]
+}

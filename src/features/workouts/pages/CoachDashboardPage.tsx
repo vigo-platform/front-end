@@ -29,9 +29,9 @@ interface DashboardPlan {
   includes: string[]
 }
 
-const previewSubscriptions: CoachSubscription[] = [
-  { subscription_id: 501, athlete_id: 102, athlete_display_name: 'Taylor Reed', plan_id: 401, plan_title: 'Strength & Conditioning', subscription_status: 'ACTIVE', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-12-30T23:59:59Z', delivery_status: 'DELIVERED', program_revision: 2, program_assigned_at: '2026-10-02T10:00:00Z' },
-  { subscription_id: 502, athlete_id: 103, athlete_display_name: 'Casey Lee', plan_id: 402, plan_title: 'Mobility & Recovery', subscription_status: 'ACTIVE', starts_at: '2026-10-12T00:00:00Z', ends_at: '2027-01-12T23:59:59Z', delivery_status: 'WAITING_FOR_PROGRAM', program_revision: 0, program_assigned_at: null },
+const previewSubscriptions = [
+  { subscription_id: 501, athlete_id: 102, athlete_display_name: 'Taylor Reed', plan_id: 401, plan_title: 'Strength & Conditioning', subscription_status: 'ACTIVE', starts_at: '2026-10-01T00:00:00Z', ends_at: '2026-12-30T23:59:59Z', delivery_status: 'DELIVERED' as const, program_revision: 2, program_assigned_at: '2026-10-02T10:00:00Z' },
+  { subscription_id: 502, athlete_id: 103, athlete_display_name: 'Casey Lee', plan_id: 402, plan_title: 'Mobility & Recovery', subscription_status: 'ACTIVE', starts_at: '2026-10-12T00:00:00Z', ends_at: '2027-01-12T23:59:59Z', delivery_status: 'WAITING_FOR_PROGRAM' as const, program_revision: 0, program_assigned_at: null },
 ]
 
 const previewNotifications: NotificationItem[] = [
@@ -104,7 +104,7 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
         includes: [...plan.includes],
       }))
     : [])
-  const [subscriptions, setSubscriptions] = useState<CoachSubscription[]>(preview ? previewSubscriptions : [])
+  const [subscriptions, setSubscriptions] = useState<Array<Pick<CoachSubscription, 'subscription_id' | 'athlete_display_name' | 'plan_title' | 'subscription_status' | 'starts_at' | 'delivery_status' | 'program_assigned_at'>>>(preview ? previewSubscriptions : [])
   const [notifications, setNotifications] = useState<NotificationItem[]>(preview ? previewNotifications : [])
   const [unreadCount, setUnreadCount] = useState(preview ? previewNotifications.filter((item) => !item.read_at).length : 0)
   const [loading, setLoading] = useState(!preview)

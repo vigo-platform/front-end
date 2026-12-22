@@ -280,7 +280,6 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
                   <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{t(subscription.status === 'ACTIVE' ? 'orderCheckout.subscriptionActive' : subscription.status === 'EXPIRED' ? 'orderCheckout.subscriptionExpired' : 'orderCheckout.subscriptionCancelled')}</span>
                   <SubscriptionFileActions subscription={subscription} />
                   {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
-                  {subscription.status === 'ACTIVE' && subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}/assessment`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand">{t('assessment.start')} →</Link>}
                 </div>
               </article>
             ))}

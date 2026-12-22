@@ -20,6 +20,27 @@ import Skeleton from '../../../shared/components/feedback/Skeleton'
 import PurchasePlanAction from '../../purchases/components/PurchasePlanAction'
 import './coaching.css'
 
+// Public API currently accepts only page/size. For an active search, load and
+// filter the full catalog once per effective query, then paginate the matches.
+function createDirectoryLoader(search: string, specialty: string, locale: string, pageSize: number) {
+  let matches: CoachPage['content'] | undefined
+  return async (page: number, signal: AbortSignal): Promise<CoachPage> => {
+    if (!search && !specialty) return coachService.search({ page, size: pageSize }, signal)
+    if (!matches) {
+      const first = await coachService.search({ page: 0, size: 100 }, signal)
+      const all = [...first.content]
+      for (let index = 1; index < first.totalPages; index++) {
+        if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+        all.push(...(await coachService.search({ page: index, size: 100 }, signal)).content)
+      }
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+      const term = search.toLocaleLowerCase(locale)
+      matches = all.filter(item => (!specialty || item.specialties?.includes(specialty)) && (!term || `${item.displayName} ${item.headline ?? ''} ${item.bio ?? ''} ${item.specialties?.join(' ') ?? ''}`.toLocaleLowerCase(locale).includes(term)))
+    }
+    return { page, size: pageSize, totalElements: matches.length, totalPages: Math.ceil(matches.length / pageSize), content: matches.slice(page * pageSize, (page + 1) * pageSize) }
+  }
+}
+
 function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }) {
   const { t, i18n } = useTranslation()
   const { coachId, planId } = useParams()
@@ -42,27 +63,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     const timer = window.setTimeout(() => setSearch(query.trim()), 300)
     return () => window.clearTimeout(timer)
   }, [query])
-  // Public API currently accepts only page/size. For an active search, load and
-  // filter the full catalog once per effective query, then paginate the matches.
-  const directoryLoader = useMemo(() => {
-    let matches: CoachPage['content'] | undefined
-    return async (page: number, signal: AbortSignal): Promise<CoachPage> => {
-      if (!search && !specialty) return coachService.search({ page, size: pageSize }, signal)
-      if (!matches) {
-        const first = await coachService.search({ page: 0, size: 100 }, signal)
-        const all = [...first.content]
-        for (let index = 1; index < first.totalPages; index++) {
-          if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
-          all.push(...(await coachService.search({ page: index, size: 100 }, signal)).content)
-        }
-        if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
-        const term = search.toLocaleLowerCase(locale)
-        matches = all.filter(item => (!specialty || item.specialties?.includes(specialty)) && (!term || `${item.displayName} ${item.headline ?? ''} ${item.bio ?? ''} ${item.specialties?.join(' ') ?? ''}`.toLocaleLowerCase(locale).includes(term)))
-      }
-      return { page, size: pageSize, totalElements: matches.length, totalPages: Math.ceil(matches.length / pageSize), content: matches.slice(page * pageSize, (page + 1) * pageSize) }
-    }
-  }, [search, specialty, locale, pageSize, retry, coachId]) // eslint-disable-line react-hooks/exhaustive-deps
-  const directory = usePaginatedQuery(directoryLoader, { enabled: !coachId })
+  const directoryLoader = useMemo(() => createDirectoryLoader(search, specialty, locale, pageSize), [search, specialty, locale, pageSize])
+  const directory = usePaginatedQuery(directoryLoader, { enabled: !coachId, revision: retry })
   const page = directory.data
   const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${retry}`
   const loading = !coachId ? directory.loading : requestState.key !== requestKey || !requestState.done

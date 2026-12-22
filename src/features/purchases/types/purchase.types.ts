@@ -30,6 +30,14 @@ export interface OrderPage {
 }
 
 export interface Subscription {
+  assessmentStatus?: string
+  deliveryStatus?: string
+  workflowStatus?: string
+  programRevision?: number
+  programAssignedAt?: string | null
+  publishedServices?: string[]
+  sharedFileAvailable?: boolean
+  source?: string
   subscriptionId: number
   orderId: number | null
   planId: number

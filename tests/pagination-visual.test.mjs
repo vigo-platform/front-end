@@ -10,7 +10,8 @@ import { I18nextProvider } from 'react-i18next'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const { default: PaginatedContent } = await server.ssrLoadModule('/src/shared/pagination/PaginatedContent.tsx')
-const { default: Pagination, pageNumbers } = await server.ssrLoadModule('/src/shared/pagination/Pagination.tsx')
+const { pageNumbers } = await import('../src/shared/pagination/paged-query.ts')
+const { default: Pagination } = await server.ssrLoadModule('/src/shared/pagination/Pagination.tsx')
 const i18n = createInstance()
 await i18n.init({ lng: 'en', resources: { en: { translation: {} }, fa: { translation: {} } } })
 function render(Component, props, children) {

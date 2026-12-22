@@ -15,6 +15,8 @@ const auth = (accessToken: string) => ({
 
 export interface OwnedCoachPlanDetail extends Omit<CoachPublicPlanDetail, 'coach_id'> {
   coach_id: number
+  shared_file_id: string | null
+  structure_locked: boolean
   is_active: boolean
   is_archived: boolean
   status: string
@@ -43,7 +45,7 @@ export const planService = {
   async getMyPlan(accessToken: string, planId: string | number) {
     return (await apiRequest<OwnedCoachPlanDetail>(
       `/api/v1/coaches/me/plan/${encodeURIComponent(String(planId))}`,
-      auth(accessToken),
+      { ...auth(accessToken), cache: 'no-store' },
     )).data
   },
 
@@ -54,7 +56,7 @@ export const planService = {
   async getFeatureFormDetails(accessToken: string, featureId: string | number) {
     return (await apiRequest<CoachPlanFormFeature>(
       `/api/v1/coaches/me/plan/form-options/features/${encodeURIComponent(String(featureId))}`,
-      auth(accessToken),
+      { ...auth(accessToken), cache: 'no-store' },
     )).data
   },
 

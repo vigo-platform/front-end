@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { PageRange } from './paged-query'
+import { pageNumbers, type PageRange } from './paged-query'
 import './pagination.css'
 
 export interface PaginationProps {
@@ -12,14 +12,6 @@ export interface PaginationProps {
   error?: string | null
   onRetry?: () => void
   className?: string
-}
-
-export function pageNumbers(page: number, total: number): (number | string)[] {
-  if (total <= 0) return []
-  if (total <= 7) return Array.from({ length: total }, (_, index) => index)
-  if (page <= 3) return [0, 1, 2, 3, 4, 'gap-end', total - 1]
-  if (page >= total - 4) return [0, 'gap-start', total - 5, total - 4, total - 3, total - 2, total - 1]
-  return [0, 'gap-start', page - 1, page, page + 1, 'gap-end', total - 1]
 }
 
 export default function Pagination({ page, totalPages, range, pendingPage = null, onPageChange, disabled = false, error, onRetry, className = '' }: PaginationProps) {

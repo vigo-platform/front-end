@@ -1,11 +1,23 @@
 import { ApiError, apiRequest } from '../../../shared/api/client'
 import type {
-  AssignCoachProgramRequest,
   CoachSubscription,
   CoachSubscriptionQuery,
 } from '../types/coach.types'
 
+import type { ServiceFile } from '../../storage/services/subscription-files.service'
+
+export interface Enrollment {
+  planId: number
+  assessmentRequired: boolean
+  idempotencyKey: string
+  durationDays?: number
+  amount?: number
+  startsAt?: string
+  description?: string
+}
+const base = '/api/v1/coaches/me'
 const auth = (accessToken: string) => ({
+  cache: 'no-store' as const,
   headers: { Authorization: `Bearer ${accessToken}` },
 })
 
@@ -33,14 +45,15 @@ export const coachSubscriptionService = {
     return normalizeSubscriptions(response.data)
   },
 
-  async getAllMySubscriptions(accessToken: string) {
+  async getAllMySubscriptions(accessToken: string, rosterId?:number) {
+    const route = rosterId ? `${base}/athletes/${rosterId}/subscriptions` : `${base}/subscriptions`
     const items: CoachSubscription[] = []
     const size = 100
     let page = 0
     while (true) {
       const response = await apiRequest<{ content: CoachSubscription[]; totalPages: number }>(
-        `/api/v1/coaches/me/subscriptions?page=${page}&size=${size}`,
-        { ...auth(accessToken), cache: 'no-store' },
+        `${route}?page=${page}&size=${size}`,
+        auth(accessToken),
       )
       if (!response?.success || !Array.isArray(response.data?.content) || !Number.isSafeInteger(response.data.totalPages))
         throw new ApiError(null, 'INVALID_SUBSCRIPTION_RESPONSE', 502, null)
@@ -49,14 +62,23 @@ export const coachSubscriptionService = {
     }
   },
 
-  async assignProgram(
-    accessToken: string,
-    subscriptionId: string | number,
-    data: AssignCoachProgramRequest,
-  ) {
-    return (await apiRequest<null>(
-      `/api/v1/coaches/me/subscriptions/${encodeURIComponent(String(subscriptionId))}/program`,
-      { ...auth(accessToken), method: 'PUT', body: data },
-    )).data
+  async detail(token: string, id: number) {
+    const response = await apiRequest<CoachSubscription>(`${base}/subscriptions/${id}`, auth(token))
+    if (!response?.success || response.data?.subscription_id !== id) throw new ApiError(null, 'INVALID_SUBSCRIPTION_RESPONSE', 502, null)
+    return response.data
+  },
+  async latest(token: string, rosterId: number) {
+    return (await apiRequest<{program: CoachSubscription; files: ServiceFile[]} | null>(
+      `${base}/athletes/${rosterId}/programs/latest`, auth(token))).data
+  },
+  async enroll(token: string, rosterId: number, body: Enrollment) {
+    return (await apiRequest<CoachSubscription>(`${base}/athletes/${rosterId}/subscriptions`, {
+      ...auth(token), method: 'POST', body,
+    })).data
+  },
+  async update(token: string, id: number, body: {amount?: number; description: string} | null) {
+    return (await apiRequest<CoachSubscription>(`${base}/subscriptions/${id}${body ? '' : '/cancel'}`, {
+      ...auth(token), method: 'PATCH', body: body ?? undefined,
+    })).data
   },
 }
