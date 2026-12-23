@@ -88,14 +88,14 @@ export const subscriptionFilesService = {
     const body = new FormData()
     body.append('file', file)
     const response = await apiRequest<{ plan_id: number; file_id: string }>(
-      `/api/v1/plans/${id(planId)}/file`, { ...auth(token), method: 'POST', body },
+      `/api/v1/coaches/plans/${id(planId)}/file`, { ...auth(token), method: 'POST', body },
     )
     if (!response?.success || response.data?.plan_id !== planId || !response.data.file_id) invalidResponse()
     return response.data
   },
 
   async detachPlan(token: string, planId: number, fileId: string) {
-    await apiRequest(`/api/v1/plans/${id(planId)}/file?file_id=${id(fileId)}`, { ...auth(token), method: 'DELETE' })
+    await apiRequest(`/api/v1/coaches/plans/${id(planId)}/file?file_id=${id(fileId)}`, { ...auth(token), method: 'DELETE' })
   },
 
   async catalog(token: string, subscriptionId: number) {
@@ -122,7 +122,7 @@ export const subscriptionFilesService = {
 
   async getPlanDownload(token: string, planId: number) {
     const response = await apiRequest<PrivateDownload & { plan_id: number }>(
-      `/api/v1/plans/${id(planId)}/file/download-url`, auth(token),
+      `/api/v1/coaches/plans/${id(planId)}/file/download-url`, auth(token),
     )
     if (!response?.success || response.data?.plan_id !== planId) invalidResponse()
     return validateLink(response.data)
@@ -130,7 +130,7 @@ export const subscriptionFilesService = {
 
   async attachPlanFile(token: string, planId: number, fileId: string) {
     const response = await apiRequest<{ plan_id: number; file_id: string }>(
-      `/api/v1/plans/${id(planId)}/file`, { ...auth(token), method: 'PUT', body: { file_id: fileId } },
+      `/api/v1/coaches/plans/${id(planId)}/file`, { ...auth(token), method: 'PUT', body: { file_id: fileId } },
     )
     if (!response?.success || response.data?.plan_id !== planId || response.data.file_id !== fileId) invalidResponse()
     return response.data

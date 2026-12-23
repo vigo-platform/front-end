@@ -77,10 +77,10 @@ test('download requests a fresh private link for the exact subscription', async 
 test('shared plan document uses separate plan endpoint and snake case attachment body', async () => {
   response = success({ plan_id: 42, file_id: fileId })
   await subscriptionFilesService.attachPlanFile('coach-token', 42, fileId)
-  assert.deepEqual(calls[0], { url: '/api/v1/plans/42/file', options: { ...auth, method: 'PUT', body: { file_id: fileId } } })
+  assert.deepEqual(calls[0], { url: '/api/v1/coaches/plans/42/file', options: { ...auth, method: 'PUT', body: { file_id: fileId } } })
   response = success({ plan_id: 42, url: 'https://storage.example.test/doc', expires_at: new Date(Date.now() + 600000).toISOString() })
   await subscriptionFilesService.getPlanDownload('athlete-token', 42)
-  assert.equal(calls[1].url, '/api/v1/plans/42/file/download-url')
+  assert.equal(calls[1].url, '/api/v1/coaches/plans/42/file/download-url')
 })
 
 test('public card prefers profile_image_url over legacy avatarUrl, using coach ID dynamically', async () => {
@@ -116,13 +116,13 @@ test('shared upload posts only the file, replacement checks plan identity, detac
   const file = new File(['guide'], 'guide.txt')
   response = success({ plan_id: 42, file_id: fileId })
   await subscriptionFilesService.uploadPlan('coach-token', 42, file)
-  assert.equal(calls[0].url, '/api/v1/plans/42/file')
+  assert.equal(calls[0].url, '/api/v1/coaches/plans/42/file')
   assert.equal(calls[0].options.method, 'POST')
   assert.deepEqual([...calls[0].options.body.keys()], ['file'])
   assert.deepEqual(calls[0].options.headers, auth.headers)
   await assert.rejects(subscriptionFilesService.uploadPlan('coach-token', 41, file), { code: 'INVALID_FILE_RESPONSE' })
   await subscriptionFilesService.detachPlan('coach-token', 42, fileId)
-  assert.equal(calls[2].url, '/api/v1/plans/42/file?file_id=' + fileId)
+  assert.equal(calls[2].url, '/api/v1/coaches/plans/42/file?file_id=' + fileId)
   assert.equal(calls[2].options.method,'DELETE')
 })
 
