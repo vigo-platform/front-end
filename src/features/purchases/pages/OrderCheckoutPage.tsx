@@ -5,6 +5,8 @@ import AppShell from '../../../shared/components/layout/AppShell'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { ApiError } from '../../../shared/api/client'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { isPersianLanguage } from '../../../shared/utils/language'
+import { formatDateValue } from '../../../shared/utils/date'
 import { Button } from '../../../shared/components/ui'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 import { useAuth } from '../../auth/context/auth-context'
@@ -19,7 +21,7 @@ import OrderStatusBadge from '../components/OrderStatusBadge'
 function CheckoutContent({ orderId, admin }: { orderId: string; admin: boolean }) {
   const { t, i18n } = useTranslation()
   const { accessToken, user, isPreview } = useAuth()
-  const fa = i18n.language.startsWith('fa')
+  const fa = isPersianLanguage(i18n)
   const locale = fa ? 'fa-IR' : 'en-US'
   const [order, setOrder] = useState<OrderDetails | null>(null)
   const [loading, setLoading] = useState(true)
@@ -116,7 +118,7 @@ function CheckoutContent({ orderId, admin }: { orderId: string; admin: boolean }
   const cancelled = state === 'cancelled'
   const settled = activated || pending || state === 'settled'
   const progress = activated ? 3 : settled ? 2 : 1
-  const date = (value: string | null) => value ? new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
+  const date = (value: string | null) => formatDateValue(value, fa, { dateStyle: 'medium', timeStyle: 'short' })
   const backPath = admin ? '/admin/orders' : '/athlete/orders'
   const actionClass = 'flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-on-brand hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-focus-ring'
 
@@ -206,7 +208,7 @@ function CheckoutContent({ orderId, admin }: { orderId: string; admin: boolean }
                 )}
                 {error && !(pending && error === t('orderCheckout.activationPending')) && <p role="alert" className="rounded-xl border border-warning-border bg-warning-surface p-3 text-sm leading-6 text-warning-fg">{error}</p>}
                 {!admin && activated && <>
-                  <Link to={`/athlete/orders/${orderId}/assessment`} className={actionClass}>{t('assessment.start')} <PlanIcon name="arrow" /></Link>
+                  <Link to={`/athlete/subscriptions/from-order/${orderId}`} className={actionClass}>{fa ? 'مشاهده اشتراک و مراحل برنامه' : 'View subscription & program steps'} <PlanIcon name="arrow" /></Link>
                   <Link to="/athlete/subscriptions" className="flex min-h-11 items-center justify-center rounded-xl border border-border-default px-4 font-bold text-fg hover:bg-surface-muted">{t('orderCheckout.viewSubscriptions')}</Link>
                 </>}
                 {!admin && canPayOrder(order) && (

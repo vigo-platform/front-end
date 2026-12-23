@@ -72,9 +72,12 @@ export const coachSubscriptionService = {
       `${base}/athletes/${rosterId}/programs/latest`, auth(token))).data
   },
   async enroll(token: string, rosterId: number, body: Enrollment) {
-    return (await apiRequest<CoachSubscription>(`${base}/athletes/${rosterId}/subscriptions`, {
+    const response = await apiRequest<CoachSubscription>(`${base}/athletes/${rosterId}/subscriptions`, {
       ...auth(token), method: 'POST', body,
-    })).data
+    })
+    if (!response?.success || response.data?.roster_athlete_id !== rosterId || !Number.isSafeInteger(response.data.subscription_id) || response.data.subscription_id <= 0)
+      throw new ApiError(null, 'INVALID_SUBSCRIPTION_RESPONSE', 502, null)
+    return response.data
   },
   async update(token: string, id: number, body: {amount?: number; description: string} | null) {
     return (await apiRequest<CoachSubscription>(`${base}/subscriptions/${id}${body ? '' : '/cancel'}`, {

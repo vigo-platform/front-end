@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { isPersianLanguage } from '../../../shared/utils/language'
 import { userService } from '../services/user.service'
 import { notificationService, type AthleteNotification } from '../services/notification.service'
 import { purchaseService } from '../../purchases/services/purchase.service'
-import type { Subscription } from '../../purchases/types/purchase.types'
+import { previewSubscriptions } from '../../purchases/utils/preview-subscriptions'
 import type { UserProfile, UpdateProfileRequest } from '../types/user.types'
 import AthleteOverview from '../components/AthleteOverview'
 import AthleteSubscriptionFiles from '../components/AthleteSubscriptionFiles'
@@ -21,12 +22,53 @@ type Props = {
   isPreview?: boolean
 }
 
+function makePreviewProfile(persian: boolean): UserProfile {
+  const now = Date.now()
+  return {
+    user_id: 'preview-athlete',
+    email: 'niloufar@example.com',
+    display_name: persian ? 'نیلوفر رضایی' : 'Niloufar Rezaei',
+    phone: '+98 912 000 0000',
+    avatar_url: null,
+    birth_date: '1998-06-18',
+    gender: 'FEMALE',
+    role: 'ATHLETE',
+    status: 'ACTIVE',
+    created_at: new Date(now - 45 * 86400000).toISOString(),
+    updated_at: new Date(now - 2 * 86400000).toISOString(),
+  }
+}
+
+function makePreviewNotifications(persian: boolean): AthleteNotification[] {
+  const now = Date.now()
+  return [
+    {
+      id: 'preview-note-1',
+      title: persian ? 'برنامه جدید آماده است' : 'Your updated plan is ready',
+      body: persian
+        ? 'نسخه سوم برنامه استقامت در بخش برنامه‌های من قرار گرفت.'
+        : 'Revision three of your endurance plan is in My programs.',
+      created_at: new Date(now - 86400000).toISOString(),
+      read_at: null,
+    },
+    {
+      id: 'preview-note-2',
+      title: persian ? 'راهنمای ریکاوری اضافه شد' : 'Recovery guide added',
+      body: persian
+        ? 'چک‌لیست ریکاوری بعد از تمرین را مرور کنید.'
+        : 'Review the checklist for post-training recovery.',
+      created_at: new Date(now - 2 * 86400000).toISOString(),
+      read_at: new Date(now - 86400000).toISOString(),
+    },
+  ]
+}
+
 export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const { accessToken, user, updateUser, signOut } = useAuth()
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
-  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const isPersian = isPersianLanguage(i18n)
   const translate = (fa: string, en: string) => (isPersian ? fa : en)
   const location = useLocation()
 
@@ -40,55 +82,16 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           ? 'settings'
           : 'overview'
 
-  const [profile, setProfile] = useState<UserProfile | null>(user)
-  const [notifications, setNotifications] = useState<AthleteNotification[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [profile, setProfile] = useState<UserProfile | null>(() => (isPreview ? makePreviewProfile(isPersian) : user))
+  const [notifications, setNotifications] = useState<AthleteNotification[]>(() => (isPreview ? makePreviewNotifications(isPersian) : []))
+  const [unreadCount, setUnreadCount] = useState(isPreview ? 1 : 0)
   const [loading, setLoading] = useState(false)
+  const [profileSaving, setProfileSaving] = useState(false)
   const [readingNotificationId, setReadingNotificationId] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   const loadDashboard = useCallback(async () => {
-    if (isPreview) {
-      const now = Date.now()
-
-      setProfile({
-        user_id: 'preview-athlete',
-        email: 'niloufar@example.com',
-        display_name: isPersian ? 'نیلوفر رضایی' : 'Niloufar Rezaei',
-        phone: '+98 912 000 0000',
-        avatar_url: null,
-        birth_date: '1998-06-18',
-        gender: 'FEMALE',
-        role: 'ATHLETE',
-        status: 'ACTIVE',
-        created_at: new Date(now - 45 * 86400000).toISOString(),
-        updated_at: new Date(now - 2 * 86400000).toISOString(),
-      })
-
-      setNotifications([
-        {
-          id: 'preview-note-1',
-          title: isPersian ? 'برنامه جدید آماده است' : 'Your updated plan is ready',
-          body: isPersian
-            ? 'نسخه سوم برنامه استقامت در بخش فایل‌ها قرار گرفت.'
-            : 'Revision three of your endurance plan is in My files.',
-          created_at: new Date(now - 86400000).toISOString(),
-          read_at: null,
-        },
-        {
-          id: 'preview-note-2',
-          title: isPersian ? 'راهنمای ریکاوری اضافه شد' : 'Recovery guide added',
-          body: isPersian
-            ? 'چک‌لیست ریکاوری بعد از تمرین را مرور کنید.'
-            : 'Review the checklist for post-training recovery.',
-          created_at: new Date(now - 2 * 86400000).toISOString(),
-          read_at: new Date(now - 86400000).toISOString(),
-        },
-      ])
-      setUnreadCount(1)
-      return
-    }
-
+    if (isPreview) return
     if (!accessToken) return
 
     setLoading(true)
@@ -103,7 +106,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
 
       if (currentUser.status === 'fulfilled') {
         setProfile(currentUser.value)
-        updateUser(currentUser.value)
+        if (typeof updateUser === 'function') updateUser(currentUser.value)
       }
       if (notificationPage.status === 'fulfilled') setNotifications(notificationPage.value.items ?? [])
       if (unread.status === 'fulfilled') setUnreadCount(unread.value)
@@ -115,7 +118,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
     } finally {
       setLoading(false)
     }
-  }, [accessToken, isPersian, isPreview, t, updateUser, section])
+  }, [accessToken, isPreview, t, updateUser, section])
 
   useEffect(() => {
     const task = Promise.resolve().then(loadDashboard)
@@ -126,9 +129,8 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
 
   const loadSubscriptions = useCallback(async (page: number, signal: AbortSignal) => {
     if (isPreview) {
-        const now = Date.now()
-        const example: Subscription = { subscriptionId: 8401, programRevision: 3, publishedServices: ["WORKOUT","NUTRITION"], sharedFileAvailable: true, orderId: 7301, planId: 401, coachId: 202, planTitle: isPersian ? 'برنامه استقامت و قدرت' : 'Strength & conditioning', amount: 1800000, currency: 'IRR', durationDays: 90, status: 'ACTIVE', planArchived: false, startsAt: new Date(now - 86400000).toISOString(), endsAt: new Date(now + 89 * 86400000).toISOString(), createdAt: new Date(now - 86400000).toISOString() }
-      return { page: 0, size: 20, content: [example], totalPages: 1, totalElements: 1 }
+      const content = previewSubscriptions(isPersian).filter(sub => sub.status === 'ACTIVE')
+      return { page, size: 20, content: content.slice(page * 20, page * 20 + 20), totalPages: Math.ceil(content.length / 20), totalElements: content.length }
     }
     if (!accessToken) throw new Error('Missing access token')
     return purchaseService.listSubscriptions(accessToken, true, page, 20, signal)
@@ -168,25 +170,27 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   }
 
   const saveProfile = async (data: UpdateProfileRequest) => {
+    setError('')
     if (isPreview) {
-      const updatedProfile = { ...(profile ?? user!), ...data, updated_at: new Date().toISOString() }
+      const base = profile ?? user ?? makePreviewProfile(isPersian)
+      const updatedProfile: UserProfile = { ...base, ...data, updated_at: new Date().toISOString() }
       setProfile(updatedProfile)
-      updateUser(updatedProfile)
+      if (typeof updateUser === 'function') updateUser(updatedProfile)
       return
     }
-    if (!accessToken) return
+    if (!accessToken) throw new Error('Missing access token')
 
-    setLoading(true)
+    setProfileSaving(true)
 
     try {
       const updatedProfile = await userService.updateMe(accessToken, data)
       setProfile(updatedProfile)
-      updateUser(updatedProfile)
+      if (typeof updateUser === 'function') updateUser(updatedProfile)
     } catch (requestError) {
-      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+      setError(getUserErrorMessage(requestError, t, 'errors.saveProfile'))
       throw requestError
     } finally {
-      setLoading(false)
+      setProfileSaving(false)
     }
   }
 
@@ -200,16 +204,13 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             </p>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {section === 'files'
-                  ? translate('فایل‌های من', 'My files')
+                  ? translate('برنامه‌های من', 'My programs')
                   : section === 'notifications'
                     ? translate('اعلان‌ها', 'Notifications')
                     : section === 'settings' ? translate('تنظیمات', 'Settings') : translate('پروفایل', 'Profile')}
             </h1>
             <p className="mt-2 text-sm text-fg-muted">
-              {translate(
-                'برنامه تمرینی، فایل‌ها و اعلان‌های شما در یک جا.',
-                'Your training program, files, and notifications in one place.',
-              )}
+              {section === 'files' ? translate('دریافت برنامه‌های اختصاصی و اسناد پلن، دسته‌بندی‌شده بر اساس اشتراک.', 'Access individual programs and plan documents, grouped by subscription.') : section === 'notifications' ? translate('آخرین پیام‌ها و به‌روزرسانی‌ها', 'Latest messages and updates') : section === 'settings' ? translate('مدیریت ظاهر و زبان پنل', 'Manage your appearance and language') : translate('مدیریت اطلاعات حساب کاربری', 'Manage your account details')}
             </p>
           </div>
         </header>}
@@ -258,11 +259,12 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           />
         ) : (
           <AthleteProfilePanel
+            key={`${profile?.user_id ?? ''}:${profile?.updated_at ?? ''}`}
             profile={profile}
             onSave={saveProfile}
             onLogout={handleSignOut}
             isPreview={isPreview}
-            busy={loading}
+            busy={profileSaving}
           />
         )}
       </div>

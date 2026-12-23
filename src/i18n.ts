@@ -28,11 +28,11 @@ const resources = {
         included: 'Included',
       },
       athleteDashboard: {
-        brand: 'Athlete workspace', overview: 'Overview', myFiles: 'My files', notifications: 'Notifications', profile: 'Profile',
+        brand: 'Athlete workspace', overview: 'Overview', myFiles: 'My programs', notifications: 'Notifications', profile: 'Profile',
         workspace: 'Athlete workspace', title: 'Athlete dashboard', subtitle: 'Your training program, files, and notifications in one place.',
         accountSettings: 'Account settings', personalProgram: 'Your personal program', trainingProgram: 'Training program',
-        programDescription: 'Your coach-shared training resources are ready when you are. Find your latest program and documents in My files.',
-        openFiles: 'Open my files', programAvailability: 'Program access depends on your active subscription',
+        programDescription: 'Find your latest workout, nutrition and supplement programs in My programs.',
+        openFiles: 'Open my programs', programAvailability: 'Program access depends on your active subscription',
         myProfile: 'My profile', athlete: 'Athlete', viewProfile: 'View profile', accountSummary: 'Account at a glance',
         files: 'Files', unread: 'Unread notifications', recentFiles: 'Recent files', viewAll: 'View all', loading: 'Loading…',
         noFiles: 'No shared files yet', noFilesDescription: 'Files shared by your coach will appear here.',
@@ -42,6 +42,7 @@ const resources = {
       "athleteProfilePanel": {
         "accountInformation": "ACCOUNT INFORMATION", "title": "My profile", "subtitle": "Manage your personal information and account details.",
         "editProfile": "Edit profile", "displayName": "Display name", "profileImageUrl": "Profile image URL", "dateOfBirth": "Date of birth",
+        "profileImageUrlHint": "Enter an HTTPS image URL, or leave it empty to remove your photo.", "profileImageUrlError": "Enter a valid HTTPS image URL.", "nameError": "Name must be between 2 and 60 characters.",
         "chooseDateOfBirth": "Choose date of birth", "chooseDate": "Choose a date", "genderLabel": "Gender", "notSet": "Not set",
         "nameNotSet": "Name not set", "phoneNumber": "Phone number", "accountRole": "Account role", "accountStatus": "Account status",
         "accountCreated": "Account created", "lastUpdated": "Last updated", "editHint": "Select Edit profile to change your personal information.",
@@ -117,8 +118,8 @@ const resources = {
         "viewOrder":"View order","empty":"Nothing to show yet.","previous":"Previous","next":"Next"
       },
       "coachWorkspace": {
-        "pageNames": {"dashboard":"Dashboard","profile":"My profile","plans":"My plans","createPlan":"Create plan","archived":"Archived plans","subscriptions":"Athletes & subscriptions","delivery":"Program delivery","files":"File management","notifications":"Notifications","settings":"Settings"},
-        "descriptions": {"dashboard":"A quick overview of your athletes, plans, and programs.","profile":"Manage your account information and professional profile.","plans":"Create, manage, and archive your coaching plans.","createPlan":"Create a coaching plan with the services you offer.","archived":"Review or reactivate archived plans.","subscriptions":"Track subscriptions and program delivery status for your athletes.","delivery":"Assign a program file to an eligible subscription.","files":"Manage program files, versions, and metadata.","notifications":"Review important account events.","settings":"Configure dashboard language, appearance, and preferences."},
+        "pageNames": {"dashboard":"Dashboard","profile":"My profile","plans":"My plans","createPlan":"Create plan","archived":"Archived plans","subscriptions":"Subscriptions","delivery":"Programs","files":"Files","notifications":"Notifications","settings":"Settings"},
+        "descriptions": {"dashboard":"A quick overview of your athletes, plans, and programs.","profile":"Manage your account information and professional profile.","plans":"Create, manage, and archive your coaching plans.","createPlan":"Create a coaching plan with the services you offer.","archived":"Review or reactivate archived plans.","subscriptions":"Track subscriptions and program delivery status for your athletes.","delivery":"Prepare training, nutrition and supplement programs for each athlete.","files":"Manage shared plan guides and coach documents.","notifications":"Review important account events.","settings":"Configure dashboard language, appearance, and preferences."},
         "copy": {"create_plan":"Create plan","deliver_program":"Deliver program","complete_profile":"Complete profile","email_and_phone_cannot_be_edited_here":"Email and phone number cannot be edited here.","no_subscription_available_for_program_delivery":"No subscription is available for program delivery.","select_an_active_subscription_here_after_it_is_created":"Select an active subscription here once it has been created.","max_20_mib":"maximum 20 MiB","allPlans":"All plans","createPlan":"Create plan","archivedItems":"Archived plans","greeting":"Hello {{name}}, ready?","stepOne":"1","stepTwo":"2","stepThree":"3","plans":"plans","days":"days","workspace": "Workspace",
         "account": "Account",
         "need_help": "Need help?",
@@ -1189,11 +1190,11 @@ const resources = {
         included: 'شامل می‌شود',
       },
       athleteDashboard: {
-        brand: 'فضای ورزشکار', overview: 'نمای کلی', myFiles: 'فایل‌های من', notifications: 'اعلان‌ها', profile: 'پروفایل',
+        brand: 'فضای ورزشکار', overview: 'نمای کلی', myFiles: 'برنامه‌های من', notifications: 'اعلان‌ها', profile: 'پروفایل',
         workspace: 'فضای ورزشکار', title: 'داشبورد ورزشکار', subtitle: 'برنامه تمرینی، فایل‌ها و اعلان‌های شما در یک مکان.',
         accountSettings: 'تنظیمات حساب', personalProgram: 'برنامه اختصاصی شما', trainingProgram: 'برنامه تمرینی',
-        programDescription: 'منابع تمرینی که مربی با شما به اشتراک گذاشته، در بخش فایل‌های من در دسترس هستند.',
-        openFiles: 'مشاهده فایل‌های من', programAvailability: 'دسترسی به برنامه به اشتراک فعال شما بستگی دارد',
+        programDescription: 'برنامه‌های منتشرشده توسط مربی بر اساس اشتراک در بخش برنامه‌های من در دسترس هستند.',
+        openFiles: 'مشاهده برنامه‌های من', programAvailability: 'دسترسی به برنامه به اشتراک فعال شما بستگی دارد',
         myProfile: 'پروفایل من', athlete: 'ورزشکار', viewProfile: 'مشاهده پروفایل', accountSummary: 'خلاصه حساب',
         files: 'فایل‌ها', unread: 'اعلان خوانده‌نشده', recentFiles: 'فایل‌های اخیر', viewAll: 'مشاهده همه', loading: 'در حال بارگذاری…',
         noFiles: 'هنوز فایلی به اشتراک گذاشته نشده', noFilesDescription: 'فایل‌هایی که مربی با شما به اشتراک می‌گذارد، اینجا نمایش داده می‌شوند.',
@@ -1203,6 +1204,7 @@ const resources = {
       "athleteProfilePanel": {
         "accountInformation": "اطلاعات حساب کاربری", "title": "پروفایل من", "subtitle": "اطلاعات شخصی و وضعیت حساب خود را مدیریت کنید.",
         "editProfile": "ویرایش پروفایل", "displayName": "نام نمایشی", "profileImageUrl": "آدرس تصویر پروفایل", "dateOfBirth": "تاریخ تولد",
+        "profileImageUrlHint": "آدرس HTTPS تصویر را وارد کنید یا برای حذف تصویر آن را خالی بگذارید.", "profileImageUrlError": "آدرس تصویر باید یک نشانی معتبر HTTPS باشد.", "nameError": "نام باید بین ۲ تا ۶۰ کاراکتر باشد.",
         "chooseDateOfBirth": "انتخاب تاریخ تولد", "chooseDate": "انتخاب تاریخ", "genderLabel": "جنسیت", "notSet": "ثبت نشده",
         "nameNotSet": "نام ثبت نشده", "phoneNumber": "تلفن همراه", "accountRole": "نقش حساب", "accountStatus": "وضعیت حساب",
         "accountCreated": "تاریخ ایجاد حساب", "lastUpdated": "آخرین تغییر", "editHint": "برای تغییر اطلاعات شخصی، گزینه ویرایش پروفایل را انتخاب کنید.",
@@ -1278,8 +1280,8 @@ const resources = {
         "viewOrder":"مشاهده سفارش","empty":"موردی برای نمایش وجود ندارد.","previous":"قبلی","next":"بعدی"
       },
       "coachWorkspace": {
-        "pageNames": {"dashboard":"داشبورد","profile":"پروفایل من","plans":"پلن‌های من","createPlan":"ساخت پلن","archived":"پلن‌های آرشیو شده","subscriptions":"ورزشکاران و اشتراک‌ها","delivery":"تحویل برنامه","files":"مدیریت فایل‌ها","notifications":"اعلان‌ها","settings":"تنظیمات"},
-        "descriptions": {"dashboard":"مروری سریع بر وضعیت ورزشکاران، پلن‌ها و برنامه‌های شما.","profile":"اطلاعات حساب و پروفایل حرفه‌ای خود را مدیریت کنید.","plans":"پلن‌های مربی‌گری خود را ایجاد، مدیریت یا آرشیو کنید.","createPlan":"یک پلن مربیگری جدید با خدمات دلخواه بسازید.","archived":"پلن‌های غیرفعال را مرور یا دوباره فعال کنید.","subscriptions":"اشتراک‌ها و وضعیت تحویل برنامه ورزشکاران را پیگیری کنید.","delivery":"فایل برنامه را به اشتراک واجد شرایط تخصیص دهید.","files":"فایل‌ها، نسخه‌ها و فراداده‌های برنامه را مدیریت کنید.","notifications":"رویدادهای مهم حساب را مرور کنید.","settings":"زبان، ظاهر و ترجیحات داشبورد را تنظیم کنید."},
+        "pageNames": {"dashboard":"داشبورد","profile":"پروفایل من","plans":"پلن‌های من","createPlan":"ساخت پلن","archived":"پلن‌های آرشیو شده","subscriptions":"اشتراک‌ها","delivery":"برنامه‌ها","files":"فایل‌ها","notifications":"اعلان‌ها","settings":"تنظیمات"},
+        "descriptions": {"dashboard":"مروری سریع بر وضعیت ورزشکاران، پلن‌ها و برنامه‌های شما.","profile":"اطلاعات حساب و پروفایل حرفه‌ای خود را مدیریت کنید.","plans":"پلن‌های مربی‌گری خود را ایجاد، مدیریت یا آرشیو کنید.","createPlan":"یک پلن مربیگری جدید با خدمات دلخواه بسازید.","archived":"پلن‌های غیرفعال را مرور یا دوباره فعال کنید.","subscriptions":"اشتراک‌ها و وضعیت تحویل برنامه ورزشکاران را پیگیری کنید.","delivery":"برنامه تمرین، تغذیه و مکمل هر ورزشکار را آماده و منتشر کنید.","files":"راهنمای مشترک پلن‌ها و مدارک مربی را مدیریت کنید.","notifications":"رویدادهای مهم حساب را مرور کنید.","settings":"زبان، ظاهر و ترجیحات داشبورد را تنظیم کنید."},
         "copy": {"create_plan":"ساخت پلن","deliver_program":"تحویل برنامه","complete_profile":"تکمیل پروفایل","email_and_phone_cannot_be_edited_here":"ایمیل و شماره تماس از این بخش قابل ویرایش نیستند.","no_subscription_available_for_program_delivery":"اشتراکی برای تحویل برنامه وجود ندارد.","select_an_active_subscription_here_after_it_is_created":"پس از ایجاد اشتراک فعال، آن را در این بخش انتخاب کنید.","max_20_mib":"حداکثر ۲۰ MiB","allPlans":"همه پلن‌ها","createPlan":"ساخت پلن","archivedItems":"آرشیو شده‌ها","greeting":"سلام {{name}}، آماده‌ای؟","stepOne":"۱","stepTwo":"۲","stepThree":"۳","plans":"پلن","days":"روز","workspace": "فضای کار",
         "account": "حساب",
         "need_help": "نیاز به راهنمایی دارید؟",

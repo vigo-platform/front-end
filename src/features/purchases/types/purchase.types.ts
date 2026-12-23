@@ -36,6 +36,7 @@ export interface Subscription {
   programRevision?: number
   programAssignedAt?: string | null
   publishedServices?: string[]
+  requiredServices?: string[]
   sharedFileAvailable?: boolean
   source?: string
   subscriptionId: number

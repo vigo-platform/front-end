@@ -192,6 +192,7 @@ export interface CoachOwnedPlanSummary extends CoachPublicPlanSummary {
 }
 
 export interface ManagedCoachPlan {
+  isRecommended?: boolean
   privateOnly?: boolean
   structureLocked?: boolean
   planId: number

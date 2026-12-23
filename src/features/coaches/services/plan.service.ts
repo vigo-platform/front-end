@@ -1,4 +1,5 @@
 import { apiRequest } from '../../../shared/api/client'
+import { mergePlanRecommendations } from '../utils/plan-recommendation'
 import type {
   CoachPlanCreateRequest,
   CoachPlanFormOptions,
@@ -35,11 +36,19 @@ export const planService = {
   },
 
   async getMyPlans(accessToken: string) {
-    return (await apiRequest<ManagedCoachPlan[]>('/api/v1/coaches/me/plans', auth(accessToken))).data
+    return (await apiRequest<ManagedCoachPlan[]>('/api/v1/coaches/me/plans', {...auth(accessToken),cache:'no-store'})).data
   },
 
   async getOwnedSummaries(accessToken: string) {
-    return (await apiRequest<CoachOwnedPlanSummary[]>('/api/v1/coaches/me/plan', auth(accessToken))).data
+    return (await apiRequest<CoachOwnedPlanSummary[]>('/api/v1/coaches/me/plan', {...auth(accessToken),cache:'no-store'})).data
+  },
+
+  async getMyPlansWithRecommendations(accessToken: string): Promise<ManagedCoachPlan[]> {
+    const [plans,summaries] = await Promise.all([
+      planService.getMyPlans(accessToken),
+      planService.getOwnedSummaries(accessToken).catch(()=>null),
+    ])
+    return mergePlanRecommendations(plans, summaries)
   },
 
   async getMyPlan(accessToken: string, planId: string | number) {
@@ -86,7 +95,14 @@ export const planService = {
     return (await apiRequest<null>(
       `/api/v1/coaches/me/plans/${encodeURIComponent(String(planId))}/recommendation`,
       { ...auth(accessToken), method: 'PUT' },
-    )).data
+    ))?.data ?? null
+  },
+
+  async removeRecommendation(accessToken: string, planId: string | number) {
+    return (await apiRequest<null>(
+      `/api/v1/coaches/me/plans/${encodeURIComponent(String(planId))}/recommendation`,
+      { ...auth(accessToken), method: 'DELETE' },
+    ))?.data ?? null
   },
 
   async unarchivePlan(accessToken: string, planId: string | number) {

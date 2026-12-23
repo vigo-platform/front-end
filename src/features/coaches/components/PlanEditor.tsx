@@ -6,6 +6,8 @@ import { subscriptionFilesService } from '../../storage/services/subscription-fi
 import type { CoachPlanCreateRequest, CoachPlanFormFeature, CoachPlanFormField, CoachPlanFormOptions, CoachPlanPatchRequest, ManagedCoachPlan } from '../types/coach.types'
 import { programError, programLabel } from '../utils/program'
 import SharedGuide, { DocumentPicker } from './SharedGuide'
+import MoneyInput from '../../../shared/components/forms/MoneyInput'
+import { parseMoneyInput, planDiscount, planPricePatch } from '../../../shared/utils/money'
 
 const demo: CoachPlanFormOptions = {
   generalFields: [], features: [], includeOptions: ['WORKOUT','NUTRITION','SUPPLEMENT'].map((code,id)=>({id,code,label:code})),
@@ -14,8 +16,9 @@ const demo: CoachPlanFormOptions = {
 function toggle<T>(items:T[], item:T) {
   return items.includes(item) ? items.filter(v=>v!==item) : [...items,item]
 }
-export default function PlanEditor({token, preview, initial, onSave, onCancel}: {
-  token:string; preview:boolean; initial:ManagedCoachPlan | null; onSave:(plan:ManagedCoachPlan)=>void; onCancel:()=>void
+const previewPlanId = () => Date.now()
+export default function PlanEditor({token, preview, initial, previewSharedFile=false, onSharedFileChange, onSave, onCancel}: {
+  token:string; preview:boolean; initial:ManagedCoachPlan | null; previewSharedFile?:boolean; onSharedFileChange?:(planId:number,attached:boolean)=>void; onSave:(plan:ManagedCoachPlan)=>void; onCancel:()=>void
 }) {
   const { i18n } = useTranslation()
   const fa = i18n.dir() === 'rtl'
@@ -24,6 +27,7 @@ export default function PlanEditor({token, preview, initial, onSave, onCancel}: 
   const [summary,setSummary] = useState(initial?.summary ?? '')
   const [description,setDescription] = useState(initial?.description ?? '')
   const [price,setPrice] = useState(String(initial?.price ?? 10000))
+  const [referencePrice,setReferencePrice] = useState(initial ? String(Math.max(initial.price, initial.compareAtPrice ?? initial.price)) : '')
   const [duration,setDuration] = useState(String(initial?.durationDays ?? 30))
   const [delivery,setDelivery] = useState(initial ? String(initial.firstDeliveryDays ?? '') : '3')
   const [privateOnly,setPrivate] = useState(initial?.privateOnly ?? false)
@@ -44,6 +48,13 @@ export default function PlanEditor({token, preview, initial, onSave, onCancel}: 
   const [fetching,setFetching] = useState(false)
   const lock = useRef(false)
   const locked = initial?.structureLocked
+  const minPrice = initial && initial.currency !== 'IRR' ? 0 : 10000
+  const basePrice = initial ? parseMoneyInput(referencePrice, minPrice) : null
+  const finalPrice = parseMoneyInput(price, minPrice)
+  const invalidDiscount = initial && basePrice !== null && finalPrice !== null && finalPrice > basePrice
+  const discount = basePrice !== null && finalPrice !== null && !invalidDiscount ? planDiscount(basePrice, finalPrice) : null
+  const currency = initial?.currency ?? 'IRR'
+  const currencyLabel = currency === 'IRR' ? tr('ریال','IRR') : currency
   useEffect(()=>{
     if (preview || locked) return
     let alive = true
@@ -92,15 +103,18 @@ export default function PlanEditor({token, preview, initial, onSave, onCancel}: 
     if (missing) return setError(tr('این گزینه را تکمیل کنید — ','Complete this field — ')+missing.label)
     if (withGuide && !file) return setError(tr('فایل مشترک را انتخاب کنید.','Select your shared file.'))
     if (title.trim().length<3 || !includes.length) return setError(tr('عنوان حداقل سه حرف و پلن حداقل یک خدمت نیاز دارد.','Enter a title of at least three characters and select a service.'))
+    if (finalPrice === null || (initial && basePrice === null) || invalidDiscount) return setError(tr('قیمت‌ها را بررسی کنید؛ قیمت نهایی نباید از قیمت اصلی بیشتر باشد.','Check both prices; the final price cannot exceed the original price.'))
     lock.current=true;setLoading(true);setError('')
     const answers = (list:CoachPlanFormField[]) => list.filter(f=>String(values[f.id] ?? '').trim()).map(f=>({fieldId:f.id,value:values[f.id]}))
-    const scalar = {title:title.trim(),summary:summary.trim() || null,description:description.trim() || null,price:Number(price),durationDays:Number(duration),firstDeliveryDays:delivery===''?null:Number(delivery)}
+    const scalar = {title:title.trim(),summary:summary.trim() || null,description:description.trim() || null,price:finalPrice,durationDays:Number(duration),firstDeliveryDays:delivery===''?null:Number(delivery)}
     const payload:CoachPlanCreateRequest = {...scalar,privateOnly,includes,featureIds:selected,fieldValues:answers(fields)}
     try {
       let plan:ManagedCoachPlan
-      if (preview) plan = {planId:Date.now(),coachId:123,currency:'IRR',compareAtPrice:null,features:[],fieldValues:[],status:'ACTIVE',isArchived:false,isActive:true,createdAt:'',updatedAt:'',...initial,...scalar,includes,featureIds:selected,privateOnly}
+      if (preview) plan = {planId:previewPlanId(),coachId:123,currency:'IRR',features:[],fieldValues:[],status:'ACTIVE',isArchived:false,isActive:true,createdAt:'',updatedAt:'',...initial,...scalar,compareAtPrice:basePrice ?? finalPrice,includes,featureIds:selected,privateOnly}
       else if (initial) {
         const patch:CoachPlanPatchRequest = Object.fromEntries(Object.entries(scalar).filter(([key,v])=>!(locked && key==='durationDays') && initial[key as keyof ManagedCoachPlan]!==v))
+        // The API resets compareAtPrice on a price-only PATCH. Always retain the edited reference price.
+        Object.assign(patch, planPricePatch(initial, finalPrice, basePrice!))
         if (!locked) {
           if (JSON.stringify(includes)!==JSON.stringify(initial.includes)) patch.includes=includes.map(code=>({code}))
           const changed = (list:CoachPlanFormField[])=>answers(list).filter(f=>JSON.stringify(initial.fieldValues.find(old=>old.fieldId===f.fieldId)?.value)!==JSON.stringify(f.value))
@@ -116,6 +130,7 @@ export default function PlanEditor({token, preview, initial, onSave, onCancel}: 
         try { await subscriptionFilesService.uploadPlan(token,plan.planId,file) }
         catch(e) { setSaved(plan);setError(programError(e,fa));window.scrollTo(0,0);return }
       }
+      if (preview && !initial) onSharedFileChange?.(plan.planId,!!(withGuide && file))
       onSave(plan)
     } catch (e) {setError(programError(e,fa))}
     finally {lock.current=false;setLoading(false)}
@@ -138,8 +153,14 @@ export default function PlanEditor({token, preview, initial, onSave, onCancel}: 
       </section>
       <section className="cw-card vg-stack">
         <h2><span className="vg-step">2</span>{tr('قیمت و زمان‌بندی','Price and timing')}</h2>
-        <div className="cw-form-grid three">
-          <label className="cw-field">{tr('قیمت (ریال)','Price (IRR)')}<input type="number" required min={10000} value={price} onChange={e=>setPrice(e.target.value)}/></label>
+        <div className="vg-price-editor">
+          {initial && <label className="cw-field">{tr('قیمت اصلی (قبل از تخفیف)','Original price (before discount)')} ({currencyLabel})<MoneyInput required min={minPrice} value={referencePrice} onValueChange={setReferencePrice}/></label>}
+          <label className="cw-field">{initial ? tr('قیمت نهایی','Final price') : tr('قیمت پلن','Plan price')} ({currencyLabel})<MoneyInput required min={minPrice} max={basePrice ?? undefined} value={price} onValueChange={setPrice}/></label>
+          {initial && <div className="vg-discount"><span>{tr('تخفیف محاسبه‌شده','Calculated discount')}</span><strong>{discount ? `${discount.percent.toLocaleString(fa?'fa':'en')}${fa?'٪':'%'}` : '—'}</strong><small>{discount ? `${discount.amount.toLocaleString(fa?'fa':'en')} ${currencyLabel}` : '—'}</small></div>}
+        </div>
+        {initial && <small>{tr('با تغییر هر یک از قیمت‌ها، مقدار و درصد تخفیف خودکار محاسبه می‌شوند.','The discount amount and percentage update automatically when either price changes.')}</small>}
+        {invalidDiscount && <p className="vg-error" role="alert">{tr('قیمت نهایی نمی‌تواند از قیمت اصلی بیشتر باشد.','The final price cannot exceed the original price.')}</p>}
+        <div className="cw-form-grid">
           <label className="cw-field">{tr('مدت (روز)','Duration (days)')}<input type="number" disabled={locked} required min={1} max={365} value={duration} onChange={e=>setDuration(e.target.value)}/></label>
           <label className="cw-field">{tr('اولین تحویل (روز)','Delivery (days)')}<input type="number" min={0} value={delivery} onChange={e=>setDelivery(e.target.value)}/></label>
         </div>
@@ -155,9 +176,9 @@ export default function PlanEditor({token, preview, initial, onSave, onCancel}: 
         </>}
       </section>
       <section className="cw-card vg-stack">
-        {initial ? <SharedGuide token={token} preview={preview} planId={initial.planId} onBusy={setUploading} onPending={setPendingGuide}/> : <>
+        {initial ? <SharedGuide token={token} preview={preview} planId={initial.planId} attached={previewSharedFile} onBusy={setUploading} onPending={setPendingGuide} onChange={attached=>onSharedFileChange?.(initial.planId,attached)}/> : <>
           <label className="vg-choice"><input checked={withGuide} type="checkbox" onChange={e=>{setWithGuide(e.target.checked);choose(null)}}/>
-            <span>{tr('افزودن فایل مشترک پلن','Add a shared plan file')}<small>{tr('برای همه مشترکان فعال. می‌توانید بعداً و پیش از انتشار برنامه آن را اضافه کنید.','Visible to all active members. You can also add it before program publication.')}</small></span>
+ <span>{tr('افزودن راهنمای مشترک پلن','Add a shared plan guide')}<small>{tr('اختیاری؛ برای همه مشترکان فعال. هر زمان می‌توانید آن را اضافه کنید.','Optional; visible to all active members. You can add it at any time.')}</small></span>
           </label>
           {withGuide && <DocumentPicker value={file} choose={choose} label={tr('راهنمای مشترک پلن','Shared guide')}/>}
         </>}
@@ -172,7 +193,7 @@ export default function PlanEditor({token, preview, initial, onSave, onCancel}: 
     <aside className="vg-side cw-card vg-stack">
       <small>{privateOnly?tr('پلن خصوصی','Private plan'):tr('پلن عمومی','Public plan')}</small>
       <h2 className="wrap-anywhere">{title||tr('پیش‌نمایش پلن','Plan preview')}</h2><p>{summary}</p>
-      <strong>{Number(price).toLocaleString(fa?'fa':'en')} {tr('ریال','IRR')} · {duration} {tr('روز','days')}</strong>
+      <div className="vg-price-preview">{discount && discount.amount > 0 && <small><s>{basePrice?.toLocaleString(fa?'fa':'en')}</s> · {discount.percent.toLocaleString(fa?'fa':'en')}٪ {tr('تخفیف','off')}</small>}<strong>{finalPrice === null ? '—' : finalPrice.toLocaleString(fa?'fa':'en')} {currencyLabel} · {duration} {tr('روز','days')}</strong></div>
       {includes.map(code=><div key={code} className="text-success-fg">✓ {programLabel(code,fa)}</div>)}
       {withGuide && file && <small>{tr('فایل مشترک','Shared guide')} · <bdi>{file.name}</bdi></small>}
     </aside>

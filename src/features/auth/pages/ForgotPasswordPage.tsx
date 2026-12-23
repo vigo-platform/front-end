@@ -65,16 +65,20 @@ export default function ForgotPasswordPage() {
     })
   }
 
-  function resetPassword() {
-    const invalid = passwordErrorKey(password)
+  function resetPassword(domPassword?: string, domConfirm?: string) {
+    const latestPassword = domPassword ?? password
+    const latestConfirm = domConfirm ?? confirmPassword
+    setPassword(latestPassword)
+    setConfirmPassword(latestConfirm)
+    const invalid = passwordErrorKey(latestPassword)
     if (invalid) { setErrorMessage(t(invalid)); return }
-    if (password !== confirmPassword) {
+    if (latestPassword !== latestConfirm) {
       setErrorMessage(t('ui.Passwords do not match.'))
       return
     }
     void run('reset', async () => {
       setErrorMessage('')
-      await authService.completePasswordReset({ passwordResetToken, newPassword: password })
+      await authService.completePasswordReset({ passwordResetToken, newPassword: latestPassword })
       setStep('SUCCESS')
     })
   }
@@ -111,7 +115,15 @@ export default function ForgotPasswordPage() {
         {step === 'NEW_PASSWORD' && <>
           <AuthProgress steps={steps} active={2} />
           <AuthHeading title={t('ui.Create a new password')} description={t('ui.Choose a new password for your Vigo account.')} />
-          <form onSubmit={event => { event.preventDefault(); resetPassword() }} className="auth-form">
+          <form onSubmit={event => {
+            event.preventDefault()
+            const passwordInput = event.currentTarget.elements.namedItem('new-password')
+            const confirmInput = event.currentTarget.elements.namedItem('confirm-password')
+            resetPassword(
+              passwordInput instanceof HTMLInputElement ? passwordInput.value : undefined,
+              confirmInput instanceof HTMLInputElement ? confirmInput.value : undefined,
+            )
+          }} className="auth-form">
             <div className="auth-password-field">
               <AuthInput id="new-password" label={t('ui.New password')} type={showPassword ? 'text' : 'password'} autoComplete="new-password"
                 placeholder={t('ui.Create a password')} value={password} onChange={event => { setPassword(event.target.value); setErrorMessage('') }}

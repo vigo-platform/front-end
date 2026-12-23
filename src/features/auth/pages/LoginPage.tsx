@@ -86,12 +86,14 @@ export default function LoginPage() {
     })
   }
 
-  function updatePassword() {
-    const invalid = passwordErrorKey(newPassword)
+  function updatePassword(domPassword?: string) {
+    const latestPassword = domPassword ?? newPassword
+    const invalid = passwordErrorKey(latestPassword)
     if (invalid) { setErrorMessage(t(invalid)); return }
+    setNewPassword(latestPassword)
     void run('password', async () => {
       setErrorMessage('')
-      const response = await authService.completeExpiredPassword({ passwordChangeToken, newPassword })
+      const response = await authService.completeExpiredPassword({ passwordChangeToken, newPassword: latestPassword })
       if (response.data.step === 'SUCCESS' && response.data.tokens) {
         await signIn(response.data.tokens)
         navigate(returnTo ?? '/dashboard', { replace: true })
@@ -140,7 +142,11 @@ export default function LoginPage() {
 
         {step === 'NEW_PASSWORD' && <>
           <AuthHeading title={t('ui.Update your password')} description={t('ui.Your current password has expired. Choose a new password to continue.')} />
-          <form className="auth-form" onSubmit={event => { event.preventDefault(); updatePassword() }}>
+          <form className="auth-form" onSubmit={event => {
+            event.preventDefault()
+            const input = event.currentTarget.elements.namedItem('login-new-password')
+            updatePassword(input instanceof HTMLInputElement ? input.value : undefined)
+          }}>
             <AuthInput id="login-new-password" label={t('ui.New password')} type="password" autoComplete="new-password"
               value={newPassword} onChange={event => { setNewPassword(event.target.value); setErrorMessage('') }} minLength={8} maxLength={72} required disabled={busy} />
             <PasswordRequirements value={newPassword} />

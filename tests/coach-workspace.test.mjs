@@ -22,6 +22,7 @@ const { default: Workspace } = await server.ssrLoadModule('/src/features/coaches
 const { default: Assessment } = await server.ssrLoadModule('/src/features/assessment/pages/AssessmentPage.tsx')
 const { AuthContext } = await server.ssrLoadModule('/src/features/auth/context/auth-context.ts')
 const { ThemeContext } = await server.ssrLoadModule('/src/shared/theme/ThemeContext.ts')
+const { planService } = await server.ssrLoadModule('/src/features/coaches/services/plan.service.ts')
 const i18n = createInstance()
 await i18n.init({ lng: 'fa', resources: { fa: { translation: {} } } })
 
@@ -34,6 +35,9 @@ function render(path) {
             h(Route, { path: '/coach', element: h(Workspace, { isPreview: true }) },
               h(Route, { path: 'plans', element: h('div') }),
               h(Route, { path: 'plans/new', element: h('div') }),
+              h(Route, { path: 'delivery', element: h('div') }),
+              h(Route, { path: 'subscriptions', element: h('div') }),
+              h(Route, { path: 'files', element: h('div') }),
               h(Route, { path: 'subscriptions/:subscriptionId/assessment', element: h(Assessment, { mode: 'coach' }) }),
             )
           )
@@ -69,10 +73,41 @@ test('current and archived plans use one sidebar entry and distinct tabs with co
   assert.match(current, /aria-pressed="true"[^>]*>.*?پلن‌های جاری.*?۲/)
   assert.match(current, /فیتنس حرفه‌ای/)
   assert.doesNotMatch(current, /تغذیه و فرم‌دهی/)
-  assert.match(archived, /aria-pressed="true"[^>]*>.*?archivedItems.*?۱/)
+  assert.match(archived, /aria-pressed="true"[^>]*>.*?حذف‌شده‌ها.*?۱/)
   assert.match(archived, /تغذیه و فرم‌دهی/)
   assert.doesNotMatch(archived, /فیتنس حرفه‌ای/)
-  assert.match(archived, /coachWorkspace\.copy\.restore/)
+  assert.match(archived, /بازگردانی پلن/)
+})
+
+test('plan cards expose compact edit and shared-file actions, with recommendation and soft delete in the overflow menu',()=>{
+  const page=render('/coach/plans')
+  assert.match(page,/cw-plan-recommend-badge[^>]*>.*?پیشنهاد مربی/)
+  assert.equal((page.match(/class="cw-plan-more"/g)??[]).length,2)
+  assert.equal((page.match(/class="cw-plan-action cw-plan-action-primary"/g)??[]).length,2)
+  assert.equal((page.match(/class="cw-plan-action cw-plan-action-secondary"/g)??[]).length,2)
+  assert.match(page,/class="cw-plan-menu" hidden=""[^>]*>.*?لغو پیشنهاد.*?class="cw-plan-menu-divider" role="separator"/)
+  assert.match(page,/class="vigo-loading-button cw-plan-menu-action"[^>]*>.*?پیشنهاد مربی/)
+  assert.match(page,/class="vigo-loading-button cw-plan-menu-action is-delete"[^>]*>.*?<span>حذف<\/span>.*?class="cw-plan-menu-help"/)
+  assert.match(page,/class="cw-plan-menu-help-text"[^>]*>.*?قابل بازیابی/)
+  assert.doesNotMatch(page,/انتخاب به‌عنوان پیشنهاد مربی|فعلاً با انتخاب پلن دیگری/)
+  assert.match(page,/role="tooltip"[^>]*>.*?برای همیشه حذف نمی‌شود.*?بازیابی/)
+  assert.doesNotMatch(page,/class="cw-plan-footer"/)
+  const archived=render('/coach/plans?view=archived')
+  assert.match(archived,/cw-plan-menu-action is-restore/)
+  assert.doesNotMatch(archived,/cw-plan-menu-action is-delete|cw-plan-action-primary|cw-plan-menu-help|cw-plan-menu-divider/)
+})
+
+test('removing a plan recommendation sends a bodyless authenticated DELETE and accepts an empty success response',async (t)=>{
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:204}))
+  assert.equal(await planService.removeRecommendation('test-token',42),null)
+  const [url,options]=fetchMock.mock.calls[0].arguments
+  assert.ok(url.endsWith('/api/v1/coaches/me/plans/42/recommendation'))
+  assert.equal(options.method,'DELETE')
+  assert.equal(options.body,undefined)
+  assert.equal(options.headers.get('Authorization'),'Bearer test-token')
+  assert.equal(options.headers.has('Content-Type'),false)
+  fetchMock.mock.mockImplementation(async()=>new Response(JSON.stringify({code:'FORBIDDEN'}),{status:403}))
+  await assert.rejects(planService.removeRecommendation('test-token',42),{status:403})
 })
 
 test('the create form still highlights the unified plans item', () => {
@@ -89,4 +124,75 @@ test('assessment back link preserves a known coach workspace destination and rej
   const unsafe = render({ pathname, state: { assessmentReturnTo: '//example.com' } })
   assert.match(unsafe, /href="\/coach\/subscriptions"/)
   assert.doesNotMatch(unsafe, /href="\/\/example.com"/)
+})
+
+test('athlete program delivery shows only the required individual upload controls and read-only shared guide status', () => {
+  const missing = render('/coach/delivery?subscriptionId=101')
+  assert.match(missing, /راهنمای مشترک پلن/)
+  assert.match(missing, /فایل ندارد/)
+  assert.doesNotMatch(missing, /مدیریت در بخش فایل‌های مشترک|نیاز به فایل مشترک|برای انتشار، راهنمای مشترک/)
+  assert.match(missing, /برنامه تمرینی/)
+  assert.match(missing, /برنامه تغذیه/)
+  assert.doesNotMatch(missing, /برنامه مصرف مکمل‌ها/)
+  assert.equal((missing.match(/type="file"/g) ?? []).length, 2)
+  assert.doesNotMatch(missing, /جدا کردن فایل|اتصال با شناسه فایل موجود|انتخاب فایل راهنمای مشترک/)
+  const attached = render('/coach/delivery?subscriptionId=102')
+  assert.match(attached, /فایل دارد/)
+  assert.equal((attached.match(/type="file"/g) ?? []).length, 1)
+  assert.doesNotMatch(attached, /مدیریت در بخش فایل‌های مشترک/)
+})
+
+test('shared guide is editable on the dedicated plan-files page', () => {
+  const page = render('/coach/files?planId=10')
+  assert.match(page, /راهنمای مشترک پلن‌ها/)
+  assert.match(page, /انتخاب فایل راهنمای مشترک/)
+  assert.equal((page.match(/type="file"/g) ?? []).length, 1)
+  assert.match(page, /مشاهده برنامه اختصاصی/)
+})
+
+test('athlete history starts compact and assignment is collapsed; published subscriptions use a short latest-program action',()=>{
+  const history=render('/coach/subscriptions?athleteId=127')
+  assert.match(history,/تخصیص پلن جدید/)
+  assert.match(history,/aria-expanded="false" aria-controls="vg-enrollment-panel"/)
+  assert.doesNotMatch(history,/class="cw-card vg-enrollment-form"|ثبت اشتراک/)
+  assert.match(history,/سوابق اشتراک‌ها/)
+  assert.match(history,/آخرین برنامه/)
+  assert.match(history,/اشتراک فعال/)
+  assert.match(history,/تحویل شده/)
+  assert.match(history,/data-status-tone="delivered">تحویل شده/)
+  assert.match(history,/data-status-tone="active">اشتراک فعال/)
+  assert.match(history,/class="vg-subscription-card"/)
+  assert.doesNotMatch(history,/برنامه اختصاصی ورزشکار/)
+})
+
+test('global subscription cards expose a single accessible history action, while scoped history cards do not link to themselves',()=>{
+  const global=render('/coach/subscriptions')
+  assert.match(global,/data-history-link="true"/)
+  assert.match(global,/class="vg-sub-action vg-sub-history-trigger"[^>]*aria-label="سوابق شاگرد: سارا احمدی"/)
+  assert.match(global,/class="vg-sub-action is-primary"/)
+  const scoped=render('/coach/subscriptions?athleteId=125')
+  assert.doesNotMatch(scoped,/data-history-link="true"|vg-sub-history-trigger/)
+})
+
+test('program directory never opens a subscription automatically and detail occupies its own view with a safe back destination',()=>{
+  const index=render('/coach/delivery')
+  assert.match(index,/vg-program-directory/)
+  assert.match(index,/vg-program-row/)
+  assert.match(index,/آماده‌سازی برنامه/)
+  assert.match(index,/data-status-tone="pending">در انتظار برنامه/)
+  assert.match(index,/data-status-tone="delivered">تحویل شده/)
+  assert.doesNotMatch(index,/vg-delivery-header|type="file"|انتشار نسخه/)
+  const filtered=render('/coach/delivery?status=pending&q=سارا')
+  assert.match(filtered,/سارا احمدی/)
+  assert.doesNotMatch(filtered,/مهسا کریمی/)
+  const detail=render('/coach/delivery?subscriptionId=101&returnTo=%2Fcoach%2Fsubscriptions%3FathleteId%3D125')
+  assert.match(detail,/بازگشت به اشتراک‌ها/)
+  assert.match(detail,/vg-program-detail-page/)
+  assert.match(detail,/vg-delivery-header/)
+  assert.doesNotMatch(detail,/vg-program-directory|vg-program-row/)
+  const unsafe=render('/coach/delivery?subscriptionId=101&returnTo=%2F%2Fexample.com')
+  assert.match(unsafe,/بازگشت به برنامه‌ها/)
+  const invalid=render('/coach/delivery?subscriptionId=9999')
+  assert.match(invalid,/برنامه پیدا نشد/)
+  assert.doesNotMatch(invalid,/vg-program-directory/)
 })

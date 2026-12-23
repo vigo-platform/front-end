@@ -5,13 +5,14 @@ import { MAX_PROGRAM_BYTES, subscriptionFilesService as files } from '../../stor
 import PrivateFileAction from '../../storage/components/PrivateFileAction'
 import { planService } from '../services/plan.service'
 import { programError } from '../utils/program'
+import { isPersianLanguage } from '../../../shared/utils/language'
 import './programs.css'
 
 export function DocumentPicker({value, choose, disabled, label}: {
   value: File | null; choose: (file: File | null) => void; disabled?: boolean; label: string
 }) {
   const { i18n } = useTranslation()
-  const fa = i18n.dir() === 'rtl'
+  const fa = isPersianLanguage(i18n)
   const [invalid, setInvalid] = useState(false)
   const [drag, setDrag] = useState(false)
   function pick(file?: File) {
@@ -42,7 +43,7 @@ export default function SharedGuide({token, planId, preview, onChange, onBusy, o
   token: string; planId: number; preview: boolean; onChange?: (attached:boolean) => void; onBusy?: (busy:boolean)=>void; onPending?: (pending:boolean)=>void; initialFile?: File; attached?: boolean
 }) {
   const { i18n } = useTranslation()
-  const fa = i18n.dir() === 'rtl'
+  const fa = isPersianLanguage(i18n)
   const tr = (f:string,e:string) => fa ? f : e
   const [file, choose] = useState<File | null>(initialFile ?? null)
   const [current, setCurrent] = useState<string | null | undefined>(preview ? (attached ? 'preview' : null) : undefined)
@@ -79,16 +80,16 @@ export default function SharedGuide({token, planId, preview, onChange, onBusy, o
   }
   return <div className="vg-guide">
     <div className="vg-line">
-      <b>{tr('فایل مشترک پلن','Shared plan file')}</b>
-      {current === undefined ? !error && <Spinner size="sm"/> : <small className={current ? 'text-success-fg' : 'text-warning-fg'}>{current ? tr('ثبت شده','Attached') : tr('بدون فایل','No file')}</small>}
+      <b>{tr('راهنمای مشترک پلن','Shared plan guide')}</b>
+      {current === undefined ? !error && <Spinner size="sm"/> : <span className={`vg-status ${current ? 'is-ready' : ''}`}>{current ? tr('فایل دارد','File attached') : tr('فایل ندارد','No file attached')}</span>}
     </div>
     <p>{tr('همه مشترکان فعال این پلن به آخرین فایل دسترسی دارند. اطلاعات شخصی شاگرد را اینجا قرار ندهید.','All active members see the latest file. Keep personal details out of this guide.')}</p>
     {current && <div className="vg-line">
-      <PrivateFileAction key={current} label={tr('دریافت فایل فعلی','Current file')} preview={preview} request={() => files.getPlanDownload(token,planId)}/>
+      <PrivateFileAction key={current} label={tr('دریافت راهنمای مشترک','Download shared guide')} preview={preview} request={() => files.getPlanDownload(token,planId)}/>
       <LoadingButton className="text-xs text-danger-fg" disabled={!!busy} loading={busy==='detach'} onAction={() => change('detach')}>{tr('جدا کردن فایل','Detach')}</LoadingButton>
     </div>}
     {current !== undefined && <>
-      <DocumentPicker value={file} choose={f=>{choose(f);onPending?.(!!f);setSuccess('')}} disabled={!!busy} label={tr('فایل را اینجا رها کنید','Drop a file here')}/>
+      <DocumentPicker value={file} choose={f=>{choose(f);onPending?.(!!f);setSuccess('')}} disabled={!!busy} label={tr('انتخاب فایل راهنمای مشترک','Choose shared guide file')}/>
       {file && <div className="vg-line">
         <LoadingButton className="cw-btn cw-btn-primary" loading={busy==='upload'} disabled={!!busy} onAction={()=>change('upload')}>{current ? tr('جایگزینی برای همه مشترکان','Replace for all members') : tr('بارگذاری فایل مشترک','Upload guide')}</LoadingButton>
         <button type="button" className="cw-btn cw-btn-secondary" disabled={!!busy} onClick={()=>{choose(null);onPending?.(false);setError('')}}>{tr('انصراف از انتخاب','Clear selection')}</button>

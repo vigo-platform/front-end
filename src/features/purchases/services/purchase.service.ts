@@ -1,6 +1,6 @@
 import { ApiError, apiRequest } from '../../../shared/api/client'
 import type { ApiResponse } from '../../../shared/api/types'
-import type { OrderDetails, OrderPage, SubscriptionPage } from '../types/purchase.types'
+import type { OrderDetails, OrderPage, Subscription, SubscriptionPage } from '../types/purchase.types'
 
 const auth = (accessToken: string) => ({
   headers: { Authorization: `Bearer ${accessToken}` },
@@ -73,5 +73,21 @@ export const purchaseService = {
     ))
     if (!Array.isArray(result.content)) invalidResponse()
     return result
+  },
+
+  // User currently exposes only the paginated, athlete-scoped subscription endpoint.
+  async findSubscription(accessToken: string, key: 'subscriptionId' | 'orderId', id: number, signal?: AbortSignal): Promise<Subscription | null> {
+    if (!positiveId(id)) return null
+    for (const active of [true, false]) {
+      for (let page = 0; ; page++) {
+        signal?.throwIfAborted()
+        const result = await purchaseService.listSubscriptions(accessToken, active, page, 100, signal)
+        if (!Number.isSafeInteger(result.totalPages) || result.totalPages < 0 || result.page !== page) invalidResponse()
+        const found = result.content.find(item => item[key] === id)
+        if (found) return found
+        if (page + 1 >= result.totalPages) break
+      }
+    }
+    return null
   },
 }

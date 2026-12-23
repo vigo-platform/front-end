@@ -15,13 +15,14 @@ export function listenToUploads(receive: (value: Transfer) => void) {
 }
 
 // Fetch does not expose multipart upload progress. Preserve the browser's boundary and report actual bytes.
-export function sendMultipart(url: string, body: FormData, headers: Headers, options: RequestInit) {
+export function sendMultipart(url: string, body: FormData, headers: Headers, options: RequestInit, onProgress?: (transfer: Transfer) => void) {
   const part = body.get('file')
   const file = part instanceof File ? part : null
   const transfer: Transfer = { id: ++sequence, name: file?.name ?? '', size: file?.size ?? 0, percent: 0, state: 'sending' }
   function report(state: Transfer['state'], percent = transfer.percent) {
     Object.assign(transfer, { state, percent })
     window.dispatchEvent(new CustomEvent(event, { detail: { ...transfer } }))
+    onProgress?.({ ...transfer })
   }
   return new Promise<{payload: unknown; status: number; retry: string | null}>((resolve, reject) => {
     const xhr = new XMLHttpRequest()

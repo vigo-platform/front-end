@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const apiTarget = env.VITE_API_BASE_URL
+  const apiTarget = env.VITE_API_BASE_URL || 'https://api.vigoapp.ir'
 
   return {
     plugins: [react(), tailwindcss()],
@@ -16,11 +16,12 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
           configure(proxy) {
-            proxy.on('proxyReq', (outgoing, incoming) => {
-              const { origin, host } = incoming.headers
-              if (origin === 'http://' + host || origin === 'https://' + host) {
-                outgoing.setHeader('Origin', new URL(apiTarget).origin)
-              }
+            const targetOrigin = new URL(apiTarget).origin
+            proxy.on('proxyReq', outgoing => {
+              // The API rejects foreign Origin headers with 403, so present it
+              // as a same-origin request from its own host.
+              outgoing.setHeader('Origin', targetOrigin)
+              outgoing.setHeader('Referer', targetOrigin + '/')
             })
           },
         },

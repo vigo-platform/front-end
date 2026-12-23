@@ -2,6 +2,7 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { getOrderState, canPayOrder, formatOrderAmount } from '../src/features/purchases/utils/order-state.ts'
+import { subscriptionPhase, publishedProgramServices, subscriptionSource } from '../src/features/purchases/utils/subscription-workflow.ts'
 import { getPurchaseIntent, readPurchaseIntent, rememberPurchaseOrder, finishPurchaseIntent } from '../src/features/purchases/utils/purchase-intent.ts'
 import { purchaseAuthUrl, purchaseReturnPath } from '../src/features/auth/utils/purchase-return.ts'
 
@@ -58,6 +59,48 @@ const created = {
 const pending = { ...created, status: 'SETTLED', settledAt: '2026-12-19T13:44:24.648539Z', subscriptionActivationStatus: 'PENDING' }
 const settled = { ...pending, subscriptionActivationStatus: 'ACTIVATED' }
 const success = data => ({ success: true, code: 'SUCCESS', data })
+
+test('subscription phases separate ownership, assessment, delivery and access', () => {
+  const now=Date.parse('2026-12-24T00:00:00Z')
+  const base={status:'ACTIVE', startsAt:'2026-12-01', endsAt:'2027-01-01', orderId:null, source:'COACH_ASSIGNED', requiredServices:['NUTRITION']}
+  assert.equal(subscriptionPhase({...base,assessmentStatus:'REQUIRED'},now),'assessment')
+  assert.equal(subscriptionPhase({...base,assessmentStatus:'SCOPE_UNAVAILABLE'},now),'assessmentUnavailable')
+  assert.equal(subscriptionPhase({...base,assessmentStatus:'NOT_REQUIRED'},now),'preparing')
+  assert.equal(subscriptionPhase({...base,startsAt:'2026-12-30'},now),'scheduled')
+  const delivered={...base,workflowStatus:'DELIVERED',programRevision:1,publishedServices:['NUTRITION','NUTRITION']}
+  assert.deepEqual(publishedProgramServices(delivered,now),['NUTRITION'])
+  assert.deepEqual(publishedProgramServices({...delivered,publishedServices:[]},now),[])
+  assert.deepEqual(publishedProgramServices({...delivered,status:'CANCELLED'},now),[])
+  assert.deepEqual(publishedProgramServices({...delivered,endsAt:'2026-12-23'},now),[])
+  const partial={...base,workflowStatus:'READY_TO_PUBLISH',deliveryStatus:'WAITING_FOR_PROGRAM',programRevision:2,publishedServices:['NUTRITION'],requiredServices:['WORKOUT','NUTRITION']}
+  assert.equal(subscriptionPhase(partial,now),'preparing')
+  assert.deepEqual(publishedProgramServices(partial,now),['NUTRITION'])
+  const complete={...partial,workflowStatus:'DELIVERED',deliveryStatus:'DELIVERED',publishedServices:['NUTRITION','WORKOUT']}
+  assert.equal(subscriptionPhase(complete,now),'delivered')
+  assert.deepEqual(publishedProgramServices(complete,now),['NUTRITION','WORKOUT'])
+  assert.equal(subscriptionSource(base,false),'Coach assigned')
+  assert.equal(subscriptionSource({...base,source:'LEGACY'},false),'Legacy subscription')
+})
+
+test('subscription lookup is athlete-scoped and searches later active and past pages without guessing an endpoint', async t => {
+  const original=purchaseService.listSubscriptions
+  const pages=[]
+  t.after(()=>{purchaseService.listSubscriptions=original})
+  purchaseService.listSubscriptions=async (token,active,page,size,signal)=>{
+    pages.push({token,active,page,size,signal})
+    return {page,totalPages:active?2:1,content:active?[{subscriptionId:10+page,orderId:100+page}]:[{subscriptionId:99,orderId:77}]}
+  }
+  const signal=new AbortController().signal
+  assert.equal((await purchaseService.findSubscription('token','subscriptionId',11,signal)).subscriptionId,11)
+  assert.deepEqual(pages.map(p=>[p.active,p.page]),[[true,0],[true,1]])
+  pages.length=0
+  assert.equal((await purchaseService.findSubscription('token','orderId',77,signal)).subscriptionId,99)
+  assert.deepEqual(pages.map(p=>[p.active,p.page]),[[true,0],[true,1],[false,0]])
+  assert.ok(pages.every(p=>p.token==='token'&&p.signal===signal&&p.size===100))
+  assert.equal(await purchaseService.findSubscription('token','subscriptionId',123,signal),null)
+  const aborted=new AbortController(); aborted.abort()
+  await assert.rejects(purchaseService.findSubscription('token','subscriptionId',11,aborted.signal),{name:'AbortError'})
+})
 
 test('create purchase sends the exact idempotency key and bearer header; uses the returned ID', async () => {
   answer = success({ orderId: 4 })

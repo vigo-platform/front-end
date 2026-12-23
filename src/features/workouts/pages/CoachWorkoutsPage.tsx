@@ -3,9 +3,12 @@ import AppShell from '../../../shared/components/layout/AppShell'
 import { useAuth } from '../../auth/context/auth-context'
 import { loadWorkoutDraft } from '../services/workout-draft.service'
 import { useTranslation } from 'react-i18next'
+import { isPersianLanguage } from '../../../shared/utils/language'
+import { formatDateValue } from '../../../shared/utils/date'
 
 function CoachWorkoutsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const fa = isPersianLanguage(i18n)
   const { isPreview } = useAuth()
   const coachPath = isPreview ? '/_preview/coach' : '/coach'
   const draft = loadWorkoutDraft()
@@ -41,7 +44,7 @@ function CoachWorkoutsPage() {
                 {t("ui.Draft")}
               </span>
               <span className="text-xs text-fg-secondary">
-                {t('ui.Updated')} {new Date(draft.updated_at as string).toLocaleString()}
+                {t('ui.Updated')} {formatDateValue(draft.updated_at as string, fa, { dateStyle: 'medium', timeStyle: 'short' })}
               </span>
             </div>
             <h3 className="mt-5 text-xl font-semibold">

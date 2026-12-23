@@ -215,7 +215,7 @@ function CoachApplicationPage() {
                     </div>
                     <div className="min-w-0 pb-5">
                       <p className="text-sm font-bold text-fg">{t('ui.Application submitted')}</p>
-                      <p className="mt-1 text-xs text-fg-muted">{new Date(trackedStatus.submittedAt).toLocaleDateString(isPersian ? 'fa-IR' : 'en-US')}</p>
+                      <p className="mt-1 text-xs text-fg-muted">{new Date(trackedStatus.submittedAt).toLocaleDateString(isPersian ? 'fa-IR-u-ca-persian' : 'en-US')}</p>
                     </div>
                   </div>
 
@@ -232,7 +232,7 @@ function CoachApplicationPage() {
                         {trackedStatus.status === 'PENDING'
                           ? t('ui.Pending review')
                           : trackedStatus.reviewedAt
-                            ? `${t('ui.Reviewed')}: ${new Date(trackedStatus.reviewedAt).toLocaleDateString(isPersian ? 'fa-IR' : 'en-US')}`
+                            ? `${t('ui.Reviewed')}: ${new Date(trackedStatus.reviewedAt).toLocaleDateString(isPersian ? 'fa-IR-u-ca-persian' : 'en-US')}`
                             : t('ui.Review completed')}
                       </p>
                     </div>

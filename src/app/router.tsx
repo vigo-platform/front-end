@@ -25,6 +25,7 @@ const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage'))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/ForgotPasswordPage'))
 const AdminDashboardPage = lazy(() => import('../features/admin/pages/AdminDashboardPage'))
+const AthleteSubscriptionDetailPage = lazy(() => import('../features/purchases/pages/AthleteSubscriptionDetailPage'))
 const PurchaseHistoryPage = lazy(() => import('../features/purchases/pages/PurchaseHistoryPage'))
 const OrderCheckoutPage = lazy(() => import('../features/purchases/pages/OrderCheckoutPage'))
 const AssessmentPage = lazy(() => import('../features/assessment/pages/AssessmentPage'))
@@ -77,6 +78,7 @@ function AppRouter() {
               <Route path="settings" element={<AthleteDashboardPage isPreview />} />
               <Route path="orders" element={<PurchaseHistoryPage view="orders" />} />
               <Route path="subscriptions" element={<PurchaseHistoryPage view="subscriptions" />} />
+              <Route path="subscriptions/:subscriptionId" element={<AthleteSubscriptionDetailPage />} />
               <Route path="workouts" element={<Navigate to="/_preview/athlete" replace />} />
               <Route path="workouts/:workoutId" element={<Navigate to="/_preview/athlete" replace />} />
               <Route path="coaches" element={<CoachDirectoryPage workspace />} />
@@ -126,6 +128,8 @@ function AppRouter() {
         <Route path="/athlete/purchases" element={<RequireAuth allowedRoles={['ATHLETE']}><Navigate to="/athlete/orders" replace /></RequireAuth>} />
         <Route path="/athlete/orders" element={<RequireAuth allowedRoles={['ATHLETE']}><PurchaseHistoryPage view="orders" /></RequireAuth>} />
         <Route path="/athlete/subscriptions" element={<RequireAuth allowedRoles={['ATHLETE']}><PurchaseHistoryPage view="subscriptions" /></RequireAuth>} />
+        <Route path="/athlete/subscriptions/:subscriptionId" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteSubscriptionDetailPage /></RequireAuth>} />
+        <Route path="/athlete/subscriptions/from-order/:orderId" element={<RequireAuth allowedRoles={['ATHLETE']}><AthleteSubscriptionDetailPage /></RequireAuth>} />
         <Route path="/athlete/orders/:orderId" element={<RequireAuth allowedRoles={['ATHLETE']}><OrderCheckoutPage /></RequireAuth>} />
         <Route path="/athlete/subscriptions/:subscriptionId/assessment" element={<RequireAuth allowedRoles={['ATHLETE']}><AssessmentPage mode="athlete" /></RequireAuth>} />
         <Route path="/athlete/orders/:orderId/assessment" element={<RequireAuth allowedRoles={['ATHLETE']}><AssessmentPage mode="athlete" /></RequireAuth>} />

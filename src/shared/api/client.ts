@@ -1,9 +1,11 @@
-import { sendMultipart } from './upload'
+import { sendMultipart, type Transfer } from './upload'
 import type { ApiErrorPayload, ApiResponse } from './types'
 import i18n from '../../i18n'
 import { parseRetryAfter } from './error-codes'
 
-const configuredBase = import.meta.env.VITE_API_BASE_URL ?? ''
+const configuredBase = (import.meta.env.VITE_API_BASE_URL || 'https://api.vigoapp.ir').replace(/\/$/, '')
+// In local development route API calls through Vite's same-origin proxy so the
+// browser never sends a localhost Origin header directly to the API host.
 const API_BASE_URL = import.meta.env.DEV && /^https?:\/\//i.test(configuredBase) ? '' : configuredBase
 
 export class ApiError extends Error {
@@ -26,6 +28,7 @@ export class ApiError extends Error {
 
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown
+  onUploadProgress?: (transfer: Transfer) => void
 }
 
 function localizedError(payload: unknown, status: number, retryHeader: string | null): ApiError {
@@ -46,9 +49,9 @@ function requestHeaders(options: RequestOptions, hasJsonBody: boolean) {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
-  const { body, ...init } = options
+  const { body, onUploadProgress, ...init } = options
   if (body instanceof FormData) {
-    const { payload, status, retry } = await sendMultipart(API_BASE_URL + path, body, requestHeaders(options, false), init)
+    const { payload, status, retry } = await sendMultipart(API_BASE_URL + path, body, requestHeaders(options, false), init, onUploadProgress)
     if (status < 200 || status >= 300 || (status !== 204 && !(payload as ApiResponse<T>)?.success))
       throw localizedError(payload, status, retry)
     return payload as ApiResponse<T>

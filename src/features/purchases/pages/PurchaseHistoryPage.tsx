@@ -2,20 +2,22 @@ import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination from '../../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppShell from '../../../shared/components/layout/AppShell'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { Button } from '../../../shared/components/ui'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
+import MoneyInput from '../../../shared/components/forms/MoneyInput'
 import PlanIcon from '../../coaches/components/plans/PlanIcon'
 import { formatOrderAmount, getOrderState } from '../utils/order-state'
-import SubscriptionFileActions from '../components/SubscriptionFileActions'
+import SubscriptionCard from '../components/SubscriptionCard'
+import { previewSubscriptions } from '../utils/preview-subscriptions'
 import OrderStatusBadge from '../components/OrderStatusBadge'
 import { useAuth } from '../../auth/context/auth-context'
 import { purchaseService } from '../services/purchase.service'
-import type { OrderDetails, Subscription } from '../types/purchase.types'
+import type { OrderDetails } from '../types/purchase.types'
 
 type View = 'orders' | 'subscriptions'
 type SubscriptionTab = 'active' | 'past'
@@ -25,12 +27,6 @@ const previewOrders: OrderDetails[] = [
   { orderId: 7302, purchaseReference: 98302, athleteId: 101, status: 'PROCESSING', plan: { planId: 402, coachId: 202, title: 'Mobility & Recovery', amount: 1200000, currency: 'IRR', durationDays: 60 }, createdAt: '2026-12-02T12:15:00Z', settledAt: null, subscriptionActivationStatus: 'PENDING' },
   { orderId: 7303, purchaseReference: 98303, athleteId: 103, status: 'CANCELLED', plan: { planId: 403, coachId: 205, title: 'Core Stability', amount: 950000, currency: 'IRR', durationDays: 30 }, createdAt: '2026-10-28T08:00:00Z', settledAt: null, subscriptionActivationStatus: null },
   { orderId: 7304, purchaseReference: 98304, athleteId: 101, status: 'CREATED', plan: { planId: 407, coachId: 205, title: 'Performance Starter', amount: 1050000, currency: 'IRR', durationDays: 45 }, createdAt: '2026-12-04T09:30:00Z', settledAt: null, subscriptionActivationStatus: 'PENDING' },
-]
-
-const previewSubscriptions: Subscription[] = [
-  { subscriptionId: 8401, orderId: 7301, planId: 401, coachId: 202, planTitle: 'Strength & Conditioning', amount: 1800000, currency: 'IRR', durationDays: 90, status: 'ACTIVE', planArchived: false, startsAt: '2026-11-18T10:22:00Z', endsAt: '2027-02-16T10:22:00Z', createdAt: '2026-11-18T10:22:00Z' },
-  { subscriptionId: 8402, orderId: 7290, planId: 405, coachId: 202, planTitle: 'Mobility Basics', amount: 800000, currency: 'IRR', durationDays: 30, status: 'EXPIRED', planArchived: true, startsAt: '2026-08-01T09:00:00Z', endsAt: '2026-08-31T09:00:00Z', createdAt: '2026-08-01T09:00:00Z' },
-  { subscriptionId: 8403, orderId: 7284, planId: 406, coachId: 205, planTitle: 'Core Stability', amount: 950000, currency: 'IRR', durationDays: 30, status: 'CANCELLED', planArchived: false, startsAt: '2026-07-12T09:00:00Z', endsAt: '2026-08-11T09:00:00Z', createdAt: '2026-07-12T09:00:00Z' },
 ]
 
 const emptyFilters = {
@@ -49,7 +45,8 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
   const { t, i18n } = useTranslation()
   const { accessToken, isPreview } = useAuth()
   const fa = i18n.language.startsWith('fa')
-  const [subscriptionTab, setSubscriptionTab] = useState<SubscriptionTab>('active')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const subscriptionTab: SubscriptionTab = searchParams.get('tab') === 'past' ? 'past' : 'active'
   const [filterDraft, setFilterDraft] = useState({ ...emptyFilters })
   const [filters, setFilters] = useState<Record<string, string>>({})
   const [statusMenuOpen, setStatusMenuOpen] = useState(false)
@@ -89,12 +86,12 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
           )
         return { page, size: 20, items: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
       }
-      const filtered = previewSubscriptions.filter(subscription => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
+      const filtered = previewSubscriptions(fa).filter(subscription => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
       return { page, size: 20, content: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
     }
     if (!accessToken) throw new Error('Missing access token')
     return view === 'orders' ? purchaseService.listOrders(accessToken, page, 20, filters, signal) : purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20, signal)
-  }, [accessToken, admin, isPreview, view, subscriptionTab, filters])
+  }, [accessToken, admin, isPreview, view, subscriptionTab, filters, fa])
   const pager = usePaginatedQuery(loadPage, { enabled: !!accessToken || !!isPreview })
   const data = pager.data
   const orders = data && 'items' in data ? data.items : []
@@ -117,7 +114,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
   }
 
   function changeSubscriptionTab(next: SubscriptionTab) {
-    setSubscriptionTab(next)
+    setSearchParams(next === 'past' ? { tab: 'past' } : {})
   }
 
   const browsePath = isPreview ? '/_preview/athlete/coaches' : '/athlete/coaches'
@@ -126,8 +123,8 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
     ? (admin ? (t('purchaseHistory.platformOrders')) : (t('purchaseHistory.myOrders')))
     : (t('purchaseHistory.mySubscriptions'))
   const subtitle = isOrders
-    ? (t('purchaseHistory.ordersDescription'))
-    : (t('purchaseHistory.subscriptionsDescription'))
+    ? (admin ? t('purchaseHistory.ordersDescription') : fa ? 'سوابق خرید، پرداخت و فعال‌سازی اشتراک‌های آنلاین شما.' : 'Your online purchase, payment and activation history.')
+    : (fa ? 'وضعیت فعلی، مراحل دریافت برنامه و بازه اعتبار هر اشتراک را دنبال کنید.' : 'Track each subscription’s current status, program delivery and validity.')
 
   const content = (
     <div className={`w-full space-y-6 ${admin ? 'mx-auto max-w-[1180px]' : ''}`}>
@@ -210,7 +207,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
             ] as [string, string, number | null][]).filter(([key]) => advancedFilters || ['orderId', 'title'].includes(key)).map(([key, label, min]) => (
               <label key={key} className="text-[10px] font-semibold text-fg-secondary">
                 {label}
-                <input
+                {key === 'amount' ? <MoneyInput value={filterDraft.amount} onValueChange={amount => setFilterDraft(value => ({ ...value, amount }))} className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-sm text-fg"/> : <input
                   value={filterDraft[key as keyof typeof filterDraft]}
                   onChange={(event) => setFilterDraft((value) => ({ ...value, [key]: key === 'currency' ? event.target.value.toUpperCase() : event.target.value }))}
                   type={min !== null ? 'number' : 'text'}
@@ -220,7 +217,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
                   pattern={key === 'currency' ? '[A-Z]{3}' : undefined}
                   placeholder={key === 'currency' ? 'IRR' : undefined}
                   className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-sm text-fg"
-                />
+                />}
               </label>
             ))}
             <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
@@ -255,7 +252,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-muted text-fg"><PlanIcon name="stack" size={20} /></span>
                     <div className="min-w-0"><p dir="auto" className="break-words text-sm font-bold text-fg">{order.plan.title}</p>
-                    <p className="mt-1 text-xs text-fg-muted"><bdi>#{order.orderId}</bdi> · {new Date(order.createdAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US')}</p></div>
+                    <p className="mt-1 text-xs text-fg-muted"><bdi>#{order.orderId}</bdi> · {new Date(order.createdAt).toLocaleDateString(fa ? 'fa-IR-u-ca-persian' : 'en-US')}</p></div>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-sm font-bold text-fg">{formatOrderAmount(order.plan.amount, order.plan.currency, i18n.language)}</span>
@@ -267,22 +264,8 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
             </div>
           ) : <p className="py-12 text-center text-sm text-fg-muted">{t(Object.keys(filters).length ? 'purchaseHistory.emptyFiltered' : 'purchaseHistory.noOrders')}</p>
         ) : subscriptions.length ? (
-          <div className="divide-y divide-border-default">
-            {subscriptions.map((subscription) => (
-              <article key={subscription.subscriptionId} className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-fg">{subscription.planTitle}</p>
-                  <p className="mt-1 text-sm text-fg-muted">#{subscription.subscriptionId} · {subscription.startsAt ? new Date(subscription.startsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'} – {subscription.endsAt ? new Date(subscription.endsAt).toLocaleDateString(fa ? 'fa-IR' : 'en-US') : '—'}</p>
-                  {subscription.planArchived && <p className="mt-1 text-sm text-warning-fg">{t('purchaseHistory.archivedPlanNote')}</p>}
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-sm font-bold text-fg">{formatOrderAmount(subscription.amount, subscription.currency, i18n.language)}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${subscription.status === 'ACTIVE' ? 'bg-success-surface text-success-fg' : 'bg-surface-muted text-fg-secondary'}`}>{t(subscription.status === 'ACTIVE' ? 'orderCheckout.subscriptionActive' : subscription.status === 'EXPIRED' ? 'orderCheckout.subscriptionExpired' : 'orderCheckout.subscriptionCancelled')}</span>
-                  <SubscriptionFileActions subscription={subscription} />
-                  {subscription.orderId && !isPreview && <Link to={`/athlete/orders/${subscription.orderId}`} className="text-xs font-bold text-success-fg hover:underline">{t('purchaseHistory.viewOrder')} →</Link>}
-                </div>
-              </article>
-            ))}
+          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+            {subscriptions.map(subscription => <SubscriptionCard key={subscription.subscriptionId} subscription={subscription}/>)}
           </div>
         ) : <p className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.empty')}</p>}
 

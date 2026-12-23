@@ -53,13 +53,23 @@ test('empty / oversized upload does not call backend', async () => {
   assert.equal(calls.length, 0)
 })
 
-test('assignment sends expected revision and checks identity and delivered result', async () => {
-  const assigned = { subscription_id: 301, file_id: fileId, program_revision: 3, delivery_status: 'DELIVERED', program_assigned_at: new Date().toISOString() }
+test('incremental publication sends only changed services and accepts the cumulative published list', async () => {
+  const changed = [{ service: 'NUTRITION', file_id: fileId }]
+  const assigned = { subscription_id: 301, files: changed, file_id: null, program_revision: 3, delivery_status: 'WAITING_FOR_PROGRAM', program_assigned_at: null }
   response = success(assigned)
-  assert.deepEqual(await subscriptionFilesService.assignProgram('coach-token', 301, fileId, 2), assigned)
-  assert.deepEqual(calls[0], { url: '/api/v1/coaches/me/subscriptions/301/program', options: { ...auth, method: 'PUT', body: { file_id: fileId, expected_revision: 2 } } })
+  assert.deepEqual(await subscriptionFilesService.assignProgram('coach-token', 301, changed, 2), assigned)
+  assert.deepEqual(calls[0], { url: '/api/v1/coaches/me/subscriptions/301/program', options: { ...auth, method: 'PUT', body: { files: changed, expected_revision: 2 } } })
+  const cumulative = { ...assigned, files: [{ service: 'WORKOUT', file_id: crypto.randomUUID() }, ...changed], delivery_status: 'DELIVERED', program_assigned_at: new Date().toISOString() }
+  response = success(cumulative)
+  assert.deepEqual(await subscriptionFilesService.assignProgram('coach-token', 301, changed, 3), cumulative)
   response = success({ ...assigned, subscription_id: 302 })
-  await assert.rejects(subscriptionFilesService.assignProgram('coach-token', 301, fileId, 2), { code: 'INVALID_FILE_RESPONSE' })
+  await assert.rejects(subscriptionFilesService.assignProgram('coach-token', 301, changed, 2), { code: 'INVALID_FILE_RESPONSE' })
+  response = success({ ...assigned, files: [{ service: 'WORKOUT', file_id: fileId }] })
+  await assert.rejects(subscriptionFilesService.assignProgram('coach-token', 301, changed, 2), { code: 'INVALID_FILE_RESPONSE' })
+  response = success({ ...assigned, delivery_status: 'UPDATED' })
+  await assert.rejects(subscriptionFilesService.assignProgram('coach-token', 301, changed, 2), { code: 'INVALID_FILE_RESPONSE' })
+  response = success({ ...assigned, delivery_status: 'DELIVERED', program_assigned_at: null })
+  await assert.rejects(subscriptionFilesService.assignProgram('coach-token', 301, changed, 2), { code: 'INVALID_FILE_RESPONSE' })
 })
 
 test('download requests a fresh private link for the exact subscription', async () => {
@@ -126,7 +136,7 @@ test('shared upload posts only the file, replacement checks plan identity, detac
   assert.equal(calls[2].options.method,'DELETE')
 })
 
-test('service uploads bind to a service and publication sends the whole revision', async () => {
+test('service uploads bind to a service and publication sends the selected services', async () => {
   const files = [{service:'WORKOUT', file_id:fileId}, {service:'NUTRITION', file_id:crypto.randomUUID()}]
   response = success(files[0])
   const file = new File(['test'], 'workout.txt')

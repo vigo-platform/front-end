@@ -35,6 +35,15 @@ function toApiProfile(data: UpdateProfileRequest) {
   }
 }
 
+export function isHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value.trim())
+    return url.protocol === 'https:' && !!url.hostname
+  } catch {
+    return false
+  }
+}
+
 export const userService = {
   async getMe(accessToken: string): Promise<UserProfile> {
     for (let attempt = 0; ; attempt += 1) {

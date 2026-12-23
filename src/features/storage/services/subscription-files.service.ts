@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from '../../../shared/api/client'
+import type { Transfer } from '../../../shared/api/upload'
 
 export const MAX_PROGRAM_BYTES = 20 * 1024 * 1024
 
@@ -12,12 +13,12 @@ export interface CatalogFile extends ServiceFile {
 }
 
 export interface ProgramAssignment {
-  files?: ServiceFile[]
+  files: ServiceFile[]
   subscription_id: number
   file_id: string | null
-  delivery_status: 'DELIVERED'
+  delivery_status: 'DELIVERED' | 'WAITING_FOR_PROGRAM'
   program_revision: number
-  program_assigned_at: string
+  program_assigned_at: string | null
 }
 
 export interface PrivateDownload {
@@ -45,32 +46,36 @@ function validateLink<T extends PrivateDownload>(link: T): T {
 }
 
 export const subscriptionFilesService = {
-  async uploadProgram(token: string, subscriptionId: number, file: File, service?: string) {
+  async uploadProgram(token: string, subscriptionId: number, file: File, service?: string, onUploadProgress?: (transfer: Transfer) => void) {
     if (!file.size || file.size > MAX_PROGRAM_BYTES) throw new ApiError(null, 'INVALID_PROGRAM_SIZE', 400, null)
     const body = new FormData()
     body.append('file', file)
     const response = await apiRequest<{ file_id: string; service?: string }>(
       `/api/v1/coaches/me/subscriptions/${id(subscriptionId)}/program-files`,
-      { ...auth(token), headers: { ...auth(token).headers, ...(service && { 'X-Program-Service': service }) }, method: 'POST', body },
+      { ...auth(token), headers: { ...auth(token).headers, ...(service && { 'X-Program-Service': service }) }, method: 'POST', body, ...(onUploadProgress && { onUploadProgress }) },
     )
     if (!response?.success || !response.data?.file_id || (service && response.data.service !== service)) invalidResponse()
     return response.data
   },
 
-  async assignProgram(token: string, subscriptionId: number, selection: string | ServiceFile[], expectedRevision: number) {
-    const files = typeof selection === 'string' ? null : selection
-    if (files && (!files.length || new Set(files.map(f => f.service)).size !== files.length ||
-        new Set(files.map(f => f.file_id)).size !== files.length)) invalidResponse()
+  async assignProgram(token: string, subscriptionId: number, files: ServiceFile[], expectedRevision: number) {
+    if (!files.length || new Set(files.map(f => f.service)).size !== files.length ||
+        new Set(files.map(f => f.file_id)).size !== files.length) invalidResponse()
     const response = await apiRequest<ProgramAssignment>(
       `/api/v1/coaches/me/subscriptions/${id(subscriptionId)}/program`,
-      { ...auth(token), method: 'PUT', body: { ...(files ? { files } : { file_id: selection }), expected_revision: expectedRevision } },
+      { ...auth(token), method: 'PUT', body: { files, expected_revision: expectedRevision } },
     )
     const data = response?.data
-    if (!response?.success || !data || data.subscription_id !== subscriptionId || (files
-          ? data.files?.length !== files.length || files.some(f => !data.files?.some(r => r.service === f.service && r.file_id === f.file_id))
-          : data.file_id !== selection) ||
-        data.delivery_status !== 'DELIVERED' || !Number.isSafeInteger(data.program_revision) ||
-        data.program_revision < 1 || !Number.isFinite(Date.parse(data.program_assigned_at))) invalidResponse()
+    const current = data?.files
+    if (!response?.success || !data || data.subscription_id !== subscriptionId || !Array.isArray(current) ||
+        new Set(current.map(f => f.service)).size !== current.length ||
+        new Set(current.map(f => f.file_id)).size !== current.length ||
+        files.some(f => !current.some(r => r.service === f.service && r.file_id === f.file_id)) ||
+        !['DELIVERED', 'WAITING_FOR_PROGRAM'].includes(data.delivery_status) ||
+        !Number.isSafeInteger(data.program_revision) || data.program_revision < 1 ||
+        (data.delivery_status === 'DELIVERED'
+          ? !Number.isFinite(Date.parse(data.program_assigned_at ?? ''))
+          : data.program_assigned_at != null && !Number.isFinite(Date.parse(data.program_assigned_at)))) invalidResponse()
     return data
   },
 

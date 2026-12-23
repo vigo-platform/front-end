@@ -48,11 +48,13 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
     }
   }
 
-  function login() {
-    if (!identifier || !password) return
+  function login(domPassword?: string) {
+    const latestPassword = domPassword ?? password
+    if (!identifier || !latestPassword) return
+    setPassword(latestPassword)
     void run('login', async () => {
       setErrorMessage('')
-      const response = await authService.loginWithPassword({ identifier, password })
+      const response = await authService.loginWithPassword({ identifier, password: latestPassword })
       await handleResponse(response.data)
     })
   }
@@ -66,12 +68,14 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
     })
   }
 
-  function updatePassword() {
-    const invalid = passwordErrorKey(newPassword)
+  function updatePassword(domPassword?: string) {
+    const latestPassword = domPassword ?? newPassword
+    const invalid = passwordErrorKey(latestPassword)
     if (invalid) { setErrorMessage(t(invalid)); return }
+    setNewPassword(latestPassword)
     void run('password', async () => {
       setErrorMessage('')
-      const response = await authService.completeExpiredPassword({ passwordChangeToken, newPassword })
+      const response = await authService.completeExpiredPassword({ passwordChangeToken, newPassword: latestPassword })
       if (response.data.step === 'SUCCESS' && response.data.tokens) {
         await signIn(response.data.tokens)
         navigate(returnTo ?? '/dashboard', { replace: true })
@@ -93,7 +97,11 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
       </AuthHeading>
 
       {step === 'CREDENTIALS' && <>
-        <form onSubmit={event => { event.preventDefault(); login() }} className="auth-form">
+        <form onSubmit={event => {
+          event.preventDefault()
+          const input = event.currentTarget.elements.namedItem('password')
+          login(input instanceof HTMLInputElement ? input.value : undefined)
+        }} className="auth-form">
           {/* Preserve the username association for password managers without asking for it twice. */}
           <input type="text" name="username" autoComplete="username" value={identifier} readOnly hidden />
           <div className="auth-password-field">
@@ -118,7 +126,11 @@ export default function PasswordLoginForm({ identifier, onUseOtp }: { identifier
         <AuthBack disabled={busy} onClick={() => { setOtp(''); setMfaToken(''); setErrorMessage(''); setStep('CREDENTIALS') }} />
       </form>}
 
-      {step === 'NEW_PASSWORD' && <form className="auth-form" onSubmit={event => { event.preventDefault(); updatePassword() }}>
+      {step === 'NEW_PASSWORD' && <form className="auth-form" onSubmit={event => {
+        event.preventDefault()
+        const input = event.currentTarget.elements.namedItem('expired-new-password')
+        updatePassword(input instanceof HTMLInputElement ? input.value : undefined)
+      }}>
         <AuthInput id="expired-new-password" label={t('ui.New password')} type="password" autoComplete="new-password"
           value={newPassword} onChange={event => { setNewPassword(event.target.value); setErrorMessage('') }} minLength={8} maxLength={72} required disabled={busy} />
         <PasswordRequirements value={newPassword} />

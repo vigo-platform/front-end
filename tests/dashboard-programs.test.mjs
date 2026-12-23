@@ -18,6 +18,8 @@ const {default:Editor} = await load('coaches/components/PlanEditor')
 const {default:Delivery} = await load('coaches/components/CoachProgramDelivery')
 const {default:Coach} = await load('coaches/components/CoachOverview')
 const {default:Athlete} = await load('athlete-workouts/components/AthleteOverview')
+const {SubscriptionDetails} = await load('purchases/pages/AthleteSubscriptionDetailPage')
+const {default:SubscriptionCard} = await load('purchases/components/SubscriptionCard')
 const i18n=createInstance()
 await i18n.init({lng:'fa',resources:{fa:{translation:{}}}})
 function render(component,props,isPreview=true) {
@@ -32,7 +34,7 @@ test('athlete dashboard and coach dashboard render localized actions',()=>{
 })
 test('new plan starts without mandatory upload and an existing locked plan keeps its file manager',()=>{
   const blank=render(Editor,{preview:true,initial:null})
-  assert.match(blank,/افزودن فایل مشترک پلن/)
+  assert.match(blank,/افزودن راهنمای مشترک پلن/)
   assert.doesNotMatch(blank,/type="file"/)
   const existing=render(Editor,{preview:true,initial:{planId:42,structureLocked:true,includes:['WORKOUT'],price:12000}})
   assert.match(existing,/type="file"/)
@@ -47,14 +49,51 @@ test('manual assessment links bypass orders and inactive terms never expose file
   assert.equal((render(Actions,{subscription:delivered}).match(/<button/g)??[]).length,3)
   assert.doesNotMatch(render(Actions,{subscription:{...delivered,endsAt:'2020-12-01'}}),/<button/)
 })
+test('athlete subscription opens a full detail route and shows only its specific services',()=>{
+  const sub = {subscriptionId:22, orderId:null, planId:5, coachId:2, planTitle:'تغذیه اختصاصی', status:'ACTIVE', source:'COACH_ASSIGNED', startsAt:'2020-01-01', endsAt:'2099-01-01', createdAt:'2020-01-01', durationDays:30, assessmentStatus:'NOT_REQUIRED', workflowStatus:'WAITING_FOR_PROGRAM', requiredServices:['NUTRITION'], publishedServices:[], programRevision:0}
+  assert.match(render(SubscriptionCard,{subscription:sub},false),/href="\/athlete\/subscriptions\/22"/)
+  const preparation=render(SubscriptionDetails,{subscription:sub},false)
+  assert.match(preparation,/در حال آماده‌سازی/)
+  assert.match(preparation,/برنامه تغذیه/)
+  assert.match(preparation,/نیازی به ارزیابی ندارد/)
+  assert.doesNotMatch(preparation,/برنامه تمرینی|برنامه مکمل|دریافت فایل|\/athlete\/orders\/|\/assessment/)
+  const delivered={...sub,workflowStatus:'DELIVERED',programRevision:2,publishedServices:['NUTRITION'],sharedFileAvailable:true,orderId:4,source:'SITE_PURCHASE'}
+  const detail=render(SubscriptionDetails,{subscription:delivered},false)
+  assert.match(detail,/دریافت فایل/)
+  assert.match(detail,/فایل مشترک پلن/)
+  assert.match(detail,/href="\/athlete\/orders\/4"/)
+  assert.doesNotMatch(detail,/برنامه تمرینی|برنامه مکمل/)
+  const expired=render(SubscriptionDetails,{subscription:{...delivered,status:'EXPIRED'}},false)
+  assert.match(expired,/اشتراک پایان یافته/)
+  assert.doesNotMatch(expired,/دریافت فایل|دریافت سند/)
+})
+test('partial delivery keeps preparing status but exposes already published files for download',()=>{
+  const sub={subscriptionId:23,orderId:null,planId:5,coachId:2,planTitle:'پلن ترکیبی',status:'ACTIVE',source:'COACH_ASSIGNED',startsAt:'2020-01-01',endsAt:'2099-01-01',createdAt:'2020-01-01',durationDays:30,assessmentStatus:'NOT_REQUIRED',deliveryStatus:'WAITING_FOR_PROGRAM',workflowStatus:'READY_TO_PUBLISH',programRevision:1,publishedServices:['WORKOUT'],requiredServices:['WORKOUT','NUTRITION']}
+  const html=render(SubscriptionDetails,{subscription:sub},false)
+  assert.match(html,/در حال آماده‌سازی/)
+  assert.doesNotMatch(html,/برنامه تحویل شده/)
+  assert.equal((html.match(/دریافت فایل/g)??[]).length,1)
+  assert.match(html,/برنامه تمرینی/)
+  assert.match(html,/برنامه تغذیه/)
+})
 test('coach renders required services dynamically and gates delivery on assessment and can_publish',()=>{
-  const item={subscription_id:8,plan_id:12,athlete_display_name:'آزمایشی',plan_title:'پلن',starts_at:'2020-01-01',ends_at:'2099-01-01',subscription_status:'ACTIVE',program_revision:0,workflow_status:'WAITING_FOR_PROGRAM',can_send_program:true,can_publish:false,required_services:['WORKOUT','NUTRITION']}
+  const item={subscription_id:8,plan_id:12,athlete_display_name:'آزمایشی',plan_title:'پلن',starts_at:'2020-01-01',ends_at:'2099-01-01',subscription_status:'ACTIVE',program_revision:0,workflow_status:'WAITING_FOR_PROGRAM',can_send_program:true,can_publish:false,shared_file_available:false,required_services:['WORKOUT','NUTRITION']}
   const active=render(Delivery,{item,preview:true})
-  assert.equal((active.match(/type="file"/g)??[]).length,3)
+  assert.equal((active.match(/type="file"/g)??[]).length,2)
+  assert.match(active,/class="vg-status ">فایل ندارد/)
+  assert.doesNotMatch(active,/مدیریت در بخش فایل‌های مشترک|نیاز به فایل مشترک|برای انتشار، راهنمای مشترک/)
   assert.match(active,/disabled=""[^>]*><span[^>]*>انتشار نسخه/)
   const waiting=render(Delivery,{item:{...item,can_send_program:false,workflow_status:'WAITING_FOR_ASSESSMENT'},preview:true})
-  assert.equal((waiting.match(/type="file"/g)??[]).length,1)
+  assert.equal((waiting.match(/type="file"/g)??[]).length,0)
   assert.match(waiting,/منتظر ارزیابی/)
+  const previewCatalog=['WORKOUT','NUTRITION'].map(service=>({service,file_id:service,file_status:'DRAFT'}))
+  const ready=render(Delivery,{item:{...item,can_publish:true,workflow_status:'READY_TO_PUBLISH'},preview:true,previewCatalog})
+  assert.match(ready,/آماده انتشار/)
+  assert.doesNotMatch(ready,/disabled=""[^>]*><span[^>]*>انتشار نسخه/)
+  const legacy=render(Delivery,{item:{...item,workflow_status:'WAITING_FOR_PLAN_FILE'},preview:true,previewCatalog})
+  assert.match(legacy,/data-status-tone="draft">پیش‌نویس/)
+  assert.doesNotMatch(legacy,/نیاز به فایل مشترک|WAITING_FOR_PLAN_FILE/)
+  assert.match(legacy,/سرور هنوز اجازه انتشار نداده است/)
 })
 test('multipart shows actual percentages, waits for server acknowledgement, and separates failures',async t=>{
   let xhr

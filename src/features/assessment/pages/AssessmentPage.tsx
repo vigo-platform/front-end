@@ -10,6 +10,7 @@ import { assessmentService } from '../services/assessment.service'
 import type { AssessmentAnswerValue, AssessmentForm, AssessmentQuestion, SaveAssessmentRequest } from '../types/assessment.types'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import Spinner from '../../../shared/components/feedback/Spinner'
+import { isPersianLanguage } from '../../../shared/utils/language'
 
 type Mode = 'athlete' | 'coach'
 
@@ -35,7 +36,7 @@ function optionLabel(option: { code: string; labelFa: string; labelEn: string },
 
 function formatDate(value: string | null, fa: boolean) {
   if (!value) return '—'
-  return new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  return new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 }
 
 export default function AssessmentPage({ mode }: { mode: Mode }) {
@@ -47,7 +48,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
     ? returnTo : '/coach/subscriptions'
   const orderId = params.orderId ?? ''
   const rawSubscriptionId = params.subscriptionId ?? ''
-  const fa = i18n.resolvedLanguage?.startsWith('fa') ?? i18n.language.startsWith('fa')
+  const fa = isPersianLanguage(i18n)
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [assessment, setAssessment] = useState<AssessmentForm | null>(null)
   const [answers, setAnswers] = useState<Record<string, AssessmentAnswerValue>>({})
@@ -268,12 +269,12 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   const title = t('assessment.title')
   const content = (
     <div className={`mx-auto w-full space-y-6 ${mode === 'coach' ? 'max-w-4xl' : ''}`}>
-      <Link to={mode === 'coach' ? coachReturnPath : '/athlete/subscriptions'} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-fg-secondary hover:text-fg">
+      <Link to={mode === 'coach' ? coachReturnPath : subscriptionId > 0 ? '/athlete/subscriptions/' + subscriptionId : '/athlete/subscriptions'} className="inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-fg-secondary hover:text-fg">
         <span aria-hidden="true">{fa ? '→' : '←'}</span>{t('assessment.back')}
       </Link>
 
       <header className="space-y-2">
-        <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-brand">VIGO · {mode === 'coach' ? 'COACH WORKSPACE' : 'ATHLETE WORKSPACE'}</p>
+        <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-brand">{fa ? 'ویگو' : 'VIGO'} · {mode === 'coach' ? (fa ? 'فضای مربی' : 'COACH WORKSPACE') : (fa ? 'فضای ورزشکار' : 'ATHLETE WORKSPACE')}</p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-fg">{title}</h1>

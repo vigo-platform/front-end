@@ -4,6 +4,7 @@ import { apiRequest } from '../../../shared/api/client'
 import { DashboardStatsSkeleton } from '../../../shared/components/feedback'
 import { useAuth } from '../../auth/context/auth-context'
 import { VigoTrack } from '../../../shared/components/ui/VigoTrace'
+import { isPersianLanguage } from '../../../shared/utils/language'
 import './overview.css'
 
 export interface CoachSummary {
@@ -56,12 +57,14 @@ export function Brief({title, subtitle, actions, metrics, focus, progress}: {
   focus: [string,number]; progress?: number
 }) {
   const { i18n } = useTranslation()
-  const locale = i18n.dir() === 'rtl' ? 'fa-IR' : 'en-US'
+  const fa = isPersianLanguage(i18n)
+  const locale = fa ? 'fa-IR' : 'en-US'
+  const dateLocale = fa ? 'fa-IR-u-ca-persian' : 'en-US'
   return <section className="vg-brief">
     <div className="vg-banner">
       <VigoTrack className="vg-track"/>
       <div>
-        <time>{new Date().toLocaleDateString(locale,{ weekday:'long', month:'long', day:'numeric'})}</time>
+        <time>{new Date().toLocaleDateString(dateLocale,{ weekday:'long', month:'long', day:'numeric'})}</time>
         <h1>{title}</h1><p>{subtitle}</p>
         <div className="vg-actions">{actions}</div>
       </div>

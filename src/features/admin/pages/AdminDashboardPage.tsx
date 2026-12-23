@@ -4,6 +4,7 @@ import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { Brief, Overview } from '../../dashboard/components/Overview'
 import Spinner from '../../../shared/components/feedback/Spinner'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
+import JalaliDatePicker from '../../../shared/components/ui/JalaliDatePicker'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -18,6 +19,9 @@ import { notificationService, type AthleteNotification } from '../../athlete-wor
 import { storageService } from '../../storage/services/storage.service'
 import type { StoredFile } from '../../storage/types/storage.types'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { getAppLanguage, isPersianLanguage } from '../../../shared/utils/language'
+import { isHttpsUrl } from '../../athlete-workouts/services/user.service'
+import type { UpdateProfileRequest } from '../../athlete-workouts/types/user.types'
 import AdminUsersPanel from '../components/AdminUsersPanel'
 import AdminApplicationsPanel from '../components/AdminApplicationsPanel'
 import AdminDetailsDialog from '../components/AdminDetailsDialog'
@@ -73,10 +77,11 @@ function PanelTitle({ title, action }: { title: string; action?: React.ReactNode
 function AdminDashboardPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { accessToken, user, isPreview, signOut } = useAuth()
+  const { accessToken, user, isPreview, signOut, updateUser } = useAuth()
   const { theme, setTheme } = useTheme()
   const preview = Boolean(isPreview)
-  const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
+  const lang = getAppLanguage(i18n)
+  const fa = isPersianLanguage(i18n)
   const [page, setPage] = useState<Page>('dashboard')
   const [drawer, setDrawer] = useState(false)
   const [users, setUsers] = useState<AdminPage<AdminUser>>(makePreviewPage([]))
@@ -100,7 +105,9 @@ function AdminDashboardPage() {
   const [totalUsers, setTotalUsers] = useState(preview ? previewAdminUsers.length : 0)
   const [pendingCount, setPendingCount] = useState(preview ? previewCoachApplications.filter(x => x.status === 'PENDING').length : 0)
   const [notifications, setNotifications] = useState<AthleteNotification[]>(preview ? previewAdminNotifications : [])
-  const [profile, setProfile] = useState<Awaited<ReturnType<typeof userService.getMe>> | null>(preview ? previewAdmin : null)
+  const [profile, setProfile] = useState<Awaited<ReturnType<typeof userService.getMe>> | null>(() => (preview ? previewAdmin : user ?? null))
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [profileSaving, setProfileSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -171,13 +178,13 @@ function AdminDashboardPage() {
         .then(result => { if (alive) setNotifications(result.items ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
         .finally(() => { if (alive) setLoading(false) })
     } else if (page === 'profile') {
-      setLoading(true)
-      userService.getMe(accessToken).then(result => { if (alive) setProfile(result) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadProfile')) }).finally(() => { if (alive) setLoading(false) })
+      setProfileLoading(true)
+      userService.getMe(accessToken).then(result => { if (alive) { setProfile(result); if (typeof updateUser === 'function') updateUser(result) } }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadProfile')) }).finally(() => { if (alive) setProfileLoading(false) })
     }
     }
     void loadPage()
     return () => { alive = false }
-  }, [accessToken, preview, page, t])
+  }, [accessToken, preview, page, t, updateUser])
 
   const unread = notifications.filter(n => !n.read_at).length
 
@@ -261,6 +268,26 @@ function AdminDashboardPage() {
     finally { setBusyId(null); setBusyAction(null) }
   }
 
+  async function saveOwnProfile(data: UpdateProfileRequest) {
+    if (profileSaving) return
+    setProfileSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const base = profile ?? user ?? previewAdmin
+      const updated = preview
+        ? ({ ...base, ...data, updated_at: new Date().toISOString() } as typeof base)
+        : await userService.updateMe(accessToken ?? '', data)
+      setProfile(updated as NonNullable<typeof profile>)
+      if (typeof updateUser === 'function' && updated && 'role' in updated) updateUser(updated as Parameters<typeof updateUser>[0])
+      setNotice(lang === 'fa' ? 'اطلاعات پروفایل با موفقیت ذخیره شد.' : 'Profile details were saved successfully.')
+    } catch (e) {
+      setError(getUserErrorMessage(e, t, 'errors.saveProfile'))
+      throw e
+    } finally {
+      setProfileSaving(false)
+    }
+  }
   async function markRead(item: AthleteNotification) {
     if (!accessToken || !item.id || item.read_at) return
     try {
@@ -290,7 +317,7 @@ function AdminDashboardPage() {
     <div className="admin-vigo-root" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
       <div className={'admin-vigo-shell ' + (drawer ? 'drawer-visible' : '')}>
         <aside className="admin-vigo-sidebar">
-          <div className="admin-vigo-brand"><span className="admin-brand-mark"><Icon name="award" size={21}/></span><span><b>VIGO</b><small>{lang === 'fa' ? 'پنل مدیریت' : 'Admin workspace'}</small></span><button className="admin-icon-btn admin-close" onClick={() => setDrawer(false)}><Icon name="close"/></button></div>
+          <div className="admin-vigo-brand"><span className="admin-brand-mark"><Icon name="award" size={21}/></span><span><b>{fa ? 'ویگو' : 'VIGO'}</b><small>{fa ? 'پنل مدیریت' : 'Admin workspace'}</small></span><button className="admin-icon-btn admin-close" onClick={() => setDrawer(false)} aria-label={fa ? 'بستن منو' : 'Close menu'}><Icon name="close"/></button></div>
           <p className="admin-nav-caption">{lang === 'fa' ? 'فضای کار' : 'Workspace'}</p>
           <nav className="admin-vigo-nav">
             {nav.slice(0, 6).map(key => <button key={key} className={page === key ? 'active' : ''} onClick={() => changePage(key)}><Icon name={key === 'dashboard' ? 'grid' : key === 'users' ? 'users' : key === 'coaches' || key === 'applications' ? 'award' : key === 'files' ? 'file' : 'bell'}/><span>{labels[key][lang]}</span>{key === 'applications' && pendingCount > 0 ? <i>{fmt(pendingCount, lang)}</i> : key === 'notifications' && unread > 0 ? <i>{fmt(unread, lang)}</i> : null}</button>)}
@@ -301,14 +328,14 @@ function AdminDashboardPage() {
           <div className="admin-sidebar-help"><span><Icon name="bell"/></span><b>{lang === 'fa' ? 'نیاز به راهنمایی دارید؟' : 'Need some help?'}</b><p>{lang === 'fa' ? 'مرکز راهنمای ویگو در دسترس شماست.' : 'Vigo support center is here for you.'}</p><button onClick={() => changePage('settings')}>{lang === 'fa' ? 'مشاهده راهنما' : 'View help'}</button></div>
           <button className="admin-logout" onClick={() => void signOut()}><Icon name="logout"/>{lang === 'fa' ? 'خروج از حساب' : 'Sign out'}</button>
         </aside>
-        {drawer && <button className="admin-drawer-backdrop" onClick={() => setDrawer(false)} aria-label="Close menu"/>}
+        {drawer && <button className="admin-drawer-backdrop" onClick={() => setDrawer(false)} aria-label={fa ? 'بستن منو' : 'Close menu'}/>}
         <section className="admin-vigo-main">
           <header className="admin-vigo-topbar">
-            <button className="admin-icon-btn admin-menu" onClick={() => setDrawer(true)} aria-label="Menu"><Icon name="menu"/></button>
+            <button className="admin-icon-btn admin-menu" onClick={() => setDrawer(true)} aria-label={fa ? 'باز کردن منو' : 'Open menu'}><Icon name="menu"/></button>
             <div className="admin-top-search"><Icon name="search"/><input placeholder={lang === 'fa' ? 'جست‌وجو در داشبورد...' : 'Search dashboard...'} onKeyDown={e => { if (e.key === 'Enter') { setUserQuery(e.currentTarget.value); setEffectiveQuery(e.currentTarget.value.trim()); changePage('users') } }}/><kbd>⌘ K</kbd></div>
             <div className="admin-top-actions">
-              <button className="admin-icon-btn admin-top-bell" onClick={() => changePage('notifications')} aria-label="Notifications"><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button>
-              <button className="admin-profile-chip" onClick={() => changePage('profile')}><span className="admin-avatar">{(user?.display_name || 'A').slice(0, 1)}</span><span><b>{user?.display_name || 'Administrator'}</b><small>{lang === 'fa' ? 'مدیر سیستم' : 'Administrator'}</small></span></button>
+              <button className="admin-icon-btn admin-top-bell" onClick={() => changePage('notifications')} aria-label={fa ? 'اعلان‌ها' : 'Notifications'}><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button>
+              <button className="admin-profile-chip" onClick={() => changePage('profile')}><span className="admin-avatar">{(user?.display_name || 'A').slice(0, 1)}</span><span><b>{user?.display_name || (fa ? 'مدیر سیستم' : 'Administrator')}</b><small>{fa ? 'مدیر سیستم' : 'Administrator'}</small></span></button>
             </div>
           </header>
           <main className="admin-vigo-content">
@@ -321,9 +348,9 @@ function AdminDashboardPage() {
             {page === 'coaches' && <><CoachesView lang={lang} rows={coachesPager.data?.content ?? []} loading={coachesPager.loading && !coachesPager.data} hasData={!!coachesPager.data} pagination={controls(coachesPager)} onSelect={item => void openCoach(item)} busyId={busyId} busyAction={busyAction} onReview={(item, action) => void reviewCoach(item, action)}/></>}
             {page === 'files' && <><FilesView lang={lang} rows={filesPager.data?.content ?? []} loading={filesPager.loading && !filesPager.data} hasData={!!filesPager.data} pagination={controls(filesPager)} onDownload={download}/></>}
             {page === 'notifications' && <NotificationsView lang={lang} rows={notifications} loading={loading} onRead={markRead} onReadAll={markAllRead}/>}
-            {page === 'profile' && <ProfileView lang={lang} profile={profile} loading={loading}/>}
+            {page === 'profile' && <ProfileView key={`${profile?.user_id ?? ''}:${profile?.updated_at ?? ''}`} lang={lang} profile={profile} loading={profileLoading} saving={profileSaving} onSave={saveOwnProfile}/>}
             {page === 'settings' && <SettingsView theme={theme} setTheme={setTheme}/>}
-            <footer className="admin-vigo-footer"><span>VIGO · {lang === 'fa' ? 'پنل مدیریت' : 'Admin workspace'}</span><span>{preview ? (lang === 'fa' ? 'داده‌های پیش‌نمایش' : 'Preview data') : 'Vigo Platform'}</span></footer>
+            <footer className="admin-vigo-footer"><span>{fa ? 'ویگو' : 'VIGO'} · {lang === 'fa' ? 'پنل مدیریت' : 'Admin workspace'}</span><span>{preview ? (lang === 'fa' ? 'داده‌های پیش‌نمایش' : 'Preview data') : (lang === 'fa' ? 'ویگو' : 'Vigo Platform')}</span></footer>
           </main>
         </section>
       </div>
@@ -358,30 +385,99 @@ function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: '
   const fa = lang === 'fa'
   return <section className="admin-panel admin-notifications"><PanelTitle title={fa ? 'مرکز اعلان‌ها' : 'Notification center'} action={<LoadingButton className="admin-primary-btn" onAction={onReadAll}><Icon name="check"/>{fa ? 'خواندن همه' : 'Mark all read'}</LoadingButton>}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? rows.map(item => <article className={'admin-notification-row ' + (!item.read_at ? 'is-unread' : '')} key={item.id}><span className="notification-icon"><Icon name="bell"/></span><div><b>{item.title}</b><p>{item.body}</p><small>{dateLabel(item.created_at, lang)}</small></div>{!item.read_at && <LoadingButton className="admin-table-action" onAction={() => onRead(item)}>{fa ? 'خواندم' : 'Mark read'}</LoadingButton>}</article>) : <div className="admin-empty-inline">{fa ? 'اعلانی وجود ندارد.' : 'No notifications yet.'}</div>}</section>
 }
-function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean }) {
+function ProfileView({ lang, profile, loading, saving, onSave }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean; saving: boolean; onSave: (data: UpdateProfileRequest) => Promise<void> }) {
+  const { t } = useTranslation()
   const fa = lang === 'fa'
-  const genderLabel = profile?.gender === 'MALE' ? (fa ? 'مرد' : 'Male') : profile?.gender === 'FEMALE' ? (fa ? 'زن' : 'Female') : profile?.gender === 'OTHER' ? (fa ? 'سایر' : 'Other') : '—'
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(profile?.display_name ?? '')
+  const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
+  const [birthDate, setBirthDate] = useState(profile?.birth_date ?? '')
+  const [gender, setGender] = useState(profile?.gender ?? '')
+  const [errors, setErrors] = useState<{ name?: string; avatarUrl?: string; birthDate?: string }>({})
+  const [formError, setFormError] = useState('')
+
+  const genderLabel = profile?.gender === 'MALE' ? (fa ? 'مرد' : 'Male') : profile?.gender === 'FEMALE' ? (fa ? 'زن' : 'Female') : profile?.gender === 'OTHER' ? (fa ? 'سایر' : 'Other') : (fa ? 'ثبت نشده' : 'Not set')
+  const roleLabel = profile?.role === 'ADMIN' ? (fa ? 'مدیر' : 'Admin') : profile?.role === 'COACH' ? (fa ? 'مربی' : 'Coach') : profile?.role === 'ATHLETE' ? (fa ? 'ورزشکار' : 'Athlete') : (profile?.role || '—')
+  const statusLabel = profile?.status === 'ACTIVE' ? (fa ? 'فعال' : 'Active') : profile?.status === 'SUSPENDED' ? (fa ? 'تعلیق‌شده' : 'Suspended') : (profile?.status || '—')
+
+  const startEditing = () => {
+    setName(profile?.display_name ?? '')
+    setAvatarUrl(profile?.avatar_url ?? '')
+    setBirthDate(profile?.birth_date ?? '')
+    setGender(profile?.gender ?? '')
+    setErrors({})
+    setFormError('')
+    setEditing(true)
+  }
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (saving) return
+    const cleanName = name.trim()
+    const cleanAvatar = avatarUrl.trim()
+    const nextErrors: { name?: string; avatarUrl?: string; birthDate?: string } = {}
+    if (cleanName.length < 2 || cleanName.length > 60) nextErrors.name = fa ? 'نام باید بین ۲ تا ۶۰ کاراکتر باشد.' : 'Name must be between 2 and 60 characters.'
+    if (cleanAvatar && !isHttpsUrl(cleanAvatar)) nextErrors.avatarUrl = fa ? 'آدرس تصویر باید یک نشانی معتبر HTTPS باشد.' : 'Enter a valid HTTPS image URL.'
+    if (birthDate) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
+      const parsed = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12) : null
+      const valid = !!match && !!parsed && parsed.getFullYear() === Number(match[1]) && parsed.getMonth() === Number(match[2]) - 1 && parsed.getDate() === Number(match[3]) && parsed <= new Date()
+      if (!valid) nextErrors.birthDate = fa ? 'تاریخ تولد معتبر نیست.' : 'Enter a valid date of birth.'
+    }
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length) return
+    setFormError('')
+    try {
+      await onSave({
+        display_name: cleanName,
+        avatar_url: cleanAvatar || null,
+        birth_date: birthDate || null,
+        gender: (gender || null) as 'MALE' | 'FEMALE' | 'OTHER' | null,
+      })
+      setEditing(false)
+    } catch (e) {
+      setFormError(getUserErrorMessage(e, t, 'errors.saveProfile'))
+    }
+  }
+
+  const inputClass = 'h-11 w-full rounded-xl border border-border-default bg-surface px-3 text-sm text-fg outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20'
 
   return <div className="admin-profile-layout">
     <section className="admin-panel admin-profile-card">
       <div className="profile-cover"/>
-      {profile?.avatar_url ? <img className="profile-big-avatar" src={profile.avatar_url} alt="" /> : <span className="profile-big-avatar">{(profile?.display_name || 'A').slice(0,1)}</span>}
+      {!editing && profile?.avatar_url ? <img className="profile-big-avatar" src={profile.avatar_url} alt="" /> : <span className="profile-big-avatar">{(profile?.display_name || 'A').slice(0,1)}</span>}
       <h2>{profile?.display_name || '—'}</h2>
       <p>{profile?.email || '—'}</p>
-      <Badge tone="success">{profile?.status || (fa ? 'مدیر' : 'Administrator')}</Badge>
-      <div className="profile-meta"><span><small>{fa ? 'نقش' : 'Role'}</small><b>{profile?.role || 'ADMIN'}</b></span><span><small>{fa ? 'وضعیت' : 'Status'}</small><b>{profile?.status || '—'}</b></span></div>
+      <Badge tone="success">{profile?.status ? statusLabel : (fa ? 'مدیر' : 'Administrator')}</Badge>
+      <div className="profile-meta"><span><small>{fa ? 'نقش' : 'Role'}</small><b>{roleLabel}</b></span><span><small>{fa ? 'وضعیت' : 'Status'}</small><b>{statusLabel}</b></span></div>
+      {!editing && <div className="admin-profile-actions"><button type="button" className="admin-primary-btn" onClick={startEditing}>{fa ? 'ویرایش پروفایل' : 'Edit profile'}</button></div>}
     </section>
     <section className="admin-panel admin-profile-details">
       <PanelTitle title={fa ? 'اطلاعات حساب' : 'Account information'}/>
-      {loading ? <div className="admin-loading"><Spinner size="lg"/></div> : (
+      {loading ? <div className="admin-loading"><Spinner size="lg"/></div> : editing ? (
+        <form onSubmit={submit} className="admin-profile-form" noValidate>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="admin-field"><span>{fa ? 'نام نمایشی' : 'Display name'}</span><input className={inputClass} value={name} onChange={e => setName(e.target.value)} maxLength={60} aria-invalid={!!errors.name}/>{errors.name && <small className="admin-field-error" role="alert">{errors.name}</small>}</label>
+            <label className="admin-field"><span>{fa ? 'آدرس تصویر پروفایل' : 'Profile image URL'}</span><input className={inputClass} dir="ltr" type="url" value={avatarUrl} onChange={e => setAvatarUrl(e.target.value)} placeholder="https://example.com/avatar.jpg" aria-invalid={!!errors.avatarUrl}/>{errors.avatarUrl && <small className="admin-field-error" role="alert">{errors.avatarUrl}</small>}</label>
+            <div className="admin-field"><span>{fa ? 'تاریخ تولد' : 'Date of birth'}</span><JalaliDatePicker value={birthDate} onChange={setBirthDate} mode="date" persian={fa} ariaLabel={fa ? 'تاریخ تولد' : 'Date of birth'} placeholder={fa ? 'انتخاب تاریخ تولد' : 'Select date of birth'} invalid={!!errors.birthDate}/>{errors.birthDate && <small className="admin-field-error" role="alert">{errors.birthDate}</small>}</div>
+            <label className="admin-field"><span>{fa ? 'جنسیت' : 'Gender'}</span><select className={inputClass} value={gender} onChange={e => setGender(e.target.value as typeof gender)}><option value="">{fa ? 'ثبت نشده' : 'Not set'}</option><option value="MALE">{fa ? 'مرد' : 'Male'}</option><option value="FEMALE">{fa ? 'زن' : 'Female'}</option><option value="OTHER">{fa ? 'سایر' : 'Other'}</option></select></label>
+          </div>
+          <div className="admin-hint">{fa ? 'ایمیل، شماره تماس، نقش و وضعیت حساب از این بخش قابل ویرایش نیستند.' : 'Email, phone, role, and account status cannot be edited here.'}</div>
+          {formError && <div className="admin-alert alert-error" role="alert">{formError}</div>}
+          <div className="admin-profile-form-buttons">
+            <button type="button" className="admin-secondary-btn" disabled={saving} onClick={() => { setEditing(false); setErrors({}); setFormError('') }}>{fa ? 'انصراف' : 'Cancel'}</button>
+            <LoadingButton type="submit" className="admin-primary-btn" loading={saving}>{saving ? (fa ? 'در حال ذخیره...' : 'Saving...') : (fa ? 'ذخیره تغییرات' : 'Save changes')}</LoadingButton>
+          </div>
+        </form>
+      ) : (
         <div className="admin-profile-fields">{[
           [fa?'نام نمایشی':'Display name',profile?.display_name],
           [fa?'ایمیل':'Email',profile?.email],
           [fa?'شماره تماس':'Phone',profile?.phone],
           [fa?'تاریخ تولد':'Birth date',dateLabel(profile?.birth_date,lang)],
           [fa?'جنسیت':'Gender',genderLabel],
-          [fa?'نقش':'Role',profile?.role],
-          [fa?'وضعیت':'Status',profile?.status],
+          [fa?'نقش':'Role',roleLabel],
+          [fa?'وضعیت':'Status',statusLabel],
           [fa?'تاریخ عضویت':'Joined',dateLabel(profile?.created_at,lang)],
           [fa?'آخرین به‌روزرسانی':'Last updated',dateLabel(profile?.updated_at,lang)],
           [fa?'شناسه کاربر':'User ID',profile?.user_id],
@@ -392,7 +488,7 @@ function ProfileView({ lang, profile, loading }: { lang: 'fa'|'en'; profile: Awa
 }
 function SettingsView({ theme, setTheme }: { theme: string; setTheme: (v: 'light'|'dark'|'system') => void }) {
   const { i18n } = useTranslation()
-  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const isPersian = isPersianLanguage(i18n)
   const translate = (fa: string, en: string) => isPersian ? fa : en
   return (
           <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">

@@ -9,7 +9,7 @@ export interface UserProfile {
   phone?: string | null
   avatar_url?: string | null
   birth_date?: string | null
-  gender?: Gender
+  gender?: Gender | null
   role: UserRole
   status: UserStatus
   created_at: string
@@ -20,5 +20,5 @@ export interface UpdateProfileRequest {
   display_name: string
   avatar_url?: string | null
   birth_date?: string | null
-  gender?: Gender
+  gender?: Gender | null
 }

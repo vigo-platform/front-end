@@ -11,6 +11,7 @@ import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import Spinner from '../../../shared/components/feedback/Spinner'
 import { storageService } from '../services/storage.service'
+import { isPersianLanguage } from '../../../shared/utils/language'
 import type { FileCategory, StoredFile, StoredFileDetail, StoredFileVersion } from '../types/storage.types'
 
 const PAGE_SIZE = 20
@@ -47,6 +48,7 @@ function PageShell({ isCoach, title, children }: { isCoach: boolean; title: stri
 
 function FileManagementPage() {
   const { t, i18n } = useTranslation()
+  const fa = isPersianLanguage(i18n)
   const { accessToken, user, isPreview } = useAuth()
   const isCoach = user?.role === 'COACH'
   const [listRevision, setListRevision] = useState(0)
@@ -224,7 +226,7 @@ function FileManagementPage() {
       <div className="mx-auto w-full max-w-[1240px] space-y-7">
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-[1.7px] text-success-fg">VIGO / STORAGE</p>
+            <p className="text-[9px] font-bold uppercase tracking-[1.7px] text-success-fg">{fa ? 'ویگو / فضای ذخیره‌سازی' : 'VIGO / STORAGE'}</p>
             <h1 className="mt-2 text-[30px] font-bold tracking-[-1px] text-fg">{title}</h1>
             <p className="mt-2 max-w-2xl text-[12px] leading-6 text-fg-secondary">{t(isCoach ? 'storage.subtitle' : 'storage.athleteSubtitle')}</p>
           </div>

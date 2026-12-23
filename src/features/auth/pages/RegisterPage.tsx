@@ -70,13 +70,15 @@ export default function RegisterPage() {
     })
   }
 
-  function completeAccount() {
-    const invalid = passwordErrorKey(password)
+  function completeAccount(domPassword?: string) {
+    const latestPassword = domPassword ?? password
+    const invalid = passwordErrorKey(latestPassword)
     if (invalid) { setErrorMessage(t(invalid)); return }
+    setPassword(latestPassword)
     void run('complete', async () => {
       setErrorMessage('')
       const response = await authService.completeSignup({
-        registrationToken: tempToken, firstName: firstName.trim(), lastName: lastName.trim(), password,
+        registrationToken: tempToken, firstName: firstName.trim(), lastName: lastName.trim(), password: latestPassword,
       })
       if (response.data.tokens) {
         await signIn(response.data.tokens)
@@ -133,7 +135,11 @@ export default function RegisterPage() {
         {step === 'COMPLETE' && <>
           <AuthProgress steps={steps} active={2} />
           <AuthHeading title={t('ui.Complete your registration')} description={t('ui.Finish setting up your account with your name and password.')} />
-          <form onSubmit={event => { event.preventDefault(); completeAccount() }} className="auth-form">
+          <form onSubmit={event => {
+            event.preventDefault()
+            const input = event.currentTarget.elements.namedItem('password')
+            completeAccount(input instanceof HTMLInputElement ? input.value : undefined)
+          }} className="auth-form">
             <div className="auth-name-fields">
               <AuthInput id="firstName" label={t('ui.First name')} type="text" autoComplete="given-name" maxLength={100} value={firstName}
                 onChange={event => { setFirstName(event.target.value); setErrorMessage('') }} required disabled={busy} />
