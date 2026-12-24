@@ -148,11 +148,10 @@ test('index.html references real brand icons, absolute OG metadata and aligned L
   assert.match(html, /rel="preload"[^>]*IRANYekanXVF\.woff2[^>]*as="font"/)
   assert.match(html, /rel="icon" type="image\/svg\+xml" href="\/favicon\.svg"/)
   assert.match(html, /rel="apple-touch-icon"[^>]*href="\/apple-touch-icon\.png"/)
-  assert.match(html, /rel="canonical" href="https:\/\/vigoapp\.ir\/"/)
-  assert.ok(html.includes(`property="og:image" content="${SITE_URL}/images/og/vigo-og.jpg"`))
-  assert.ok(html.includes(`name="twitter:image" content="${SITE_URL}/images/og/vigo-og.jpg"`))
-  assert.ok(html.includes(HERO_LCP_PRELOAD.imagesrcset))
-  assert.ok(html.includes(HERO_LCP_PRELOAD.imagesizes))
+  assert.match(html, /name="robots" content="noindex,nofollow"/)
+  assert.ok(!html.includes('rel="canonical"'), 'private SPA shell must not carry home metadata')
+  assert.ok(HERO_LCP_PRELOAD.imagesrcset.includes('1440w'))
+  assert.ok(HERO_LCP_PRELOAD.imagesizes.includes('760px'))
 
   assert.deepEqual(pngSize('public/apple-touch-icon.png'), [180, 180])
   assert.deepEqual(pngSize('public/icon-192.png'), [192, 192])
@@ -186,7 +185,7 @@ test('malformed coach URLs and failed detail fetches never publish indexable can
   const experience = read('src/features/coaches/pages/PublicCoachingExperience.tsx')
   assert.match(experience, /getRoutePolicy\(pathname\)\.kind === 'not-found'/)
   assert.match(experience, /invalidPublicRoute\) return <NotFoundPage \/>/)
-  assert.match(experience, /detailFailed\s*\?\s*ROBOTS_NOINDEX_FOLLOW\s*:\s*ROBOTS_INDEX/)
+  assert.match(experience, /detailNotFound\s*\?\s*ROBOTS_NOINDEX_FOLLOW\s*:\s*ROBOTS_INDEX/)
   assert.match(experience, /function ErrorPanel[\s\S]*?<h1/)
   assert.doesNotMatch(experience, /function ErrorPanel[\s\S]*?<h2/)
 
@@ -194,23 +193,18 @@ test('malformed coach URLs and failed detail fetches never publish indexable can
   assert.equal(normalizePathname('/coaches//02/'), '/coaches/02')
 })
 
-test('prerender, verifier and nginx config agree on clean URLs and non-soft-404 behavior', () => {
+test('production uses SSR on the existing frontend port and no build-time API or browser', () => {
   assert.equal(read('public/robots.txt'), buildRobotsTxt(SITE_URL))
-
-  const nginx = read('nginx.conf')
-  assert.match(nginx, /location = \/index\.html \{\s*return 301 \/;/)
-  assert.match(nginx, /location = \/coaches\.html \{\s*return 301 \/coaches;/)
-  assert.ok(nginx.includes('location ~ ^(/coaches/[0-9]+(?:/plans/[0-9]+)?)\\.html$'))
-  assert.match(nginx, /try_files \/coaches\.html \/app-shell\.html;/)
-  assert.match(nginx, /error_page 404 \/404\.html;/)
-  assert.doesNotMatch(nginx, /try_files \$uri \$uri\.html \$uri\//)
-
-  const prerender = read('scripts/prerender.mjs')
-  assert.doesNotMatch(prerender, /coach-inner \[role="alert"\]/)
-  assert.match(prerender, /validateIndexableSnapshot\(snapshot, route\.urlPath\)/)
-  assert.match(prerender, /catalogSitemapEntries\.filter\(entry => corePaths\.has\(entry\.path\) \|\| renderedPaths\.has\(entry\.path\)\)/)
-
+  const docker = read('Dockerfile')
+  assert.match(docker, /EXPOSE 8080/)
+  assert.match(docker, /CMD \["node", "server\/index.mjs"\]/)
+  assert.doesNotMatch(docker, /chromium|PRERENDER_REQUIRED/)
   const pkg = JSON.parse(read('package.json'))
-  assert.match(pkg.scripts.build, /verify-seo-build\.mjs/)
-  assert.match(pkg.scripts['build:spa'], /^tsc -b && vite build$/)
+  assert.match(pkg.scripts.build, /vite build --ssr/)
+  assert.match(pkg.scripts.build, /build-static.mjs/)
+  assert.match(read('src/main.tsx'), /hydrateRoot\(container, app\)/)
+  assert.equal(canonicalUrl('/coaches?page=2&utm_source=campaign'), `${SITE_URL}/coaches?page=2`)
+  for (const pathname of ['/coaches/0', '/coaches/9007199254740992', '/coaches/2/plans/0']) {
+    assert.equal(getRoutePolicy(pathname).kind, 'not-found')
+  }
 })

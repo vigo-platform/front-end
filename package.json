@@ -5,15 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/prerender.mjs && node scripts/verify-seo-build.mjs",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-server && node server/build-static.mjs",
     "build:spa": "tsc -b && vite build",
-    "prerender": "node scripts/prerender.mjs",
     "test": "node --test tests/*.test.mjs",
     "lint": "eslint .",
     "test:purchase": "node --test tests/purchases.test.mjs",
     "test:landing": "node --test tests/landing-carousel.test.mjs",
-    "preview": "vite preview",
-    "test:files": "node --test tests/subscription-files.test.mjs"
+    "preview": "node server/index.mjs",
+    "test:files": "node --test tests/subscription-files.test.mjs",
+    "start": "node server/index.mjs",
+    "test:ssr": "node --test tests/ssr.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

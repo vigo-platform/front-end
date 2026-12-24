@@ -128,7 +128,6 @@ export function planServiceJsonLd(plan: PlanSchemaInput, planId: number | string
       url,
       price: plan.price,
       priceCurrency: (plan.currency || 'IRR').toUpperCase(),
-      availability: 'https://schema.org/InStock',
     }
   }
 
@@ -143,12 +142,12 @@ export function planServiceJsonLd(plan: PlanSchemaInput, planId: number | string
   ]
 }
 
-export function directoryJsonLd(coaches: { coachId: number | string; displayName: string }[], fa = true) {
+export function directoryJsonLd(coaches: { coachId: number | string; displayName: string }[], fa = true, path = '/coaches') {
   return [
     {
       '@context': SCHEMA_CONTEXT,
       '@type': 'CollectionPage',
-      url: canonicalUrl('/coaches'),
+      url: canonicalUrl(path),
       name: fa ? 'فهرست مربیان ویگو' : 'Vigo coach directory',
       inLanguage: fa ? 'fa' : 'en',
       mainEntity: {

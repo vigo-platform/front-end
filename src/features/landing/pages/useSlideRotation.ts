@@ -4,11 +4,9 @@ import { resetSlideClock, SLIDE_DURATION, startSlideCountdown } from './slideCou
 export function useSlideRotation(index: number, advance: () => void) {
   const carouselRef = useRef<HTMLElement>(null)
   const progressRef = useRef<HTMLSpanElement>(null)
-  const [reducedMotion, setReducedMotion] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
+  const [reducedMotion, setReducedMotion] = useState(false)
   const [actionFocused, setActionFocused] = useState(false)
-  const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
+  const [visible, setVisible] = useState(true)
   const [inView, setInView] = useState(true)
   const clock = useRef({ index, remaining: SLIDE_DURATION })
   const rotating = !reducedMotion && !actionFocused && visible && inView
@@ -16,8 +14,9 @@ export function useSlideRotation(index: number, advance: () => void) {
   useEffect(() => {
     const updateVisibility = () => setVisible(!document.hidden)
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const updateMotion = (event: MediaQueryListEvent) => setReducedMotion(event.matches)
+    const updateMotion = () => setReducedMotion(media.matches)
     updateVisibility()
+    updateMotion()
     document.addEventListener('visibilitychange', updateVisibility)
     media.addEventListener('change', updateMotion)
     const observer = typeof IntersectionObserver !== 'undefined'

@@ -39,22 +39,49 @@ function upsertMeta(selector: string, attr: 'name' | 'property', key: string, co
   element.setAttribute('content', content)
 }
 
-export function writeSeoHead(props: WriteSeoOptions & { locale: string }) {
+export function resolveSeoHead(props: WriteSeoOptions & { locale: string }) {
   const { title, description, path, locale } = props
-  const robots = props.robots ?? ROBOTS_INDEX
-  const canonicalPath = props.canonical === undefined ? path : props.canonical
-  const canonical = canonicalPath === null ? null : canonicalUrl(canonicalPath)
-  const pageUrl = canonical ?? canonicalUrl(path)
+  const canonical = props.canonical === null ? null : canonicalUrl(props.canonical ?? path)
   const image = toAbsoluteUrl(props.image, DEFAULT_OG_IMAGE)
-  const type = props.type ?? 'website'
-  const isDefaultImage = image === DEFAULT_OG_IMAGE || image.endsWith(DEFAULT_OG_IMAGE_PATH)
-  const defaultImageAlt = locale.startsWith('en') ? DEFAULT_OG_IMAGE_ALT_EN : DEFAULT_OG_IMAGE_ALT
-  const imageAlt = props.imageAlt?.trim() || (isDefaultImage ? defaultImageAlt : title)
+  const isDefault = image === DEFAULT_OG_IMAGE || image.endsWith(DEFAULT_OG_IMAGE_PATH)
+  const imageAlt = props.imageAlt?.trim() || (isDefault ? (locale === 'en' ? DEFAULT_OG_IMAGE_ALT_EN : DEFAULT_OG_IMAGE_ALT) : title)
+  const names: Record<string, string> = {
+    description, robots: props.robots ?? ROBOTS_INDEX,
+    'twitter:card': 'summary_large_image', 'twitter:title': title, 'twitter:description': description,
+    'twitter:image': image, 'twitter:image:alt': imageAlt,
+  }
+  const properties: Record<string, string> = {
+    'og:title': title, 'og:description': description, 'og:url': canonical ?? canonicalUrl(path),
+    'og:type': props.type ?? 'website', 'og:image': image, 'og:image:alt': imageAlt, 'og:site_name': 'Vigo',
+    'og:locale': locale === 'en' ? 'en_US' : 'fa_IR',
+    ...(isDefault ? { 'og:image:width': '1200', 'og:image:height': '630' } : {}),
+  }
+  return { title, canonical, names, properties }
+}
 
+const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export function renderSeoHead(props: WriteSeoOptions & { locale: string }) {
+  const { title, canonical, names, properties } = resolveSeoHead(props)
+  const tags = [`<title>${escapeAttribute(title)}</title>`]
+  for (const [name, content] of Object.entries(names)) tags.push(`<meta name="${name}" content="${escapeAttribute(content)}">`)
+  for (const [name, content] of Object.entries(properties)) tags.push(`<meta property="${name}" content="${escapeAttribute(content)}">`)
+  if (canonical) tags.push(`<link rel="canonical" href="${escapeAttribute(canonical)}">`)
+  if (props.jsonLd) tags.push(`<script type="application/ld+json" id="vigo-jsonld">${serializeJsonLd(props.jsonLd)}</script>`)
+  if (props.preloadImage) {
+    const p = typeof props.preloadImage === 'string' ? { href: props.preloadImage } : props.preloadImage
+    tags.push(`<link rel="preload" as="image" href="${escapeAttribute(p.href)}"${p.srcSet ? ` imagesrcset="${escapeAttribute(p.srcSet)}"` : ''}${p.sizes ? ` imagesizes="${escapeAttribute(p.sizes)}"` : ''}${p.fetchPriority ? ` fetchpriority="${p.fetchPriority}"` : ''}>`)
+  }
+  return tags.join('\n')
+}
+
+export function writeSeoHead(props: WriteSeoOptions & { locale: string }) {
+  const { title, canonical, names, properties } = resolveSeoHead(props)
   document.title = title
-  upsertMeta('meta[name="description"]', 'name', 'description', description)
-  upsertMeta('meta[name="robots"]', 'name', 'robots', robots)
-
+  for (const [name, content] of Object.entries(names)) upsertMeta(`meta[name="${name}"]`, 'name', name, content)
+  for (const [name, content] of Object.entries(properties)) upsertMeta(`meta[property="${name}"]`, 'property', name, content)
+  for (const name of ['og:image:width', 'og:image:height', 'og:locale:alternate']) {
+    if (!(name in properties)) document.head.querySelector(`meta[property="${name}"]`)?.remove()
+  }
   let canonicalLink = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
   if (canonical) {
     if (!canonicalLink) {
@@ -63,33 +90,7 @@ export function writeSeoHead(props: WriteSeoOptions & { locale: string }) {
       document.head.appendChild(canonicalLink)
     }
     canonicalLink.href = canonical
-  } else {
-    canonicalLink?.remove()
-  }
-
-  const ogLocale = locale.startsWith('en') ? 'en_US' : 'fa_IR'
-  upsertMeta('meta[property="og:title"]', 'property', 'og:title', title)
-  upsertMeta('meta[property="og:description"]', 'property', 'og:description', description)
-  upsertMeta('meta[property="og:url"]', 'property', 'og:url', pageUrl)
-  upsertMeta('meta[property="og:type"]', 'property', 'og:type', type)
-  upsertMeta('meta[property="og:image"]', 'property', 'og:image', image)
-  upsertMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', imageAlt)
-  upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', 'Vigo')
-  upsertMeta('meta[property="og:locale"]', 'property', 'og:locale', ogLocale)
-  upsertMeta('meta[property="og:locale:alternate"]', 'property', 'og:locale:alternate', ogLocale === 'fa_IR' ? 'en_US' : 'fa_IR')
-  if (isDefaultImage) {
-    upsertMeta('meta[property="og:image:width"]', 'property', 'og:image:width', '1200')
-    upsertMeta('meta[property="og:image:height"]', 'property', 'og:image:height', '630')
-  } else {
-    document.head.querySelector('meta[property="og:image:width"]')?.remove()
-    document.head.querySelector('meta[property="og:image:height"]')?.remove()
-  }
-
-  upsertMeta('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image')
-  upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', title)
-  upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description)
-  upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', image)
-  upsertMeta('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', imageAlt)
+  } else canonicalLink?.remove()
 
   // Reconcile the LCP image preload on every route so the static index.html hero
   // preload never leaks onto pages that use another (or no) LCP image.

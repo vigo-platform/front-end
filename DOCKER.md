@@ -30,7 +30,7 @@ docker compose -f compose.yml up -d --build
 
 The frontend is exposed on port `3001` by default. Set `FRONTEND_PORT` to change the host port.
 
-Nginx serves the Vite SPA and forwards requests under `/api/` to `http://gateway:8080` on the shared Docker network. The default empty `VITE_API_BASE_URL` makes the browser use same-origin API paths.
+The image now uses an unprivileged Node.js HTTP server on the same container port **8080**, serving Vite assets, rendering public coach/plan pages, and forwarding `/api/` to `http://gateway:8080` on the shared Docker network (the previous Nginx gateway contract). The existing browser API configuration remains unchanged. The Docker build does not need Chromium or a live backend. Home and coach application HTML are pre-rendered; authenticated workspaces remain CSR and noindex.
 
 ## Run the published image
 
@@ -53,3 +53,11 @@ The GitHub Actions workflow follows the Auth service release triggers:
 - Run **Docker Build & Push** manually. An empty tag publishes `sha-<short-sha>`; a supplied tag publishes that tag and `latest`.
 
 The workflow uses the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+
+## SSR and SEO
+
+No additional container, host Node installation, or database access is required. Public coach and plan HTML is generated on each request. The runtime sitemap has a 60-second default refresh interval. Missing public records return 404; temporary upstream outages return 503 without breaking the homepage or static assets.
+
+Existing settings (`VITE_API_BASE_URL`, `VITE_SITE_URL`, `FRONTEND_TAG`, `FRONTEND_PORT`, and `VIGO_DOCKER_NETWORK`) still work. Optional runtime container variables: `SSR_API_BASE_URL` (defaults to `http://gateway:8080`), `GATEWAY_URL` (same default), and `SITEMAP_TTL_MS` (defaults to 60000). No new settings are required for an existing deployment.
+
+Local production verification without Docker: `npm ci`, `npm run lint`, `npm run build`, `npm test`, `npm start`. The HTTP integration tests use a mock gateway; no production backend access is required.

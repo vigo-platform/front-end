@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { writeSeoHead, type PreloadImageOptions } from './head'
+import { SeoCaptureContext } from './seo-capture'
 
 export interface SeoProps {
   title: string
@@ -18,6 +19,8 @@ export interface SeoProps {
 export default function Seo(props: SeoProps) {
   const { i18n } = useTranslation()
   const locale = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'fa'
+  const capture = useContext(SeoCaptureContext)
+  capture?.({ ...props, locale })
   const jsonLdKey = props.jsonLd ? JSON.stringify(props.jsonLd) : ''
   const preloadKey = props.preloadImage ? JSON.stringify(props.preloadImage) : ''
 

@@ -8,7 +8,7 @@ import type {
 } from '../types/coach.types'
 
 
-function normalizeCoachProfile(data: unknown, fallbackCoachId = ''): CoachProfile {
+export function normalizeCoachProfile(data: unknown, fallbackCoachId = ''): CoachProfile {
   const raw = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
   const pick = (snake: string, camel: string) => raw[snake] ?? raw[camel]
   const stringValue = (snake: string, camel: string, fallback = ''): string =>

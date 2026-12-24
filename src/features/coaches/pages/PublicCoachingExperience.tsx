@@ -1,7 +1,7 @@
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination from '../../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -23,6 +23,7 @@ import Seo from '../../../shared/seo/Seo'
 import { coachMetaDescription, getRoutePolicy, planMetaDescription, ROBOTS_INDEX, ROBOTS_NOINDEX, ROBOTS_NOINDEX_FOLLOW } from '../../../shared/seo/site'
 import NotFoundPage from '../../../shared/pages/NotFoundPage'
 import { coachProfileJsonLd, directoryJsonLd, planServiceJsonLd } from '../../../shared/seo/structured-data'
+import { PublicDataContext, directoryPage, directoryPath } from '../../../shared/ssr/public-data'
 import './coaching.css'
 
 // Public API currently accepts only page/size. For an active search, load and
@@ -49,15 +50,24 @@ function createDirectoryLoader(search: string, specialty: string, locale: string
 function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }) {
   const { t, i18n } = useTranslation()
   const { coachId, planId } = useParams()
-  const { pathname } = useLocation()
+  const { pathname, search: locationSearch } = useLocation()
   const { isPreview } = useAuth()
   const pageSize = workspace ? 12 : 20
-  const [coach, setCoach] = useState<CoachProfile | null>(null)
-  const [plan, setPlan] = useState<CoachPublicPlanDetail | null>(null)
+  const requestedPage = !workspace && !coachId ? directoryPage(locationSearch) : 0
+  const boot = useContext(PublicDataContext)
+  const keyPath = coachId ? pathname : directoryPath(requestedPage)
+  const [seed] = useState(() => !workspace && boot?.path === keyPath ? boot : null)
+  const [seedLocation] = useState(() => pathname + locationSearch)
+  const directorySeed = seedLocation === pathname + locationSearch ? seed : null
+  const [coach, setCoach] = useState<CoachProfile | null>(seed?.coach ?? null)
+  const [plan, setPlan] = useState<CoachPublicPlanDetail | null>(seed?.plan ?? null)
   const searchInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [specialty, setSpecialty] = useState('')
-  const [requestState, setRequestState] = useState({ key: '', done: false, error: '', notFound: false })
+  const [requestState, setRequestState] = useState(() => ({
+    key: seed && coachId ? `${coachId}-${planId ?? ''}-0` : '',
+    done: Boolean(seed && coachId), error: seed?.error ?? '', notFound: seed?.status === 404,
+  }))
   const [retry, setRetry] = useState(0)
   const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
   const locale = fa ? 'fa-IR' : 'en-US'
@@ -70,23 +80,29 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     return () => window.clearTimeout(timer)
   }, [query])
   const directoryLoader = useMemo(() => createDirectoryLoader(search, specialty, locale, pageSize), [search, specialty, locale, pageSize])
-  const directory = usePaginatedQuery(directoryLoader, { enabled: !coachId, revision: retry })
+  const initialDirectory = directorySeed && directorySeed.path === keyPath && !search && !specialty && retry === 0 ? directorySeed : null
+  const directory = usePaginatedQuery(directoryLoader, {
+    enabled: !coachId, revision: retry,
+    initialPage: search || specialty ? 0 : requestedPage,
+    initialData: initialDirectory?.directory, initialError: initialDirectory?.error,
+  })
   const page = directory.data
   const invalidPublicRoute = !workspace && getRoutePolicy(pathname).kind === 'not-found'
   const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${retry}`
   const loading = !coachId ? directory.loading : requestState.key !== requestKey || !requestState.done
-  const error = !coachId ? (directory.error ? getUserErrorMessage(directory.error, t, 'errors.loadCoaches') : '') : requestState.key === requestKey ? requestState.error : ''
+  const error = !coachId ? (directory.error ? getUserErrorMessage(directory.error, t, 'errors.loadCoaches') : '') : requestState.key === requestKey ? (seed?.path === pathname && retry === 0 && seed.error ? t(requestState.notFound ? 'publicPlan.notFound' : 'errors.loadCoachProfile') : requestState.error) : ''
 
   useEffect(() => {
     if (!coachId || invalidPublicRoute) return
+    if (seed?.path === pathname && retry === 0 && requestState.key === requestKey && requestState.done) return
     let active = true
     const controller = new AbortController()
     const finish = (errorMessage = '', notFound = false) => { if (active && !controller.signal.aborted) setRequestState({ key: requestKey, done: true, error: errorMessage, notFound }) }
     const isMissing = (err: unknown) => err instanceof ApiError && err.status === 404
     if (!planId) coachService.getProfile(coachId, controller.signal).then(result => { if (active) setCoach(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile'), isMissing(err)))
-    else planService.getPublicPlan(coachId, planId, controller.signal).then(result => { if (active) setPlan(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'publicPlan.loadError'), isMissing(err)))
+    else Promise.all([planService.getPublicPlan(coachId, planId, controller.signal), coachService.getProfile(coachId, controller.signal)]).then(([result, profile]) => { if (active) { setPlan(result); setCoach(profile) }; finish() }).catch(err => finish(getUserErrorMessage(err, t, 'publicPlan.loadError'), isMissing(err)))
     return () => { active = false; controller.abort() }
-  }, [coachId, planId, retry, t, requestKey, invalidPublicRoute])
+  }, [coachId, planId, retry, t, requestKey, invalidPublicRoute, pathname, seed]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0) }, [coachId, planId])
   const visible = page?.content ?? []
   const specialties = [...new Set([...(specialty ? [specialty] : []), ...visible.flatMap(item => item.specialties ?? []).filter(Boolean)])]
@@ -104,10 +120,10 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const planLoaded = Boolean(planId && currentRequestDone && !detailFailed && plan && Number(plan.id) === Number(planId) && Number(plan.coach_id) === Number(coachId))
   const detailRobots = workspace
     ? ROBOTS_NOINDEX
-    : detailFailed
+    : detailNotFound
       ? ROBOTS_NOINDEX_FOLLOW
       : ROBOTS_INDEX
-  const directorySeoPath = workspace ? pathname : publicCoachesPath
+  const directorySeoPath = workspace ? pathname : directoryPath(requestedPage)
   const coachSeoPath = workspace ? pathname : `${publicCoachesPath}/${canonicalCoachParam}`
   const planSeoPath = workspace ? pathname : `${publicCoachesPath}/${canonicalCoachParam}/plans/${canonicalPlanParam}`
   const seoProps = !coachId
@@ -118,10 +134,10 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
           'مربیان ویگو را بر اساس تخصص، سابقه و هزینه پلن مقایسه کنید، پروفایل مربی را ببینید و برنامه مربیگری مناسب خود را انتخاب کنید.',
         ),
         path: directorySeoPath,
-        canonical: workspace ? null : directorySeoPath,
-        robots: workspace ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+        canonical: workspace || directorySeed?.status === 404 ? null : directorySeoPath,
+        robots: workspace || directorySeed?.status === 404 ? ROBOTS_NOINDEX : ROBOTS_INDEX,
         jsonLd: !workspace && page && !search && !specialty
-          ? directoryJsonLd(page.content.map(item => ({ coachId: item.coachId, displayName: item.displayName })), fa)
+          ? directoryJsonLd(page.content.map(item => ({ coachId: item.coachId, displayName: item.displayName })), fa, directorySeoPath)
           : null,
       }
     : planId
@@ -132,13 +148,13 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
             path: planSeoPath,
             canonical: workspace ? null : planSeoPath,
             robots: workspace ? ROBOTS_NOINDEX : ROBOTS_INDEX,
-            jsonLd: planServiceJsonLd(plan, plan.id, coach?.display_name ?? null, String(coachId), fa),
+            jsonLd: workspace ? null : planServiceJsonLd(plan, plan.id, coach && Number(coach.coach_id) === Number(coachId) ? coach.display_name : null, String(canonicalCoachParam), fa),
           }
         : {
             title: tr('Coaching plan details | Vigo', 'جزئیات پلن مربیگری | ویگو'),
             description: tr('Coaching plan details, included services and pricing on Vigo.', 'مشخصات، خدمات، مدت و هزینه پلن مربیگری در ویگو.'),
             path: planSeoPath,
-            canonical: workspace ? null : planSeoPath,
+            canonical: workspace || detailNotFound ? null : planSeoPath,
             robots: detailRobots,
             jsonLd: null,
           }
@@ -154,13 +170,13 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
               : tr('Vigo coach profile', 'پروفایل مربی در ویگو'),
             type: 'profile' as const,
             robots: workspace ? ROBOTS_NOINDEX : ROBOTS_INDEX,
-            jsonLd: coachProfileJsonLd(coach, fa),
+            jsonLd: workspace ? null : coachProfileJsonLd({ ...coach, avatar_url: getAvatarUrl(coach.avatar_url) }, fa),
           }
         : {
             title: tr('Coach profile | Vigo', 'پروفایل مربی | ویگو'),
             description: tr('View the coach profile, specialties and training plans on Vigo.', 'مشاهده پروفایل، تخصص‌ها و پلن‌های مربیگری در ویگو.'),
             path: coachSeoPath,
-            canonical: workspace ? null : coachSeoPath,
+            canonical: workspace || detailNotFound ? null : coachSeoPath,
             robots: detailRobots,
             jsonLd: null,
           }
@@ -255,7 +271,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
             )}
 
             </PaginatedContent>
-            {page && <Pagination page={directory.page} totalPages={directory.totalPages} range={directory.range} pendingPage={directory.pendingPage} onPageChange={directory.goTo} error={error} onRetry={directory.retry}/>}
+            {page && <Pagination page={directory.page} totalPages={directory.totalPages} range={directory.range} pendingPage={directory.pendingPage} onPageChange={directory.goTo} pageHref={!workspace && !search && !specialty ? directoryPath : undefined} error={error} onRetry={directory.retry}/>}
           </section>
         </>
       ) : planId ? (
@@ -277,6 +293,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     : <CoachPublicLayout title={pageTitle} wide>{experience}</CoachPublicLayout>
 
   if (invalidPublicRoute) return <NotFoundPage />
+  if (!coachId && directorySeed?.status === 404) return <><Seo {...seoProps} /><NotFoundPage /></>
 
   return (
     <>

@@ -1,0 +1,12 @@
+import fs from 'node:fs/promises'
+import { renderDocument } from '../dist-server/entry-server.js'
+
+const template = await fs.readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+const dir = new URL('../dist-server/static/', import.meta.url)
+await fs.mkdir(dir, { recursive: true })
+for (const [path, name] of [['/', 'home.html'], ['/coaches/apply', 'apply.html']]) {
+  const html = await renderDocument(template, path, { path, status: 200 })
+  if (!/<h1\b/.test(html) || !html.includes('rel="canonical"') || !html.includes('id="vigo-public-data"')) throw new Error(`Invalid static output: ${path}`)
+  await fs.writeFile(new URL(name, dir), html)
+}
+console.log('[seo] Static public pages rendered without Backend or Chromium.')

@@ -45,7 +45,9 @@ export function normalizePathname(pathname: string): string {
 }
 
 export function canonicalUrl(pathname: string): string {
-  return `${SITE_URL}${normalizePathname(pathname)}`
+  const path = normalizePathname(pathname)
+  const page = path === '/coaches' ? new URLSearchParams(pathname.split('?')[1]?.split('#')[0]).get('page') : null
+  return `${SITE_URL}${path}${page && /^[1-9]\d*$/.test(page) && Number.isSafeInteger(Number(page)) && Number(page) > 1 ? `?page=${Number(page)}` : ''}`
 }
 
 export function toAbsoluteUrl(value?: string | null, fallback = DEFAULT_OG_IMAGE): string {
@@ -97,7 +99,8 @@ const NOINDEX_FOLLOW_AUTH_PATHS = new Set([
 ])
 
 const PRIVATE_EXACT_PATHS = new Set(['/dashboard', '/profile', '/coach', '/admin', '/athlete'])
-const PRIVATE_PREFIXES = ['/dashboard/', '/profile/', '/coach/', '/admin/', '/athlete/', '/workouts', '/_preview']
+const PRIVATE_PREFIXES = ['/dashboard/', '/profile/', '/coach/', '/admin/', '/athlete/', '/workouts/', '/_preview/']
+const validId = (id: string) => /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0
 
 export function getRoutePolicy(pathname: string): RoutePolicy {
   const path = normalizePathname(pathname)
@@ -108,7 +111,7 @@ export function getRoutePolicy(pathname: string): RoutePolicy {
   const planMatch = /^\/coaches\/([^/]+)\/plans\/([^/]+)$/.exec(path)
   if (planMatch) {
     const [, coachId, planId] = planMatch
-    const valid = /^\d+$/.test(coachId) && /^\d+$/.test(planId)
+    const valid = validId(coachId) && validId(planId)
     return valid
       ? { kind: 'plan', indexable: true, canonicalPath: `/coaches/${coachId}/plans/${planId}`, coachId, planId }
       : { kind: 'not-found', indexable: false, canonicalPath: null }
@@ -117,7 +120,7 @@ export function getRoutePolicy(pathname: string): RoutePolicy {
   const coachMatch = /^\/coaches\/([^/]+)$/.exec(path)
   if (coachMatch) {
     const coachId = coachMatch[1]
-    return /^\d+$/.test(coachId)
+    return validId(coachId)
       ? { kind: 'coach', indexable: true, canonicalPath: `/coaches/${coachId}`, coachId }
       : { kind: 'not-found', indexable: false, canonicalPath: null }
   }

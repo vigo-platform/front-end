@@ -2335,15 +2335,19 @@ const resources = {
 } as const
 
 const syncDocumentLanguage = (language: string) => {
+  if (typeof document === 'undefined') return
   const locale = language === 'fa' ? 'fa' : 'en'
   document.documentElement.lang = locale
   document.documentElement.dir = locale === 'fa' ? 'rtl' : 'ltr'
 }
 
+const hydrating = typeof document === 'undefined' || Boolean(document.getElementById('vigo-public-data'))
+if (!hydrating) i18n.use(LanguageDetector)
 i18n
-  .use(LanguageDetector)
   .use(initReactI18next)
   .init({
+    ...(hydrating ? { lng: 'fa' } : {}),
+    initAsync: false,
     resources,
     fallbackLng: 'fa',
     supportedLngs: ['en', 'fa'],
@@ -2361,6 +2365,11 @@ i18n
 registerAthleteManagement(i18n)
 registerAssessmentCopy(i18n)
 syncDocumentLanguage(i18n.resolvedLanguage || i18n.language || 'fa')
-i18n.on('languageChanged', syncDocumentLanguage)
+i18n.on('languageChanged', language => {
+  syncDocumentLanguage(language)
+  if (typeof window !== 'undefined') {
+    try { localStorage.setItem('vigo-language', language) } catch { /* Optional storage */ }
+  }
+})
 
 export default i18n
