@@ -25,9 +25,12 @@ export class PagedQuery<T extends PageResult> {
   private request?: AbortController
   private state: PageSnapshot<T>
   private load: PageLoader<T>
-  constructor(load: PageLoader<T>, enabled = true) {
+  constructor(load: PageLoader<T>, enabled = true, initialPage = 0, initialData?: T, initialError?: unknown) {
     this.load = load
-    this.state = { loading: enabled, pendingPage: enabled ? 0 : null, error: null, failedPage: null }
+    if (initialData) this.cache.set(initialData.page, initialData)
+    this.state = initialData ? { data: initialData, loading: false, pendingPage: null, error: null, failedPage: null }
+      : initialError ? { loading: false, pendingPage: null, error: initialError, failedPage: initialPage }
+        : { loading: enabled, pendingPage: enabled ? initialPage : null, error: null, failedPage: null }
   }
   getSnapshot = () => this.state
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }

@@ -11,12 +11,17 @@ function readStoredTheme(): ThemePreference {
 }
 
 function getSystemTheme(): ResolvedTheme {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemePreference>(readStoredTheme)
-  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme)
+export function ThemeProvider({ children, hydrating = false }: { children: ReactNode; hydrating?: boolean }) {
+  const [theme, setThemeState] = useState<ThemePreference>(() => hydrating ? 'light' : readStoredTheme())
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => hydrating ? 'light' : getSystemTheme())
+  useEffect(() => {
+    // The browser preference must be read after the initial hydration render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (hydrating) { setThemeState(readStoredTheme()); setSystemTheme(getSystemTheme()) }
+  }, [hydrating])
 
   const setTheme = useCallback((nextTheme: ThemePreference) => {
     setThemeState(nextTheme)

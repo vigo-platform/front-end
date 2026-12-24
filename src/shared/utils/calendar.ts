@@ -43,7 +43,7 @@ function jalCal(jy: number) {
   let leapJ = -14
   let jp: number = JALALI_BREAKS[0]
   let jump = 0
-  let jm = jp
+  let jm: number
 
   for (let i = 1; i < JALALI_BREAKS.length; i += 1) {
     jm = JALALI_BREAKS[i]

@@ -6,6 +6,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+        VITE_SITE_URL: ${VITE_SITE_URL:-https://vigoapp.ir}
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-3001}:8080"

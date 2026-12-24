@@ -14,3 +14,6 @@
 !.env.example
 *.pem
 *.key
+
+# SSR build output
+dist-server

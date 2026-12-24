@@ -36,3 +36,6 @@ dist-ssr
 
 # Original artwork (optimized assets live in public/images)
 /generated_images/
+
+# SSR build output
+dist-server

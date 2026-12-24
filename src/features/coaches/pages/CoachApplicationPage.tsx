@@ -270,7 +270,7 @@ function CoachApplicationPage() {
           <section role="status" className={panelClass + ' mx-auto max-w-2xl p-6 text-center sm:p-10'}>
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-surface text-3xl text-success-fg">✓</div>
             <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-success-fg">{t('ui.Application received')}</p>
-            <h2 className="mt-3 text-2xl font-bold text-fg">{t('ui.Thank you for applying')}</h2>
+            <h1 className="mt-3 text-2xl font-bold text-fg">{t('ui.Thank you for applying')}</h1>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-fg-secondary">{t('ui.We have received your application. Keep your lookup token to check its status later.')}</p>
             <div className="mt-6 rounded-2xl border border-border-default bg-surface-muted p-4 text-start">
               <p className="text-xs text-fg-muted">{t('ui.Application ID')}</p>
@@ -290,7 +290,7 @@ function CoachApplicationPage() {
               <div className="relative">
                 <img src="/vigo-logo.svg" className="w-20 vigo-logo" alt="Vigo" />
                 <p className="mt-10 text-xs font-bold uppercase tracking-[0.18em] text-brand">{t('ui.COACH APPLICATION')}</p>
-                <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg">{t('ui.Join the Vigo coaching team')}</h2>
+                <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-fg">{t('ui.Join the Vigo coaching team')}</h1>
                 <p className="mt-4 text-sm leading-7 text-fg-secondary">{t('ui.Share your expertise with athletes ready to change.')}</p>
                 <div className="mt-9 space-y-4">
                   {steps.map((item, index) => (

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import Spinner from '../shared/components/feedback/Spinner'
 import PreviewWorkspaceRoute from '../features/auth/components/PreviewWorkspaceRoute'
 import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFallback'
+import NotFoundPage from '../shared/pages/NotFoundPage'
 
 // Keep route screens in separate chunks and download each screen only when needed.
 const CoachWorkspacePage = lazy(() => import('../features/coaches/pages/CoachWorkspacePage'))
@@ -16,11 +17,11 @@ const ExerciseLibraryPage = lazy(() => import('../features/workouts/pages/Exerci
 const WorkoutBuilderPage = lazy(() => import('../features/workouts/pages/WorkoutBuilderPage'))
 const CoachWorkoutsPage = lazy(() => import('../features/workouts/pages/CoachWorkoutsPage'))
 const AthleteDashboardPage = lazy(() => import('../features/athlete-workouts/pages/AthleteDashboardPage'))
-const CoachDirectoryPage = lazy(() => import('../features/coaches/pages/CoachDirectoryPage'))
-const CoachProfilePage = lazy(() => import('../features/coaches/pages/CoachProfilePage'))
-const CoachPlanDetailPage = lazy(() => import('../features/coaches/pages/CoachPlanDetailPage'))
-const CoachApplicationPage = lazy(() => import('../features/coaches/pages/CoachApplicationPage'))
-const PublicLandingPage = lazy(() => import('../features/landing/pages/PublicLandingPage'))
+import CoachDirectoryPage from '../features/coaches/pages/CoachDirectoryPage'
+import CoachProfilePage from '../features/coaches/pages/CoachProfilePage'
+import CoachPlanDetailPage from '../features/coaches/pages/CoachPlanDetailPage'
+import CoachApplicationPage from '../features/coaches/pages/CoachApplicationPage'
+import PublicLandingPage from '../features/landing/pages/PublicLandingPage'
 const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage'))
 const ForgotPasswordPage = lazy(() => import('../features/auth/pages/ForgotPasswordPage'))
@@ -38,8 +39,6 @@ function PublicOnly({ children }: { children: ReactNode }) {
 }
 
 function RootRoute() {
-  const { isInitializing } = useAuth()
-  if (isInitializing) return <RouteLoadingFallback />
   return <PublicLandingPage />
 }
 
@@ -164,7 +163,7 @@ function AppRouter() {
         <Route path="/coach/workouts" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkoutsPage /></RequireAuth>} />
         <Route path="/coach/workouts/new" element={<RequireAuth allowedRoles={['COACH']}><WorkoutBuilderPage /></RequireAuth>} />
         <Route path="/account-suspended" element={<AccountSuspendedPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   )
