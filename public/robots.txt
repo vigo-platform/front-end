@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+
+# Private workspaces and personal account routes (also guarded by client-side noindex and auth).
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /profile/
+Disallow: /athlete/
+Disallow: /athlete$
+Disallow: /coach/
+Disallow: /coach$
+Disallow: /admin/
+Disallow: /admin$
+Disallow: /workouts
+Disallow: /_preview/
+Disallow: /accept-invitation
+Disallow: /register/invitation
+Disallow: /account-suspended
+
+Sitemap: https://vigoapp.ir/sitemap.xml

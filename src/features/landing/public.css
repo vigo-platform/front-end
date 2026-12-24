@@ -125,7 +125,7 @@
   background: var(--banner-surface);
   color: var(--foreground);
 }
-.coach-application aside h2 { font-weight: 850; font-size: clamp(28px, 3vw, 42px); line-height: 1.35; }
+.coach-application aside h1 { font-weight: 850; font-size: clamp(28px, 3vw, 42px); line-height: 1.35; }
 .coach-application aside .text-brand { color: var(--accent-ink); }
 .coach-application button[type='submit'] { border-radius: 12px; }
 .coach-application:dir(rtl) [aria-hidden='true'] { display: inline-flex; scale: -1 1; }

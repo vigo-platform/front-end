@@ -3,7 +3,7 @@ import Pagination from '../../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { VigoTrack } from '../../../shared/components/ui/VigoTrace'
 import CoachPublicLayout from '../components/CoachPublicLayout'
@@ -15,9 +15,14 @@ import { formatNumber } from '../utils/public-plan-format'
 import type { CoachDirectoryPage as CoachPage, CoachProfile, CoachPublicPlanDetail, CoachPublicPlanSummary, CoachPlanField } from '../types/coach.types'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { ApiError } from '../../../shared/api/client'
 import { CoachProfileSkeleton } from '../../../shared/components/feedback/LoadingStates'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 import PurchasePlanAction from '../../purchases/components/PurchasePlanAction'
+import Seo from '../../../shared/seo/Seo'
+import { coachMetaDescription, getRoutePolicy, planMetaDescription, ROBOTS_INDEX, ROBOTS_NOINDEX, ROBOTS_NOINDEX_FOLLOW } from '../../../shared/seo/site'
+import NotFoundPage from '../../../shared/pages/NotFoundPage'
+import { coachProfileJsonLd, directoryJsonLd, planServiceJsonLd } from '../../../shared/seo/structured-data'
 import './coaching.css'
 
 // Public API currently accepts only page/size. For an active search, load and
@@ -44,6 +49,7 @@ function createDirectoryLoader(search: string, specialty: string, locale: string
 function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }) {
   const { t, i18n } = useTranslation()
   const { coachId, planId } = useParams()
+  const { pathname } = useLocation()
   const { isPreview } = useAuth()
   const pageSize = workspace ? 12 : 20
   const [coach, setCoach] = useState<CoachProfile | null>(null)
@@ -51,7 +57,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const searchInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [specialty, setSpecialty] = useState('')
-  const [requestState, setRequestState] = useState({ key: '', done: false, error: '' })
+  const [requestState, setRequestState] = useState({ key: '', done: false, error: '', notFound: false })
   const [retry, setRetry] = useState(0)
   const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
   const locale = fa ? 'fa-IR' : 'en-US'
@@ -66,25 +72,98 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const directoryLoader = useMemo(() => createDirectoryLoader(search, specialty, locale, pageSize), [search, specialty, locale, pageSize])
   const directory = usePaginatedQuery(directoryLoader, { enabled: !coachId, revision: retry })
   const page = directory.data
+  const invalidPublicRoute = !workspace && getRoutePolicy(pathname).kind === 'not-found'
   const requestKey = `${coachId ?? 'directory'}-${planId ?? ''}-${retry}`
   const loading = !coachId ? directory.loading : requestState.key !== requestKey || !requestState.done
   const error = !coachId ? (directory.error ? getUserErrorMessage(directory.error, t, 'errors.loadCoaches') : '') : requestState.key === requestKey ? requestState.error : ''
 
   useEffect(() => {
-    if (!coachId) return
+    if (!coachId || invalidPublicRoute) return
     let active = true
     const controller = new AbortController()
-    const finish = (errorMessage = '') => { if (active && !controller.signal.aborted) setRequestState({ key: requestKey, done: true, error: errorMessage }) }
-    if (!planId) coachService.getProfile(coachId, controller.signal).then(result => { if (active) setCoach(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile')))
-    else planService.getPublicPlan(coachId, planId, controller.signal).then(result => { if (active) setPlan(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'publicPlan.loadError')))
+    const finish = (errorMessage = '', notFound = false) => { if (active && !controller.signal.aborted) setRequestState({ key: requestKey, done: true, error: errorMessage, notFound }) }
+    const isMissing = (err: unknown) => err instanceof ApiError && err.status === 404
+    if (!planId) coachService.getProfile(coachId, controller.signal).then(result => { if (active) setCoach(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'errors.loadCoachProfile'), isMissing(err)))
+    else planService.getPublicPlan(coachId, planId, controller.signal).then(result => { if (active) setPlan(result); finish() }).catch(err => finish(getUserErrorMessage(err, t, 'publicPlan.loadError'), isMissing(err)))
     return () => { active = false; controller.abort() }
-  }, [coachId, planId, retry, t, requestKey])
+  }, [coachId, planId, retry, t, requestKey, invalidPublicRoute])
   useEffect(() => { window.scrollTo(0, 0) }, [coachId, planId])
   const visible = page?.content ?? []
   const specialties = [...new Set([...(specialty ? [specialty] : []), ...visible.flatMap(item => item.specialties ?? []).filter(Boolean)])]
 
   const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
   const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
+
+  const publicCoachesPath = '/coaches'
+  const currentRequestDone = requestState.key === requestKey && requestState.done
+  const detailFailed = currentRequestDone && Boolean(requestState.error)
+  const detailNotFound = currentRequestDone && requestState.notFound
+  const canonicalCoachParam = coachId && /^\d+$/.test(coachId) ? String(Number(coachId)) : coachId
+  const canonicalPlanParam = planId && /^\d+$/.test(planId) ? String(Number(planId)) : planId
+  const coachLoaded = Boolean(!planId && currentRequestDone && !detailFailed && coach && Number(coach.coach_id) === Number(coachId))
+  const planLoaded = Boolean(planId && currentRequestDone && !detailFailed && plan && Number(plan.id) === Number(planId) && Number(plan.coach_id) === Number(coachId))
+  const detailRobots = workspace
+    ? ROBOTS_NOINDEX
+    : detailFailed
+      ? ROBOTS_NOINDEX_FOLLOW
+      : ROBOTS_INDEX
+  const directorySeoPath = workspace ? pathname : publicCoachesPath
+  const coachSeoPath = workspace ? pathname : `${publicCoachesPath}/${canonicalCoachParam}`
+  const planSeoPath = workspace ? pathname : `${publicCoachesPath}/${canonicalCoachParam}/plans/${canonicalPlanParam}`
+  const seoProps = !coachId
+    ? {
+        title: tr('Find a coach and training plans | Vigo', 'فهرست مربیان و پلن‌های تمرینی | ویگو'),
+        description: tr(
+          'Compare Vigo coaches by specialty, experience and plan price. Browse coach profiles and choose the training plan that fits your goals.',
+          'مربیان ویگو را بر اساس تخصص، سابقه و هزینه پلن مقایسه کنید، پروفایل مربی را ببینید و برنامه مربیگری مناسب خود را انتخاب کنید.',
+        ),
+        path: directorySeoPath,
+        canonical: workspace ? null : directorySeoPath,
+        robots: workspace ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+        jsonLd: !workspace && page && !search && !specialty
+          ? directoryJsonLd(page.content.map(item => ({ coachId: item.coachId, displayName: item.displayName })), fa)
+          : null,
+      }
+    : planId
+      ? planLoaded && plan
+        ? {
+            title: `${plan.title} | ${tr('Vigo coaching plan', 'پلن مربیگری ویگو')}`,
+            description: planMetaDescription(plan, fa),
+            path: planSeoPath,
+            canonical: workspace ? null : planSeoPath,
+            robots: workspace ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+            jsonLd: planServiceJsonLd(plan, plan.id, coach?.display_name ?? null, String(coachId), fa),
+          }
+        : {
+            title: tr('Coaching plan details | Vigo', 'جزئیات پلن مربیگری | ویگو'),
+            description: tr('Coaching plan details, included services and pricing on Vigo.', 'مشخصات، خدمات، مدت و هزینه پلن مربیگری در ویگو.'),
+            path: planSeoPath,
+            canonical: workspace ? null : planSeoPath,
+            robots: detailRobots,
+            jsonLd: null,
+          }
+      : coachLoaded && coach
+        ? {
+            title: `${coach.display_name || tr('Coach', 'مربی')} | ${tr('Coach profile on Vigo', 'پروفایل مربی در ویگو')}`,
+            description: coachMetaDescription(coach, fa),
+            path: coachSeoPath,
+            canonical: workspace ? null : `/coaches/${coach.coach_id || canonicalCoachParam}`,
+            image: getAvatarUrl(coach.avatar_url),
+            imageAlt: coach.display_name
+              ? `${coach.display_name} — ${tr('Vigo coach', 'مربی ویگو')}`
+              : tr('Vigo coach profile', 'پروفایل مربی در ویگو'),
+            type: 'profile' as const,
+            robots: workspace ? ROBOTS_NOINDEX : ROBOTS_INDEX,
+            jsonLd: coachProfileJsonLd(coach, fa),
+          }
+        : {
+            title: tr('Coach profile | Vigo', 'پروفایل مربی | ویگو'),
+            description: tr('View the coach profile, specialties and training plans on Vigo.', 'مشاهده پروفایل، تخصص‌ها و پلن‌های مربیگری در ویگو.'),
+            path: coachSeoPath,
+            canonical: workspace ? null : coachSeoPath,
+            robots: detailRobots,
+            jsonLd: null,
+          }
 
   const Container = workspace ? 'div' : 'main'
   const experience = (
@@ -154,12 +233,13 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
               </div>
             ) : visible.length > 0 ? (
               <div className="coach-grid">
-                {visible.map(item => (
+                {visible.map((item, index) => (
                   <DirectoryCoachCard
                     key={item.coachId}
                     coach={item}
                     locale={locale}
                     coachesPath={coachesPath}
+                    priorityImage={index < 2}
                   />
                 ))}
               </div>
@@ -181,20 +261,29 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
       ) : planId ? (
         <>
           <Link to={`${coachesPath}/${coachId}`} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coach', 'بازگشت به مربی')}</Link>
-          {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} isPreview={isPreview ?? false} /> : null}
+          {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} notFound={detailNotFound} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} isPreview={isPreview ?? false} /> : null}
         </>
       ) : (
         <>
           <Link to={coachesPath} className={`${outline} coach-back-link`}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coaches', 'بازگشت به مربیان')}</Link>
-          {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
+          {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} notFound={detailNotFound} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
         </>
       )}
       {!workspace && <footer className="directory-footer"><span>VIGO · Coaching</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>}
     </Container>
   )
-  return workspace
+  const layout = workspace
     ? <AthleteWorkspaceShell active="coaches"><div className="coach-public-design">{experience}</div></AthleteWorkspaceShell>
     : <CoachPublicLayout title={pageTitle} wide>{experience}</CoachPublicLayout>
+
+  if (invalidPublicRoute) return <NotFoundPage />
+
+  return (
+    <>
+      <Seo {...seoProps} />
+      {layout}
+    </>
+  )
 }
 
 type Translate = (en: string, fa: string) => string
@@ -229,9 +318,9 @@ const tones = {
 }
 const tile = 'min-w-0 rounded-2xl border'
 
-function Photo({ src, alt, className, fallback }: { src?: string | null; alt: string; className?: string; fallback: ReactNode }) {
+function Photo({ src, alt, className, fallback, loading, decoding, fetchPriority }: { src?: string | null; alt: string; className?: string; fallback: ReactNode; loading?: 'lazy' | 'eager'; decoding?: 'async' | 'sync'; fetchPriority?: 'high' | 'low' | 'auto' }) {
   const [failed, setFailed] = useState<string | null>(null)
-  return src && failed !== src ? <img className={className} src={src} alt={alt} onError={() => setFailed(src)} /> : <>{fallback}</>
+  return src && failed !== src ? <img className={className} src={src} alt={alt} loading={loading} decoding={decoding} fetchPriority={fetchPriority} onError={() => setFailed(src)} /> : <>{fallback}</>
 }
 
 function Block({ tone = 'plain', className = '', title, children }: { tone?: keyof typeof tones; className?: string; title?: string; children: ReactNode }) {
@@ -240,7 +329,7 @@ function Block({ tone = 'plain', className = '', title, children }: { tone?: key
   </section>
 }
 
-function CoachPhoto({ coach, className }: { coach: CoachProfile | CoachPage['content'][number]; className: string }) {
+function CoachPhoto({ coach, className, priority = false }: { coach: CoachProfile | CoachPage['content'][number]; className: string; priority?: boolean }) {
   const name = 'display_name' in coach ? coach.display_name : coach.displayName
   const directoryCoach = 'coachId' in coach ? coach : null
   const coachId = directoryCoach?.coachId
@@ -258,7 +347,7 @@ function CoachPhoto({ coach, className }: { coach: CoachProfile | CoachPage['con
     : (coach as CoachProfile).avatar_url
   const initials = (name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
   return <div className={`relative overflow-hidden bg-surface-muted text-fg ${className}`}>
-    <Photo src={getAvatarUrl(avatar)} alt="" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>} />
+    <Photo src={getAvatarUrl(avatar)} alt={name || 'Vigo coach'} loading={priority ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>} />
   </div>
 }
 
@@ -297,7 +386,7 @@ function OfferBadges({ plan, tr, locale }: { plan: CoachPublicPlanSummary | Coac
   </div>
 }
 
-function DirectoryCoachCard({ coach, locale, coachesPath }: { coach: CoachPage['content'][number]; locale: string; coachesPath: string }) {
+function DirectoryCoachCard({ coach, locale, coachesPath, priorityImage }: { coach: CoachPage['content'][number]; locale: string; coachesPath: string; priorityImage: boolean }) {
   const { t } = useTranslation()
   const name = coach.displayName?.trim() || (locale === 'fa-IR' ? 'مربی ویگو' : 'Vigo coach')
   const price = coach.price ?? coach.minPlanPrice
@@ -307,7 +396,7 @@ function DirectoryCoachCard({ coach, locale, coachesPath }: { coach: CoachPage['
   return (
     <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('common.viewProfile')}: ${name}`}>
       <div className="coach-image">
-        <CoachPhoto coach={coach} className="coach-photo-fill" />
+        <CoachPhoto coach={coach} className="coach-photo-fill" priority={priorityImage} />
         {coach.has_active_plan && (
           <span className="coach-plan-status">{t('coachDirectory.activePlan')}</span>
         )}
@@ -397,6 +486,9 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
         <Photo
           src={getAvatarUrl(coach.avatar_url)}
           alt={coach.display_name || tr('Coach', 'مربی')}
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
           className="profile-coach-image"
           fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>}
         />
@@ -526,8 +618,8 @@ function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDet
   </div>
 }
 
-function ErrorPanel({ message, retry, tr }: { message: string; retry: ReactNode; tr: Translate }) {
-  return <section role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-6 text-sm text-danger-fg"><h2 className="font-extrabold">{tr('Could not load these details.', 'بارگیری جزئیات انجام نشد.')}</h2><p className="mt-2">{message}</p>{retry}</section>
+function ErrorPanel({ message, retry, tr, notFound = false }: { message: string; retry: ReactNode; tr: Translate; notFound?: boolean }) {
+  return <section role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-6 text-sm text-danger-fg"><h1 className="font-extrabold">{notFound ? tr('This page could not be found', 'صفحه موردنظر پیدا نشد') : tr('Could not load these details.', 'بارگیری جزئیات انجام نشد.')}</h1><p className="mt-2">{message}</p>{notFound ? null : retry}</section>
 }
 
 export default PublicCoachingExperience

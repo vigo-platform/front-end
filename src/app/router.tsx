@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import Spinner from '../shared/components/feedback/Spinner'
 import PreviewWorkspaceRoute from '../features/auth/components/PreviewWorkspaceRoute'
 import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFallback'
+import NotFoundPage from '../shared/pages/NotFoundPage'
 
 // Keep route screens in separate chunks and download each screen only when needed.
 const CoachWorkspacePage = lazy(() => import('../features/coaches/pages/CoachWorkspacePage'))
@@ -164,7 +165,7 @@ function AppRouter() {
         <Route path="/coach/workouts" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkoutsPage /></RequireAuth>} />
         <Route path="/coach/workouts/new" element={<RequireAuth allowedRoles={['COACH']}><WorkoutBuilderPage /></RequireAuth>} />
         <Route path="/account-suspended" element={<AccountSuspendedPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   )

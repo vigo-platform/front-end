@@ -2,6 +2,10 @@
 
 FROM node:22-alpine AS builder
 
+# Chromium is used only in the build stage to pre-render public routes into static HTML.
+# The final nginx image stays lightweight and contains no browser or Node runtime.
+RUN apk add --no-cache chromium
+
 WORKDIR /app
 
 COPY package*.json ./
@@ -11,6 +15,15 @@ COPY . .
 
 ARG VITE_API_BASE_URL=""
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+
+ARG VITE_SITE_URL="https://vigoapp.ir"
+ENV VITE_SITE_URL=${VITE_SITE_URL}
+
+ARG PRERENDER_API_BASE_URL=""
+ENV PRERENDER_API_BASE_URL=${PRERENDER_API_BASE_URL}
+
+ENV CHROME_PATH=/usr/bin/chromium-browser
+ENV PRERENDER_REQUIRED=1
 
 RUN npm run build
 

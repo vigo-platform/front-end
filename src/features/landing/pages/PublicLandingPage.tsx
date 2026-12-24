@@ -9,6 +9,7 @@ import { HeroContours, VigoTrack } from '../../../shared/components/ui/VigoTrace
 import BrandMark from '../components/BrandMark'
 import PublicNavbar from '../components/PublicNavbar'
 import { athleteSteps, coachFeatures, coachIntro, slides } from '../data/landingContent'
+import { getHeroImageSources, TRAINING_FEEDBACK_SOURCES } from '../data/heroImages'
 import { useSlideRotation } from './useSlideRotation'
 import { moveSlide } from './slideCountdown'
 import './landing.css'
@@ -66,15 +67,24 @@ function PublicLandingPage() {
         >
           <div className="hero-background" aria-hidden="true">
             <div className="hero-photos">
-              {slides.map((slide, i) => <img
-                key={slide.id}
-                className="hero-art"
-                data-active={i === index}
-                src={slide.image}
-                style={{ objectPosition: slide.position }}
-                fetchPriority={i === 0 ? 'high' : 'low'}
-                alt=""
-              />)}
+              {slides.map((slide, i) => {
+                const sources = getHeroImageSources(slide.image)
+                return <img
+                  key={slide.id}
+                  className="hero-art"
+                  data-active={i === index}
+                  src={slide.image}
+                  srcSet={sources.srcSet || undefined}
+                  sizes={sources.sizes}
+                  width={sources.width}
+                  height={sources.height}
+                  style={{ objectPosition: slide.position }}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={i === 0 ? 'high' : 'low'}
+                  decoding={i === 0 ? 'sync' : 'async'}
+                  alt=""
+                />
+              })}
             </div>
             <HeroContours className="hero-track-art" />
           </div>
@@ -146,7 +156,7 @@ function PublicLandingPage() {
         </section>
 
         <section id="how-it-works" className="public-width home-steps" aria-labelledby="athlete-title">
-          <div className="athlete-visual" aria-hidden="true" data-reveal><img src="/images/landing/feature-training-feedback.webp" loading="lazy" alt="" /><PhotoTrace className="athlete-photo-trace" /></div>
+          <div className="athlete-visual" aria-hidden="true" data-reveal><img src="/images/landing/feature-training-feedback.webp" srcSet={TRAINING_FEEDBACK_SOURCES.srcSet} sizes={TRAINING_FEEDBACK_SOURCES.sizes} width={TRAINING_FEEDBACK_SOURCES.width} height={TRAINING_FEEDBACK_SOURCES.height} loading="lazy" decoding="async" alt="" /><PhotoTrace className="athlete-photo-trace" /></div>
           <div id="athletes" className="athlete-steps-copy" data-reveal>
             <p className="sport-kicker">{fa ? 'ویگو برای ورزشکاران' : 'Vigo for athletes'}</p>
             <h2 id="athlete-title">{fa ? 'از انتخاب مربی تا دریافت برنامه' : 'From finding a coach to getting your program'}</h2>
