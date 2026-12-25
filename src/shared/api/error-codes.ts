@@ -24,6 +24,17 @@ const errorKeys: Readonly<Record<string, string>> = {
   AUTH_SERVICE_UNAVAILABLE: 'errors.authUnavailable',
   ACCESS_DENIED: 'errors.forbidden',
   INVALID_INVITATION: 'errors.invalidInvitation',
+  PROGRAM_KIND_NOT_IN_PLAN: 'errors.programKindNotInPlan',
+  PROGRAM_DRAFT_CONFLICT: 'errors.programDraftConflict',
+  PROGRAM_DRAFT_CHANGED: 'errors.programDraftChanged',
+  PROGRAM_DRAFT_NOT_FOUND: 'errors.programDraftNotFound',
+  PROGRAM_EMPTY: 'errors.programEmpty',
+  PROGRAM_REVISION_CONFLICT: 'errors.programRevisionConflict',
+  PROGRAM_NOT_ASSIGNED: 'errors.programNotAssigned',
+  PROGRAM_SOURCE_NOT_FILE: 'errors.programSourceNotFile',
+  PROGRAM_TOO_LARGE: 'errors.programTooLarge',
+  ASSESSMENT_REVISION_MISMATCH: 'errors.assessmentRevisionMismatch',
+  SUBSCRIPTION_NOT_ACTIVE: 'errors.subscriptionNotActive',
 }
 
 export function errorTranslationKey(code: string, status: number, fallback: string) {

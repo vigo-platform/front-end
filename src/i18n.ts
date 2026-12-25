@@ -5,6 +5,7 @@ import { initReactI18next } from 'react-i18next'
 
 import { planCopy } from './features/coaches/plan-copy'
 import { registerAssessmentCopy } from './features/assessment/copy'
+import { registerProgramCopy } from './features/programs/copy'
 
 const resources = {
   "en": {
@@ -2364,6 +2365,7 @@ i18n
 
 registerAthleteManagement(i18n)
 registerAssessmentCopy(i18n)
+registerProgramCopy(i18n)
 syncDocumentLanguage(i18n.resolvedLanguage || i18n.language || 'fa')
 i18n.on('languageChanged', language => {
   syncDocumentLanguage(language)

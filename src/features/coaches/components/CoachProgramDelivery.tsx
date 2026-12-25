@@ -134,6 +134,8 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
         <div className="vg-plan-file-actions"><span className={`vg-status ${!stale && s.shared_file_available?'is-ready':''}`}>{stale || typeof s.shared_file_available !== 'boolean' ? tr('وضعیت نامشخص','Status unavailable') : s.shared_file_available ? tr('فایل دارد','File attached') : tr('فایل ندارد','No file attached')}</span></div>
       </div>
       {!!s.program_revision && <p>{s.delivery_status==='DELIVERED'?tr(`نسخه ${s.program_revision} تحویل داده شده است. برای به‌روزرسانی، فایل جدید هر خدمتی را جداگانه بارگذاری و منتشر کنید.`,`Revision ${s.program_revision} is delivered. To update, upload and publish a new file for any service independently.`):tr(`نسخه ${s.program_revision} منتشر شده است، اما هنوز همه خدمات تحویل داده نشده‌اند.`,`Revision ${s.program_revision} was published, but not all services are delivered yet.`)}</p>}
+      {!!s.program_revision && s.program_source && <p>{tr('منبع آخرین انتشار: ', 'Latest publication source: ')}{s.program_source === 'DYNAMIC' ? tr('برنامهٔ درون‌برنامه‌ای', 'In-app dynamic program') : tr('فایل بارگذاری‌شده', 'Uploaded file')}</p>}
+      {live && !preview && <p><Link className="text-brand font-bold" to={`/coach/subscriptions/${id}/program`}>{tr('ساخت برنامه درون‌برنامه‌ای (تمرین، تغذیه، مکمل)', 'Build program in the app (workout, nutrition, supplement)')}</Link></p>}
       {(!live || !s.can_send_program) && <p className="vg-inset">{programLabel(s.workflow_status,fa)} · {tr('بارگذاری در وضعیت فعلی فعال نیست.','Uploading is unavailable in the current state.')}</p>}
     </section>
     <div className="cw-create-layout">

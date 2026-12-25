@@ -26,7 +26,8 @@ export default function PrivateFileAction({ label, request, preview = false }: {
       setLink(result)
     } catch (error) {
       const code = error instanceof ApiError ? error.code : ''
-      if (code === 'PROGRAM_NOT_ASSIGNED') setMessage(tr('مربی هنوز برنامه‌ای تحویل نداده است.', 'Your coach has not delivered a program yet.'))
+      if (code === 'PROGRAM_SOURCE_NOT_FILE') setMessage(tr('برنامهٔ فعلی درون برنامه ارائه می‌شود و فایل ندارد؛ آن را از بخش برنامه ببینید.', 'This program is delivered in the app and has no file; open it from the program section.'))
+      else if (code === 'PROGRAM_NOT_ASSIGNED') setMessage(tr('مربی هنوز برنامه‌ای تحویل نداده است.', 'Your coach has not delivered a program yet.'))
       else if (code === 'PLAN_FILE_MISSING') setMessage(tr('سندی برای این پلن ثبت نشده است.', 'No document is attached to this plan.'))
       else {
         setIsError(true)

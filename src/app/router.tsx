@@ -14,8 +14,8 @@ import NotFoundPage from '../shared/pages/NotFoundPage'
 const CoachWorkspacePage = lazy(() => import('../features/coaches/pages/CoachWorkspacePage'))
 const AcceptInvitationPage = lazy(() => import('../features/athlete-management/AcceptInvitationPage'))
 const ExerciseLibraryPage = lazy(() => import('../features/workouts/pages/ExerciseLibraryPage'))
-const WorkoutBuilderPage = lazy(() => import('../features/workouts/pages/WorkoutBuilderPage'))
-const CoachWorkoutsPage = lazy(() => import('../features/workouts/pages/CoachWorkoutsPage'))
+const CoachProgramBuilderPage = lazy(() => import('../features/programs/pages/CoachProgramBuilderPage'))
+const CoachProgramsIndexPage = lazy(() => import('../features/programs/pages/CoachProgramsIndexPage'))
 const AthleteDashboardPage = lazy(() => import('../features/athlete-workouts/pages/AthleteDashboardPage'))
 import CoachDirectoryPage from '../features/coaches/pages/CoachDirectoryPage'
 import CoachProfilePage from '../features/coaches/pages/CoachProfilePage'
@@ -104,8 +104,9 @@ function AppRouter() {
               </Route>
               <Route path="plans/archived" element={<Navigate to="/_preview/coach/plans?view=archived" replace />} />
               <Route path="exercises" element={<ExerciseLibraryPage />} />
-              <Route path="workouts" element={<CoachWorkoutsPage />} />
-              <Route path="workouts/new" element={<WorkoutBuilderPage />} />
+              <Route path="workouts" element={<CoachProgramsIndexPage />} />
+              <Route path="workouts/new" element={<CoachProgramsIndexPage />} />
+              <Route path="subscriptions/:subscriptionId/program" element={<CoachProgramBuilderPage />} />
             </Route>
           </>
         )}
@@ -160,8 +161,9 @@ function AppRouter() {
         </Route>
         <Route path="/coach/plans/archived" element={<RequireAuth allowedRoles={['COACH']}><Navigate to="/coach/plans?view=archived" replace /></RequireAuth>} />
         <Route path="/coach/exercises" element={<RequireAuth allowedRoles={['COACH']}><ExerciseLibraryPage /></RequireAuth>} />
-        <Route path="/coach/workouts" element={<RequireAuth allowedRoles={['COACH']}><CoachWorkoutsPage /></RequireAuth>} />
-        <Route path="/coach/workouts/new" element={<RequireAuth allowedRoles={['COACH']}><WorkoutBuilderPage /></RequireAuth>} />
+        <Route path="/coach/workouts" element={<RequireAuth allowedRoles={['COACH']}><CoachProgramsIndexPage /></RequireAuth>} />
+        <Route path="/coach/workouts/new" element={<RequireAuth allowedRoles={['COACH']}><CoachProgramsIndexPage /></RequireAuth>} />
+        <Route path="/coach/subscriptions/:subscriptionId/program" element={<RequireAuth allowedRoles={['COACH']}><CoachProgramBuilderPage /></RequireAuth>} />
         <Route path="/account-suspended" element={<AccountSuspendedPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

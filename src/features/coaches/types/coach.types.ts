@@ -295,6 +295,8 @@ export interface CoachSubscription {
   delivery_status: CoachProgramDeliveryStatus
   program_revision: number
   program_assigned_at: string | null
+  /** Source of the latest published revision across file and dynamic deliveries; null when none. */
+  program_source?: 'FILE' | 'DYNAMIC' | null
 }
 
 export interface CoachSubscriptionQuery {
