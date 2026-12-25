@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { slides, coachFeatures } from '../src/features/landing/data/landingContent.ts'
+import { landingTranslation } from './helpers/landing-i18n.mjs'
 
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
 function getColors(selector) {
@@ -34,10 +35,13 @@ test('landing content uses local photos and includes both languages', () => {
   assert.equal(slides[0].id, 'coaching')
   for (const slide of slides) {
     assert.ok(existsSync(new URL('../public' + slide.image, import.meta.url)), slide.image)
-    assert.ok(slide.fa.description && slide.en.description)
+    for (const lang of ['fa', 'en']) assert.ok(landingTranslation(lang, `landing.slides.${slide.id}.description`))
   }
   assert.equal(new Set(coachFeatures.map(feature => feature.id)).size, coachFeatures.length)
   for (const feature of coachFeatures) {
-    assert.ok(feature.fa.title && feature.fa.description && feature.en.title && feature.en.description)
+    for (const lang of ['fa', 'en']) {
+      assert.ok(landingTranslation(lang, `landing.coachFeatures.${feature.id}.title`))
+      assert.ok(landingTranslation(lang, `landing.coachFeatures.${feature.id}.description`))
+    }
   }
 })

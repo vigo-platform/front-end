@@ -46,13 +46,12 @@ function NavigationIcon({ name }: { name: NavigationIconName }) {
 }
 
 function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { pathname, hash, key } = useLocation()
   const { isAuthenticated, isInitializing, user } = useAuth()
   const accountPath = dashboardPath ?? '/dashboard'
-  const fa = i18n.resolvedLanguage?.startsWith('fa') ?? false
-  const dashboardLabel = fa ? 'داشبورد من' : 'My dashboard'
-  const name = user?.display_name || (fa ? 'حساب من' : 'My account')
+  const dashboardLabel = t('landing.nav.dashboard')
+  const name = user?.display_name || t('landing.nav.account')
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const menuDialog = useRef<HTMLDialogElement>(null)
@@ -119,10 +118,10 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
   )
 
   const links: { to: string; label: string; icon: NavigationIconName }[] = [
-    { to: '/', label: fa ? 'خانه' : 'Home', icon: 'home' },
-    { to: '/#coaches', label: fa ? 'امکانات مربی' : 'Coach tools', icon: 'coach' },
-    { to: '/coaches', label: fa ? 'یافتن مربی' : 'Find a coach', icon: 'find' },
-    { to: '/#how-it-works', label: fa ? 'برای ورزشکاران' : 'For athletes', icon: 'athlete' },
+    { to: '/', label: t('landing.nav.home'), icon: 'home' },
+    { to: '/#coaches', label: t('landing.nav.coachTools'), icon: 'coach' },
+    { to: '/coaches', label: t('landing.nav.findCoach'), icon: 'find' },
+    { to: '/#how-it-works', label: t('landing.athletes'), icon: 'athlete' },
   ]
   const active = pathname === '/' && ['#coaches', '#how-it-works'].includes(hash) ? `/${hash}`
     : pathname.startsWith('/coaches/') && pathname !== '/coaches/apply' ? '/coaches' : pathname
@@ -146,7 +145,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
           {isAuthenticated ? <div className="nav-account signed-in">
             <Link className="nav-dashboard" to={accountPath} aria-label={dashboardLabel}>
               {accountAvatar()}
-              <span className="nav-user-text"><strong>{name}</strong><small className="nav-dashboard-full">{dashboardLabel}</small><small className="nav-dashboard-short">{fa ? 'داشبورد' : 'Dashboard'}</small></span>
+              <span className="nav-user-text"><strong>{name}</strong><small className="nav-dashboard-full">{dashboardLabel}</small><small className="nav-dashboard-short">{t('navigation.dashboard')}</small></span>
               <ArrowIcon diagonal />
             </Link>
           </div> : !isInitializing && <div className="nav-account">
@@ -161,7 +160,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
               <rect x="3" y="13.5" width="7.5" height="7.5" rx="2.75" />
               <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.75" fill="currentColor" fillOpacity=".10" />
             </svg>
-            <span>{fa ? 'منو' : 'Menu'}</span>
+            <span>{t('landing.nav.menu')}</span>
           </button>
         </div>
       </div>
@@ -176,7 +175,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
         }}>
         <div className="nav-sheet">
           <div className="nav-sheet-header">
-            <h2 id={titleId}>{fa ? 'منوی ویگو' : 'Vigo menu'}</h2>
+            <h2 id={titleId}>{t('landing.nav.menuTitle')}</h2>
             <button type="button" className="nav-sheet-close" aria-label={t('ui.Close navigation menu')} onClick={closeMenu}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
             </button>
@@ -204,11 +203,11 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
 
           <div className="nav-sheet-preferences">
             <div className="nav-sheet-preference">
-              <span>{fa ? 'زبان' : 'Language'}</span>
+              <span>{t('language.switch')}</span>
               <LanguageSwitcher />
             </div>
             <div className="nav-sheet-preference">
-              <span>{fa ? 'ظاهر' : 'Theme'}</span>
+              <span>{t('landing.nav.theme')}</span>
               <ThemeSwitcher />
             </div>
           </div>

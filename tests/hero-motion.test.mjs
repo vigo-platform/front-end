@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { tokenizeLine } from '../src/features/landing/data/heroMotion.ts'
 import { slides } from '../src/features/landing/data/landingContent.ts'
+import { landingTranslation } from './helpers/landing-i18n.mjs'
 
 test('word motion preserves Persian half-spaces, punctuation and ordinary spaces', () => {
   const title = 'برنامه‌ای برای مربی‌های حرفه‌ای.'
@@ -23,11 +24,12 @@ test('every configured slide has a valid two-language knockout and a distinct sh
   assert.equal(new Set(slides.map(slide => slide.shape)).size, slides.length)
   for (const slide of slides) {
     for (const lang of ['fa', 'en']) {
-      const copy = slide[lang]
-      const tokens = tokenizeLine(copy.emphasis, copy.accent)
+      const emphasis = landingTranslation(lang, `landing.slides.${slide.id}.emphasis`)
+      const accent = landingTranslation(lang, `landing.slides.${slide.id}.accent`)
+      const tokens = tokenizeLine(emphasis, accent)
       assert.equal(tokens.filter(token => token.kind === 'accent').length, 1, slide.id + '/' + lang)
-      assert.equal(tokens.map(token => token.text).join(''), copy.emphasis)
-      assert.ok(copy.accent.split(/\s+/).length <= 2)
+      assert.equal(tokens.map(token => token.text).join(''), emphasis)
+      assert.ok(accent.split(/\s+/).length <= 2)
     }
   }
 })
