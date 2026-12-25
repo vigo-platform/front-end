@@ -22,8 +22,10 @@ function PagedTable<T>({ load, revision, headers, render }: { load: (page: numbe
   </PaginatedContent><Pagination page={pager.page} totalPages={pager.totalPages} pendingPage={pager.pendingPage} range={pager.range} onPageChange={p => void pager.goTo(p)}/></>
 }
 function RosterName({ id, name, roster, selected }: { id: number; name?: string; roster: AthleteApi; selected: Athlete | null }) {
-  if (name) return <bdi>{name}</bdi>
-  if (selected?.id === id) return <bdi>{athleteName(selected)}</bdi>
+  const { tr } = useFinanceCopy()
+  const resolvedName = name || (selected?.id === id ? athleteName(selected) : '')
+  if (resolvedName) return <bdi>{resolvedName}</bdi>
+  if (selected?.id === id) return <bdi>{tr('rosterId', { id })}</bdi>
   return <ResolveRosterName id={id} roster={roster}/>
 }
 function ResolveRosterName({ id, roster }: { id: number; roster: AthleteApi }) {
