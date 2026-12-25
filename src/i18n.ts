@@ -507,7 +507,7 @@ const resources = {
         "dark_mode": "Dark mode",
         "suitable_for_low_light_environments": "Suitable for low-light environments.",
         "api_information": "API information",
-        "read_only": "Read only", "irr":"IRR"}
+        "read_only": "Read only", "irr":"IRR", "currentPlans":"Current plans", "deletedPlans":"Deleted", "planDeletionTitle":"What does plan deletion mean?", "planDeletionDescription":"Plans are not permanently deleted. They leave the current list and marketplace, and can be restored here. Existing subscriptions remain unchanged.", "recommendationUnavailable":"Could not load the coach recommendation.", "retry":"Retry", "deleted":"Deleted", "inactive":"Inactive", "private":"Private", "coachRecommendation":"Coach’s recommendation", "planActions":"Plan actions", "removeRecommendation":"Remove pick", "recommendPlan":"Recommend", "restorePlan":"Restore plan", "delete":"Delete", "aboutPlanDeletion":"About plan deletion", "planRemovedFromSaleHint":"The plan is removed from sale and can be restored. Existing subscriptions stay unchanged.", "off":"off", "structureLocked":"Structure locked", "editPlan":"Edit plan", "manageSharedFile":"Manage shared file for ", "sharedFile":"Shared file", "noDeletedPlans":"No deleted plans."}
       },
       "language": {
         "english": "English",
@@ -2006,7 +2006,7 @@ const resources = {
         "dark_mode": "حالت تیره",
         "suitable_for_low_light_environments": "برای محیط‌های کم‌نور مناسب است.",
         "api_information": "اطلاعات API",
-        "read_only": "فقط خواندنی", "irr":"تومان"}
+        "read_only": "فقط خواندنی", "irr":"تومان", "currentPlans":"پلن‌های جاری", "deletedPlans":"حذف‌شده‌ها", "planDeletionTitle":"حذف پلن به چه معناست؟", "planDeletionDescription":"پلن برای همیشه حذف نمی‌شود؛ از فهرست پلن‌های جاری و صفحه فروش خارج می‌شود. از همین بخش می‌توانید آن را بازیابی کنید. اشتراک‌های قبلی بدون تغییر می‌مانند.", "recommendationUnavailable":"وضعیت پیشنهاد مربی دریافت نشد.", "retry":"تلاش دوباره", "deleted":"حذف‌شده", "inactive":"غیرفعال", "private":"خصوصی", "coachRecommendation":"پیشنهاد مربی", "planActions":"عملیات پلن", "removeRecommendation":"لغو پیشنهاد", "recommendPlan":"پیشنهاد مربی", "restorePlan":"بازگردانی پلن", "delete":"حذف", "aboutPlanDeletion":"راهنمای حذف پلن", "planRemovedFromSaleHint":"پلن از فروش خارج می‌شود و قابل بازیابی است. اشتراک‌های قبلی بدون تغییر می‌مانند.", "off":"تخفیف", "structureLocked":"ساختار ثابت", "editPlan":"ویرایش پلن", "manageSharedFile":"مدیریت فایل مشترک پلن ", "sharedFile":"فایل مشترک", "noDeletedPlans":"پلن حذف‌شده‌ای وجود ندارد."}
       },
       "language": {
         "english": "English",
