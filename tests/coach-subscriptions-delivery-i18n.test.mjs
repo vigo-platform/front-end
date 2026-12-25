@@ -13,6 +13,8 @@ test('coach subscriptions and delivery use the shared translation function', () 
     assert.doesNotMatch(source, /\btr\s*\(/, name)
     assert.doesNotMatch(source, /\(f:\s*string,\s*e:\s*string\)\s*=>\s*fa\s*\?/, name)
   }
+  assert.ok(delivery.includes("{ program_revision: s.program_revision }"))
+  assert.doesNotMatch(dictionary, /\\{\\{s\\.program_revision\\}\\}/)
 })
 
 test('all coach subscription and delivery copy keys exist in both locales', () => {
