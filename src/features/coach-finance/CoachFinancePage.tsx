@@ -39,7 +39,7 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
   const [notice,setNotice] = useState('')
   const period = useMemo(() => dateRange(dates.fromDate,dates.throughDate),[dates])
   const manual = useMemo(() => period && { ...period, ...(selected ? { coachAthleteId: selected.id } : {}), ...(method && method !== 'CHECKOUT' ? { method } : {}) },[period,selected,method])
-  const online = useMemo(() => period && { ...period, ...(selected?.userId ? { athleteId: selected.userId } : {}), ...(kind ? { settlementKind: kind } : {}) },[period,selected,kind])
+  const online = useMemo(() => period && { ...period, ...(selected?.userId ? { athleteId: selected.userId } : {}), ...(method === 'CHECKOUT' ? { method: 'CHECKOUT' as const } : {}), ...(kind ? { settlementKind: kind } : {}) },[period,selected,method,kind])
   const manualApplicable = method !== 'CHECKOUT' && !kind
   const onlineApplicable = !method || method === 'CHECKOUT'
   const saved = (message: string) => { setDialog(null); refresh(n=>n+1); setNotice(message) }
