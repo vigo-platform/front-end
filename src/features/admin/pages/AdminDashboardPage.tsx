@@ -318,7 +318,7 @@ function AdminDashboardPage() {
           </nav>
           {preview && <nav className="admin-vigo-nav"><button onClick={() => navigate('/_preview/admin/orders')}><Icon name="file"/><span>{t('adminDashboard.copy.014')}</span></button></nav>}
           <p className="admin-nav-caption account-caption">{t('adminDashboard.copy.015')}</p>
-          <nav className="admin-vigo-nav"><button onClick={() => navigate('/')}><Icon name="globe"/><span>{t('adminDashboard.copy.016')}</span></button><button className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{labels.profile[lang]}</span></button><button className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{labels.settings[lang]}</span></button></nav>
+          <nav className="admin-vigo-nav"><button onClick={() => navigate('/')}><Icon name="globe"/><span>{t('adminDashboard.copy.016')}</span></button><button className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{t('adminDashboard.nav.profile')}</span></button><button className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{t('adminDashboard.nav.settings')}</span></button></nav>
           <div className="admin-sidebar-help"><span><Icon name="bell"/></span><b>{t('adminDashboard.copy.017')}</b><p>{t('adminDashboard.copy.018')}</p><button onClick={() => changePage('settings')}>{t('adminDashboard.copy.019')}</button></div>
           <button className="admin-logout" onClick={() => void signOut()}><Icon name="logout"/>{t('adminDashboard.copy.020')}</button>
         </aside>
@@ -336,7 +336,7 @@ function AdminDashboardPage() {
             {page !== 'dashboard' && <div className="admin-page-heading"><div><p>{t('adminDashboard.copy.025')}</p><h1>{heading}</h1><span>{page === 'users' ? (t('adminDashboard.copy.026')) : page === 'applications' ? (t('adminDashboard.copy.027')) : page === 'coaches' ? (t('adminDashboard.copy.028')) : ''}</span></div></div>}
             {error && <div className="admin-alert alert-error" role="alert">{error}<button onClick={() => setError('')}>×</button></div>}
             {notice && <div className="admin-alert alert-success" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
-            {page === 'dashboard' && <DashboardView lang={lang} userName={user?.display_name || 'Admin'} totalUsers={totalUsers} pendingCount={pendingCount} go={changePage} pendingRows={pendingRows} recentUsers={allUsers.slice(0, 4)} onApplication={openApplication}/>}
+            {page === 'dashboard' && <DashboardView userName={user?.display_name || 'Admin'} totalUsers={totalUsers} pendingCount={pendingCount} go={changePage} pendingRows={pendingRows} recentUsers={allUsers.slice(0, 4)} onApplication={openApplication}/>}
             {page === 'users' && <AdminUsersPanel rows={displayUsers.content} loading={usersPager.loading} hasData={!!usersPager.data} query={userQuery} role={role} status={status} pagination={controls(usersPager)} onQueryChange={setUserQuery} onRoleChange={setRole} onStatusChange={setStatus} onSelect={item => void openUser(item)} onToggleStatus={item => void changeUserStatus(item)} busyId={busyId} currentUserId={user?.user_id} totalCount={displayUsers.total_elements}/>}
             {page === 'applications' && <AdminApplicationsPanel rows={displayApplications.content} loading={applicationsPager.loading} hasData={!!applicationsPager.data} status={applicationStatus} pagination={controls(applicationsPager)} onStatusChange={setApplicationStatus} onSelect={item => void openApplication(item)} busyAction={busyAction} onReview={(item, action) => void reviewApplication(item, action)} busyId={busyId}/>}
             {page === 'coaches' && <><CoachesView lang={lang} rows={coachesPager.data?.content ?? []} loading={coachesPager.loading && !coachesPager.data} hasData={!!coachesPager.data} pagination={controls(coachesPager)} onSelect={item => void openCoach(item)} busyId={busyId} busyAction={busyAction} onReview={(item, action) => void reviewCoach(item, action)}/></>}
@@ -353,7 +353,7 @@ function AdminDashboardPage() {
   )
 }
 
-function DashboardView({ lang, userName, totalUsers, pendingCount, go, pendingRows, recentUsers, onApplication }: { lang: 'fa'|'en'; userName: string; totalUsers: number; pendingCount: number; go: (p: Page) => void; pendingRows: AdminCoachApplication[]; recentUsers: AdminUser[]; onApplication: (item: AdminCoachApplication) => void }) {
+function DashboardView({ userName, totalUsers, pendingCount, go, pendingRows, recentUsers, onApplication }: { userName: string; totalUsers: number; pendingCount: number; go: (p: Page) => void; pendingRows: AdminCoachApplication[]; recentUsers: AdminUser[]; onApplication: (item: AdminCoachApplication) => void }) {
   const { t } = useTranslation()
   return <>
     <Overview role="admin" sample={{ statistics:{totalUsers,totalAthletes:recentUsers.filter(u=>u.role==='ATHLETE').length,totalCoaches:2,suspendedUsers:1,activeSubscriptions:8,activePlans:4,newUsersLast7Days:3},actionRequired:{pendingCoachApplications:pendingCount,pendingCoachProfiles:1} }}>
