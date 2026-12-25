@@ -36,13 +36,13 @@ export default function RegisterIdentifierStep({
   return (
     <>
       <AuthProgress steps={[t('auth.identifierStep'), t('auth.verifyStep'), t('auth.accountStep')]} active={0} />
-      <AuthHeading title={t('ui.Create your account')} description={t('ui.Join Vigo to bring your training and coaching together.')} />
+      <AuthHeading title={t('auth.createYourAccount')} description={t('auth.joinVigoDescription')} />
       {isConfigLoading ? <AuthOptionsSkeleton /> : isRegistrationDisabled || availableChannels.length === 0 ? (
-        <AuthError message={configError || t('ui.Registration is currently unavailable. Please try again later.')} />
+        <AuthError message={configError || t('auth.registrationUnavailable')} />
       ) : (
         <form onSubmit={onSubmit} className="auth-form">
           <OtpChannelSelector channels={availableChannels} value={activeChannel} onChange={onChannelChange} disabled={isLoading} />
-          <AuthInput id="identifier" label={t(isEmail ? 'ui.Email address' : 'ui.Phone number')}
+          <AuthInput id="identifier" label={t(isEmail ? 'common.emailAddress' : 'common.phoneNumber')}
             type={isEmail ? 'email' : 'tel'} inputMode={isEmail ? 'email' : 'tel'}
             autoComplete={isEmail ? 'email' : 'tel'} dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'}
             value={identifier} onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
@@ -50,7 +50,7 @@ export default function RegisterIdentifierStep({
           <p className="auth-form-hint">{t('auth.otpChoiceHint')}</p>
           <AuthError message={configError || errorMessage} retrySeconds={retrySeconds} />
           <AuthButton type="submit" disabled={requestBlocked} loading={isLoading} loadingLabel={t('auth.sendingCode')}>
-            {t('ui.Continue')}<Icon name="arrow" size={18} className="rtl:rotate-180" />
+            {t('common.continue')}<Icon name="arrow" size={18} className="rtl:rotate-180" />
           </AuthButton>
         </form>
       )}
@@ -64,7 +64,7 @@ export default function RegisterIdentifierStep({
         </Link>
       </div>
       <div className="auth-links-row auth-links-row--center">
-        <span>{t('auth.alreadyHaveAccount')} <Link to={purchaseAuthUrl('/login', returnTo)}>{t('ui.Log in')}</Link></span>
+        <span>{t('auth.alreadyHaveAccount')} <Link to={purchaseAuthUrl('/login', returnTo)}>{t('common.signIn')}</Link></span>
       </div>
     </>
   )

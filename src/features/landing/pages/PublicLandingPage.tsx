@@ -184,7 +184,7 @@ function PublicLandingPage() {
           <Link to="/#coaches">{t('landing.nav.coachTools')}</Link>
           <Link to="/#how-it-works">{t('landing.howItWorks')}</Link>
           {isAuthenticated ? <Link to="/dashboard">{dashboardLabel}</Link> : <>
-            <Link to="/login">{t('ui.Log in')}</Link>
+            <Link to="/login">{t('common.signIn')}</Link>
             <Link to="/register">{t('ui.Get started')}</Link>
           </>}
         </nav>

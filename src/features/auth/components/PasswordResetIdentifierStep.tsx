@@ -24,19 +24,19 @@ export default function PasswordResetIdentifierStep({ channels, channel, onChann
   const isEmail = channel === 'EMAIL'
   return (
     <>
-      <AuthProgress steps={[t('auth.identifierStep'), t('auth.verifyStep'), t('ui.New password')]} active={0} />
-      <AuthHeading title={t('ui.Reset your password')} description={t('ui.Enter the email address or phone number linked to your account.')} />
+      <AuthProgress steps={[t('auth.identifierStep'), t('auth.verifyStep'), t('auth.newPassword')]} active={0} />
+      <AuthHeading title={t('auth.resetPasswordTitle')} description={t('auth.resetIdentifierDescription')} />
       <form className="auth-form" onSubmit={onSubmit}>
         <OtpChannelSelector channels={channels} value={channel} onChange={onChannelChange} disabled={isLoading} />
-        <AuthInput id="reset-identifier" label={t(isEmail ? 'ui.Email address' : 'ui.Phone number')}
+        <AuthInput id="reset-identifier" label={t(isEmail ? 'common.emailAddress' : 'common.phoneNumber')}
           type={isEmail ? 'email' : 'tel'} inputMode={isEmail ? 'email' : 'tel'} autoComplete={isEmail ? 'email' : 'tel'}
           dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'} value={identifier}
           onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
           required disabled={isLoading} />
         <AuthError message={errorMessage} retrySeconds={retrySeconds} />
-        <AuthButton type="submit" disabled={requestBlocked} loading={isLoading} loadingLabel={t('auth.sendingCode')}>{t('ui.Send verification code')}</AuthButton>
+        <AuthButton type="submit" disabled={requestBlocked} loading={isLoading} loadingLabel={t('auth.sendingCode')}>{t('auth.sendVerificationCode')}</AuthButton>
       </form>
-      <div className="auth-links-row auth-links-row--center"><span>{t('ui.Remember your password?')} <Link to="/login">{t('ui.Log in')}</Link></span></div>
+      <div className="auth-links-row auth-links-row--center"><span>{t('auth.rememberPassword')} <Link to="/login">{t('common.signIn')}</Link></span></div>
     </>
   )
 }

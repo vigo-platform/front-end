@@ -149,7 +149,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
               <ArrowIcon diagonal />
             </Link>
           </div> : !isInitializing && <div className="nav-account">
-            <Link className="nav-login" to="/login">{t('ui.Log in')}</Link>
+            <Link className="nav-login" to="/login">{t('common.signIn')}</Link>
             <Link className="sport-button" to="/register">{t('ui.Get started')} <ArrowIcon diagonal /></Link>
           </div>}
           <button type="button" className="nav-menu" aria-controls={menuId} aria-expanded={menuOpen}
@@ -197,7 +197,7 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
           ) : !isInitializing && (
             <div className="nav-sheet-auth">
               <Link to="/register" className="sport-button" onClick={closeMenu}>{t('ui.Get started')}</Link>
-              <Link to="/login" className="nav-sheet-login" onClick={closeMenu}>{t('ui.Log in')}</Link>
+              <Link to="/login" className="nav-sheet-login" onClick={closeMenu}>{t('common.signIn')}</Link>
             </div>
           )}
 

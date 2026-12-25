@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Skeleton from './Skeleton'
 
 export function CoachCardSkeleton() {
@@ -127,8 +128,9 @@ export function TableRowsSkeleton({ rows = 5, columns = 4 }: { rows?: number; co
 }
 
 export function AuthOptionsSkeleton() {
+  const { t } = useTranslation()
   return (
-    <div aria-label="Loading sign-in options" aria-busy="true" className="space-y-3">
+    <div aria-label={t('auth.loadingOptions')} aria-busy="true" className="space-y-3">
       <Skeleton className="h-3 w-32" />
       <div className="flex gap-2">
         <Skeleton className="h-10 flex-1 rounded-lg" />

@@ -30,7 +30,7 @@ await instance.init({
   resources: Object.fromEntries(languages.map(language => {
     const translation = property(property(resources, language), 'translation')
     return [language, {
-      translation: Object.fromEntries(['landing', 'language', 'navigation', 'ui'].map(namespace => [namespace, literalObject(property(translation, namespace))]))
+      translation: Object.fromEntries(['landing', 'language', 'navigation', 'common', 'ui'].map(namespace => [namespace, literalObject(property(translation, namespace))]))
     }]
   })),
   interpolation: { escapeValue: false }

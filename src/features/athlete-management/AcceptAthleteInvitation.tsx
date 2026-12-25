@@ -21,8 +21,8 @@ function PasswordFields({ creating }: { creating: boolean }) {
           className="pr-20" />
         <button type="button" className="absolute right-0 bottom-0 h-12 px-3 text-xs font-bold text-fg-secondary"
           onClick={() => setVisible(!visible)} aria-pressed={visible}
-          aria-label={t(visible ? 'translation:ui.Hide password' : 'translation:ui.Show password')}>
-          {t(visible ? 'translation:ui.Hide' : 'translation:ui.Show')}
+          aria-label={t(visible ? 'translation:auth.hidePassword' : 'translation:auth.showPassword')}>
+          {t(visible ? 'translation:common.hide' : 'translation:common.show')}
         </button>
       </div>
       {creating && <Input name="confirm" dir="ltr" type={type} required autoComplete="new-password" label={t('confirmPassword')} />}

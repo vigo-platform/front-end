@@ -108,12 +108,12 @@ export function PasswordRequirements({ value }: { value: string }) {
 
 export function AuthCodeInput(props: Omit<ComponentProps<typeof SegmentedCodeInput>, 'label' | 'hint' | 'alphanumeric' | 'length'>) {
   const { t } = useTranslation()
-  return <SegmentedCodeInput {...props} label={t('ui.Verification code')} hint={t('auth.codeHint')} />
+  return <SegmentedCodeInput {...props} label={t('auth.verificationCode')} hint={t('auth.codeHint')} />
 }
 
 export function AuthBack({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children?: ReactNode }) {
   const { t } = useTranslation()
   return <button type="button" onClick={onClick} disabled={disabled} className="auth-back-step">
-    <Icon name="arrow" size={16} className="ltr:rotate-180" />{children ?? t('ui.Back')}
+    <Icon name="arrow" size={16} className="ltr:rotate-180" />{children ?? t('common.back')}
   </button>
 }

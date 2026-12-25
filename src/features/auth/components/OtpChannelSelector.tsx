@@ -13,12 +13,12 @@ export default function OtpChannelSelector({ channels, value, onChange, disabled
   const { t } = useTranslation()
   if (channels.length <= 1) return null
   return (
-    <div role="group" aria-label={t('ui.Continue with')} className="auth-channels">
+    <div role="group" aria-label={t('auth.continueWith')} className="auth-channels">
       {channels.map(channel => (
         <button key={channel} type="button" onClick={() => onChange(channel)}
           disabled={disabled} aria-pressed={value === channel} data-selected={value === channel || undefined}>
           {channel === 'EMAIL' && <Icon name="mail" size={17} />}
-          {t(channel === 'EMAIL' ? 'ui.Email' : 'ui.Phone')}
+          {t(channel === 'EMAIL' ? 'common.email' : 'common.phone')}
         </button>
       ))}
     </div>
