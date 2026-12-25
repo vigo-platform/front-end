@@ -10,7 +10,7 @@ export type Source = 'ALL' | 'MANUAL' | 'ONLINE'
 export type Amount = string | number
 export interface Period { from: string; to: string }
 export interface ManualFilters extends Period { coachAthleteId?: number; method?: PaymentMethod }
-export interface OnlineFilters extends Period { athleteId?: number; settlementKind?: SettlementKind }
+export interface OnlineFilters extends Period { athleteId?: number; method?: 'CHECKOUT'; settlementKind?: SettlementKind }
 export interface Receipt {
   id: number
   coachAthleteId: number
