@@ -6,7 +6,7 @@ export type PaymentMethod = typeof paymentMethods[number]
 export type SettlementKind = typeof settlementKinds[number]
 export type Granularity = typeof granularities[number]
 export type ReceiptStatus = 'RECORDED' | 'REVERSED'
-export type Source = 'ALL' | 'MANUAL' | 'ONLINE'
+export type Source = 'MANUAL' | 'ONLINE'
 export type Amount = string | number
 export interface Period { from: string; to: string }
 export interface ManualFilters extends Period { coachAthleteId?: number; method?: PaymentMethod }
