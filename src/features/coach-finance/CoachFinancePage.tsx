@@ -40,7 +40,7 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
   const [notice,setNotice] = useState('')
   const period = useMemo(() => dateRange(dates.fromDate,dates.throughDate),[dates])
   const manual = useMemo(() => period && { ...period, ...(selected ? { coachAthleteId: selected.id } : {}), ...(method && method !== 'CHECKOUT' ? { method } : {}) },[period,selected,method])
-  const online = useMemo(() => period && { ...period, ...(selected?.userId ? { athleteId: selected.userId } : {}), ...(method === 'CHECKOUT' ? { method: 'CHECKOUT' as const } : {}), ...(kind ? { settlementKind: kind } : {}) },[period,selected,method,kind])
+  const online = useMemo(() => period && { ...period, ...(selected?.userId ? { athleteId: selected.userId } : {}), ...(kind ? { settlementKind: kind } : {}) },[period,selected,kind])
   const saved = (message: string) => { setDialog(null); refresh(n=>n+1); setNotice(message) }
   return <div className="cf-root">
     <div className="cf-actions cf-top"><p className="cf-muted">{tr('currency')}</p><Button disabled={selected?.archived} onClick={() => { setNotice(''); setDialog('add') }}>{tr('add')}</Button></div>
@@ -50,10 +50,7 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
         <AthletePicker api={roster} selected={selected} onSelect={setSelected}/>
         <Field label={tr('from')}><JalaliDatePicker value={dates.fromDate} onChange={value => setDates(d=>({...d,fromDate:value}))} ariaLabel={tr('from')} className="cf-date-picker"/></Field>
         <Field label={tr('through')}><JalaliDatePicker value={dates.throughDate} onChange={value => setDates(d=>({...d,throughDate:value}))} ariaLabel={tr('through')} className="cf-date-picker"/></Field>
-        <FinanceFilter label={tr('method')} value={method} onChange={value => setMethod(value as typeof method)} options={[
-          { value: '', label: tr('allMethods') },
-          ...(source === 'MANUAL' ? paymentMethods.map(m=>({value:m,label:tr(m)})) : [{value:'CHECKOUT',label:tr('CHECKOUT')}]),
-        ]}/>
+        {source === 'MANUAL' && <FinanceFilter label={tr('method')} value={method} onChange={value => setMethod(value as typeof method)} options={[{ value: '', label: tr('allMethods') }, ...paymentMethods.map(m=>({value:m,label:tr(m)}))]}/>} 
         {source === 'ONLINE' && <FinanceFilter label={tr('classification')} value={kind} onChange={value=>setKind(value as typeof kind)} options={[{value:'',label:tr('allKinds')},...settlementKinds.map(k=>({value:k,label:tr(k)}))]}/>}
         <FinanceFilter label={tr('report')} value={granularity} onChange={value=>setGranularity(value as Granularity)} options={granularities.map(g=>({value:g,label:tr(g)}))}/>
       </div>
