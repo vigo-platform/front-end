@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import i18n from '../src/i18n.ts'
+import { createServer } from 'vite'
+
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
+let i18n
+try {
+  ({ default: i18n } = await server.ssrLoadModule('/src/i18n.ts'))
+} finally {
+  await server.close()
+}
 
 const locales = ['en', 'fa']
 

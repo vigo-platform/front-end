@@ -4,18 +4,12 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { readFile } from 'node:fs/promises'
 
 const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   appType: 'custom',
-  plugins: [{
-    name: 'test-language', enforce: 'pre',
-    resolveId(id) { if (id.endsWith('/i18n')) return '\0test-i18n' },
-    load(id) { if (id === '\0test-i18n') return "export default {resolvedLanguage:'fa'}" },
-  }],
 })
 after(() => server.close())
 const { default: Workspace } = await server.ssrLoadModule('/src/features/coaches/pages/CoachWorkspacePage.tsx')
@@ -23,8 +17,8 @@ const { default: Assessment } = await server.ssrLoadModule('/src/features/assess
 const { AuthContext } = await server.ssrLoadModule('/src/features/auth/context/auth-context.ts')
 const { ThemeContext } = await server.ssrLoadModule('/src/shared/theme/ThemeContext.ts')
 const { planService } = await server.ssrLoadModule('/src/features/coaches/services/plan.service.ts')
-const i18n = createInstance()
-await i18n.init({ lng: 'fa', resources: { fa: { translation: {} } } })
+const { default: i18n } = await server.ssrLoadModule('/src/i18n.ts')
+await i18n.changeLanguage('fa')
 
 function render(path) {
   return renderToStaticMarkup(h(I18nextProvider, { i18n },
@@ -50,8 +44,8 @@ function render(path) {
 test('direct coach assessment renders in the same shell and selects subscriptions navigation', async () => {
   const page = render('/coach/subscriptions/4/assessment')
   assert.equal((page.match(/class="cw-sidebar /g) ?? []).length, 1)
-  assert.match(page, /aria-current="page"[^>]*>.*?coachWorkspace\.pageNames\.subscriptions/)
-  assert.match(page, /class="cw-content".*?assessment\.title/)
+  assert.match(page, /aria-current="page"[^>]*>.*?اشتراک‌ها/)
+  assert.match(page, /class="cw-content".*?ارزیابی ورزشکار/)
   assert.match(page, /href="\/coach\/subscriptions"/)
   assert.doesNotMatch(page, /cw-subnav/)
   const source = await readFile(new URL('../src/app/router.tsx', import.meta.url), 'utf8')
@@ -65,10 +59,10 @@ test('current and archived plans use one sidebar entry and distinct tabs with co
   for (const page of [current, archived]) {
     const aside = page.match(/<aside[^>]* class="cw-sidebar [\s\S]*?<\/aside>/)?.[0]
     assert.ok(aside)
-    assert.equal((aside.match(/coachWorkspace\.pageNames\.plans/g) ?? []).length, 1)
+    assert.equal((aside.match(/پلن‌های من/g) ?? []).length, 1)
     assert.doesNotMatch(aside, /cw-subnav|archivedItems|create_plan/)
     assert.match(page, /cw-plans-tabs/)
-    assert.match(page, /coachWorkspace\.copy\.create_a_new_plan/)
+    assert.match(page, /ساخت پلن جدید/)
   }
   assert.match(current, /aria-pressed="true"[^>]*>.*?پلن‌های جاری.*?۲/)
   assert.match(current, /فیتنس حرفه‌ای/)
@@ -112,7 +106,7 @@ test('removing a plan recommendation sends a bodyless authenticated DELETE and a
 
 test('the create form still highlights the unified plans item', () => {
   const page = render('/coach/plans/new')
-  assert.match(page, /aria-current="page"[^>]*>.*?coachWorkspace\.pageNames\.plans/)
+  assert.match(page, /aria-current="page"[^>]*>.*?پلن‌های من/)
   assert.match(page, /مشخصات پلن/)
   assert.doesNotMatch(page, /cw-subnav/)
 })
