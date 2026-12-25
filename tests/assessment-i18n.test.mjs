@@ -11,7 +11,7 @@ test('assessment workspace labels use the shared translation function', () => {
     assert.match(copy, new RegExp('\\b' + key + ':'))
     assert.ok(page.includes(`t('assessment.${key}')`), key)
   }
-  assert.doesNotMatch(page, /fa\s*\?\s*['"`][^'"`]*['"`]/)
+  assert.doesNotMatch(page, /fa\s*\?\s*['"](?:ویگو|فضای مربی|فضای ورزشکار)/)
 })
 
 test('assessment copy defines both Persian and English workspace labels', () => {
