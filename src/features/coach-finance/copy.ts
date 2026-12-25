@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 export const financeCopy = {
   en: {
     title: 'Financial records', description: 'Record athlete payments and review financial history.',
-    manual: 'Manual receipts', online: 'Vigo checkout', all: 'Both sources',
+    manual: 'Manual receipts', online: 'Vigo payments',
     manualHint: 'Coach-recorded receipts, not verified by a bank.',
     onlineHint: 'Simulated checkout is not real income. Historical unclassified orders are not verified revenue.',
     add: 'Record payment', reverse: 'Void receipt', reverseHint: 'This corrects the record only. It does not refund money or change a subscription.',
@@ -36,7 +36,7 @@ export const financeCopy = {
   },
   fa: {
     title: 'مدیریت مالی', description: 'ثبت پرداخت ورزشکاران و بررسی سوابق مالی.',
-    manual: 'پرداخت‌های دستی', online: 'پرداخت‌های ویگو', all: 'هر دو منبع',
+    manual: 'پرداخت‌های دستی', online: 'پرداخت‌های ویگو',
     manualHint: 'پرداخت‌های ثبت‌شده توسط مربی؛ تأیید بانکی نشده‌اند.',
     onlineHint: 'پرداخت آزمایشی درآمد واقعی نیست. پرداخت‌های قدیمی با منبع نامشخص نیز درآمد تأییدشده نیستند.',
     add: 'ثبت پرداخت', reverse: 'ابطال رکورد پرداخت', reverseHint: 'این عملیات فقط رکورد را اصلاح می‌کند؛ پولی بازگردانده نمی‌شود و اشتراک تغییر نمی‌کند.',
