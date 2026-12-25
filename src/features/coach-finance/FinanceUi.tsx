@@ -81,7 +81,7 @@ export function Trends({ buckets, keys }: { buckets: Bucket<ManualMeasures | Onl
   </>
 }
 
-export function FinanceFilter({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
+export function FinanceFilter({ label, value, options, onChange, disabled = false }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -96,10 +96,10 @@ export function FinanceFilter({ label, value, options, onChange }: { label: stri
   return <div className="cf-filter-select" ref={root}>
     <span className="cf-label">{label}</span>
     <div className="cf-filter-control">
-      <button type="button" className="cf-filter-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen(current => !current)}>
+      <button type="button" className="cf-filter-trigger" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen(current => !current)}>
         <span>{selected}</span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"/></svg>
       </button>
-      {open && <div className="cf-filter-menu" role="listbox" aria-label={label}>
+      {open && !disabled && <div className="cf-filter-menu" role="listbox" aria-label={label}>
         {options.map(option => <button type="button" role="option" aria-selected={option.value === value} key={option.value} onClick={() => { onChange(option.value); setOpen(false) }}>
           <span>{option.label}</span>{option.value === value && <span className="cf-filter-check" aria-hidden="true">✓</span>}
         </button>)}
