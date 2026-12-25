@@ -3,7 +3,7 @@ import { programLabel } from '../utils/program'
 import CoachOverview from '../components/CoachOverview'
 import PlanEditor from '../components/PlanEditor'
 import SubscriptionsPage from '../components/SubscriptionsPage'
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LoadingButton, DashboardStatsSkeleton } from '../../../shared/components/feedback'
@@ -33,7 +33,7 @@ import type { NotificationItem } from '../../notifications/types/notification.ty
 import CoachAthleteManager, { type View as AthleteView } from '../../athlete-management/CoachAthleteManager'
 import { createAthleteApi } from '../../athlete-management/api'
 import { makeDemoApi } from '../../athlete-management/demo'
-import CoachFinancePage from '../../coach-finance/CoachFinancePage'
+const CoachFinancePage = lazy(() => import('../../coach-finance/CoachFinancePage'))
 import { financeEnabled } from '../../coach-finance/config'
 import './coach-workspace.css'
 
