@@ -4,12 +4,10 @@ export const financeCopy = {
   en: {
     title: 'Financial records', description: 'Record athlete payments and review financial history.',
     manual: 'Manual payments', online: 'Vigo payments',
-    manualHint: 'Coach-recorded receipts, not verified by a bank.',
-    onlineHint: 'Simulated checkout is not real income. Historical unclassified orders are not verified revenue.',
     add: 'Record payment', reverse: 'Void receipt', reverseHint: 'This corrects the record only. It does not refund money or change a subscription.',
     history: 'Payment history', athleteHistory: 'Financial history', athlete: 'Athlete', allAthletes: 'All athletes',
     searchAthletes: 'Search athletes', archived: 'Archived athletes', selectedArchived: 'Archived athlete — history only',
-    from: 'From date', through: 'Through date', periodHint: 'Gregorian reporting months · Tehran time · weeks start Saturday',
+    from: 'From date', through: 'Through date',
     invalidPeriod: 'Choose a valid period of up to 366 days.', source: 'Payment source', method: 'Payment method',
     allMethods: 'All methods', CHECKOUT: 'Vigo checkout', CASH: 'Cash', CARD_TRANSFER: 'Card transfer', BANK_TRANSFER: 'Bank transfer', OTHER: 'Other',
     classification: 'Settlement classification', allKinds: 'All classifications', TEST: 'Test', UNKNOWN: 'Unclassified', REAL: 'Verified real',
@@ -32,7 +30,6 @@ export const financeCopy = {
     bucket: 'Period starting', chart: 'Trend chart', showData: 'View exact chart data', listFilterHint: 'Receipt status filters history only, not totals or reports.',
     athleteId: 'Athlete #{{id}}', rosterId: 'Roster #{{id}}', conflict: 'The request conflicts with an existing record. Review payment history.',
     previous: 'Previous', next: 'Next', backToAthletes: 'Back to athletes', clearAthlete: 'Clear athlete',
-    unavailableAmount: 'Amount unavailable', id: 'Reference', currency: 'Amounts in toman',
   },
   fa: {
     title: 'مدیریت مالی', description: 'ثبت پرداخت ورزشکاران و بررسی سوابق مالی.',
@@ -42,7 +39,7 @@ export const financeCopy = {
     add: 'ثبت پرداخت', reverse: 'ابطال رکورد پرداخت', reverseHint: 'این عملیات فقط رکورد را اصلاح می‌کند؛ پولی بازگردانده نمی‌شود و اشتراک تغییر نمی‌کند.',
     history: 'سوابق پرداخت', athleteHistory: 'تاریخچه مالی', athlete: 'ورزشکار', allAthletes: 'همه ورزشکاران',
     searchAthletes: 'جستجوی ورزشکار', archived: 'ورزشکاران آرشیوشده', selectedArchived: 'ورزشکار آرشیوشده — فقط تاریخچه',
-    from: 'از تاریخ', through: 'تا تاریخ (شامل)', periodHint: 'ماه‌های گزارش میلادی · زمان تهران · شروع هفته شنبه',
+    from: 'از تاریخ', through: 'تا تاریخ (شامل)',
     invalidPeriod: 'بازه معتبر حداکثر ۳۶۶ روزه انتخاب کنید.', source: 'منبع پرداخت', method: 'روش پرداخت',
     allMethods: 'همه روش‌ها', CHECKOUT: 'پرداخت ویگو', CASH: 'نقدی', CARD_TRANSFER: 'کارت‌به‌کارت', BANK_TRANSFER: 'انتقال بانکی', OTHER: 'سایر',
     classification: 'دسته‌بندی پرداخت آنلاین', allKinds: 'همه دسته‌ها', TEST: 'آزمایشی', UNKNOWN: 'نامشخص', REAL: 'واقعی تأییدشده',
@@ -65,7 +62,6 @@ export const financeCopy = {
     bucket: 'شروع بازه', chart: 'نمودار روند', showData: 'مشاهده اعداد دقیق نمودار', listFilterHint: 'فیلتر وضعیت فقط روی تاریخچه اعمال می‌شود، نه مجموع‌ها و گزارش‌ها.',
     athleteId: 'ورزشکار #{{id}}', rosterId: 'شناسه ورزشکار #{{id}}', conflict: 'درخواست با رکورد موجود تعارض دارد. تاریخچه پرداخت را بررسی کنید.',
     previous: 'قبلی', next: 'بعدی', backToAthletes: 'بازگشت به ورزشکاران', clearAthlete: 'حذف فیلتر ورزشکار',
-    unavailableAmount: 'مبلغ در دسترس نیست', id: 'شناسه', currency: 'مبالغ به تومان',
   },
 } as const
 
