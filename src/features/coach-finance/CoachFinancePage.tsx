@@ -33,13 +33,13 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
   const [dates,setDates] = useState(currentMonth)
   const [source,setSource] = useState<Source>('MANUAL')
   const [granularity,setGranularity] = useState<Granularity>('DAY')
-  const [method,setMethod] = useState<PaymentMethod | 'CHECKOUT' | ''>('')
+  const [method,setMethod] = useState<PaymentMethod | ''>('')
   const [kind,setKind] = useState<SettlementKind | ''>('')
   const [revision,refresh] = useState(0)
   const [dialog,setDialog] = useState<'add' | Receipt | null>(null)
   const [notice,setNotice] = useState('')
   const period = useMemo(() => dateRange(dates.fromDate,dates.throughDate),[dates])
-  const manual = useMemo(() => period && { ...period, ...(selected ? { coachAthleteId: selected.id } : {}), ...(method && method !== 'CHECKOUT' ? { method } : {}) },[period,selected,method])
+  const manual = useMemo(() => period && { ...period, ...(selected ? { coachAthleteId: selected.id } : {}), ...(method ? { method } : {}) },[period,selected,method])
   const online = useMemo(() => period && { ...period, ...(selected?.userId ? { athleteId: selected.userId } : {}), ...(kind ? { settlementKind: kind } : {}) },[period,selected,kind])
   const saved = (message: string) => { setDialog(null); refresh(n=>n+1); setNotice(message) }
   return <div className="cf-root">
