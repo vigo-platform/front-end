@@ -1,6 +1,9 @@
 import type { i18n } from 'i18next'
 
 const en = {
+  brandLabel: 'VIGO',
+  coachWorkspace: 'COACH WORKSPACE',
+  athleteWorkspace: 'ATHLETE WORKSPACE',
   title: 'Athlete assessment',
   subtitle: 'Your coach uses these answers to prepare a plan around your goals and needs.',
   start: 'Complete assessment',
@@ -61,6 +64,9 @@ const en = {
 }
 
 const fa = {
+  brandLabel: 'ویگو',
+  coachWorkspace: 'فضای مربی',
+  athleteWorkspace: 'فضای ورزشکار',
   title: 'ارزیابی ورزشکار',
   subtitle: 'مربی با استفاده از پاسخ‌های تو برنامه‌ای متناسب با هدف و شرایطت آماده می‌کند.',
   start: 'تکمیل فرم ارزیابی',
