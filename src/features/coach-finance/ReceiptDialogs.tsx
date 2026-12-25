@@ -55,14 +55,14 @@ export function AddReceiptDialog({ api, roster, initial, close, saved }: { api: 
     if (invalid || !athlete || rial === null || !date) return
     await command.run({ coachAthleteId: athlete.id, amount: rial, currency: 'IRR' as const, method, paidAt: date, ...(note.trim() ? { note: note.trim() } : {}) }, api.create)
   }
-  return <Modal title={tr('add')} close={() => { if (!command.inFlight.current) close() }}><form className="cf-dialog-form" onSubmit={submit}>
+  return <Modal title={tr('add')} close={() => { if (!command.inFlight.current && !command.uncertain) close() }}><form className="cf-dialog-form" onSubmit={submit}>
     <AthletePicker api={roster} selected={athlete} onSelect={setAthlete} activeOnly disabled={locked}/>
     <Field label={tr('amount')}><input dir="ltr" inputMode="decimal" value={amount} maxLength={24} onChange={e => setAmount(e.target.value)} required disabled={locked}/></Field>
     <Field label={tr('method')}><select value={method} onChange={e => setMethod(e.target.value as PaymentMethod)} disabled={locked}>{paymentMethods.map(m => <option key={m} value={m}>{tr(m)}</option>)}</select></Field>
     <Field label={tr('paidAt')}><input type="datetime-local" value={paidAt} onChange={e => setPaidAt(e.target.value)} max={tehranWallTime()} required disabled={locked}/></Field>
     <Field label={tr('note')}><textarea value={note} onChange={e => setNote(e.target.value)} maxLength={500} disabled={locked}/></Field>
     {validation && <p className="cf-error" role="alert">{tr(validation)}</p>}{command.error && <p className="cf-error" role="alert">{command.error}</p>}{command.uncertain && <p role="status">{tr('actionError')}</p>}
-    <div className="cf-actions"><Button type="submit" loading={command.busy}>{tr(command.uncertain ? 'retry' : 'save')}</Button><Button variant="outline" disabled={command.busy} onClick={close}>{tr('cancel')}</Button></div>
+    <div className="cf-actions"><Button type="submit" loading={command.busy}>{tr(command.uncertain ? 'retry' : 'save')}</Button><Button variant="outline" disabled={command.busy || command.uncertain} onClick={close}>{tr('cancel')}</Button></div>
   </form></Modal>
 }
 export function ReverseReceiptDialog({ api, receipt, close, saved }: { api: FinanceApi; receipt: Receipt; close: () => void; saved: () => void }) {
@@ -77,7 +77,7 @@ export function ReverseReceiptDialog({ api, receipt, close, saved }: { api: Fina
     setInvalid(false)
     await command.run({ reason: reason.trim() }, body => api.reverse(receipt.id,body))
   }
-  return <Modal title={tr('reverse')} close={() => { if (!command.inFlight.current) close() }}><form className="cf-dialog-form" onSubmit={submit}>
+  return <Modal title={tr('reverse')} close={() => { if (!command.inFlight.current && !command.uncertain) close() }}><form className="cf-dialog-form" onSubmit={submit}>
     <p>{tr('reverseHint')}</p><strong><Money value={receipt.amount}/></strong>
     <Field label={tr('reason')}><textarea required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} disabled={command.busy || command.uncertain}/></Field>
     {invalid && <p className="cf-error" role="alert">{tr('invalidReason')}</p>}{command.error && <p className="cf-error" role="alert">{command.error}</p>}{command.uncertain && <p>{tr('actionError')}</p>}
