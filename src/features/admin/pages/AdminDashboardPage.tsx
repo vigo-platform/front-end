@@ -19,7 +19,7 @@ import { notificationService, type AthleteNotification } from '../../athlete-wor
 import { storageService } from '../../storage/services/storage.service'
 import type { StoredFile } from '../../storage/types/storage.types'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
-import { getAppLanguage, isPersianLanguage } from '../../../shared/utils/language'
+import { getAppLanguage } from '../../../shared/utils/language'
 import { isHttpsUrl } from '../../athlete-workouts/services/user.service'
 import type { UpdateProfileRequest } from '../../athlete-workouts/types/user.types'
 import AdminUsersPanel from '../components/AdminUsersPanel'
@@ -76,7 +76,6 @@ function AdminDashboardPage() {
   const { theme, setTheme } = useTheme()
   const preview = Boolean(isPreview)
   const lang = getAppLanguage(i18n)
-  const fa = isPersianLanguage(i18n)
   const [page, setPage] = useState<Page>('dashboard')
   const [drawer, setDrawer] = useState(false)
   const [users, setUsers] = useState<AdminPage<AdminUser>>(makePreviewPage([]))
@@ -356,7 +355,6 @@ function AdminDashboardPage() {
 
 function DashboardView({ lang, userName, totalUsers, pendingCount, go, pendingRows, recentUsers, onApplication }: { lang: 'fa'|'en'; userName: string; totalUsers: number; pendingCount: number; go: (p: Page) => void; pendingRows: AdminCoachApplication[]; recentUsers: AdminUser[]; onApplication: (item: AdminCoachApplication) => void }) {
   const { t } = useTranslation()
-  const fa = lang === 'fa'
   return <>
     <Overview role="admin" sample={{ statistics:{totalUsers,totalAthletes:recentUsers.filter(u=>u.role==='ATHLETE').length,totalCoaches:2,suspendedUsers:1,activeSubscriptions:8,activePlans:4,newUsersLast7Days:3},actionRequired:{pendingCoachApplications:pendingCount,pendingCoachProfiles:1} }}>
       {({statistics:s,actionRequired:a}) => <Brief title={t('adminDashboard.welcome', { name: userName })}
@@ -371,17 +369,14 @@ function DashboardView({ lang, userName, totalUsers, pendingCount, go, pendingRo
 
 function CoachesView({ lang, rows, loading, hasData, pagination, onSelect, onReview, busyId, busyAction }: { lang: 'fa'|'en'; rows: AdminCoachApplication[]; loading: boolean; hasData: boolean; pagination: PaginationProps; busyId: string | null; busyAction: 'approve'|'reject'|null; onSelect: (item: AdminCoachApplication) => void; onReview: (item: AdminCoachApplication, action: 'approve'|'reject') => void }) {
   const { t } = useTranslation()
-  const fa = lang === 'fa'
   return <section className="admin-panel admin-list-panel"><PanelTitle title={t('adminDashboard.copy.055')}/><PaginatedContent page={pagination.page} pendingPage={pagination.pendingPage} hasData={hasData} table={rows.length > 0}>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table vigo-admin-paged-table"><colgroup><col style={{width:'27%'}}/><col style={{width:'20%'}}/><col style={{width:'11%'}}/><col style={{width:'13%'}}/><col style={{width:'12%'}}/><col style={{width:'17%'}}/></colgroup><thead><tr>{[t('adminDashboard.tables.coachTable.coach'), t('adminDashboard.tables.coachTable.specialties'), t('adminDashboard.tables.coachTable.experience'), t('adminDashboard.tables.coachTable.activeAthletes'), t('adminDashboard.tables.coachTable.status'), t('adminDashboard.tables.coachTable.details')].map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(item => <tr key={item.coach_id}><td><b>{item.display_name}</b><small>{item.email || item.headline}</small></td><td>{item.specialties.slice(0,3).join('، ') || '—'}</td><td>{fmt(item.experience_years, lang)} {t('adminDashboard.copy.056')}</td><td>{item.active_athletes_count ?? '—'}</td><td><Badge tone={item.status === 'REJECTED' ? 'danger' : item.status === 'PENDING' ? 'warning' : 'success'}>{item.status === 'REJECTED' ? (t('adminDashboard.copy.057')) : item.status === 'PENDING' ? (t('adminDashboard.copy.045')) : (t('adminDashboard.copy.058'))}</Badge></td><td><div className="admin-row-actions"><button className="admin-table-action" onClick={() => onSelect(item)}>{t('adminDashboard.copy.059')}</button>{item.status === 'PENDING' && <><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'approve'} onClick={() => onReview(item, 'approve')}>{t('adminDashboard.copy.060')}</LoadingButton><LoadingButton className="admin-table-action" disabled={busyId !== null} loading={busyId === item.coach_id && busyAction === 'reject'} onClick={() => onReview(item, 'reject')}>{t('adminDashboard.copy.061')}</LoadingButton></>}</div></td></tr>)}</tbody></table></div> : pagination.error && !hasData ? null : <div className="admin-empty-inline">{t('adminDashboard.copy.062')}</div>}</PaginatedContent><Pagination {...pagination} className="mt-3 border-t border-border-default"/></section>
 }
 function FilesView({ lang, rows, loading, hasData, pagination, onDownload }: { lang: 'fa'|'en'; rows: StoredFile[]; loading: boolean; hasData: boolean; pagination: PaginationProps; onDownload: (file: StoredFile) => Promise<void> }) {
   const { t } = useTranslation()
-  const fa = lang === 'fa'
   return <section className="admin-panel admin-list-panel"><PanelTitle title={t('adminDashboard.copy.063')}/><PaginatedContent page={pagination.page} pendingPage={pagination.pendingPage} hasData={hasData} table={rows.length > 0}>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table vigo-admin-paged-table"><colgroup><col style={{width:'27%'}}/><col style={{width:'14%'}}/><col style={{width:'20%'}}/><col style={{width:'10%'}}/><col style={{width:'17%'}}/><col style={{width:'12%'}}/></colgroup><thead><tr>{[t('adminDashboard.tables.filesTable.file'), t('adminDashboard.tables.filesTable.category'), t('adminDashboard.tables.filesTable.coachId'), t('adminDashboard.tables.filesTable.version'), t('adminDashboard.tables.filesTable.updated'), t('adminDashboard.tables.filesTable.actions')].map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(file => <tr key={file.file_id}><td><b>{file.title}</b><small>{file.file_id}</small></td><td>{file.category}</td><td>{file.coach_id}</td><td>v{file.latest_version}</td><td>{dateLabel(file.updated_at, lang)}</td><td><LoadingButton className="admin-table-action" onAction={() => onDownload(file)}><Icon name="download" size={15}/>{t('adminDashboard.copy.064')}</LoadingButton></td></tr>)}</tbody></table></div> : pagination.error && !hasData ? null : <div className="admin-empty-inline">{t('adminDashboard.copy.065')}</div>}</PaginatedContent><Pagination {...pagination} className="mt-3 border-t border-border-default"/></section>
 }
 function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: 'fa'|'en'; rows: AthleteNotification[]; loading: boolean; onRead: (item: AthleteNotification) => Promise<void>; onReadAll: () => Promise<void> }) {
   const { t } = useTranslation()
-  const fa = lang === 'fa'
   return <section className="admin-panel admin-notifications"><PanelTitle title={t('adminDashboard.copy.066')} action={<LoadingButton className="admin-primary-btn" onAction={onReadAll}><Icon name="check"/>{t('adminDashboard.copy.067')}</LoadingButton>}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? rows.map(item => <article className={'admin-notification-row ' + (!item.read_at ? 'is-unread' : '')} key={item.id}><span className="notification-icon"><Icon name="bell"/></span><div><b>{item.title}</b><p>{item.body}</p><small>{dateLabel(item.created_at, lang)}</small></div>{!item.read_at && <LoadingButton className="admin-table-action" onAction={() => onRead(item)}>{t('adminDashboard.copy.068')}</LoadingButton>}</article>) : <div className="admin-empty-inline">{t('adminDashboard.copy.069')}</div>}</section>
 }
 function ProfileView({ lang, profile, loading, saving, onSave }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean; saving: boolean; onSave: (data: UpdateProfileRequest) => Promise<void> }) {
