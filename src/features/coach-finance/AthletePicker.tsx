@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { usePaginatedQuery } from '../../shared/pagination/usePaginatedQuery'
+import Pagination from '../../shared/pagination/Pagination'
 import type { Athlete, AthleteApi } from '../athlete-management/api'
 import Button from '../../shared/components/ui/Button'
 import { Field, State } from './FinanceUi'
@@ -19,7 +20,7 @@ export default function AthletePicker({ api, selected, onSelect, activeOnly = fa
       <State loading={pager.loading && !pager.data} error={pager.error} retry={pager.retry}>
         {pager.data?.content.length === 0 && <p>{tr('noAthletes')}</p>}
         <div className="cf-picker-list">{pager.data?.content.map(athlete => <button type="button" key={athlete.id} disabled={activeOnly && athlete.archived} onClick={() => { onSelect(athlete); setExpanded(false) }}><span dir="auto">{athleteName(athlete) || tr('rosterId',{id:athlete.id})}</span><small>{athlete.archived ? tr('archived') : tr('rosterId',{id:athlete.id})}</small></button>)}</div>
-        <div className="cf-actions"><Button type="button" size="sm" variant="outline" disabled={pager.loading || pager.page === 0} onClick={() => void pager.goTo(pager.page - 1)}>{tr('previous')}</Button><Button type="button" size="sm" variant="outline" disabled={pager.loading || pager.page + 1 >= pager.totalPages} onClick={() => void pager.goTo(pager.page + 1)}>{tr('next')}</Button></div>
+        <Pagination page={pager.page} totalPages={pager.totalPages} pendingPage={pager.pendingPage} range={pager.range} onPageChange={page => void pager.goTo(page)}/>
       </State>
     </div>}
   </div>
