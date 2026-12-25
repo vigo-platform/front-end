@@ -5,6 +5,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { VigoTrack } from '../../../shared/components/ui/VigoTrace'
 import CoachPublicLayout from '../components/CoachPublicLayout'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
@@ -71,7 +72,6 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const [retry, setRetry] = useState(0)
   const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
   const locale = fa ? 'fa-IR' : 'en-US'
-  const tr = (en: string, faText: string) => fa ? faText : en
   const coachesPath = isPreview ? '/_preview/athlete/coaches' : workspace ? '/athlete/coaches' : '/coaches'
   const number = (value: number) => formatNumber(value, locale)
   const [search, setSearch] = useState('')
@@ -128,11 +128,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const planSeoPath = workspace ? pathname : `${publicCoachesPath}/${canonicalCoachParam}/plans/${canonicalPlanParam}`
   const seoProps = !coachId
     ? {
-        title: tr('Find a coach and training plans | Vigo', 'فهرست مربیان و پلن‌های تمرینی | ویگو'),
-        description: tr(
-          'Compare Vigo coaches by specialty, experience and plan price. Browse coach profiles and choose the training plan that fits your goals.',
-          'مربیان ویگو را بر اساس تخصص، سابقه و هزینه پلن مقایسه کنید، پروفایل مربی را ببینید و برنامه مربیگری مناسب خود را انتخاب کنید.',
-        ),
+        title: t('publicCoaches.seoDirectoryTitle'),
+        description: t('publicCoaches.seoDirectoryDescription'),
         path: directorySeoPath,
         canonical: workspace || directorySeed?.status === 404 ? null : directorySeoPath,
         robots: workspace || directorySeed?.status === 404 ? ROBOTS_NOINDEX : ROBOTS_INDEX,
@@ -143,7 +140,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     : planId
       ? planLoaded && plan
         ? {
-            title: `${plan.title} | ${tr('Vigo coaching plan', 'پلن مربیگری ویگو')}`,
+            title: `${plan.title} | ${t('publicCoaches.seoPlanBrand')}`,
             description: planMetaDescription(plan, fa),
             path: planSeoPath,
             canonical: workspace ? null : planSeoPath,
@@ -151,8 +148,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
             jsonLd: workspace ? null : planServiceJsonLd(plan, plan.id, coach && Number(coach.coach_id) === Number(coachId) ? coach.display_name : null, String(canonicalCoachParam), fa),
           }
         : {
-            title: tr('Coaching plan details | Vigo', 'جزئیات پلن مربیگری | ویگو'),
-            description: tr('Coaching plan details, included services and pricing on Vigo.', 'مشخصات، خدمات، مدت و هزینه پلن مربیگری در ویگو.'),
+            title: t('publicCoaches.seoPlanTitle'),
+            description: t('publicCoaches.seoPlanDescription'),
             path: planSeoPath,
             canonical: workspace || detailNotFound ? null : planSeoPath,
             robots: detailRobots,
@@ -160,21 +157,21 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
           }
       : coachLoaded && coach
         ? {
-            title: `${coach.display_name || tr('Coach', 'مربی')} | ${tr('Coach profile on Vigo', 'پروفایل مربی در ویگو')}`,
+            title: `${coach.display_name || t('publicCoaches.coach')} | ${t('publicCoaches.seoCoachBrand')}`,
             description: coachMetaDescription(coach, fa),
             path: coachSeoPath,
             canonical: workspace ? null : `/coaches/${coach.coach_id || canonicalCoachParam}`,
             image: getAvatarUrl(coach.avatar_url),
             imageAlt: coach.display_name
-              ? `${coach.display_name} — ${tr('Vigo coach', 'مربی ویگو')}`
-              : tr('Vigo coach profile', 'پروفایل مربی در ویگو'),
+              ? `${coach.display_name} — ${t('publicCoaches.vigoCoach')}`
+              : t('publicCoaches.seoCoachImageAlt'),
             type: 'profile' as const,
             robots: workspace ? ROBOTS_NOINDEX : ROBOTS_INDEX,
             jsonLd: workspace ? null : coachProfileJsonLd({ ...coach, avatar_url: getAvatarUrl(coach.avatar_url) }, fa),
           }
         : {
-            title: tr('Coach profile | Vigo', 'پروفایل مربی | ویگو'),
-            description: tr('View the coach profile, specialties and training plans on Vigo.', 'مشاهده پروفایل، تخصص‌ها و پلن‌های مربیگری در ویگو.'),
+            title: t('publicCoaches.seoCoachTitle'),
+            description: t('publicCoaches.seoCoachDescription'),
             path: coachSeoPath,
             canonical: workspace || detailNotFound ? null : coachSeoPath,
             robots: detailRobots,
@@ -189,8 +186,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
           <section className="directory-banner">
             <VigoTrack className="public-banner-track public-banner-track--photo" />
             <div className="public-width">
-              <p className="sport-kicker">{tr('Vigo coaches', 'مربیان ویگو')}</p>
-              <h1>{tr('Find your', 'مربی خودت رو')} <span>{tr('coach.', 'پیدا کن.')}</span></h1>
+              <p className="sport-kicker">{t('publicCoaches.directoryKicker')}</p>
+              <h1>{t('publicCoaches.heroLead')} <span>{t('publicCoaches.heroAccent')}</span></h1>
               <div className="directory-search">
                 <Icon name="search" size={22} />
                 <input
@@ -215,8 +212,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
               {page && (
                 <span aria-live="polite">
                   {query.trim() || specialty
-                    ? tr(`${number(page.totalElements)} matches`, `${number(page.totalElements)} نتیجه`)
-                    : tr(`${number(page.totalElements)} coaches`, `${number(page.totalElements)} مربی`)}
+                    ? t('publicCoaches.matchCount', { value: number(page.totalElements) })
+                    : t('publicCoaches.coachCount', { value: number(page.totalElements) })}
                 </span>
               )}
             </div>
@@ -238,13 +235,13 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
             <PaginatedContent page={directory.page} pendingPage={directory.pendingPage} hasData={!!page}>
             {error && !page ? (
               <div className="api-state error" role="alert">
-                <strong>{tr('Could not load coaches', 'دریافت اطلاعات مربیان ممکن نشد')}</strong>
+                <strong>{t('publicCoaches.loadError')}</strong>
                 <span>{error}</span>
                 {retryAction}
               </div>
             ) : loading && !page ? (
               <div className="coach-grid" role="status" aria-busy="true">
-                <span className="sr-only">{tr('Loading coaches', 'در حال دریافت مربیان')}</span>
+                <span className="sr-only">{t('publicCoaches.loading')}</span>
                 {Array.from({ length: 6 }, (_, index) => <Skeleton className="h-80 rounded-2xl" key={index} />)}
               </div>
             ) : visible.length > 0 ? (
@@ -261,10 +258,10 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
               </div>
             ) : (
               <div className="api-state">
-                <strong>{query || specialty ? tr('No matching coaches found.', 'مربی‌ای مطابق جست‌وجوی شما پیدا نشد.') : tr('No coaches are available yet.', 'هنوز مربی‌ای ثبت نشده است.')}</strong>
+                <strong>{query || specialty ? t('publicCoaches.noMatches') : t('publicCoaches.noCoaches')}</strong>
                 {(query || specialty) && (
                   <button type="button" className="filter-chip active mt-3 min-h-11" onClick={() => { setQuery(''); setSpecialty('') }}>
-                    {tr('Clear filters', 'پاک کردن فیلترها')}
+                    {t('publicCoaches.clearFilters')}
                   </button>
                 )}
               </div>
@@ -276,16 +273,16 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
         </>
       ) : planId ? (
         <>
-          <Link to={`${coachesPath}/${coachId}`} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coach', 'بازگشت به مربی')}</Link>
-          {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} notFound={detailNotFound} /> : plan ? <PlanDetails plan={plan} locale={locale} tr={tr} isPreview={isPreview ?? false} /> : null}
+          <Link to={`${coachesPath}/${coachId}`} className={outline}><span className={arrow}><Icon name="back" size={17} /></span>{t('publicCoaches.backToCoach')}</Link>
+          {loading ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div> : error ? <ErrorPanel message={error} retry={retryAction} notFound={detailNotFound} /> : plan ? <PlanDetails plan={plan} locale={locale} isPreview={isPreview ?? false} /> : null}
         </>
       ) : (
         <>
-          <Link to={coachesPath} className={`${outline} coach-back-link`}><span className={arrow}><Icon name="back" size={17} /></span>{tr('Back to coaches', 'بازگشت به مربیان')}</Link>
-          {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} tr={tr} notFound={detailNotFound} /> : coach ? <CoachDetails coach={coach} locale={locale} tr={tr} coachesPath={coachesPath} /> : null}
+          <Link to={coachesPath} className={`${outline} coach-back-link`}><span className={arrow}><Icon name="back" size={17} /></span>{t('coachProfile.back')}</Link>
+          {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} notFound={detailNotFound} /> : coach ? <CoachDetails coach={coach} locale={locale} coachesPath={coachesPath} /> : null}
         </>
       )}
-      {!workspace && <footer className="directory-footer"><span>VIGO · Coaching</span><span>{tr('Train with purpose.', 'هدفمند تمرین کن.')}</span></footer>}
+      {!workspace && <footer className="directory-footer"><span>{t('publicCoaches.footerBrand')}</span><span>{t('publicCoaches.trainWithPurpose')}</span></footer>}
     </Container>
   )
   const layout = workspace
@@ -302,8 +299,6 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     </>
   )
 }
-
-type Translate = (en: string, fa: string) => string
 
 const glyphs = {
   pulse: 'M3 12h4l3-7 4 14 3-7h4',
@@ -347,6 +342,7 @@ function Block({ tone = 'plain', className = '', title, children }: { tone?: key
 }
 
 function CoachPhoto({ coach, className, priority = false }: { coach: CoachProfile | CoachPage['content'][number]; className: string; priority?: boolean }) {
+  const { t } = useTranslation()
   const name = 'display_name' in coach ? coach.display_name : coach.displayName
   const directoryCoach = 'coachId' in coach ? coach : null
   const coachId = directoryCoach?.coachId
@@ -364,20 +360,21 @@ function CoachPhoto({ coach, className, priority = false }: { coach: CoachProfil
     : (coach as CoachProfile).avatar_url
   const initials = (name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
   return <div className={`relative overflow-hidden bg-surface-muted text-fg ${className}`}>
-    <Photo src={getAvatarUrl(avatar)} alt={name || 'Vigo coach'} loading={priority ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>} />
+    <Photo src={getAvatarUrl(avatar)} alt={name || t('publicCoaches.vigoCoach')} loading={priority ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 size-full object-cover object-[center_12%]" fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>} />
   </div>
 }
 
-function Money({ price, compare, locale, currency, tr, large }: { price?: number | null; compare?: number | null; locale: string; currency?: string | null; tr: Translate; large?: boolean }) {
+function Money({ price, compare, locale, currency, large }: { price?: number | null; compare?: number | null; locale: string; currency?: string | null; large?: boolean }) {
+  const { t } = useTranslation()
   function format(value: number) {
     const code = currency?.toUpperCase()
     const formatted = new Intl.NumberFormat(locale).format(value)
     if (!code) return formatted
-    if (code === 'IRR') return `${formatted} ${tr('IRR', 'ریال')}`
+    if (code === 'IRR') return `${formatted} ${t('common.irr')}`
     try { return new Intl.NumberFormat(locale, { style: 'currency', currency: code, currencyDisplay: 'code' }).format(value) }
     catch { return `${formatted} ${code}` }
   }
-  if (typeof price !== 'number' || !Number.isFinite(price)) return <span className="text-sm">{tr('Price unavailable', 'قیمت اعلام نشده')}</span>
+  if (typeof price !== 'number' || !Number.isFinite(price)) return <span className="text-sm">{t('publicCoaches.priceUnavailable')}</span>
   return <div className="flex flex-wrap items-baseline gap-x-2"><strong className={`font-extrabold break-words ${large ? 'text-3xl leading-tight sm:text-4xl' : 'text-base'}`}>{format(price)}</strong>{typeof compare === 'number' && compare > price && <del className="text-sm">{format(compare)}</del>}</div>
 }
 
@@ -388,24 +385,25 @@ function planPricing(plan: CoachPublicPlanSummary | CoachPublicPlanDetail) {
   return { price, compare, currency: plan.currency, saving }
 }
 
-function PlanMoney({ plan, tr, locale, large }: { plan: CoachPublicPlanSummary | CoachPublicPlanDetail; tr: Translate; locale: string; large?: boolean }) {
+function PlanMoney({ plan, locale, large }: { plan: CoachPublicPlanSummary | CoachPublicPlanDetail; locale: string; large?: boolean }) {
   const { price, compare, currency } = planPricing(plan)
-  return <Money price={price} compare={compare} currency={currency} tr={tr} locale={locale} large={large} />
+  return <Money price={price} compare={compare} currency={currency} locale={locale} large={large} />
 }
 
-function OfferBadges({ plan, tr, locale }: { plan: CoachPublicPlanSummary | CoachPublicPlanDetail; tr: Translate; locale: string }) {
+function OfferBadges({ plan, locale }: { plan: CoachPublicPlanSummary | CoachPublicPlanDetail; locale: string }) {
+  const { t } = useTranslation()
   const { saving } = planPricing(plan)
   const percent = new Intl.NumberFormat(locale, { style: 'percent' }).format(saving / 100)
   if (!plan.is_recommended && !saving) return null
   return <div className="flex min-h-7 flex-wrap items-center gap-2">
-    {plan.is_recommended && <span className="rounded-full bg-lime px-2.5 py-1 text-xs font-extrabold text-on-lime">{tr('Recommended', 'پیشنهادی')}</span>}
-    {saving > 0 && <span className="rounded-full border border-edge bg-panel px-2.5 py-1 text-xs font-extrabold text-ink">{tr(`Save ${percent}`, `${percent} تخفیف`)}</span>}
+    {plan.is_recommended && <span className="rounded-full bg-lime px-2.5 py-1 text-xs font-extrabold text-on-lime">{t('publicCoaches.recommended')}</span>}
+    {saving > 0 && <span className="rounded-full border border-edge bg-panel px-2.5 py-1 text-xs font-extrabold text-ink">{t('publicCoaches.saving', { value: percent })}</span>}
   </div>
 }
 
 function DirectoryCoachCard({ coach, locale, coachesPath, priorityImage }: { coach: CoachPage['content'][number]; locale: string; coachesPath: string; priorityImage: boolean }) {
   const { t } = useTranslation()
-  const name = coach.displayName?.trim() || (locale === 'fa-IR' ? 'مربی ویگو' : 'Vigo coach')
+  const name = coach.displayName?.trim() || t('publicCoaches.vigoCoach')
   const price = coach.price ?? coach.minPlanPrice
   const currency = coach.currency?.toUpperCase()
   const currencyLabel = currency === 'IRR' ? t('common.irr') : currency
@@ -435,7 +433,7 @@ function DirectoryCoachCard({ coach, locale, coachesPath, priorityImage }: { coa
             {price != null ? <>
               <small>{t('common.startingFrom')}</small>
               <strong>{formatNumber(price, locale)}{currencyLabel ? ` ${currencyLabel}` : ''}</strong>
-            </> : <strong>{locale === 'fa-IR' ? 'قیمت اعلام نشده' : 'Price not listed'}</strong>}
+            </> : <strong>{t('publicCoaches.priceNotListed')}</strong>}
           </div>
           <span className="coach-card-link">{t('common.viewProfile')}<Icon name="right" /></span>
         </div>
@@ -444,11 +442,11 @@ function DirectoryCoachCard({ coach, locale, coachesPath, priorityImage }: { coa
   )
 }
 
-function displayValue(value: unknown, t: Translate, locale: string): string {
+function displayValue(value: unknown, t: TFunction, locale: string): string {
   if (typeof value === 'string') return value.trim()
   if (typeof value === 'number') return new Intl.NumberFormat(locale).format(value)
-  if (typeof value === 'boolean') return value ? t('Yes', 'بله') : t('No', 'خیر')
-  if (Array.isArray(value)) return value.map(item => displayValue(item, t, locale)).filter(Boolean).join(t(', ', '، '))
+  if (typeof value === 'boolean') return value ? t('publicCoaches.yes') : t('publicCoaches.no')
+  if (Array.isArray(value)) return value.map(item => displayValue(item, t, locale)).filter(Boolean).join(t('publicCoaches.listSeparator'))
   if (value && typeof value === 'object') {
     const record = value as Record<string, unknown>
     return displayValue(record.label ?? record.name ?? record.title ?? record.value ?? record.code, t, locale)
@@ -456,43 +454,45 @@ function displayValue(value: unknown, t: Translate, locale: string): string {
   return ''
 }
 
-function Fields({ fields, t, locale, embedded }: { fields?: CoachPlanField[] | null; t: Translate; locale: string; embedded?: boolean }) {
+function Fields({ fields, locale, embedded }: { fields?: CoachPlanField[] | null; locale: string; embedded?: boolean }) {
+  const { t } = useTranslation()
   if (!fields?.length) return null
   return <dl className={`grid gap-2 ${embedded ? 'mt-4' : 'sm:grid-cols-2'}`}>{fields.map((field, index) => {
     const value = displayValue(field.selected_options, t, locale) || displayValue(field.value, t, locale)
     return <div key={field.id} className={`min-w-0 rounded-xl px-3.5 py-3 text-sm break-words ${embedded ? 'bg-panel text-ink' : index % 2 ? 'bg-sage' : 'bg-panel'}`}>
       <dt className="font-bold text-muted">{field.label || field.code}</dt>
-      <dd className="mt-1 text-base font-extrabold">{value || t('Not specified', 'مشخص نشده')}</dd>
+      <dd className="mt-1 text-base font-extrabold">{value || t('publicCoaches.notSpecified')}</dd>
       {field.help_text && <dd className="mt-1 leading-6 text-muted">{field.help_text}</dd>}
     </div>
   })}</dl>
 }
 
-function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPublicPlanSummary; coachId: string; t: Translate; locale: string; coachesPath: string }) {
-  const { t: translate } = useTranslation()
+function PlanOffer({ plan, coachId, locale, coachesPath }: { plan: CoachPublicPlanSummary; coachId: string; locale: string; coachesPath: string }) {
+  const { t } = useTranslation()
   const number = new Intl.NumberFormat(locale)
-  const title = plan.title || t('Coaching plan', 'برنامه مربیگری')
+  const title = plan.title || t('publicCoaches.coachingPlan')
   return <article className={`${tile} group flex flex-col overflow-hidden bg-panel text-fg transition-all duration-200 hover:-translate-y-1 hover:border-brand/70 hover:shadow-[0_14px_36px_color-mix(in_srgb,var(--brand)_16%,transparent)] ${plan.is_recommended ? 'border-brand' : 'border-edge'}`}>
     <div className={`flex flex-1 flex-col border-b border-edge p-5 sm:p-6 ${plan.is_recommended ? 'bg-forest text-on-forest' : 'bg-sage text-ink'}`}>
-      <OfferBadges plan={plan} tr={t} locale={locale} />
+      <OfferBadges plan={plan} locale={locale} />
       <h3 dir="auto" className="mt-2 text-2xl font-extrabold break-words">{title}</h3>
       {plan.summary && <p dir="auto" className="mt-2 mb-4 text-sm leading-6 break-words">{plan.summary}</p>}
       <div className="mt-auto pt-3">
-        <p className="mb-1 text-sm font-bold">{t('Total plan price', 'قیمت کل برنامه')}</p>
-        <PlanMoney plan={plan} tr={t} locale={locale} large />
-        {plan.duration_days != null && <p className="mt-2 flex items-center gap-2 text-sm font-bold"><Icon name="clock" size={16} />{t(`${number.format(plan.duration_days)} days of coaching`, `${number.format(plan.duration_days)} روز مربیگری`)}</p>}
+        <p className="mb-1 text-sm font-bold">{t('publicCoaches.totalPlanPrice')}</p>
+        <PlanMoney plan={plan} locale={locale} large />
+        {plan.duration_days != null && <p className="mt-2 flex items-center gap-2 text-sm font-bold"><Icon name="clock" size={16} />{t('publicCoaches.coachingDays', { value: number.format(plan.duration_days) })}</p>}
       </div>
     </div>
     <div className="flex flex-col p-5 sm:p-6">
-      {!!plan.features?.length && <><p className="text-sm font-extrabold">{t('Plan highlights', 'ویژگی‌های برنامه')}</p><ul className="mt-3 mb-5 grid gap-2.5 text-sm">{plan.features.map(feature => <li key={feature.id} className="flex items-start gap-2 break-words"><span className="mt-0.5 text-accent"><Icon name="check" size={16} /></span>{feature.label || feature.code}</li>)}</ul></>}
-      <Link className={`${action} mt-auto w-full justify-between transition-transform hover:-translate-y-0.5`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${translate('common.viewPlan')}: ${title}`}>{translate('common.viewPlan')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
+      {!!plan.features?.length && <><p className="text-sm font-extrabold">{t('publicCoaches.planHighlights')}</p><ul className="mt-3 mb-5 grid gap-2.5 text-sm">{plan.features.map(feature => <li key={feature.id} className="flex items-start gap-2 break-words"><span className="mt-0.5 text-accent"><Icon name="check" size={16} /></span>{feature.label || feature.code}</li>)}</ul></>}
+      <Link className={`${action} mt-auto w-full justify-between transition-transform hover:-translate-y-0.5`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${t('common.viewPlan')}: ${title}`}>{t('common.viewPlan')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
     </div>
   </article>
 }
 
-function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile; locale: string; tr: Translate; coachesPath: string }) {
+function CoachDetails({ coach, locale, coachesPath }: { coach: CoachProfile; locale: string; coachesPath: string }) {
+  const { t } = useTranslation()
   const plans = [...(coach.plans ?? [])].sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
-  const certs = coach.certifications?.map(cert => displayValue(cert, tr, locale)).filter(Boolean) ?? []
+  const certs = coach.certifications?.map(cert => displayValue(cert, t, locale)).filter(Boolean) ?? []
   const handle = coach.instagram_handle?.trim().replace(/^@/, '')
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const initials = (coach.display_name ?? '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('')
@@ -503,18 +503,18 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
       <div className="profile-photo">
         <Photo
           src={getAvatarUrl(coach.avatar_url)}
-          alt={coach.display_name || tr('Coach', 'مربی')}
+          alt={coach.display_name || t('publicCoaches.coach')}
           loading="eager"
           decoding="async"
           fetchPriority="high"
           className="profile-coach-image"
           fallback={<div className="coach-placeholder"><span>{initials || 'V'}</span><small>VIGO</small></div>}
         />
-        {coach.has_active_plan && <span>{tr('Plans available', 'پلن فعال')}</span>}
+        {coach.has_active_plan && <span>{t('publicCoaches.plansAvailable')}</span>}
       </div>
       <div className="profile-copy">
-        <span className="sport-kicker">{tr('Vigo coach', 'مربی ویگو')}</span>
-        <h1 dir="auto">{coach.display_name || tr('Coach', 'مربی')}</h1>
+        <span className="sport-kicker">{t('publicCoaches.vigoCoach')}</span>
+        <h1 dir="auto">{coach.display_name || t('publicCoaches.coach')}</h1>
         {coach.headline && <p dir="auto">{coach.headline}</p>}
         {!!coach.specialties.length && <div className="coach-specialties">
           {coach.specialties.map(item => <span key={item} dir="auto">{item}</span>)}
@@ -522,11 +522,11 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
         <div className="profile-numbers">
           <div>
             <strong>{number(coach.experience_years)}</strong>
-            <span>{tr('years of experience', 'سال تجربه')}</span>
+            <span>{t('publicCoaches.yearsOfExperience')}</span>
           </div>
           <div>
             <strong>{number(coach.active_athletes_count ?? 0)}</strong>
-            <span>{tr('active athletes', 'ورزشکار فعال')}</span>
+            <span>{t('publicCoaches.activeAthletes')}</span>
           </div>
           {handle && (
             <div>
@@ -540,7 +540,7 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
           className="sport-button"
           onClick={() => document.getElementById('plans')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}
         >
-          {tr('Coaching plans', 'مشاهده پلن‌ها')}
+          {t('publicCoaches.viewCoachingPlans')}
           <Icon name="right" />
         </button>
       </div>
@@ -548,9 +548,9 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
 
     <section className="bio-section">
       <div className="section-title">
-        <h2>{tr('About the coach', 'درباره مربی')}</h2>
+        <h2>{t('publicCoaches.aboutCoach')}</h2>
       </div>
-      <p dir="auto">{coach.bio || tr('No biography has been added.', 'این مربی هنوز بیوگرافی ثبت نکرده است.')}</p>
+      <p dir="auto">{coach.bio || t('publicCoaches.noBiography')}</p>
       {!!certs.length && (
         <div className="credential-row">
           {certs.map((cert, index) => (
@@ -562,74 +562,74 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
 
     <section className="coach-plans-section mt-2" id="plans">
       <div className="coach-plans-heading">
-        <h2 className="text-2xl font-extrabold">{tr('Coaching plans', 'برنامه‌های مربیگری')}</h2>
-        <p className="mt-2 text-sm text-muted">{tr('Compare the price, duration, and support included in each plan.', 'قیمت، مدت و نوع پشتیبانی هر برنامه را مقایسه کن.')}</p>
+        <h2 className="text-2xl font-extrabold">{t('publicCoaches.coachingPlans')}</h2>
+        <p className="mt-2 text-sm text-muted">{t('publicCoaches.comparePlans')}</p>
       </div>
       {plans.length ? (
         <div className="coach-plan-grid">
-          {plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} t={tr} locale={locale} coachesPath={coachesPath} />)}
+          {plans.map(item => <PlanOffer key={item.id} plan={item} coachId={coach.coach_id} locale={locale} coachesPath={coachesPath} />)}
         </div>
       ) : (
-        <Block tone="plain" className="mt-3"><p className="text-sm text-muted">{tr('This coach has no active plans right now.', 'این مربی در حال حاضر برنامه فعالی ندارد.')}</p></Block>
+        <Block tone="plain" className="mt-3"><p className="text-sm text-muted">{t('publicCoaches.noActivePlans')}</p></Block>
       )}
     </section>
   </>
 }
 
-function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDetail; locale: string; tr: Translate; isPreview: boolean }) {
-  const { t: translate } = useTranslation()
+function PlanDetails({ plan, locale, isPreview }: { plan: CoachPublicPlanDetail; locale: string; isPreview: boolean }) {
+  const { t } = useTranslation()
   const review = useRef<HTMLDialogElement>(null)
   const { user } = useAuth()
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
-  const days = (value: number) => tr(`${number(value)} days`, `${number(value)} روز`)
-  const title = plan.title || translate('publicCoaches.coachingPlan')
+  const days = (value: number) => t('publicCoaches.days', { value: number(value) })
+  const title = plan.title || t('publicCoaches.coachingPlan')
   const timing = [
-    { value: plan.duration_days, label: tr('Coaching duration', 'مدت مربیگری'), icon: 'clock' },
-    { value: plan.first_delivery_days, label: tr('First delivery', 'اولین تحویل'), icon: 'pulse' },
+    { value: plan.duration_days, label: t('publicCoaches.coachingDuration'), icon: 'clock' },
+    { value: plan.first_delivery_days, label: t('publicCoaches.firstDelivery'), icon: 'pulse' },
   ] as const
   const hasOverview = !!(plan.description || plan.includes?.length)
   const hasDetails = !!(plan.features?.length || plan.general_fields?.length)
   return <div className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)] ${hasOverview || hasDetails ? 'lg:grid-rows-[auto_1fr]' : ''}`}>
     <section className={`coach-plan-banner ${tile} ${tones.forest} relative isolate flex min-h-60 flex-col justify-end overflow-hidden p-5 sm:p-8`}>
       <VigoTrack className="public-banner-track" />
-      <div className="mb-auto flex items-center gap-2 pb-6 text-sm font-extrabold text-lime"><Icon name="pulse" />{tr('VIGO coaching plan', 'برنامه مربیگری ویگو')}</div>
+      <div className="mb-auto flex items-center gap-2 pb-6 text-sm font-extrabold text-lime"><Icon name="pulse" />{t('publicCoaches.planKicker')}</div>
       <h1 dir="auto" className="text-3xl leading-tight font-extrabold break-words sm:text-5xl">{title}</h1>
       {plan.summary && <p dir="auto" className="mt-3 max-w-prose leading-7 break-words">{plan.summary}</p>}
     </section>
-    <aside aria-label={tr('Plan summary', 'خلاصه برنامه')} className={`${tile} ${tones.plain} self-start overflow-y-auto overscroll-contain lg:sticky lg:top-[92px] lg:max-h-[calc(100dvh-108px)] lg:col-start-2 lg:row-start-1 ${hasOverview || hasDetails ? 'lg:row-span-2' : ''}`}>
+    <aside aria-label={t('publicCoaches.planSummary')} className={`${tile} ${tones.plain} self-start overflow-y-auto overscroll-contain lg:sticky lg:top-[92px] lg:max-h-[calc(100dvh-108px)] lg:col-start-2 lg:row-start-1 ${hasOverview || hasDetails ? 'lg:row-span-2' : ''}`}>
       <div className="border-b border-edge bg-sage p-5 sm:p-6">
-        <OfferBadges plan={plan} tr={tr} locale={locale} />
-        <p className="mt-2 mb-1 text-sm font-bold">{tr('Total plan price', 'قیمت کل برنامه')}</p>
-        <PlanMoney plan={plan} tr={tr} locale={locale} large />
+        <OfferBadges plan={plan} locale={locale} />
+        <p className="mt-2 mb-1 text-sm font-bold">{t('publicCoaches.totalPlanPrice')}</p>
+        <PlanMoney plan={plan} locale={locale} large />
       </div>
       <div className="p-5 sm:p-6">
         {(plan.duration_days != null || plan.first_delivery_days != null) && <dl className="mb-4 grid divide-y divide-border-default">{timing.map(item => item.value != null && <div key={item.icon} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
           <dt className="inline-flex items-center gap-2 font-bold text-muted"><Icon name={item.icon} size={17} />{item.label}</dt><dd className="font-extrabold">{days(item.value)}</dd>
         </div>)}</dl>}
-        <button type="button" className={`${action} w-full justify-between`} onClick={() => review.current?.showModal()}>{tr('Buy this plan', 'خرید این برنامه')}<span className={arrow}><Icon name="right" size={17} /></span></button>
-        <p className="mt-3 text-center text-sm text-muted">{isPreview ? tr('Preview only — no order will be placed.', 'فقط پیش‌نمایش؛ سفارشی ثبت نمی‌شود.') : tr('Review the plan before creating your order.', 'پیش از ثبت سفارش، مشخصات برنامه را بررسی کنید.')}</p>
+        <button type="button" className={`${action} w-full justify-between`} onClick={() => review.current?.showModal()}>{t('publicCoaches.buyPlan')}<span className={arrow}><Icon name="right" size={17} /></span></button>
+        <p className="mt-3 text-center text-sm text-muted">{isPreview ? t('publicCoaches.previewOnly') : t('publicCoaches.reviewBeforeOrder')}</p>
       </div>
     </aside>
     {(hasOverview || hasDetails) && <div className="grid min-w-0 gap-4 lg:col-start-1 lg:row-start-2">
       {hasOverview && <Block>
-        {plan.description && <><h2 className="text-xl font-extrabold">{tr('About this plan', 'درباره این برنامه')}</h2><p dir="auto" className="mt-2 max-w-prose leading-7 break-words whitespace-pre-line text-muted">{plan.description}</p></>}
+        {plan.description && <><h2 className="text-xl font-extrabold">{t('publicCoaches.aboutPlan')}</h2><p dir="auto" className="mt-2 max-w-prose leading-7 break-words whitespace-pre-line text-muted">{plan.description}</p></>}
         {!!plan.includes?.length && <div className={plan.description ? 'mt-5 border-t border-edge pt-5' : ''}>
-          <h2 className="mb-3 text-xl font-extrabold">{tr('What’s included', 'خدمات برنامه')}</h2>
+          <h2 className="mb-3 text-xl font-extrabold">{t('publicCoaches.includedServices')}</h2>
           <ul className="grid gap-2 sm:grid-cols-2">{plan.includes.map(item => <li key={item.id} className="flex min-w-0 items-center gap-2 rounded-xl bg-sage p-3 text-sm font-extrabold break-words"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-forest text-on-forest"><Icon name="check" size={15} /></span>{item.label || item.code}</li>)}</ul>
         </div>}
       </Block>}
-      {hasDetails && <Block title={tr('Plan details', 'جزئیات برنامه')}>
+      {hasDetails && <Block title={t('publicCoaches.planDetails')}>
         {!!plan.features?.length && <div className="grid gap-2">{plan.features.map(feature => <article key={feature.id} className="rounded-xl bg-sage p-4 break-words">
           <div className="flex items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-panel text-accent"><Icon name="check" size={16} /></span><div className="min-w-0"><h3 className="font-extrabold">{feature.label || feature.code}</h3>{feature.category && <p className="text-sm font-bold text-muted">{feature.category}</p>}</div></div>
           {feature.description && <p className="mt-2 text-sm leading-6 text-muted">{feature.description}</p>}
-          <Fields fields={feature.fields} t={tr} locale={locale} embedded />
+          <Fields fields={feature.fields} locale={locale} embedded />
         </article>)}</div>}
-        {!!plan.general_fields?.length && <div className={`${plan.features?.length ? 'mt-4' : ''} rounded-xl bg-sage p-3 sm:p-4`}><h3 className="mb-2 font-extrabold">{tr('Plan specifications', 'مشخصات برنامه')}</h3><Fields fields={plan.general_fields} t={tr} locale={locale} /></div>}
+        {!!plan.general_fields?.length && <div className={`${plan.features?.length ? 'mt-4' : ''} rounded-xl bg-sage p-3 sm:p-4`}><h3 className="mb-2 font-extrabold">{t('publicCoaches.planSpecifications')}</h3><Fields fields={plan.general_fields} locale={locale} /></div>}
       </Block>}
     </div>}
     <dialog ref={review} aria-labelledby="plan-review-title" className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%_-_2rem))] overflow-y-auto rounded-3xl border border-edge bg-panel p-5 text-ink backdrop:bg-black/65 sm:p-6">
-      <div className="flex items-center justify-between gap-3"><h2 id="plan-review-title" className="text-xl font-extrabold">{tr('Review your plan', 'بررسی نهایی برنامه')}</h2><form method="dialog"><button autoFocus className="grid size-9 place-items-center rounded-full border border-edge text-xl hover:bg-sage" aria-label={tr('Close', 'بستن')}>×</button></form></div>
-      <div className="mt-4 rounded-xl bg-sage p-4"><h3 dir="auto" className="mb-2 font-extrabold break-words">{title}</h3><PlanMoney plan={plan} tr={tr} locale={locale} />
+      <div className="flex items-center justify-between gap-3"><h2 id="plan-review-title" className="text-xl font-extrabold">{t('publicCoaches.reviewPlan')}</h2><form method="dialog"><button autoFocus className="grid size-9 place-items-center rounded-full border border-edge text-xl hover:bg-sage" aria-label={t('common.close')}>×</button></form></div>
+      <div className="mt-4 rounded-xl bg-sage p-4"><h3 dir="auto" className="mb-2 font-extrabold break-words">{title}</h3><PlanMoney plan={plan} locale={locale} />
         {timing.map(item => item.value != null && <p key={item.icon} className="mt-2 text-sm text-muted">{item.label}: {days(item.value)}</p>)}
       </div>
       <div className="mt-5"><PurchasePlanAction key={`${user?.user_id ?? 'guest'}:${plan.id}`} planId={plan.id} /></div>
@@ -637,8 +637,9 @@ function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDet
   </div>
 }
 
-function ErrorPanel({ message, retry, tr, notFound = false }: { message: string; retry: ReactNode; tr: Translate; notFound?: boolean }) {
-  return <section role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-6 text-sm text-danger-fg"><h1 className="font-extrabold">{notFound ? tr('This page could not be found', 'صفحه موردنظر پیدا نشد') : tr('Could not load these details.', 'بارگیری جزئیات انجام نشد.')}</h1><p className="mt-2">{message}</p>{notFound ? null : retry}</section>
+function ErrorPanel({ message, retry, notFound = false }: { message: string; retry: ReactNode; notFound?: boolean }) {
+  const { t } = useTranslation()
+  return <section role="alert" className="rounded-2xl border border-danger-border bg-danger-surface p-6 text-sm text-danger-fg"><h1 className="font-extrabold">{notFound ? t('publicCoaches.detailNotFound') : t('publicCoaches.detailLoadError')}</h1><p className="mt-2">{message}</p>{notFound ? null : retry}</section>
 }
 
 export default PublicCoachingExperience
