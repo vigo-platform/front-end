@@ -5,10 +5,11 @@ import Button from '../../shared/components/ui/Button'
 import { ApiError } from '../../shared/api/client'
 import { getUserErrorMessage } from '../../shared/api/user-error'
 import AthletePicker from './AthletePicker'
-import { Field, Money } from './FinanceUi'
+import { Field, FinanceFilter, Money } from './FinanceUi'
 import { useFinanceCopy } from './copy'
 import { tehranInstant, tehranWallTime, tomanToRial } from './format'
 import { paymentMethods, type PaymentMethod, type Receipt } from './types'
+import JalaliDatePicker from '../../shared/components/ui/JalaliDatePicker'
 import type { FinanceApi } from './service'
 
 /** One UUID per logical payload, preserved on retry of the same operation. */
@@ -58,8 +59,8 @@ export function AddReceiptDialog({ api, roster, initial, close, saved }: { api: 
   return <Modal title={tr('add')} closeDisabled={command.busy || command.uncertain} close={() => { if (!command.inFlight.current && !command.uncertain) close() }}><form className="cf-dialog-form" onSubmit={submit}>
     <AthletePicker api={roster} selected={athlete} onSelect={setAthlete} activeOnly disabled={locked}/>
     <Field label={tr('amount')}><input dir="ltr" inputMode="decimal" value={amount} maxLength={24} onChange={e => setAmount(e.target.value)} required disabled={locked}/></Field>
-    <Field label={tr('method')}><select value={method} onChange={e => setMethod(e.target.value as PaymentMethod)} disabled={locked}>{paymentMethods.map(m => <option key={m} value={m}>{tr(m)}</option>)}</select></Field>
-    <Field label={tr('paidAt')}><input type="datetime-local" value={paidAt} onChange={e => setPaidAt(e.target.value)} max={tehranWallTime()} required disabled={locked}/></Field>
+    <FinanceFilter label={tr('method')} value={method} onChange={value => setMethod(value as PaymentMethod)} options={paymentMethods.map(m => ({ value: m, label: tr(m) }))}/>
+    <Field label={tr('paidAt')}><JalaliDatePicker value={paidAt} onChange={setPaidAt} mode="datetime" ariaLabel={tr('paidAt')} className="cf-date-picker" disabled={locked}/></Field>
     <Field label={tr('note')}><textarea value={note} onChange={e => setNote(e.target.value)} maxLength={500} disabled={locked}/></Field>
     {validation && <p className="cf-error" role="alert">{tr(validation)}</p>}{command.error && <p className="cf-error" role="alert">{command.error}</p>}{command.uncertain && <p role="status">{tr('actionError')}</p>}
     <div className="cf-actions"><Button type="submit" loading={command.busy}>{tr(command.uncertain ? 'retry' : 'save')}</Button><Button variant="outline" disabled={command.busy || command.uncertain} onClick={close}>{tr('cancel')}</Button></div>
