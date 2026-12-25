@@ -7,7 +7,7 @@ import type { Athlete, AthleteApi } from '../athlete-management/api'
 import type { FinanceApi } from './service'
 import { useFinanceRead } from './useFinanceRead'
 import { athleteName } from './roster'
-import { FinanceFilter, Money, Panel, State, Totals, Trends } from './FinanceUi'
+import { FinanceErrorGroup, FinanceFilter, Money, Panel, State, Totals, Trends } from './FinanceUi'
 import { useFinanceCopy } from './copy'
 import { financeDate } from './format'
 import { manualKeys, onlineKeys } from './types'
@@ -44,7 +44,7 @@ export function ManualPanel({ api, roster, filters, granularity, selected, revis
   const summary = useFinanceRead(summaryLoad,revision)
   const series = useFinanceRead(seriesLoad,revision)
   const name = (row: Receipt | ManualGroup) => <RosterName id={row.coachAthleteId} name={row.athleteName} roster={roster} selected={selected}/>
-  return <div className="cf-source"><header><h2>{tr('manual')}</h2><p>{tr('manualHint')}</p></header>
+  return <FinanceErrorGroup><div className="cf-source"><header><h2>{tr('manual')}</h2></header>
     <Panel title={tr('manual')}><State {...summary}>{summary.data && <Totals values={summary.data} keys={manualKeys}/>}</State></Panel>
     <Panel title={tr('history')} action={<FinanceFilter label={tr('status')} value={status} onChange={value => setStatus(value as ReceiptStatus | '')} options={[{value:'',label:tr('allStatuses')},{value:'RECORDED',label:tr('RECORDED')},{value:'REVERSED',label:tr('REVERSED')}]}/>}>
       <p className="cf-muted">{tr('listFilterHint')}</p>
@@ -52,7 +52,7 @@ export function ManualPanel({ api, roster, filters, granularity, selected, revis
     </Panel>
     <Panel title={tr('report')}><State {...series} empty={series.data?.buckets.length === 0}>{series.data && <Trends buckets={series.data.buckets} keys={manualKeys}/>}</State></Panel>
     <Panel title={tr('byAthlete')}><PagedTable load={groupsLoad} revision={revision} headers={['athlete',...manualKeys,'count'].map(k=>tr(k))} render={row=><tr key={row.coachAthleteId}><td>{name(row)}</td>{manualKeys.map(k=><td key={k}><Money value={row[k]}/></td>)}<td>{new Intl.NumberFormat(language).format(row.count)}</td></tr>}/></Panel>
-  </div>
+  </div></FinanceErrorGroup>
 }
 export function OnlinePanel({ api, filters, granularity, selected }: { api: FinanceApi; filters: OnlineFilters; granularity: Granularity; selected: Athlete | null }) {
   const { tr, language } = useFinanceCopy()
@@ -63,10 +63,10 @@ export function OnlinePanel({ api, filters, granularity, selected }: { api: Fina
   const summary = useFinanceRead(summaryLoad)
   const series = useFinanceRead(seriesLoad)
   const name = (row: OnlineGroup | { athleteId: number; athleteName?: string }) => <bdi>{row.athleteName || (selected?.userId === row.athleteId ? athleteName(selected) : '') || tr('athleteId',{id:row.athleteId})}</bdi>
-  return <div className="cf-source"><header><h2>{tr('online')}</h2><p>{tr('onlineHint')}</p></header>
+  return <FinanceErrorGroup><div className="cf-source"><header><h2>{tr('online')}</h2></header>
     <Panel title={tr('online')}><State {...summary}>{summary.data && <Totals values={summary.data} keys={onlineKeys}/>}</State></Panel>
     <Panel title={tr('history')}><PagedTable load={listLoad} headers={['athlete','plan','amount','settledAt','classification','activation'].map(k=>tr(k))} render={row=><tr key={row.orderId}><td>{name(row)}</td><td dir="auto">{row.plan?.title ?? '—'}</td><td><Money value={row.plan?.amount}/></td><td>{financeDate(row.settledAt,language,true)}</td><td><span className={'cf-badge '+(row.settlementKind === 'REAL' ? 'cf-valid' : row.settlementKind === 'TEST' ? 'cf-test' : '')}>{tr(row.settlementKind)}</span></td><td>{row.subscriptionActivationStatus ? tr(row.subscriptionActivationStatus) : '—'}</td></tr>}/></Panel>
     <Panel title={tr('report')}><State {...series} empty={series.data?.buckets.length === 0}>{series.data && <Trends buckets={series.data.buckets} keys={onlineKeys}/>}</State></Panel>
     <Panel title={tr('byAthlete')}><PagedTable load={groupsLoad} headers={['athlete',...onlineKeys,'count'].map(k=>tr(k))} render={row=><tr key={row.athleteId}><td>{name(row)}</td>{onlineKeys.map(k=><td key={k}><Money value={row[k]}/></td>)}<td>{new Intl.NumberFormat(language).format(row.count)}</td></tr>}/></Panel>
-  </div>
+  </div></FinanceErrorGroup>
 }
