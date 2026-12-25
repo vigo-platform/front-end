@@ -274,7 +274,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
       </Link>
 
       <header className="space-y-2">
-        <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-brand">{fa ? 'ویگو' : 'VIGO'} · {mode === 'coach' ? (fa ? 'فضای مربی' : 'COACH WORKSPACE') : (fa ? 'فضای ورزشکار' : 'ATHLETE WORKSPACE')}</p>
+        <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-brand">{t('assessment.brandLabel')} · {mode === 'coach' ? t('assessment.coachWorkspace') : t('assessment.athleteWorkspace')}</p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-fg">{title}</h1>
