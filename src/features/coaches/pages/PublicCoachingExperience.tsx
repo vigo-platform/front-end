@@ -469,6 +469,7 @@ function Fields({ fields, t, locale, embedded }: { fields?: CoachPlanField[] | n
 }
 
 function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPublicPlanSummary; coachId: string; t: Translate; locale: string; coachesPath: string }) {
+  const { t: translate } = useTranslation()
   const number = new Intl.NumberFormat(locale)
   const title = plan.title || t('Coaching plan', 'برنامه مربیگری')
   return <article className={`${tile} group flex flex-col overflow-hidden bg-panel text-fg transition-all duration-200 hover:-translate-y-1 hover:border-brand/70 hover:shadow-[0_14px_36px_color-mix(in_srgb,var(--brand)_16%,transparent)] ${plan.is_recommended ? 'border-brand' : 'border-edge'}`}>
@@ -484,7 +485,7 @@ function PlanOffer({ plan, coachId, t, locale, coachesPath }: { plan: CoachPubli
     </div>
     <div className="flex flex-col p-5 sm:p-6">
       {!!plan.features?.length && <><p className="text-sm font-extrabold">{t('Plan highlights', 'ویژگی‌های برنامه')}</p><ul className="mt-3 mb-5 grid gap-2.5 text-sm">{plan.features.map(feature => <li key={feature.id} className="flex items-start gap-2 break-words"><span className="mt-0.5 text-accent"><Icon name="check" size={16} /></span>{feature.label || feature.code}</li>)}</ul></>}
-      <Link className={`${action} mt-auto w-full justify-between transition-transform hover:-translate-y-0.5`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${t('common.viewPlan')}: ${title}`}>{t('common.viewPlan')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
+      <Link className={`${action} mt-auto w-full justify-between transition-transform hover:-translate-y-0.5`} to={`${coachesPath}/${coachId}/plans/${plan.id}`} aria-label={`${translate('common.viewPlan')}: ${title}`}>{translate('common.viewPlan')}<span className={arrow}><Icon name="right" size={16} /></span></Link>
     </div>
   </article>
 }
@@ -576,11 +577,12 @@ function CoachDetails({ coach, locale, tr, coachesPath }: { coach: CoachProfile;
 }
 
 function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDetail; locale: string; tr: Translate; isPreview: boolean }) {
+  const { t: translate } = useTranslation()
   const review = useRef<HTMLDialogElement>(null)
   const { user } = useAuth()
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const days = (value: number) => tr(`${number(value)} days`, `${number(value)} روز`)
-  const title = plan.title || t('publicCoaches.coachingPlan')
+  const title = plan.title || translate('publicCoaches.coachingPlan')
   const timing = [
     { value: plan.duration_days, label: tr('Coaching duration', 'مدت مربیگری'), icon: 'clock' },
     { value: plan.first_delivery_days, label: tr('First delivery', 'اولین تحویل'), icon: 'pulse' },
