@@ -81,6 +81,6 @@ export function ReverseReceiptDialog({ api, receipt, close, saved }: { api: Fina
     <p>{tr('reverseHint')}</p><strong><Money value={receipt.amount}/></strong>
     <Field label={tr('reason')}><textarea required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} disabled={command.busy || command.uncertain}/></Field>
     {invalid && <p className="cf-error" role="alert">{tr('invalidReason')}</p>}{command.error && <p className="cf-error" role="alert">{command.error}</p>}{command.uncertain && <p>{tr('actionError')}</p>}
-    <div className="cf-actions"><Button type="submit" variant="danger" loading={command.busy}>{tr(command.uncertain ? 'retry' : 'confirmReverse')}</Button><Button variant="outline" disabled={command.busy} onClick={close}>{tr('cancel')}</Button></div>
+    <div className="cf-actions"><Button type="submit" variant="danger" loading={command.busy}>{tr(command.uncertain ? 'retry' : 'confirmReverse')}</Button><Button variant="outline" disabled={command.busy || command.uncertain} onClick={close}>{tr('cancel')}</Button></div>
   </form></Modal>
 }
