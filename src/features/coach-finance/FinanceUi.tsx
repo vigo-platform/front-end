@@ -1,5 +1,5 @@
 import { useFinanceCopy } from './copy'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import Button from '../../shared/components/ui/Button'
 import { Skeleton } from '../../shared/components/feedback'
 import { getUserErrorMessage } from '../../shared/api/user-error'
@@ -44,4 +44,22 @@ export function Trends({ buckets, keys }: { buckets: Bucket<ManualMeasures | Onl
     </div></div>
     <details className="cf-exact"><summary>{tr('showData')}</summary><div className="cf-table-scroll"><table><thead><tr><th>{tr('bucket')}</th>{keys.map(key => <th key={key}>{tr(key)}</th>)}<th>{tr('count')}</th></tr></thead><tbody>{buckets.map(bucket => <tr key={bucket.start}><td>{financeDate(bucket.start,language)}</td>{keys.map(key => <td key={key}><Money value={value(bucket,key)}/></td>)}<td>{new Intl.NumberFormat(language).format(bucket.count)}</td></tr>)}</tbody></table></div></details>
   </>
+}
+
+export function FinanceFilter({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const selected = options.find(option => option.value === value)?.label ?? options[0]?.label ?? label
+  return <div className="cf-filter-select">
+    <span className="cf-label">{label}</span>
+    <div className="cf-filter-control">
+      <button type="button" className="cf-filter-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
+        <span>{selected}</span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"/></svg>
+      </button>
+      {open && <div className="cf-filter-menu" role="listbox" aria-label={label}>
+        {options.map(option => <button type="button" role="option" aria-selected={option.value === value} key={option.value} onClick={() => { onChange(option.value); setOpen(false) }}>
+          <span>{option.label}</span>{option.value === value && <span className="cf-filter-check" aria-hidden="true">✓</span>}
+        </button>)}
+      </div>}
+    </div>
+  </div>
 }
