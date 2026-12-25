@@ -149,7 +149,6 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const rosterId = page === 'subscriptions' ? Number(params.get('athleteId')) || undefined : undefined
   const viewKey = page + '-' + (rosterId ?? '')
   const loading = !preview && viewKey !== loadedView
-  const fa = isPersianLanguage(i18n)
   const needsTerms = ['delivery', 'subscriptions','files'].includes(page)
   const needsPlans = (needsTerms && page !== 'delivery') || ['plans','create-plan'].includes(page)
   const [deliveryBusy, setDeliveryBusy] = useState(false)
