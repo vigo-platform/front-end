@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -5,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { useAuth } from '../../auth/context/auth-context'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
-import { isPersianLanguage } from '../../../shared/utils/language'
 import { userService } from '../services/user.service'
 import { notificationService, type AthleteNotification } from '../services/notification.service'
 import { purchaseService } from '../../purchases/services/purchase.service'
@@ -22,12 +22,12 @@ type Props = {
   isPreview?: boolean
 }
 
-function makePreviewProfile(persian: boolean): UserProfile {
+function makePreviewProfile(t: TFunction): UserProfile {
   const now = Date.now()
   return {
     user_id: 'preview-athlete',
     email: 'niloufar@example.com',
-    display_name: persian ? 'نیلوفر رضایی' : 'Niloufar Rezaei',
+    display_name: t('athleteDashboard.previewName'),
     phone: '+98 912 000 0000',
     avatar_url: null,
     birth_date: '1998-06-18',
@@ -39,24 +39,20 @@ function makePreviewProfile(persian: boolean): UserProfile {
   }
 }
 
-function makePreviewNotifications(persian: boolean): AthleteNotification[] {
+function makePreviewNotifications(t: TFunction): AthleteNotification[] {
   const now = Date.now()
   return [
     {
       id: 'preview-note-1',
-      title: persian ? 'برنامه جدید آماده است' : 'Your updated plan is ready',
-      body: persian
-        ? 'نسخه سوم برنامه استقامت در بخش برنامه‌های من قرار گرفت.'
-        : 'Revision three of your endurance plan is in My programs.',
+      title: t('athleteDashboard.previewNotificationOneTitle'),
+      body: t('athleteDashboard.previewNotificationOneBody'),
       created_at: new Date(now - 86400000).toISOString(),
       read_at: null,
     },
     {
       id: 'preview-note-2',
-      title: persian ? 'راهنمای ریکاوری اضافه شد' : 'Recovery guide added',
-      body: persian
-        ? 'چک‌لیست ریکاوری بعد از تمرین را مرور کنید.'
-        : 'Review the checklist for post-training recovery.',
+      title: t('athleteDashboard.previewNotificationTwoTitle'),
+      body: t('athleteDashboard.previewNotificationTwoBody'),
       created_at: new Date(now - 2 * 86400000).toISOString(),
       read_at: new Date(now - 86400000).toISOString(),
     },
@@ -68,8 +64,6 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
-  const isPersian = isPersianLanguage(i18n)
-  const translate = (fa: string, en: string) => (isPersian ? fa : en)
   const location = useLocation()
 
   const section = location.pathname.endsWith('/files')
@@ -82,8 +76,8 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           ? 'settings'
           : 'overview'
 
-  const [profile, setProfile] = useState<UserProfile | null>(() => (isPreview ? makePreviewProfile(isPersian) : user))
-  const [notifications, setNotifications] = useState<AthleteNotification[]>(() => (isPreview ? makePreviewNotifications(isPersian) : []))
+  const [profile, setProfile] = useState<UserProfile | null>(() => (isPreview ? makePreviewProfile(t) : user))
+  const [notifications, setNotifications] = useState<AthleteNotification[]>(() => (isPreview ? makePreviewNotifications(t) : []))
   const [unreadCount, setUnreadCount] = useState(isPreview ? 1 : 0)
   const [loading, setLoading] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
@@ -129,12 +123,12 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
 
   const loadSubscriptions = useCallback(async (page: number, signal: AbortSignal) => {
     if (isPreview) {
-      const content = previewSubscriptions(isPersian).filter(sub => sub.status === 'ACTIVE')
+      const content = previewSubscriptions(t).filter(sub => sub.status === 'ACTIVE')
       return { page, size: 20, content: content.slice(page * 20, page * 20 + 20), totalPages: Math.ceil(content.length / 20), totalElements: content.length }
     }
     if (!accessToken) throw new Error('Missing access token')
     return purchaseService.listSubscriptions(accessToken, true, page, 20, signal)
-  }, [accessToken, isPreview, isPersian])
+  }, [accessToken, isPreview, t])
   const subscriptionsPager = usePaginatedQuery(loadSubscriptions, { enabled: section === 'files' && (!!accessToken || isPreview), revision: section })
   const subscriptions = subscriptionsPager.data?.content ?? []
   const subscriptionLoading = subscriptionsPager.loading
@@ -172,7 +166,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const saveProfile = async (data: UpdateProfileRequest) => {
     setError('')
     if (isPreview) {
-      const base = profile ?? user ?? makePreviewProfile(isPersian)
+      const base = profile ?? user ?? makePreviewProfile(t)
       const updatedProfile: UserProfile = { ...base, ...data, updated_at: new Date().toISOString() }
       setProfile(updatedProfile)
       if (typeof updateUser === 'function') updateUser(updatedProfile)
@@ -200,17 +194,17 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
         {section !== 'overview' && <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-sm font-semibold text-brand">
-              {translate('فضای ورزشکار', 'ATHLETE WORKSPACE')}
+              {t('athleteDashboard.workspaceKicker')}
             </p>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {section === 'files'
-                  ? translate('برنامه‌های من', 'My programs')
+                  ? t('athleteDashboard.myFiles')
                   : section === 'notifications'
-                    ? translate('اعلان‌ها', 'Notifications')
-                    : section === 'settings' ? translate('تنظیمات', 'Settings') : translate('پروفایل', 'Profile')}
+                    ? t('athleteDashboard.notifications')
+                    : section === 'settings' ? t('athleteDashboard.settings') : t('athleteDashboard.profile')}
             </h1>
             <p className="mt-2 text-sm text-fg-muted">
-              {section === 'files' ? translate('دریافت برنامه‌های اختصاصی و اسناد پلن، دسته‌بندی‌شده بر اساس اشتراک.', 'Access individual programs and plan documents, grouped by subscription.') : section === 'notifications' ? translate('آخرین پیام‌ها و به‌روزرسانی‌ها', 'Latest messages and updates') : section === 'settings' ? translate('مدیریت ظاهر و زبان پنل', 'Manage your appearance and language') : translate('مدیریت اطلاعات حساب کاربری', 'Manage your account details')}
+              {section === 'files' ? t('athleteDashboard.filesDescription') : section === 'notifications' ? t('athleteDashboard.notificationDescription') : section === 'settings' ? t('athleteDashboard.settingsDescription') : t('athleteDashboard.profileDescription')}
             </p>
           </div>
         </header>}
@@ -231,18 +225,18 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
         ) : section === 'settings' ? (
           <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
-              <h2 className="text-base font-bold text-fg">{translate('زبان و جهت', 'Language & direction')}</h2>
-              <p className="mt-1 text-xs text-fg-muted">{translate('زبان رابط و جهت نمایش را انتخاب کنید.', 'Choose the interface language and direction.')}</p>
+              <h2 className="text-base font-bold text-fg">{t('athleteDashboard.languageDirection')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{t('athleteDashboard.languageDirectionHint')}</p>
               <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>فارسی</button>
-                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>English</button>
+                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{t('language.persian')}</button>
+                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{t('language.english')}</button>
               </div>
             </div>
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
-              <h2 className="text-base font-bold text-fg">{translate('ظاهر داشبورد', 'Dashboard appearance')}</h2>
-              <p className="mt-1 text-xs text-fg-muted">{translate('حالت روشن یا تیره را انتخاب کنید.', 'Choose light or dark appearance.')}</p>
+              <h2 className="text-base font-bold text-fg">{t('athleteDashboard.appearance')}</h2>
+              <p className="mt-1 text-xs text-fg-muted">{t('athleteDashboard.appearanceHint')}</p>
               <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-                {(['light', 'dark'] as const).map(mode => <button key={mode} type="button" onClick={() => setTheme(mode)} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${theme === mode ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{mode === 'light' ? translate('روشن', 'Light') : translate('تیره', 'Dark')}</button>)}
+                {(['light', 'dark'] as const).map(mode => <button key={mode} type="button" onClick={() => setTheme(mode)} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${theme === mode ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{mode === 'light' ? t('athleteDashboard.light') : t('athleteDashboard.dark')}</button>)}
               </div>
             </div>
           </section>

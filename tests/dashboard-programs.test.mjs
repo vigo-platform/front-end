@@ -8,8 +8,7 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { listenToUploads, sendMultipart } from '../src/shared/api/upload.ts'
 
-const server = await createServer({ server: { middlewareMode:true, hmr:false, ws:false, watch:null }, appType:'custom',
-  plugins:[{name:'test-language',enforce:'pre',resolveId(id){if(id.endsWith('/i18n'))return '\0test-i18n'},load(id){if(id==='\0test-i18n')return "export default {resolvedLanguage:'fa'}"}}] })
+const server = await createServer({ server: { middlewareMode:true, hmr:false, ws:false, watch:null }, appType:'custom' })
 after(()=>server.close())
 const load = name=>server.ssrLoadModule('/src/features/'+name+'.tsx')
 const {AuthContext} = await server.ssrLoadModule('/src/features/auth/context/auth-context.ts')
@@ -20,8 +19,9 @@ const {default:Coach} = await load('coaches/components/CoachOverview')
 const {default:Athlete} = await load('athlete-workouts/components/AthleteOverview')
 const {SubscriptionDetails} = await load('purchases/pages/AthleteSubscriptionDetailPage')
 const {default:SubscriptionCard} = await load('purchases/components/SubscriptionCard')
+const {default: productionI18n} = await server.ssrLoadModule('/src/i18n.ts')
 const i18n=createInstance()
-await i18n.init({lng:'fa',resources:{fa:{translation:{}}}})
+await i18n.init({lng:'fa',resources:productionI18n.store.data,fallbackLng:false,interpolation:{escapeValue:false}})
 function render(component,props,isPreview=true) {
   return renderToStaticMarkup(h(I18nextProvider,{i18n},h(MemoryRouter,null,h(AuthContext.Provider,{value:{accessToken:'test',isPreview}},h(component,props)))))
 }
@@ -122,4 +122,30 @@ test('multipart shows actual percentages, waits for server acknowledgement, and 
     assert.equal((await promise).status,status)
     assert.equal(events.at(-1)[0],status===201?'done':'failed')
   }
+})
+
+
+test('athlete dashboard uses the same semantic translations in both languages', async () => {
+  const {phaseLabel,phaseDescription,subscriptionSource} = await server.ssrLoadModule('/src/features/purchases/utils/subscription-workflow.ts')
+  const {previewSubscriptions} = await server.ssrLoadModule('/src/features/purchases/utils/preview-subscriptions.ts')
+  const phases = ['scheduled','assessment','assessmentUnavailable','preparing','delivered','expired','cancelled']
+  try {
+    for (const lang of ['en','fa']) {
+      await i18n.changeLanguage(lang)
+      const t = i18n.getFixedT(lang)
+      const html = render(Athlete,{name:'Sarina',notifications:[],unread:2})
+      assert.match(html,lang==='en'?/Welcome, Sarina/:/سلام، Sarina/)
+      assert.match(html,lang==='en'?/Latest programs/:/آخرین برنامه‌ها/)
+      assert.match(html,lang==='en'?/Shared guide/:/فایل مشترک پلن/)
+      assert.doesNotMatch(html,/athleteDashboard\.|athleteSubscriptions\.|privateFile\./)
+      for (const phase of phases) {
+        assert.ok(i18n.exists('athleteSubscriptions.phase.'+phase+'.label',{lng:lang}))
+        assert.ok(i18n.exists('athleteSubscriptions.phase.'+phase+'.description',{lng:lang}))
+        assert.ok(phaseLabel(phase,t))
+        assert.ok(phaseDescription(phase,t))
+      }
+      assert.equal(subscriptionSource({source:'COACH_ASSIGNED'},t),lang==='en'?'Coach assigned':'تخصیص مربی')
+      assert.equal(previewSubscriptions(t)[0].planTitle,lang==='en'?'Strength & conditioning':'برنامه استقامت و قدرت')
+    }
+  } finally { await i18n.changeLanguage('fa') }
 })

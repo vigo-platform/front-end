@@ -86,12 +86,12 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
           )
         return { page, size: 20, items: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
       }
-      const filtered = previewSubscriptions(fa).filter(subscription => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
+      const filtered = previewSubscriptions(t).filter(subscription => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
       return { page, size: 20, content: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
     }
     if (!accessToken) throw new Error('Missing access token')
     return view === 'orders' ? purchaseService.listOrders(accessToken, page, 20, filters, signal) : purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20, signal)
-  }, [accessToken, admin, isPreview, view, subscriptionTab, filters, fa])
+  }, [accessToken, admin, isPreview, view, subscriptionTab, filters, t])
   const pager = usePaginatedQuery(loadPage, { enabled: !!accessToken || !!isPreview })
   const data = pager.data
   const orders = data && 'items' in data ? data.items : []

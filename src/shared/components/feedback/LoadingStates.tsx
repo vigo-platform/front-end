@@ -81,8 +81,9 @@ export function CoachProfileSkeleton() {
 }
 
 export function DashboardStatsSkeleton({ count = 3 }: { count?: number }) {
+  const { t } = useTranslation()
   return (
-    <div aria-label="Loading dashboard statistics" aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div aria-label={t('dashboardShared.loadingStats')} aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="rounded-[18px] border border-border-default bg-surface p-5 sm:p-6">
           <Skeleton className="h-3 w-28" />

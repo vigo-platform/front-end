@@ -29,7 +29,7 @@ export function Overview<K extends keyof Summary>({role, sample, children}: {
   role: K; sample: Summary[K]; children: (value: Summary[K]) => ReactNode
 }) {
   const { accessToken, isPreview } = useAuth()
-  const { i18n } = useTranslation()
+  const { t } = useTranslation()
   const [attempt, retry] = useState(0)
   const [result, setResult] = useState<{ token: string; attempt: number; data?: Summary[K] }>()
   useEffect(() => {
@@ -47,7 +47,7 @@ export function Overview<K extends keyof Summary>({role, sample, children}: {
   if (isPreview) return children(sample)
   if (!result || result.attempt !== attempt || result.token !== accessToken) return <DashboardStatsSkeleton count={4}/>
   if (!result.data?.statistics || !result.data.actionRequired) return <button type="button" className="rounded-xl bg-danger-surface p-4 text-danger-fg" onClick={() => retry(attempt + 1)}>
-    {i18n.dir() === 'rtl' ? 'داشبورد بارگذاری نشد. تلاش دوباره' : 'Could not load dashboard. Try again'}
+    {t('dashboardShared.loadError')}
   </button>
   return children(result.data)
 }

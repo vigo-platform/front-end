@@ -10,9 +10,7 @@ export default function PrivateFileAction({ label, request, preview = false }: {
   request: () => Promise<PrivateDownload>
   preview?: boolean
 }) {
-  const { t, i18n } = useTranslation()
-  const fa = i18n.resolvedLanguage?.startsWith('fa')
-  const tr = (f: string, e: string) => fa ? f : e
+  const { t } = useTranslation()
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
   const [link, setLink] = useState<PrivateDownload | null>(null)
@@ -20,17 +18,17 @@ export default function PrivateFileAction({ label, request, preview = false }: {
     setMessage('')
     setLink(null)
     setIsError(false)
-    if (preview) { setMessage(tr('در نسخه نمایشی فایل واقعی وجود ندارد.', 'No real file in preview.')); return }
+    if (preview) { setMessage(t('privateFile.previewNoFile')); return }
     try {
       const result = await request()
       setLink(result)
     } catch (error) {
       const code = error instanceof ApiError ? error.code : ''
-      if (code === 'PROGRAM_NOT_ASSIGNED') setMessage(tr('مربی هنوز برنامه‌ای تحویل نداده است.', 'Your coach has not delivered a program yet.'))
-      else if (code === 'PLAN_FILE_MISSING') setMessage(tr('سندی برای این پلن ثبت نشده است.', 'No document is attached to this plan.'))
+      if (code === 'PROGRAM_NOT_ASSIGNED') setMessage(t('privateFile.noProgram'))
+      else if (code === 'PLAN_FILE_MISSING') setMessage(t('privateFile.missingDocument'))
       else {
         setIsError(true)
-        setMessage(code === 'SUBSCRIPTION_NOT_ACTIVE' ? tr('اشتراک شما دیگر فعال نیست.', 'Your subscription is no longer active.') : getUserErrorMessage(error, t, 'errors.action'))
+        setMessage(code === 'SUBSCRIPTION_NOT_ACTIVE' ? t('privateFile.inactive') : getUserErrorMessage(error, t, 'errors.action'))
       }
     }
   }
@@ -45,13 +43,13 @@ export default function PrivateFileAction({ label, request, preview = false }: {
         if (Date.parse(link.expires_at) <= Date.now()) {
           event.preventDefault()
           setLink(null)
-          setMessage(tr('لینک منقضی شد؛ دوباره دریافت کنید.', 'Link expired. Request a new one.'))
+          setMessage(t('privateFile.expired'))
         } else {
           // Keep the capability in memory only, and allow a fresh request after use.
           setTimeout(() => setLink(null), 0)
         }
-      }} className="inline-flex rounded-lg bg-brand px-3 py-2 text-xs font-bold text-on-brand">{tr('باز کردن فایل', 'Open file')} ↗</a>
-      <p className="text-[11px] text-fg-muted">{tr('لینک موقت و خصوصی', 'Temporary private link')}</p>
+      }} className="inline-flex rounded-lg bg-brand px-3 py-2 text-xs font-bold text-on-brand">{t('privateFile.openFile')} ↗</a>
+      <p className="text-[11px] text-fg-muted">{t('privateFile.privateLink')}</p>
     </div>}
   </div>
 }

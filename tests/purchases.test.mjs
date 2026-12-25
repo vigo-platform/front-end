@@ -78,8 +78,9 @@ test('subscription phases separate ownership, assessment, delivery and access', 
   const complete={...partial,workflowStatus:'DELIVERED',deliveryStatus:'DELIVERED',publishedServices:['NUTRITION','WORKOUT']}
   assert.equal(subscriptionPhase(complete,now),'delivered')
   assert.deepEqual(publishedProgramServices(complete,now),['NUTRITION','WORKOUT'])
-  assert.equal(subscriptionSource(base,false),'Coach assigned')
-  assert.equal(subscriptionSource({...base,source:'LEGACY'},false),'Legacy subscription')
+  assert.equal(subscriptionSource(base,key=>key),'athleteSubscriptions.coachSource')
+  assert.equal(subscriptionSource({...base,source:'LEGACY'},key=>key),'athleteSubscriptions.legacySource')
+  assert.equal(subscriptionSource({...base,source:'SITE_PURCHASE'},key=>key),'athleteSubscriptions.onlineSource')
 })
 
 test('subscription lookup is athlete-scoped and searches later active and past pages without guessing an endpoint', async t => {
