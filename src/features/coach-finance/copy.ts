@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 export const financeCopy = {
   en: {
     title: 'Financial records', description: 'Record athlete payments and review financial history.',
-    manual: 'Manual receipts', online: 'Vigo payments',
+    manual: 'Manual payments', online: 'Vigo payments',
     manualHint: 'Coach-recorded receipts, not verified by a bank.',
     onlineHint: 'Simulated checkout is not real income. Historical unclassified orders are not verified revenue.',
     add: 'Record payment', reverse: 'Void receipt', reverseHint: 'This corrects the record only. It does not refund money or change a subscription.',
