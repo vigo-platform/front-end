@@ -9,6 +9,18 @@ import { registerAssessmentCopy } from './features/assessment/copy'
 const resources = {
   "en": {
     "translation": {
+      publicCoaches: {
+        tryAgain: 'Try again',
+        findCoach: 'Find a coach',
+        coachProfile: 'Coach profile',
+        coachingPlan: 'Coaching plan',
+        searchCoaches: 'Search coaches',
+        searchPlaceholder: 'Search by name or specialty',
+        clearSearch: 'Clear search',
+        exploreCoaches: 'Explore coaches',
+        specialties: 'Specialties',
+        all: 'All',
+      },
       plans: planCopy.en,
       publicPlan: {
         title: 'Coaching plan details',
@@ -1172,6 +1184,18 @@ const resources = {
   },
   "fa": {
     "translation": {
+      publicCoaches: {
+        tryAgain: 'تلاش دوباره',
+        findCoach: 'پیدا کردن مربی',
+        coachProfile: 'پروفایل مربی',
+        coachingPlan: 'برنامه مربیگری',
+        searchCoaches: 'جست‌وجوی مربی',
+        searchPlaceholder: 'جست‌وجو بر اساس نام یا تخصص مربی',
+        clearSearch: 'پاک کردن جست‌وجو',
+        exploreCoaches: 'فهرست مربیان',
+        specialties: 'تخصص‌ها',
+        all: 'همه',
+      },
       plans: planCopy.fa,
       publicPlan: {
         title: 'جزئیات پلن مربی‌گری',
