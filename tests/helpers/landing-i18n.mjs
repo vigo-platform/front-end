@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 import i18next from 'i18next'
 
-// Load the production landing resource through the same module graph as the app.
+// Load the complete production resource bundle through the app's Vite SSR module graph.
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
-let landingResources
+let productionI18n
 try {
-  ({ landingResources } = await server.ssrLoadModule('/src/locales/landing.ts'))
+  ({ default: productionI18n } = await server.ssrLoadModule('/src/i18n.ts'))
 } finally {
   await server.close()
 }
@@ -17,9 +17,9 @@ await instance.init({
   lng: 'en',
   fallbackLng: false,
   resources: Object.fromEntries(languages.map(language => {
-    const translation = landingResources[language]
+    const translation = productionI18n.getResourceBundle(language, 'translation')
     return [language, {
-      translation: Object.fromEntries(['landing', 'language', 'navigation', 'common', 'ui'].map(namespace => [namespace, translation[namespace] ?? {}]))
+      translation: translation
     }]
   })),
   interpolation: { escapeValue: false }

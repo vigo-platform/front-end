@@ -61,6 +61,7 @@ test('current and archived plans use one sidebar entry and distinct tabs with co
     assert.ok(aside)
     assert.equal((aside.match(/پلن‌های من/g) ?? []).length, 1)
     assert.doesNotMatch(aside, /cw-subnav|archivedItems|create_plan/)
+    assert.doesNotMatch(page, /(?:coachWorkspace|assessment)\.[\w.]+/, 'production translation keys must not leak into rendered UI')
     assert.match(page, /cw-plans-tabs/)
     assert.match(page, /ساخت پلن جدید/)
   }
