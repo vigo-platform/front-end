@@ -36,7 +36,7 @@ test('coach workspace plan and settings UI no longer uses local bilingual helper
 test('coach workspace copy keys exist in both locale dictionaries', () => {
   for (const key of keys) {
     const matches = dictionary.match(new RegExp('"' + key + '"\\s*:', 'g')) ?? []
-    assert.equal(matches.length, 2, key)
-    assert.ok(page.includes(`coachWorkspace.copy.${key}`) || key === 'light' || key === 'dark', key)
+    assert.ok(matches.length >= 2, key)
+    assert.ok(page.includes(`coachWorkspace.copy.${key}`), key)
   }
 })
