@@ -28,6 +28,9 @@ test('normalizes the proposed analytics pagination and existing roster-style pag
   assert.equal(normalizeFinancePage({items:[1],page:0,size:20,totalElements:41}).totalPages,3)
   assert.deepEqual(normalizeFinancePage({content:[1],page:0,size:1,totalElements:1,totalPages:1}).items,[1])
   assert.throws(()=>normalizeFinancePage({items:[],page:0,size:0,totalElements:0}))
+  assert.throws(()=>normalizeFinancePage({items:[1,2],page:0,size:1,totalElements:2}))
+  assert.throws(()=>normalizeFinancePage({items:[],page:0,size:20,totalElements:41,totalPages:1}))
+  assert.throws(()=>normalizeFinancePage({items:[],page:0,size:20,totalElements:0,totalPages:-1}))
 })
 test('contract client routes source filters, excludes list-only status from aggregates and retains UUID', async () => {
   const original = globalThis.fetch
