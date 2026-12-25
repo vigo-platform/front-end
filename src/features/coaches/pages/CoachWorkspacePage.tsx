@@ -667,8 +667,7 @@ type PlanMenuAction = 'recommend' | 'unrecommend' | 'archive'
 function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRemoveRecommendation, onReloadRecommendations, onEdit, go, onGuide }: { onGuide:(id:number)=>void; archived: boolean; plans: ManagedCoachPlan[]; onTabChange: (archived: boolean) => void; onArchive: (p: ManagedCoachPlan) => Promise<void>; onRecommend:(p:ManagedCoachPlan)=>Promise<void>; onRemoveRecommendation:(p:ManagedCoachPlan)=>Promise<void>; onReloadRecommendations:()=>Promise<void>; onEdit: (p: ManagedCoachPlan) => void; go: (p: Page) => void }) {
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
-  const tr = (persian:string,english:string)=>fa?persian:english
-  const [openMenu,setOpenMenu] = useState<number|null>(null)
+    const [openMenu,setOpenMenu] = useState<number|null>(null)
   const [helpOpen,setHelpOpen] = useState(false)
   const [menuHelpId,setMenuHelpId] = useState<number|null>(null)
   const [pending,setPending] = useState<{id:number;action:PlanMenuAction}|null>(null)
@@ -707,17 +706,17 @@ function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRem
   return <>
     <div className="cw-plans-toolbar">
       <div className="cw-plans-tabs" role="group" aria-label={t('coachWorkspace.pageNames.plans')}>
-        <button type="button" aria-pressed={!archived} disabled={!!pending} onClick={()=>switchTab(false)}><Icon name="plans" size={17}/><span>{tr('پلن‌های جاری','Current plans')}</span><b>{formatCount(plans.length - archivedCount)}</b></button>
+        <button type="button" aria-pressed={!archived} disabled={!!pending} onClick={()=>switchTab(false)}><Icon name="plans" size={17}/><span>{t('coachWorkspace.copy.currentPlans')}</span><b>{formatCount(plans.length - archivedCount)}</b></button>
         <div className="cw-deleted-tab">
-          <button type="button" aria-pressed={archived} disabled={!!pending} onClick={()=>switchTab(true)}><Icon name="trash" size={17}/><span>{tr('حذف‌شده‌ها','Deleted')}</span><b>{formatCount(archivedCount)}</b></button>
+          <button type="button" aria-pressed={archived} disabled={!!pending} onClick={()=>switchTab(true)}><Icon name="trash" size={17}/><span>{t('coachWorkspace.copy.deletedPlans')}</span><b>{formatCount(archivedCount)}</b></button>
           <div className="cw-plan-help" data-plan-help data-open={helpOpen}>
-            <button type="button" className="cw-plan-help-trigger" aria-label={tr('حذف پلن به چه معناست؟','What does plan deletion mean?')} aria-expanded={helpOpen} aria-describedby="plan-deletion-help" onClick={()=>setHelpOpen(v=>!v)}><Icon name="help" size={16}/></button>
-            <div className="cw-plan-tooltip" id="plan-deletion-help" role="tooltip">{tr('پلن برای همیشه حذف نمی‌شود؛ از فهرست پلن‌های جاری و صفحه فروش خارج می‌شود. از همین بخش می‌توانید آن را بازیابی کنید. اشتراک‌های قبلی بدون تغییر می‌مانند.','Plans are not permanently deleted. They leave the current list and marketplace, and can be restored here. Existing subscriptions remain unchanged.')}</div>
+            <button type="button" className="cw-plan-help-trigger" aria-label={t('coachWorkspace.copy.planDeletionTitle')} aria-expanded={helpOpen} aria-describedby="plan-deletion-help" onClick={()=>setHelpOpen(v=>!v)}><Icon name="help" size={16}/></button>
+            <div className="cw-plan-tooltip" id="plan-deletion-help" role="tooltip">{t('coachWorkspace.copy.planDeletionDescription')}</div>
           </div>
         </div>
       </div>
     </div>
-    {!archived && recommendationUnknown && <div className="cw-plan-recommendation-notice" role="status"><span><Icon name="help" size={17}/>{tr('وضعیت پیشنهاد مربی دریافت نشد.','Could not load the coach recommendation.')}</span><LoadingButton className="cw-plan-text-action" disabled={!!pending} onAction={onReloadRecommendations}>{tr('تلاش دوباره','Retry')}</LoadingButton></div>}
+    {!archived && recommendationUnknown && <div className="cw-plan-recommendation-notice" role="status"><span><Icon name="help" size={17}/>{t('coachWorkspace.copy.recommendationUnavailable')}</span><LoadingButton className="cw-plan-text-action" disabled={!!pending} onAction={onReloadRecommendations}>{t('coachWorkspace.copy.retry')}</LoadingButton></div>}
     {visiblePlans.length ? <div className="cw-plan-grid cw-plans-grid">
       {visiblePlans.map(p=>{
         const eligible=canRecommendPlan(p)
@@ -727,39 +726,39 @@ function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRem
         return <Card className={`cw-plan-card vg-plan${recommended?' cw-plan-recommended':''}${expanded?' cw-plan-menu-open':''}`} key={p.planId}>
           <div className="cw-plan-card-head">
             <div className="cw-plan-badges">
-              <Badge tone={p.isArchived || !p.isActive ? 'neutral' : 'success'}>{p.isArchived ? tr('حذف‌شده','Deleted') : p.isActive ? t('coachWorkspace.copy.active') : tr('غیرفعال','Inactive')}</Badge>
-              {p.privateOnly && <Badge>{tr('خصوصی','Private')}</Badge>}
-              {recommended && <span className="cw-plan-recommend-badge"><Icon name="star" size={13}/>{tr('پیشنهاد مربی','Coach’s recommendation')}</span>}
+              <Badge tone={p.isArchived || !p.isActive ? 'neutral' : 'success'}>{p.isArchived ? t('coachWorkspace.copy.deleted') : p.isActive ? t('coachWorkspace.copy.active') : t('coachWorkspace.copy.inactive')}</Badge>
+              {p.privateOnly && <Badge>{t('coachWorkspace.copy.private')}</Badge>}
+              {recommended && <span className="cw-plan-recommend-badge"><Icon name="star" size={13}/>{t('coachWorkspace.copy.coachRecommendation')}</span>}
             </div>
             <div className="cw-plan-menu-anchor" data-plan-menu>
-              <button type="button" id={`plan-menu-trigger-${p.planId}`} className="cw-plan-more" aria-label={tr('عملیات پلن ','Plan actions for ')+p.title} aria-expanded={expanded} aria-controls={`plan-menu-${p.planId}`} disabled={!!pending && pending.id!==p.planId} onClick={()=>{setOpenMenu(expanded?null:p.planId);setMenuHelpId(null)}}><Icon name="more" size={22}/></button>
-              <div id={`plan-menu-${p.planId}`} role="group" aria-label={tr('عملیات پلن','Plan actions')} className="cw-plan-menu" hidden={!expanded}>
+              <button type="button" id={`plan-menu-trigger-${p.planId}`} className="cw-plan-more" aria-label={t('coachWorkspace.copy.planActionsFor', { title: p.title })} aria-expanded={expanded} aria-controls={`plan-menu-${p.planId}`} disabled={!!pending && pending.id!==p.planId} onClick={()=>{setOpenMenu(expanded?null:p.planId);setMenuHelpId(null)}}><Icon name="more" size={22}/></button>
+              <div id={`plan-menu-${p.planId}`} role="group" aria-label={t('coachWorkspace.copy.planActions')} className="cw-plan-menu" hidden={!expanded}>
                 {hasRecommendationAction && <>
-                  <LoadingButton className="cw-plan-menu-action" loadingSize="compact" loading={pending?.id===p.planId&&(pending.action==='recommend'||pending.action==='unrecommend')} disabled={!!pending || (p.isRecommended!==true && recommendationUnknown)} onClick={()=>void mutate(p,p.isRecommended===true?'unrecommend':'recommend')}><Icon name={p.isRecommended===true?'unstar':'star'} size={17}/><span>{p.isRecommended===true?tr('لغو پیشنهاد','Remove pick'):tr('پیشنهاد مربی','Recommend')}</span></LoadingButton>
+                  <LoadingButton className="cw-plan-menu-action" loadingSize="compact" loading={pending?.id===p.planId&&(pending.action==='recommend'||pending.action==='unrecommend')} disabled={!!pending || (p.isRecommended!==true && recommendationUnknown)} onClick={()=>void mutate(p,p.isRecommended===true?'unrecommend':'recommend')}><Icon name={p.isRecommended===true?'unstar':'star'} size={17}/><span>{p.isRecommended===true?t('coachWorkspace.copy.removeRecommendation'):t('coachWorkspace.copy.recommendPlan')}</span></LoadingButton>
                   <div className="cw-plan-menu-divider" role="separator"/>
                 </>}
                 <div className="cw-plan-menu-delete-row">
-                  <LoadingButton className={`cw-plan-menu-action ${archived?'is-restore':'is-delete'}`} loadingSize="compact" loading={pending?.id===p.planId&&pending.action==='archive'} disabled={!!pending} onClick={()=>void mutate(p,'archive')}><Icon name={archived?'restore':'trash'} size={17}/><span>{archived?tr('بازگردانی پلن','Restore plan'):tr('حذف','Delete')}</span></LoadingButton>
-                  {!archived && <button type="button" className="cw-plan-menu-help" aria-label={tr('راهنمای حذف پلن','About plan deletion')} aria-expanded={menuHelpId===p.planId} aria-controls={`plan-delete-help-${p.planId}`} onClick={()=>setMenuHelpId(id=>id===p.planId?null:p.planId)}><Icon name="help" size={17}/></button>}
+                  <LoadingButton className={`cw-plan-menu-action ${archived?'is-restore':'is-delete'}`} loadingSize="compact" loading={pending?.id===p.planId&&pending.action==='archive'} disabled={!!pending} onClick={()=>void mutate(p,'archive')}><Icon name={archived?'restore':'trash'} size={17}/><span>{archived?t('coachWorkspace.copy.restorePlan'):t('coachWorkspace.copy.delete')}</span></LoadingButton>
+                  {!archived && <button type="button" className="cw-plan-menu-help" aria-label={t('coachWorkspace.copy.aboutPlanDeletion')} aria-expanded={menuHelpId===p.planId} aria-controls={`plan-delete-help-${p.planId}`} onClick={()=>setMenuHelpId(id=>id===p.planId?null:p.planId)}><Icon name="help" size={17}/></button>}
                 </div>
-                {!archived && <p className="cw-plan-menu-help-text" id={`plan-delete-help-${p.planId}`} hidden={menuHelpId!==p.planId}>{tr('پلن از فروش خارج می‌شود و قابل بازیابی است. اشتراک‌های قبلی بدون تغییر می‌مانند.','The plan is removed from sale and can be restored. Existing subscriptions stay unchanged.')}</p>}
+                {!archived && <p className="cw-plan-menu-help-text" id={`plan-delete-help-${p.planId}`} hidden={menuHelpId!==p.planId}>{t('coachWorkspace.copy.planRemovedFromSaleHint')}</p>}
               </div>
             </div>
           </div>
           <div className="cw-plan-card-content"><h2>{p.title}</h2>{p.summary||p.description?<p>{p.summary||p.description}</p>:null}</div>
           <div className="cw-plan-pricing">
-            {p.compareAtPrice != null && p.compareAtPrice > p.price && <div className="vg-plan-discount"><s>{money(p.compareAtPrice, i18n.resolvedLanguage ?? i18n.language)}</s><span>{formatCount(planDiscount(p.compareAtPrice,p.price).percent)}{fa?'٪':'%'} {tr('تخفیف','off')}</span></div>}
+            {p.compareAtPrice != null && p.compareAtPrice > p.price && <div className="vg-plan-discount"><s>{money(p.compareAtPrice, i18n.resolvedLanguage ?? i18n.language)}</s><span>{formatCount(planDiscount(p.compareAtPrice,p.price).percent)}{fa?'٪':'%'} {t('coachWorkspace.copy.off')}</span></div>}
             <div className="cw-plan-price-row"><strong>{money(p.price, i18n.resolvedLanguage ?? i18n.language)}</strong><span><Icon name="clock" size={14}/>{formatCount(p.durationDays)} {t('coachWorkspace.copy.days')}</span></div>
           </div>
-          <div className="cw-plan-details"><div className="cw-services">{p.includes.map(code=><span key={code}><Icon name="check" size={13}/>{programLabel(code,fa)}</span>)}</div>{p.structureLocked && <small>{tr('ساختار ثابت','Structure locked')}</small>}</div>
+          <div className="cw-plan-details"><div className="cw-services">{p.includes.map(code=><span key={code}><Icon name="check" size={13}/>{programLabel(code,fa)}</span>)}</div>{p.structureLocked && <small>{t('coachWorkspace.copy.structureLocked')}</small>}</div>
           <div className={`cw-plan-actions${archived?' is-archived':''}`}>
-            {!archived && <button className="cw-plan-action cw-plan-action-primary" type="button" disabled={!!pending} onClick={()=>onEdit(p)}><Icon name="edit" size={16}/>{tr('ویرایش پلن','Edit plan')}</button>}
-            <button className="cw-plan-action cw-plan-action-secondary" type="button" aria-label={tr('مدیریت فایل مشترک پلن ','Manage shared file for ')+p.title} disabled={!!pending} onClick={()=>onGuide(p.planId)}><Icon name="file" size={16}/>{tr('فایل مشترک','Shared file')}</button>
+            {!archived && <button className="cw-plan-action cw-plan-action-primary" type="button" disabled={!!pending} onClick={()=>onEdit(p)}><Icon name="edit" size={16}/>{t('coachWorkspace.copy.editPlan')}</button>}
+            <button className="cw-plan-action cw-plan-action-secondary" type="button" aria-label={t('coachWorkspace.copy.manageSharedFile') + p.title} disabled={!!pending} onClick={()=>onGuide(p.planId)}><Icon name="file" size={16}/>{t('coachWorkspace.copy.sharedFile')}</button>
           </div>
         </Card>
       })}
     </div>:<Card className="cw-empty">
-      <Icon name={archived?'trash':'plans'} size={30}/><h2>{archived?tr('پلن حذف‌شده‌ای وجود ندارد.','No deleted plans.'):t('coachWorkspace.copy.you_haven_t_created_any_plans_yet')}</h2>
+      <Icon name={archived?'trash':'plans'} size={30}/><h2>{archived?t('coachWorkspace.copy.noDeletedPlans'):t('coachWorkspace.copy.you_haven_t_created_any_plans_yet')}</h2>
       {!archived && <Button variant="primary" onClick={()=>go('create-plan')}>{t('coachWorkspace.copy.create_plan')}</Button>}
     </Card>}
   </>
