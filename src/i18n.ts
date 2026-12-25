@@ -10,12 +10,7 @@ const resources = {
   "en": {
     "translation": {
       adminDashboard: {
-  "nav": {
-    "dashboard": "Dashboard",
-    "coaches": "Coaches",
-    "files": "File management",
-    "profile": "My profile"
-  },
+  "nav": {"dashboard":"Dashboard","users":"Users","coaches":"Coaches","applications":"Coach applications","files":"File management","notifications":"Notifications","profile":"My profile","settings":"Settings"},
   "welcome": "Welcome, {{name}}",
   "settings": {
     "languageDirection": "Language & direction",
@@ -25,7 +20,8 @@ const resources = {
     "light": "Light",
     "dark": "Dark"
   },
-  "copy": {
+  "tables": {"coachTable":{"coach":"Coach","specialties":"Specialties","experience":"Experience","activeAthletes":"Active athletes","status":"Status","details":"Details"},"filesTable":{"file":"File","category":"Category","coachId":"Coach ID","version":"Version","updated":"Updated","actions":"Actions"}},
+      "copy": {
     "001": "Reason for suspension (optional)",
     "002": "Account status updated.",
     "003": "Rejection reason (5–500 characters)",
@@ -1627,12 +1623,7 @@ const resources = {
   "fa": {
     "translation": {
       adminDashboard: {
-  "nav": {
-    "dashboard": "داشبورد",
-    "coaches": "مربی‌ها",
-    "files": "مدیریت فایل‌ها",
-    "profile": "پروفایل من"
-  },
+  "nav": {"dashboard":"داشبورد","users":"مدیریت کاربران","coaches":"مربی‌ها","applications":"درخواست‌های مربیگری","files":"مدیریت فایل‌ها","notifications":"اعلان‌ها","profile":"پروفایل من","settings":"تنظیمات"},
   "welcome": "سلام، {{name}}",
   "settings": {
     "languageDirection": "زبان و جهت",
@@ -1642,7 +1633,8 @@ const resources = {
     "light": "روشن",
     "dark": "تیره"
   },
-  "copy": {
+  "tables": {"coachTable":{"coach":"مربی","specialties":"تخصص","experience":"سابقه","activeAthletes":"ورزشکار فعال","status":"وضعیت","details":"جزئیات"},"filesTable":{"file":"فایل","category":"دسته‌بندی","coachId":"شناسه مربی","version":"نسخه","updated":"آخرین تغییر","actions":"عملیات"}},
+      "copy": {
     "001": "دلیل تعلیق (اختیاری)",
     "002": "وضعیت حساب به‌روزرسانی شد.",
     "003": "دلیل رد درخواست (۵ تا ۵۰۰ کاراکتر)",
