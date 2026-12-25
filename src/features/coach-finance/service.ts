@@ -12,8 +12,10 @@ export function financeQuery(params: Record<string, QueryValue>) {
 type RawPage<T> = Omit<Page<T>, 'items' | 'totalPages'> & { items?: T[]; content?: T[]; totalPages?: number }
 export function normalizeFinancePage<T>(data: RawPage<T>): Page<T> {
   const items = data.items ?? data.content
-  if (!Array.isArray(items) || !Number.isSafeInteger(data.totalElements) || data.totalElements < 0 || !Number.isSafeInteger(data.size) || data.size < 1 || !Number.isSafeInteger(data.page) || data.page < 0) throw new Error('Invalid finance page')
-  return { items, page: data.page, size: data.size, totalElements: data.totalElements, totalPages: data.totalPages ?? Math.ceil(data.totalElements / data.size) }
+  if (!Array.isArray(items) || !Number.isSafeInteger(data.totalElements) || data.totalElements < 0 || !Number.isSafeInteger(data.size) || data.size < 1 || !Number.isSafeInteger(data.page) || data.page < 0 || items.length > data.size) throw new Error('Invalid finance page')
+  const totalPages = data.totalPages ?? Math.ceil(data.totalElements / data.size)
+  if (!Number.isSafeInteger(totalPages) || totalPages < 0 || totalPages < Math.ceil(data.totalElements / data.size)) throw new Error('Invalid finance page count')
+  return { items, page: data.page, size: data.size, totalElements: data.totalElements, totalPages }
 }
 export function createFinanceApi(accessToken: string) {
   async function call<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
