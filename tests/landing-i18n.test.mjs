@@ -45,9 +45,9 @@ test('landing renderers do not choose bilingual copy manually', () => {
   }
 })
 
-test('signed-in greeting retains the original language-specific name behavior', () => {
+test('signed-in greeting interpolates the name in both languages', () => {
   const key = 'landing.invite.signedInTitle'
-  assert.equal(landingTranslation('en', key, { name: 'Sarina' }), 'Keep moving forward.')
+  assert.equal(landingTranslation('en', key, { name: 'Sarina' }), 'Sarina, keep moving forward.')
   assert.equal(landingTranslation('fa', key, { name: 'سارینا' }), 'سارینا، مسیرت رو ادامه بده.')
   assert.equal(landingTranslation('fa', key, { name: landingTranslation('fa', 'landing.invite.fallbackName') }), 'دوست عزیز، مسیرت رو ادامه بده.')
 })
