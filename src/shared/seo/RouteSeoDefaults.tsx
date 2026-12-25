@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../utils/language'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Seo from './Seo'
@@ -23,7 +24,7 @@ const AUTH_TITLES: Record<string, { fa: string; en: string }> = {
 export default function RouteSeoDefaults() {
   const { pathname } = useLocation()
   const { i18n } = useTranslation()
-  const fa = !i18n.resolvedLanguage?.startsWith('en')
+  const fa = isPersianLanguage(i18n)
   const policy = getRoutePolicy(pathname)
 
   // Public coach pages and the athlete coach workspace render their own dynamic

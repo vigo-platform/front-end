@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { CoachSubscription } from '../types/coach.types'
 
 export function isLiveSubscription(item: CoachSubscription) {
@@ -30,10 +31,10 @@ export function coachSubscriptionState(item:CoachSubscription,now=Date.now()) {
   return item.subscription_status
 }
 
-export function coachProgramAction(item:CoachSubscription,fa:boolean) {
-  if (isProgramDelivered(item)) return fa?'مشاهده برنامه':'View program'
-  if (item.program_revision>0) return fa?'تکمیل انتشار':'Complete delivery'
-  return item.can_send_program ? (fa?'آماده‌سازی برنامه':'Prepare program') : (fa?'وضعیت برنامه':'Program status')
+export function coachProgramAction(item: CoachSubscription, t: TFunction) {
+  if (isProgramDelivered(item)) return t('coachUi.delivery.view')
+  if (item.program_revision > 0) return t('coachUi.delivery.complete')
+  return t(item.can_send_program ? 'coachUi.delivery.prepare' : 'coachUi.delivery.status')
 }
 
 /** Use the same semantic color for each state in every coach view. */

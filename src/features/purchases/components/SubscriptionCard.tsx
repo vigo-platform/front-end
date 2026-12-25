@@ -27,7 +27,7 @@ export default function SubscriptionCard({ subscription: sub }: { subscription: 
     <SubscriptionStatus subscription={sub}/>
     <div><h3 dir="auto" className="break-words text-lg font-extrabold text-fg">{sub.planTitle}</h3><p className="mt-1 text-xs text-fg-muted">{t('athleteSubscriptions.subscription')} <bdi>#{sub.subscriptionId}</bdi> · {subscriptionSource(sub, t)}</p></div>
     <p className="text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t)}</p>
-    {!!services.length && <div className="flex flex-wrap gap-1.5">{[...new Set(services)].map(service => <span key={service} className="rounded-lg border border-border-default bg-surface px-2.5 py-1 text-xs text-fg-secondary">{programLabel(service, fa)}</span>)}</div>}
+    {!!services.length && <div className="flex flex-wrap gap-1.5">{[...new Set(services)].map(service => <span key={service} className="rounded-lg border border-border-default bg-surface px-2.5 py-1 text-xs text-fg-secondary">{programLabel(service,t)}</span>)}</div>}
     <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border-default pt-4"><div><p className="text-xs text-fg-muted">{t('athleteSubscriptions.validityPeriod')}</p><p className="mt-1 text-xs font-semibold text-fg">{date(sub.startsAt)} – {date(sub.endsAt)}</p></div><span className="flex items-center gap-2 text-sm font-bold text-brand group-hover:underline">{t('athleteDashboard.subscriptionDetails')} <span aria-hidden="true">{fa ? '←' : '→'}</span></span></div>
   </Link>
 }

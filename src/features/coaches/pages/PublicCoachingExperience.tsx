@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../../shared/utils/language'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination from '../../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
@@ -70,7 +71,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     done: Boolean(seed && coachId), error: seed?.error ?? '', notFound: seed?.status === 404,
   }))
   const [retry, setRetry] = useState(0)
-  const fa = i18n.resolvedLanguage === 'fa' || i18n.language === 'fa'
+  const fa = isPersianLanguage(i18n)
   const locale = fa ? 'fa-IR' : 'en-US'
   const coachesPath = isPreview ? '/_preview/athlete/coaches' : workspace ? '/athlete/coaches' : '/coaches'
   const number = (value: number) => formatNumber(value, locale)

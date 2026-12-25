@@ -11,9 +11,8 @@ export default function CoachOverview({name, items, open, roster, go}: {
   name:string; items:CoachSubscription[]; open:(id:number)=>void; roster:(id:number)=>void
   go:(target:'athletes'|'subscriptions'|'create-plan'|'delivery')=>void
 }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
-  const tr = (f:string,e:string)=>fa?f:e
   const queue = items.filter(s=>!isProgramDelivered(s))
   const locale = fa?'fa-IR':'en-US'
   return <Overview role="coach" sample={{
@@ -23,25 +22,25 @@ export default function CoachOverview({name, items, open, roster, go}: {
   }}>{({statistics:s,actionRequired:a,recentActivity:r})=>{
     const progress = s.activeSubscriptions ? Math.round(100*s.deliveredPrograms/s.activeSubscriptions) : 0
     return <>
-      <Brief title={tr('سلام، ','Welcome, ')+name} subtitle={s.pendingPrograms ? tr(`${s.pendingPrograms.toLocaleString(locale)} برنامه در انتظار تحویل است. از صف تحویل ادامه بده.`,`${s.pendingPrograms} programs pending. Continue from your queue.`) : tr('صف تحویل خالی است. می‌توانی پلن جدیدی بسازی.','Your queue is clear. Create your next plan.')}
-        focus={[tr('تحویل برنامه','Delivered'),progress]} progress={progress}
-        actions={<><button onClick={()=>a.lastFivePendingPrograms.length ? open(a.lastFivePendingPrograms[0].subscriptionId) : go('athletes')}>{a.lastFivePendingPrograms.length ? tr('ادامه تحویل','Continue delivery') : tr('مدیریت شاگردان','Manage athletes')}</button>
-          <button onClick={()=>go('create-plan')}>{tr('ساخت پلن جدید','Create plan')}</button></>}
-        metrics={[[tr('کل شاگردان','Athletes'),s.totalAthletes],[tr('متصل به حساب','Linked accounts'),s.connectedAthletes],[tr('اشتراک فعال','Active terms'),s.activeSubscriptions],[tr('در انتظار تحویل','Pending'),s.pendingPrograms],[tr('تحویل شده','Delivered'),s.deliveredPrograms],[tr('پایان در ۷ روز','Expiring in 7 days'),s.expiringSubscriptions]]}/>
+      <Brief title={t('coachUi.coachOverview.welcome', { name })} subtitle={s.pendingPrograms ? t('coachUi.coachOverview.pendingPrograms', { count: s.pendingPrograms.toLocaleString(locale) }) : t('coachUi.coachOverview.yourQueueIsClearCreateYourNext')}
+        focus={[t('coachUi.coachOverview.delivered'),progress]} progress={progress}
+        actions={<><button onClick={()=>a.lastFivePendingPrograms.length ? open(a.lastFivePendingPrograms[0].subscriptionId) : go('athletes')}>{a.lastFivePendingPrograms.length ? t('coachUi.coachOverview.continueDelivery') : t('coachUi.coachOverview.manageAthletes')}</button>
+          <button onClick={()=>go('create-plan')}>{t('coachUi.coachOverview.createPlan')}</button></>}
+        metrics={[[t('coachUi.coachOverview.athletes'),s.totalAthletes],[t('coachUi.coachOverview.linkedAccounts'),s.connectedAthletes],[t('coachUi.coachOverview.activeTerms'),s.activeSubscriptions],[t('coachUi.coachOverview.pending'),s.pendingPrograms],[t('coachUi.coachOverview.delivered2'),s.deliveredPrograms],[t('coachUi.coachOverview.expiringIn7Days'),s.expiringSubscriptions]]}/>
       <div className="vg-columns">
-        <section className="vg-panel"><header><h2>{tr('صف تحویل برنامه','Delivery queue')}</h2><button onClick={()=>go('subscriptions')}>{tr('همه اشتراک‌ها','All subscriptions')}</button></header>
+        <section className="vg-panel"><header><h2>{t('coachUi.coachOverview.deliveryQueue')}</h2><button onClick={()=>go('subscriptions')}>{t('coachUi.coachOverview.allSubscriptions')}</button></header>
           {a.lastFivePendingPrograms.map(p=><button type="button" className="vg-row" key={p.subscriptionId} onClick={()=>open(p.subscriptionId)}>
-            <i>{p.athleteDisplayName?.[0]}</i><span><b>{p.athleteDisplayName}</b><small>{p.planTitle} · {tr('تا ','Until ')}{formatDateValue(p.endsAt, fa, { dateStyle: 'medium' })}</small>
-              {!!p.missingServices.length && <small>{tr('باقی‌مانده — ','Missing — ')}{p.missingServices.map(c=>programLabel(c,fa)).join(fa?'، ':', ')}</small>}</span>
-            <CoachStatus status={p.canPublish?'READY_TO_PUBLISH':p.workflowStatus} fa={fa}/>
+            <i>{p.athleteDisplayName?.[0]}</i><span><b>{p.athleteDisplayName}</b><small>{p.planTitle} · {t('coachUi.coachOverview.until')}{formatDateValue(p.endsAt, fa, { dateStyle: 'medium' })}</small>
+              {!!p.missingServices.length && <small>{t('coachUi.coachOverview.missing')}{p.missingServices.map(c=>programLabel(c,t)).join(fa?'، ':', ')}</small>}</span>
+            <CoachStatus status={p.canPublish?'READY_TO_PUBLISH':p.workflowStatus}/>
           </button>)}
-          {!a.lastFivePendingPrograms.length && <p className="vg-empty">{tr('برنامه‌ای در صف تحویل نیست.','No pending programs.')}</p>}
+          {!a.lastFivePendingPrograms.length && <p className="vg-empty">{t('coachUi.coachOverview.noPendingPrograms')}</p>}
         </section>
-        <section className="vg-panel"><header><h2>{tr('شاگردان جدید','Recent athletes')}</h2><button onClick={()=>go('athletes')}>{tr('همه شاگردان','All athletes')}</button></header>
+        <section className="vg-panel"><header><h2>{t('coachUi.coachOverview.recentAthletes')}</h2><button onClick={()=>go('athletes')}>{t('coachUi.coachOverview.allAthletes')}</button></header>
           {r.lastFiveAthletes.map(p=><button type="button" className="vg-row" key={p.athleteId} onClick={()=>roster(p.athleteId)}>
-            <i>{p.displayName?.[0]}</i><span><b>{p.displayName}</b><small>{formatDateValue(p.createdAt, fa, { dateStyle: 'medium' })}</small></span><em>{tr('برنامه‌ها','Programs')}</em>
+            <i>{p.displayName?.[0]}</i><span><b>{p.displayName}</b><small>{formatDateValue(p.createdAt, fa, { dateStyle: 'medium' })}</small></span><em>{t('coachUi.coachOverview.programs')}</em>
           </button>)}
-          {!r.lastFiveAthletes.length && <p className="vg-empty">{tr('اولین شاگرد را از بخش شاگردان اضافه کن.','Add your first athlete to get started.')}</p>}
+          {!r.lastFiveAthletes.length && <p className="vg-empty">{t('coachUi.coachOverview.addYourFirstAthleteToGetStarted')}</p>}
         </section>
       </div>
     </>

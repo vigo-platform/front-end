@@ -7,7 +7,7 @@ import { subscriptionFilesService as files, type CatalogFile } from '../../stora
 import { coachSubscriptionService as subscriptions } from '../services/subscription.service'
 import type { CoachSubscription } from '../types/coach.types'
 import { coachDisplayStatus, isLiveSubscription } from '../utils/subscription-access'
-import { programError, programLabel } from '../utils/program'
+import { programErrorKey, programLabel } from '../utils/program'
 import { DocumentPicker } from './SharedGuide'
 import { serviceDrafts, selectProgramBundle, isPublishableBundle, programServicesState } from '../utils/program-bundle'
 import { programFileTitle, programFilename } from '../utils/program-file'
@@ -44,9 +44,9 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     if (preview) return
     let alive = true
     readDelivery(token,id).then(value=>{if(alive){setModel(value);setStale(false);onChange(value.detail)}})
-      .catch(e=>{if(alive){setError(programError(e,fa));setStale(true)}})
+      .catch(e=>{if(alive){setError(programErrorKey(e));setStale(true)}})
     return ()=>{alive=false}
-  },[token,id,preview,fa,retry,onChange])
+  },[token,id,preview,retry,onChange])
   const s = model?.detail ?? item
   const catalog = model?.catalog ?? []
   const services = s.required_services ?? []
@@ -57,20 +57,20 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const pending = services.filter(code=>!!local[code])
   const ready = s.can_publish && isPublishableBundle(services,bundle) && !pending.length
   const preparedCount = services.filter(code=>bundle.some(b=>b.service===code)||catalog.some(f=>f.service===code&&f.file_status==='CURRENT')).length
-  const name = (f:CatalogFile)=>programFilename(f.original_filename,fa)
+  const name = (f:CatalogFile)=>programFilename(f.original_filename,t)
   const previewButton = (f:CatalogFile)=><PrivateFileAction key={f.file_id} label={t('coachWorkspace.copy.deliveryCopy001')} preview={preview} request={()=>files.preview(token,id,f.file_id)}/>
 
   async function run(key:string,action:()=>Promise<void>) {
     if(lock.current || blocked) return
     lock.current=true;setBusy(key);onBusyChange(true);setError('');setNotice('');setFailedService('')
     try { await action() }
-    catch(e){setError(programError(e,fa));if(services.includes(key))setFailedService(key)}
+    catch(e){setError(programErrorKey(e));if(services.includes(key))setFailedService(key)}
     finally {
       if (!preview) {
         try {
           const value=await readDelivery(token,id)
           setModel(value);onChange(value.detail);setStale(false)
-        } catch(e){setStale(true);setError(programError(e,fa))}
+        } catch(e){setStale(true);setError(programErrorKey(e))}
       }
       setActiveUpload('');setBusy('');onBusyChange(false);lock.current=false
     }
@@ -114,26 +114,26 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
       setModel({detail:term,catalog:next});onPreviewCatalogChange?.(id,next)
       onChange(term)
     } else await files.assignProgram(token,id,bundle,s.program_revision)
-    setPicks({});setNotice(t('coachWorkspace.copy.deliveryCopy002'))
+    setPicks({});setNotice('coachWorkspace.copy.deliveryCopy002')
   }
-  const alert = <div role="alert" className="vg-error vg-line">{error}
+  const alert = <div role="alert" className="vg-error vg-line">{t(error)}
     {stale && <button type="button" className="cw-btn cw-btn-secondary" onClick={()=>{setError('');refresh(n=>n+1)}}>{t('coachWorkspace.copy.deliveryCopy003')}</button>}
   </div>
   if (!model) return error ? alert : <Spinner/>
   return <div className="vg-stack vg-delivery mt-4">
     <section className="cw-card vg-stack vg-delivery-header">
- <div className="vg-line"><div className="vg-athlete-heading"><span className="vg-athlete-avatar">{s.athlete_display_name?.[0] ?? '–'}</span><div><h2>{s.athlete_display_name}</h2><p>{s.plan_title} · #{id}</p></div></div><CoachStatus status={coachDisplayStatus(s)} fa={fa}/></div>
+ <div className="vg-line"><div className="vg-athlete-heading"><span className="vg-athlete-avatar">{s.athlete_display_name?.[0] ?? '–'}</span><div><h2>{s.athlete_display_name}</h2><p>{s.plan_title} · #{id}</p></div></div><CoachStatus status={coachDisplayStatus(s)}/></div>
       <div className="vg-line">
         <p>{s.account_linked ? t('coachWorkspace.copy.deliveryCopy004') : t('coachWorkspace.copy.deliveryCopy005')} · {t('coachWorkspace.copy.deliveryCopy006')}{new Date(s.ends_at).toLocaleDateString(fa?'fa-IR-u-ca-persian':'en-US')}</p>
         {s.assessment_status==='SUBMITTED' && live && !preview && <Link className="text-brand font-bold" to={`/coach/subscriptions/${id}/assessment`} state={{ assessmentReturnTo: location.pathname + location.search }}>{t('coachWorkspace.copy.deliveryCopy007')}</Link>}
       </div>
-      <div className="vg-service-chips">{services.map(code=><span key={code} className={s.published_services?.includes(code)||drafts(code).length?'is-ready':''}>{programFileTitle(code,fa)}</span>)}</div>
+      <div className="vg-service-chips">{services.map(code=><span key={code} className={s.published_services?.includes(code)||drafts(code).length?'is-ready':''}>{programFileTitle(code,t)}</span>)}</div>
       <div className="vg-plan-file-status" data-available={stale || typeof s.shared_file_available !== 'boolean' ? 'unknown' : s.shared_file_available ? 'yes' : 'no'}>
         <div className="vg-plan-file-description"><span className="vg-plan-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 14h7m-7 3h5"/></svg></span><div><b>{t('coachWorkspace.copy.deliveryCopy008')}</b><small>{t('coachWorkspace.copy.deliveryCopy009')}</small></div></div>
         <div className="vg-plan-file-actions"><span className={`vg-status ${!stale && s.shared_file_available?'is-ready':''}`}>{stale || typeof s.shared_file_available !== 'boolean' ? t('coachWorkspace.copy.deliveryCopy010') : s.shared_file_available ? t('coachWorkspace.copy.deliveryCopy011') : t('coachWorkspace.copy.deliveryCopy012')}</span></div>
       </div>
       {!!s.program_revision && <p>{s.delivery_status==='DELIVERED'?t('coachWorkspace.copy.deliveryCopy013', { program_revision: s.program_revision }):t('coachWorkspace.copy.deliveryCopy014', { program_revision: s.program_revision })}</p>}
-      {(!live || !s.can_send_program) && <p className="vg-inset">{programLabel(s.workflow_status,fa)} · {t('coachWorkspace.copy.deliveryCopy015')}</p>}
+      {(!live || !s.can_send_program) && <p className="vg-inset">{programLabel(s.workflow_status,t)} · {t('coachWorkspace.copy.deliveryCopy015')}</p>}
     </section>
     <div className="cw-create-layout">
       <div className="vg-stack">
@@ -141,12 +141,12 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
         {!services.length && <div className="vg-inset">{t('coachWorkspace.copy.deliveryCopy019')}</div>}
         {services.map(code=>{
           const selected = bundle.find(f=>f.service===code)
-          const label = programFileTitle(code,fa)
+          const label = programFileTitle(code,t)
           const transfer = transfers[code]
           const current = catalog.find(f=>f.service===code && f.file_status==='CURRENT')
           return <section className={`cw-card vg-stack vg-service-card ${selected && !local[code]?'is-ready':''}`} key={code}>
             <div className="vg-line"><div className="vg-service-title"><span className="vg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{code==='WORKOUT'?<path d="M6 8v8m12-8v8M3 10v4m18-4v4M6 12h12"/>:code==='NUTRITION'?<><path d="M4 13h16a8 8 0 0 1-16 0ZM9 10V4m3 6V3m3 7V5"/><path d="M8 21h8"/></>:code==='SUPPLEMENT'?<><path d="M7 3h10v4H7zM8 7v3l-2 2v8h12v-8l-2-2V7M6 14h12"/></>:<path d="M6 3h9l5 5v13H6zM14 3v6h6M9 14h7m-7 3h5"/>}</svg></span><div><h2>{label}</h2><small>{t('coachWorkspace.copy.deliveryCopy020')}</small></div></div>
-              <CoachStatus fa={fa} status={activeUpload===code||local[code]?'PROGRAM_DRAFT':selected?'READY_TO_PUBLISH':drafts(code).length?'PROGRAM_DRAFT':current?'DELIVERED':'WAITING_FOR_PROGRAM'} label={activeUpload===code ? t('coachWorkspace.copy.deliveryCopy021') : local[code] ? t('coachWorkspace.copy.deliveryCopy022') : selected ? t('coachWorkspace.copy.deliveryCopy023') : drafts(code).length ? t('coachWorkspace.copy.deliveryCopy024') : current ? t('coachWorkspace.copy.deliveryCopy025') : t('coachWorkspace.copy.deliveryCopy026')}/>
+              <CoachStatus status={activeUpload===code||local[code]?'PROGRAM_DRAFT':selected?'READY_TO_PUBLISH':drafts(code).length?'PROGRAM_DRAFT':current?'DELIVERED':'WAITING_FOR_PROGRAM'} label={activeUpload===code ? t('coachWorkspace.copy.deliveryCopy021') : local[code] ? t('coachWorkspace.copy.deliveryCopy022') : selected ? t('coachWorkspace.copy.deliveryCopy023') : drafts(code).length ? t('coachWorkspace.copy.deliveryCopy024') : current ? t('coachWorkspace.copy.deliveryCopy025') : t('coachWorkspace.copy.deliveryCopy026')}/>
             </div>
             {current && <div className="vg-current-file"><span><small>{t('coachWorkspace.copy.deliveryCopy027')} · {t('coachWorkspace.copy.deliveryCopy028')}{current.program_revision}</small><bdi>{name(current)}</bdi></span>{live && previewButton(current)}</div>}
             {drafts(code).map(f=><div key={f.file_id} className={`vg-draft-file ${selected?.file_id===f.file_id?'is-selected':''}`}>
@@ -173,18 +173,18 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
         })}
         {catalog.some(f=>f.file_status==='SUPERSEDED') && <section className="cw-card vg-program-version-history">
           <button type="button" className="vg-version-history-trigger" aria-expanded={historyOpen} aria-controls={`vg-program-history-${id}`} onClick={()=>setHistoryOpen(v=>!v)}><b>{t('coachWorkspace.copy.deliveryCopy039')}</b><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <AnimatedDisclosure open={historyOpen} id={`vg-program-history-${id}`}><div className="vg-latest-file-list">{catalog.filter(f=>f.file_status==='SUPERSEDED').map(f=><div className="vg-line py-2" key={f.file_id}><span>{programFileTitle(f.service,fa)} · {t('coachWorkspace.copy.deliveryCopy040')}{f.program_revision} · <bdi>{name(f)}</bdi></span>{live && previewButton(f)}</div>)}</div></AnimatedDisclosure>
+          <AnimatedDisclosure open={historyOpen} id={`vg-program-history-${id}`}><div className="vg-latest-file-list">{catalog.filter(f=>f.file_status==='SUPERSEDED').map(f=><div className="vg-line py-2" key={f.file_id}><span>{programFileTitle(f.service,t)} · {t('coachWorkspace.copy.deliveryCopy040')}{f.program_revision} · <bdi>{name(f)}</bdi></span>{live && previewButton(f)}</div>)}</div></AnimatedDisclosure>
         </section>}
       </div>
       <div className="vg-stack vg-side">
         <section className="cw-card vg-stack vg-publish-card">
           <div className="vg-line"><h2>{t('coachWorkspace.copy.deliveryCopy041')}</h2><bdi className="vg-progress-count">{preparedCount.toLocaleString(fa?'fa':'en')} / {services.length.toLocaleString(fa?'fa':'en')}</bdi></div>
           <progress aria-label={t('coachWorkspace.copy.deliveryCopy042')} value={preparedCount} max={services.length||1}/>
-          <div className="vg-checklist">{services.map(code=>{const pick=bundle.find(f=>f.service===code);const current=catalog.find(f=>f.service===code&&f.file_status==='CURRENT');const done=!!pick||!!current;return <div key={code} className={done&&!local[code]?'is-ready':''}><span aria-hidden="true">{done&&!local[code]?'✓':'○'}</span><div><b>{programFileTitle(code,fa)}</b><small>{local[code] ? t('coachWorkspace.copy.deliveryCopy043') : pick ? (current ? t('coachWorkspace.copy.deliveryCopy044') : t('coachWorkspace.copy.deliveryCopy045')) : current ? t('coachWorkspace.copy.deliveryCopy046') : drafts(code).length ? t('coachWorkspace.copy.deliveryCopy047') : t('coachWorkspace.copy.deliveryCopy048')}</small></div></div>})}</div>
+          <div className="vg-checklist">{services.map(code=>{const pick=bundle.find(f=>f.service===code);const current=catalog.find(f=>f.service===code&&f.file_status==='CURRENT');const done=!!pick||!!current;return <div key={code} className={done&&!local[code]?'is-ready':''}><span aria-hidden="true">{done&&!local[code]?'✓':'○'}</span><div><b>{programFileTitle(code,t)}</b><small>{local[code] ? t('coachWorkspace.copy.deliveryCopy043') : pick ? (current ? t('coachWorkspace.copy.deliveryCopy044') : t('coachWorkspace.copy.deliveryCopy045')) : current ? t('coachWorkspace.copy.deliveryCopy046') : drafts(code).length ? t('coachWorkspace.copy.deliveryCopy047') : t('coachWorkspace.copy.deliveryCopy048')}</small></div></div>})}</div>
           {!!pending.length && <LoadingButton className="cw-btn cw-btn-secondary" disabled={blocked} loading={busy==='batch'} onAction={()=>run('batch',()=>uploadSelected(pending))}>{t('coachWorkspace.copy.deliveryCopy049')} ({pending.length})</LoadingButton>}
-          <p>{pending.length ? t('coachWorkspace.copy.deliveryCopy050') : !live || !s.can_send_program ? programLabel(coachDisplayStatus(s),fa) : bundle.length>0 && !s.can_publish ? t('coachWorkspace.copy.deliveryCopy051') : bundle.length>0 ? t('coachWorkspace.copy.deliveryCopy052') : s.delivery_status==='DELIVERED' ? t('coachWorkspace.copy.deliveryCopy053') : t('coachWorkspace.copy.deliveryCopy054')}</p>
+          <p>{pending.length ? t('coachWorkspace.copy.deliveryCopy050') : !live || !s.can_send_program ? programLabel(coachDisplayStatus(s),t) : bundle.length>0 && !s.can_publish ? t('coachWorkspace.copy.deliveryCopy051') : bundle.length>0 ? t('coachWorkspace.copy.deliveryCopy052') : s.delivery_status==='DELIVERED' ? t('coachWorkspace.copy.deliveryCopy053') : t('coachWorkspace.copy.deliveryCopy054')}</p>
           {error && !failedService && alert}
-          {notice && <strong role="status" className="text-success-fg">{notice}</strong>}
+          {notice && <strong role="status" className="text-success-fg">{t(notice)}</strong>}
           <LoadingButton className="cw-btn cw-btn-primary" disabled={blocked||!ready} loading={busy==='publish'} onAction={()=>run('publish',publish)}>{t('coachWorkspace.copy.deliveryCopy055')}{s.program_revision+1}</LoadingButton>
         </section>
       </div>

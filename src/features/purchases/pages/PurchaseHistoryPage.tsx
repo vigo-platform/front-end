@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../../shared/utils/language'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination from '../../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
@@ -44,7 +45,7 @@ const emptyFilters = {
 function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: boolean; view?: View }) {
   const { t, i18n } = useTranslation()
   const { accessToken, isPreview } = useAuth()
-  const fa = i18n.language.startsWith('fa')
+  const fa = isPersianLanguage(i18n)
   const [searchParams, setSearchParams] = useSearchParams()
   const subscriptionTab: SubscriptionTab = searchParams.get('tab') === 'past' ? 'past' : 'active'
   const [filterDraft, setFilterDraft] = useState({ ...emptyFilters })

@@ -1,3 +1,5 @@
+import { coachUiResources } from './locales/coach-ui'
+import { sharedUiResources } from './locales/shared-ui'
 import { adminResources } from './locales/admin'
 import { landingResources } from './locales/landing'
 import { authResources } from './locales/auth'
@@ -13,6 +15,8 @@ const resources = {
   "en": {
     "translation": {
       ...adminResources.en,
+      coachUi: coachUiResources.en,
+      sharedUi: sharedUiResources.en,
       publicCoaches: {
         tryAgain: 'Try again',
         findCoach: 'Find a coach',
@@ -1315,6 +1319,8 @@ const resources = {
   "fa": {
     "translation": {
       ...adminResources.fa,
+      coachUi: coachUiResources.fa,
+      sharedUi: sharedUiResources.fa,
       publicCoaches: {
         tryAgain: 'تلاش دوباره',
         findCoach: 'پیدا کردن مربی',
@@ -2618,7 +2624,7 @@ const resources = {
 
 const syncDocumentLanguage = (language: string) => {
   if (typeof document === 'undefined') return
-  const locale = language === 'fa' ? 'fa' : 'en'
+  const locale = language.toLowerCase().startsWith('fa') ? 'fa' : 'en'
   document.documentElement.lang = locale
   document.documentElement.dir = locale === 'fa' ? 'rtl' : 'ltr'
 }

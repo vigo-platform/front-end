@@ -2,6 +2,8 @@ import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { getUserErrorKey } from '../../../shared/api/user-error'
+import { formatDateValue, toEnglishDigits } from '../../../shared/utils/date'
 import { ApiError } from '../../../shared/api/client'
 import { useAuth } from '../../auth/context/auth-context'
 import { purchaseService } from '../../purchases/services/purchase.service'
@@ -13,12 +15,6 @@ import Spinner from '../../../shared/components/feedback/Spinner'
 import { isPersianLanguage } from '../../../shared/utils/language'
 
 type Mode = 'athlete' | 'coach'
-
-function normalizeDigits(value: string) {
-  return value
-    .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-}
 
 function cleanAnswers(answers: Record<string, AssessmentAnswerValue | undefined>) {
   return Object.fromEntries(
@@ -32,11 +28,6 @@ function questionLabel(question: AssessmentQuestion, fa: boolean) {
 
 function optionLabel(option: { code: string; labelFa: string; labelEn: string }, fa: boolean) {
   return fa ? option.labelFa : option.labelEn
-}
-
-function formatDate(value: string | null, fa: boolean) {
-  if (!value) return '—'
-  return new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 }
 
 export default function AssessmentPage({ mode }: { mode: Mode }) {
@@ -72,7 +63,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
 
     if (!accessToken) {
       setLoading(false)
-      setError(t('assessment.errorDescription'))
+      setError('assessment.errorDescription')
       return
     }
 
@@ -132,12 +123,12 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
       if (apiError?.status === 404) {
         setNotFound(true)
       } else {
-        setError(apiError?.serverMessage || t('assessment.errorDescription'))
+        setError(getUserErrorKey(requestError, 'assessment.errorDescription'))
       }
     } finally {
       if (activeRequest.current === requestId) setLoading(false)
     }
-  }, [accessToken, mode, orderId, rawSubscriptionId, t])
+  }, [accessToken, mode, orderId, rawSubscriptionId])
 
   useEffect(() => {
     const requestId = ++activeRequest.current
@@ -160,7 +151,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
       if (!rawValue.trim()) {
         delete next[question.code]
       } else if (question.type === 'INTEGER') {
-        const normalized = normalizeDigits(rawValue)
+        const normalized = toEnglishDigits(rawValue)
         if (!/^-?\d+$/.test(normalized)) return current
         next[question.code] = Number(normalized)
       } else {
@@ -192,29 +183,29 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
       setRetryRequest(null)
       setConfirmed(false)
       setNotice(payload.action === 'SAVE_DRAFT'
-        ? t('assessment.savedDraft')
-        : isSubmitted ? t('assessment.submitUpdated') : t('assessment.submitted'))
+        ? 'assessment.savedDraft'
+        : isSubmitted ? 'assessment.submitUpdated' : 'assessment.submitted')
     } catch (requestError: unknown) {
       const apiError = requestError instanceof ApiError ? requestError : null
       if (apiError?.code === 'ASSESSMENT_REVISION_CONFLICT') {
         setConflict(true)
-        setError(t('assessment.revisionConflict'))
+        setError('assessment.revisionConflict')
       } else if (apiError?.code === 'FORM_VERSION_CONFLICT') {
         setConflict(true)
-        setError(t('assessment.versionConflict'))
+        setError('assessment.versionConflict')
       } else if (apiError?.code === 'ALREADY_SUBMITTED') {
         setConflict(true)
-        setError(t('assessment.alreadySubmitted'))
+        setError('assessment.alreadySubmitted')
       } else if (apiError?.code === 'VALIDATION_FAILED') {
         const issues = Array.isArray(apiError.data) ? apiError.data as Array<{ field?: string; code?: string }> : []
         const mapped = Object.fromEntries(issues
           .filter(issue => issue.field?.startsWith('answers.'))
           .map(issue => [issue.field!.slice('answers.'.length), issue.code || 'INVALID']))
         setFieldErrors(mapped)
-        setError(t('assessment.validationError'))
+        setError('assessment.validationError')
         setRetryRequest(null)
       } else {
-        setError(apiError?.serverMessage || t('assessment.saveError'))
+        setError(getUserErrorKey(requestError, 'assessment.saveError'))
       }
     } finally {
       setPendingAction(null)
@@ -235,14 +226,14 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   function submit() {
     if (!assessment || !subscriptionId) return
     if (!confirmed) {
-      setError(t('assessment.confirmRequired'))
+      setError('assessment.confirmRequired')
       return
     }
     const missing = assessment.questions.some(question =>
       question.required && (answers[question.code] === undefined || answers[question.code] === ''),
     )
     if (missing) {
-      setError(t('assessment.missingRequired'))
+      setError('assessment.missingRequired')
       return
     }
     const invalidIntegers = assessment.questions.filter(question => {
@@ -254,7 +245,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
     })
     if (invalidIntegers.length) {
       setFieldErrors(Object.fromEntries(invalidIntegers.map(question => [question.code, 'INVALID_RANGE'])))
-      setError(t('assessment.validationError'))
+      setError('assessment.validationError')
       return
     }
     void sendRequest({
@@ -305,7 +296,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
       ) : error && !assessment ? (
         <section role="alert" className="space-y-3 rounded-3xl border border-danger-border bg-danger-surface p-6 sm:p-8">
           <h2 className="text-xl font-bold text-fg">{t('assessment.errorTitle')}</h2>
-          <p className="text-sm leading-7 text-danger-fg">{error}</p>
+          <p className="text-sm leading-7 text-danger-fg">{t(error)}</p>
           <button type="button" onClick={() => setReloadKey(value => value + 1)} className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-sm font-bold text-on-brand">{t('assessment.retry')}</button>
         </section>
       ) : assessment ? (
@@ -322,11 +313,11 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
               <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${requiredCount ? Math.min(100, answeredRequiredCount / requiredCount * 100) : 0}%` }} />
             </div>
             {mode === 'athlete' && <p className="mt-4 text-xs leading-6 text-fg-muted">{isSubmitted ? t('assessment.submittedNote') : t('assessment.draftNote')}</p>}
-            {mode === 'coach' && assessment.submittedAt && <p className="mt-3 text-xs text-fg-muted">{t('assessment.submittedAt')}: {formatDate(assessment.submittedAt, fa)}</p>}
+            {mode === 'coach' && assessment.submittedAt && <p className="mt-3 text-xs text-fg-muted">{t('assessment.submittedAt')}: {formatDateValue(assessment.submittedAt, fa, { dateStyle: 'medium', timeStyle: 'short' })}</p>}
           </section>
 
-          {notice && <p role="status" className="rounded-xl border border-success-border bg-success-surface px-4 py-3 text-sm text-success-fg">{notice}</p>}
-          {error && <div role="alert" className="space-y-2 rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg"><p>{error}</p>{conflict && <button type="button" onClick={() => setReloadKey(value => value + 1)} className="font-bold underline">{t('assessment.reloadLatest')}</button>}{retryRequest && !conflict && <button type="button" onClick={() => void sendRequest(retryRequest)} className="font-bold underline">{t('assessment.retrySame')}</button>}</div>}
+          {notice && <p role="status" className="rounded-xl border border-success-border bg-success-surface px-4 py-3 text-sm text-success-fg">{t(notice)}</p>}
+          {error && <div role="alert" className="space-y-2 rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg"><p>{t(error)}</p>{conflict && <button type="button" onClick={() => setReloadKey(value => value + 1)} className="font-bold underline">{t('assessment.reloadLatest')}</button>}{retryRequest && !conflict && <button type="button" onClick={() => void sendRequest(retryRequest)} className="font-bold underline">{t('assessment.retrySame')}</button>}</div>}
 
           <section className="space-y-4">
             {assessment.questions.map((question, index) => {
@@ -342,7 +333,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
                         <p className="mt-1 text-[10px] font-semibold text-fg-muted">{question.required ? t('assessment.required') : t('assessment.optional')}</p>
                       </div>
                     </div>
-                    {mode === 'athlete' && <span className="text-[10px] font-semibold text-fg-muted">{question.type === 'INTEGER' ? '123' : 'SELECT'}</span>}
+                    {mode === 'athlete' && <span className="text-[10px] font-semibold text-fg-muted">{t(question.type === 'INTEGER' ? 'sharedUi.integerAnswer' : 'sharedUi.selectAnswer')}</span>}
                   </div>
 
                   {question.type === 'SINGLE_SELECT' ? (

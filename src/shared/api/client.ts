@@ -1,3 +1,5 @@
+import { getAppLanguage } from '../utils/language'
+import { isPersianLanguage } from '../utils/language'
 import { sendMultipart, type Transfer } from './upload'
 import type { ApiErrorPayload, ApiResponse } from './types'
 import i18n from '../../i18n'
@@ -33,7 +35,7 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
 
 function localizedError(payload: unknown, status: number, retryHeader: string | null): ApiError {
   const error = payload as ApiErrorPayload | null
-  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const isPersian = isPersianLanguage(i18n)
   const localizedMessage = isPersian
     ? error?.messageFa ?? error?.message_fa ?? error?.message
     : error?.message ?? error?.messageFa ?? error?.message_fa
@@ -43,7 +45,7 @@ function localizedError(payload: unknown, status: number, retryHeader: string | 
 
 function requestHeaders(options: RequestOptions, hasJsonBody: boolean) {
   const headers = new Headers(options.headers)
-  headers.set('Accept-Language', i18n.resolvedLanguage ?? 'fa')
+  headers.set('Accept-Language', getAppLanguage(i18n))
   if (hasJsonBody) headers.set('Content-Type', 'application/json')
   return headers
 }

@@ -1,5 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import i18next from 'i18next'
+import { coachUiResources } from '../src/locales/coach-ui.ts'
+
+const translator = i18next.createInstance()
+await translator.init({ lng: 'fa', fallbackLng: 'fa', resources: { fa: { translation: { coachUi: coachUiResources.fa } }, en: { translation: { coachUi: coachUiResources.en } } } })
+const fa = translator.getFixedT('fa')
+const en = translator.getFixedT('en')
 import { formatMoneyInput, editMoneyInput, moneyDigits, parseMoneyInput, planDiscount, planPricePatch } from '../src/shared/utils/money.ts'
 import { isCompleteBundle, selectProgramBundle, isPublishableBundle, programServicesState } from '../src/features/coaches/utils/program-bundle.ts'
 import { programFileTitle, programFilename } from '../src/features/coaches/utils/program-file.ts'
@@ -93,13 +100,13 @@ test('a single changed service can be published while other current files stay d
 })
 
 test('coach file labels describe the program type and missing original names never expose a UUID', () => {
-  assert.equal(programFileTitle('WORKOUT',true),'برنامه تمرینی')
-  assert.equal(programFileTitle('NUTRITION',true),'برنامه تغذیه')
-  assert.equal(programFileTitle('SUPPLEMENT',true),'برنامه مصرف مکمل‌ها')
-  assert.equal(programFileTitle('NUTRITION',false),'Nutrition plan')
-  assert.equal(programFilename('plan.pdf',true),'plan.pdf')
-  assert.equal(programFilename(null,true),'نام اصلی فایل ثبت نشده')
-  assert.equal(programFilename('  ',false),'Original filename unavailable')
+  assert.equal(programFileTitle('WORKOUT',fa),'برنامه تمرینی')
+  assert.equal(programFileTitle('NUTRITION',fa),'برنامه تغذیه')
+  assert.equal(programFileTitle('SUPPLEMENT',fa),'برنامه مصرف مکمل‌ها')
+  assert.equal(programFileTitle('NUTRITION',en),'Nutrition plan')
+  assert.equal(programFilename('plan.pdf',fa),'plan.pdf')
+  assert.equal(programFilename(null,fa),'نام اصلی فایل ثبت نشده')
+  assert.equal(programFilename('  ',en),'Original filename unavailable')
 })
 
 test('owned plan summaries provide real recommendation flags; confirmed replacement clears the previous flag',()=>{
@@ -139,12 +146,12 @@ test('draft, assessment and scheduled manual terms stay in the delivery queue; c
 test('partial publication never reports the program as delivered', () => {
   const term={subscription_status:'ACTIVE',starts_at:new Date(Date.now()-86400000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString(),workflow_status:'READY_TO_PUBLISH',program_revision:2,delivery_status:'WAITING_FOR_PROGRAM',can_send_program:true}
   assert.equal(isProgramDelivered(term),false)
-  assert.equal(coachProgramAction(term,true),'تکمیل انتشار')
+  assert.equal(coachProgramAction(term,fa),'تکمیل انتشار')
   assert.equal(coachDisplayStatus(term),'READY_TO_PUBLISH')
   assert.equal(coachDisplayStatus({...term,workflow_status:'DELIVERED'}),'WAITING_FOR_PROGRAM')
   const delivered={...term,workflow_status:'DELIVERED',delivery_status:'DELIVERED'}
   assert.equal(isProgramDelivered(delivered),true)
-  assert.equal(coachProgramAction(delivered,true),'مشاهده برنامه')
+  assert.equal(coachProgramAction(delivered,fa),'مشاهده برنامه')
   assert.equal(coachDisplayStatus(delivered),'DELIVERED')
 })
 
@@ -155,10 +162,10 @@ test('subscription lifecycle remains distinct from the latest program and prepar
   assert.equal(coachSubscriptionState({...active,starts_at:new Date(now+10000).toISOString()},now),'SCHEDULED')
   assert.equal(coachSubscriptionState({...active,ends_at:new Date(now-1).toISOString()},now),'EXPIRED')
   assert.equal(coachSubscriptionState({...active,workflow_status:'CANCELLED'},now),'CANCELLED')
-  assert.equal(coachProgramAction(active,true),'آماده‌سازی برنامه')
-  assert.equal(coachProgramAction({...active,program_revision:2},true),'مشاهده برنامه')
-  assert.equal(coachProgramAction({...active,program_revision:2},false),'View program')
-  assert.equal(coachProgramAction({...active,can_send_program:false},true),'وضعیت برنامه')
+  assert.equal(coachProgramAction(active,fa),'آماده‌سازی برنامه')
+  assert.equal(coachProgramAction({...active,program_revision:2},fa),'مشاهده برنامه')
+  assert.equal(coachProgramAction({...active,program_revision:2},en),'View program')
+  assert.equal(coachProgramAction({...active,can_send_program:false},fa),'وضعیت برنامه')
 })
 
 test('Jalali date conversion and month transitions preserve the correct day', () => {

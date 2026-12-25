@@ -5,6 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { createInstance } from 'i18next'
+import { sharedUiResources } from '../src/locales/shared-ui.ts'
 import { I18nextProvider } from 'react-i18next'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
@@ -13,7 +14,7 @@ const { default: PaginatedContent } = await server.ssrLoadModule('/src/shared/pa
 const { pageNumbers } = await import('../src/shared/pagination/paged-query.ts')
 const { default: Pagination } = await server.ssrLoadModule('/src/shared/pagination/Pagination.tsx')
 const i18n = createInstance()
-await i18n.init({ lng: 'en', resources: { en: { translation: {} }, fa: { translation: {} } } })
+await i18n.init({ lng: 'en', resources: { en: { translation: { sharedUi: sharedUiResources.en } }, fa: { translation: { sharedUi: sharedUiResources.fa } } } })
 function render(Component, props, children) {
   return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(Component, props, children)))
 }

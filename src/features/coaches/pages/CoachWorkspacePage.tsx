@@ -1,3 +1,4 @@
+import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import { programLabel } from '../utils/program'
 import CoachOverview from '../components/CoachOverview'
 import PlanEditor from '../components/PlanEditor'
@@ -138,7 +139,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const [notifications, setNotifications] = useState<NotificationItem[]>(preview ? previewNotes : [])
   const [unread, setUnread] = useState(preview ? previewNotes.filter(n => !n.read_at).length : 0)
   const [loadedView, setLoadedView] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ cause: unknown; key: string } | null>(null)
   const contentRef = useRef<HTMLElement>(null)
   const programReturnScroll = useRef<{path:string;top:number}|null>(null)
   const lastScrollView=useRef('')
@@ -182,7 +183,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     if (!accessToken) return
     let alive = true
     const load = async () => {
-      setError('')
+      setError(null)
       const results = await Promise.allSettled([
         page === 'profile' || page === 'files' || page === 'dashboard' ? coachService.getMyProfile(accessToken) : null,
         needsPlans ? (page==='plans' ? planService.getMyPlansWithRecommendations(accessToken) : planService.getMyPlans(accessToken)) : [],
@@ -214,16 +215,16 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       if (results[2].status === 'rejected') setSubscriptions([])
       // The unread count is auxiliary; it must not report a false failure on a data page.
       const failedResult = results.find((result,index) => result.status === 'rejected' && (index !== 4 || page === 'notifications'))
-      if (failedResult?.status === 'rejected') setError(getUserErrorMessage(failedResult.reason, t, 'errors.loadData'))
+      if (failedResult?.status === 'rejected') setError({ cause: failedResult.reason, key: 'errors.loadData' })
       setLoadedView(viewKey)
     }
     void load()
     return () => { alive = false }
-  }, [accessToken, preview, t, needsPlans, needsTerms, page, rosterId, viewKey, user])
+  }, [accessToken, preview, needsPlans, needsTerms, page, rosterId, viewKey, user])
 
   const activePlans = useMemo(() => plans.filter(p => p.isActive && !p.isArchived), [plans])
   const activeSubs = useMemo(() => subscriptions.filter(isLiveSubscription), [subscriptions])
-  const firstName = (profile?.display_name || user?.display_name || 'مربی').split(/\s+/)[0]
+  const firstName = (profile?.display_name || user?.display_name || t('athleteProfilePanel.roles.coach')).split(/\s+/)[0]
   const selected = isProgramDetail ? subscriptions.find(s => s.subscription_id === selectedSubscription) : undefined
   const openDelivery = (id: number) => {
     if(deliveryBusy) return
@@ -242,13 +243,13 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   }
 
   const archivePlan = async (plan: ManagedCoachPlan) => {
-    setError('')
+    setError(null)
     setNotice('')
     const nextArchived = !plan.isArchived
     const updateLocal = () => setPlans(old => old.map(p => p.planId === plan.planId
       ? { ...p, isArchived: nextArchived, status: nextArchived ? 'ARCHIVED' : p.isActive ? 'ACTIVE' : 'INACTIVE' }
       : p))
-    const updatedMessage = nextArchived ? t('coachWorkspace.copy.planMovedToDeleted') : t('coachWorkspace.copy.planRestored')
+    const updatedMessage = nextArchived ? 'coachWorkspace.copy.planMovedToDeleted' : 'coachWorkspace.copy.planRestored'
     if (preview) { updateLocal(); setNotice(updatedMessage); return }
     if (!accessToken) return
     try {
@@ -258,34 +259,34 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       setNotice(updatedMessage)
       // Archive endpoints have no response body; reconcile the remaining plan metadata with the server.
       try { setPlans(await planService.getMyPlansWithRecommendations(accessToken)) }
-      catch { setError(t('coachWorkspace.copy.planRefreshFailed')) }
+      catch { setError({ cause: null, key: 'coachWorkspace.copy.planRefreshFailed' }) }
     } catch (requestError) {
-      setError(getUserErrorMessage(requestError, t, 'coachWorkspace.copy.could_not_update_the_plan_status'))
+      setError({ cause: requestError, key: 'coachWorkspace.copy.could_not_update_the_plan_status' })
     }
   }
   const chooseRecommendation = async (plan:ManagedCoachPlan) => {
     if (!canRecommendPlan(plan) || plan.isRecommended || (!preview && !accessToken)) return
-    setError('');setNotice('')
+    setError(null);setNotice('')
     try {
       if (!preview) await planService.recommendPlan(accessToken!,plan.planId)
       setPlans(old=>applyPlanRecommendation(old,plan.planId))
-      setNotice(t('coachWorkspace.copy.recommendationUpdated'))
-    } catch (requestError) { setError(getUserErrorMessage(requestError,t,'errors.action')) }
+      setNotice('coachWorkspace.copy.recommendationUpdated')
+    } catch (requestError) { setError({ cause: requestError, key: 'errors.action' }) }
   }
   const removeRecommendation = async (plan:ManagedCoachPlan) => {
     if (plan.isRecommended !== true || (!preview && !accessToken)) return
-    setError('');setNotice('')
+    setError(null);setNotice('')
     try {
       if (!preview) await planService.removeRecommendation(accessToken!,plan.planId)
       setPlans(old=>removePlanRecommendation(old,plan.planId))
-      setNotice(t('coachWorkspace.copy.recommendationRemoved'))
-    } catch (requestError) { setError(getUserErrorMessage(requestError,t,'errors.action')) }
+      setNotice('coachWorkspace.copy.recommendationRemoved')
+    } catch (requestError) { setError({ cause: requestError, key: 'errors.action' }) }
   }
   const reloadPlanRecommendations = async () => {
     if (preview || !accessToken) return
-    setError('')
+    setError(null)
     try { setPlans(await planService.getMyPlansWithRecommendations(accessToken)) }
-    catch(requestError) {setError(getUserErrorMessage(requestError,t,'errors.loadData'))}
+    catch(requestError) {setError({ cause: requestError, key: 'errors.loadData' })}
   }
   const markRead = async (item: NotificationItem) => {
     if (!item.read_at && !preview && accessToken) { try { await notificationService.markAsRead(accessToken, item.id) } catch { return } }
@@ -333,14 +334,14 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
         <main className="cw-content" ref={contentRef}>
           {page !== 'dashboard' && page !== 'athletes' && page !== 'assessment' && !(page==='subscriptions'&&rosterId) && !isProgramDetail && <div className="cw-page-heading"><div><p>{t('coachWorkspace.copy.coach_workspace')}</p><h1>{page==='create-plan' && editId ? t('coachWorkspace.copy.edit_plan') : t(pageNames[page])}</h1><span>{t(descriptions[page])}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { go('create-plan') }}>{t('coachWorkspace.copy.create_a_new_plan')}</Button>}</div>}
           {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(t('coachWorkspace.copy.backSubscriptions')):deliveryReturnTo.startsWith(`${basePath}/files`)?(t('coachWorkspace.copy.backFiles')):deliveryReturnTo===basePath?(t('coachWorkspace.copy.backDashboard')):(t('coachWorkspace.copy.backPrograms'))}</button><div><h1>{selected?.program_revision ? t('coachWorkspace.copy.latestProgram') : t('coachWorkspace.copy.athleteProgram')}</h1>{selected&&<p>{selected.athlete_display_name} · {selected.plan_title}</p>}</div></div>}
-          {page !== 'assessment' && error && <p className="cw-alert" role="alert">{error}</p>}{page !== 'assessment' && notice && <button className="cw-notice" onClick={() => setNotice('')}>{notice} ×</button>}
+          {page !== 'assessment' && error && <p className="cw-alert" role="alert">{getUserErrorMessage(error.cause, t, error.key)}</p>}{page !== 'assessment' && notice && <button className="cw-notice" onClick={() => setNotice('')}>{t(notice)} ×</button>}
           {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onViewChange={view => navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`, { replace: true })}/> : loading ? <DashboardStatsSkeleton count={4}/> : <>
             {page === 'dashboard' && <CoachOverview name={firstName} items={activeSubs} go={go} open={openDelivery} roster={openRoster}/>}
-            {page === 'profile' && <ProfilePage key={`${account.displayName ?? ''}:${profile?.headline ?? ''}:${profile?.bio ?? ''}:${account.birthDate ?? ''}:${account.gender ?? ''}`} profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); if (nextAccount && user && typeof updateUser === 'function') { updateUser({ ...user, display_name: nextAccount.displayName ?? user.display_name, birth_date: nextAccount.birthDate || null, gender: (nextAccount.gender as 'MALE' | 'FEMALE' | 'OTHER' | null | undefined) ?? user.gender, avatar_url: nextAccount.avatarUrl ?? user.avatar_url }) } setNotice(t('coachWorkspace.copy.profile_saved')) }}/>}
+            {page === 'profile' && <ProfilePage key={`${account.displayName ?? ''}:${profile?.headline ?? ''}:${profile?.bio ?? ''}:${account.birthDate ?? ''}:${account.gender ?? ''}`} profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); if (nextAccount && user && typeof updateUser === 'function') { updateUser({ ...user, display_name: nextAccount.displayName ?? user.display_name, birth_date: nextAccount.birthDate || null, gender: (nextAccount.gender as 'MALE' | 'FEMALE' | 'OTHER' | null | undefined) ?? user.gender, avatar_url: nextAccount.avatarUrl ?? user.avatar_url }) } setNotice('coachWorkspace.copy.profile_saved') }}/>}
             {page === 'plans' && <PlansPage onGuide={id=>go('files','?planId='+id)} archived={archived} plans={plans} onTabChange={next => { if (next !== archived) go('plans', next ? '?view=archived' : '') }} onArchive={archivePlan} onRecommend={chooseRecommendation} onRemoveRecommendation={removeRecommendation} onReloadRecommendations={reloadPlanRecommendations} onEdit={p => { go('create-plan','?edit='+p.planId) }} go={go}/>}
             {page === 'create-plan' && (editId && !editingPlan ? <Card>{t('coachWorkspace.copy.planNotFound')}</Card> :
               <PlanEditor key={editId} token={accessToken ?? ''} preview={preview} initial={editingPlan} previewSharedFile={previewSharedFiles[editId] ?? false} onSharedFileChange={updatePreviewSharedFile}
-                onSave={plan=>{setPlans(old=>[{...plan,isRecommended:plan.isRecommended ?? old.find(p=>p.planId===plan.planId)?.isRecommended ?? (preview?false:undefined)},...old.filter(p=>p.planId!==plan.planId)]); go('plans'); setNotice(t('coachWorkspace.copy.plan_saved_successfully'))}}
+                onSave={plan=>{setPlans(old=>[{...plan,isRecommended:plan.isRecommended ?? old.find(p=>p.planId===plan.planId)?.isRecommended ?? (preview?false:undefined)},...old.filter(p=>p.planId!==plan.planId)]); go('plans'); setNotice('coachWorkspace.copy.plan_saved_successfully')}}
                 onCancel={()=>go('plans')}/>)}
             {page === 'subscriptions' && <SubscriptionsPage key={rosterId} rosterId={rosterId} api={athleteApi} plans={activePlans} items={subscriptions} previewSharedFiles={previewSharedFiles} onSelect={openDelivery} onChange={updateTerm} go={go}/>}
             {page === 'delivery' && (isProgramDetail ? <div key={selectedSubscription} className="vg-program-detail-page vg-page-enter">
@@ -568,9 +569,9 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
         <div className="cw-large-avatar">{avatar ? <img src={avatar} alt="" className="h-full w-full rounded-full object-cover" onError={() => setAvatarLoadFailed(true)}/> : (profile?.display_name || account.displayName || 'م').slice(0,1)}</div>
         <h2>{profile?.display_name || account.displayName || t('coachWorkspace.copy.coach_profile')}</h2>
         <p>{profile?.headline || '—'}</p>
-        <Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{profile?.status || 'PENDING'}</Badge>
+        <Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{t('sharedUi.account.' + (profile?.status || 'PENDING'))}</Badge>
         <div className="cw-profile-progress"><b>{t('coachWorkspace.copy.profile_approval_status')}</b><small>{profile?.status === 'APPROVED' ? t('coachWorkspace.copy.approved') : t('coachWorkspace.copy.pending_review')}</small></div>
-        <div className="cw-account-info"><span><small>{t('coachWorkspace.copy.account_role')}</small><b>{account.role || 'COACH'}</b></span><span><small>{t('coachWorkspace.copy.account_status')}</small><b>{account.status || 'ACTIVE'}</b></span></div>
+        <div className="cw-account-info"><span><small>{t('coachWorkspace.copy.account_role')}</small><b>{t('sharedUi.account.' + (account.role || 'COACH'))}</b></span><span><small>{t('coachWorkspace.copy.account_status')}</small><b>{t('sharedUi.account.' + (account.status || 'ACTIVE'))}</b></span></div>
         <div className="cw-form-actions"><Button variant="primary" icon="edit" onClick={startEditing}>{t('coachWorkspace.copy.edit_profile')}</Button></div>
       </Card>
       <div className="cw-profile-forms">
@@ -605,9 +606,9 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
       <div className="cw-large-avatar">{(localAvatarPreview || avatarUrl) ? <img src={localAvatarPreview || avatarUrl} alt="" className="h-full w-full rounded-full object-cover"/> : displayName.slice(0,1) || 'م'}</div>
       <h2>{displayName || t('coachWorkspace.copy.coach_profile')}</h2>
       <p>{headline}</p>
-      <Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{profile?.status || 'PENDING'}</Badge>
+      <Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{t('sharedUi.account.' + (profile?.status || 'PENDING'))}</Badge>
       <div className="cw-profile-progress"><b>{t('coachWorkspace.copy.profile_approval_status')}</b><small>{profile?.status === 'APPROVED' ? t('coachWorkspace.copy.approved') : t('coachWorkspace.copy.pending_review')}</small></div>
-      <div className="cw-account-info"><span><small>{t('coachWorkspace.copy.account_role')}</small><b>{account.role || 'COACH'}</b></span><span><small>{t('coachWorkspace.copy.account_status')}</small><b>{account.status || 'ACTIVE'}</b></span></div>
+      <div className="cw-account-info"><span><small>{t('coachWorkspace.copy.account_role')}</small><b>{t('sharedUi.account.' + (account.role || 'COACH'))}</b></span><span><small>{t('coachWorkspace.copy.account_status')}</small><b>{t('sharedUi.account.' + (account.status || 'ACTIVE'))}</b></span></div>
     </Card>
     <div className="cw-profile-forms">
       <Card>
@@ -749,7 +750,7 @@ function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRem
             {p.compareAtPrice != null && p.compareAtPrice > p.price && <div className="vg-plan-discount"><s>{money(p.compareAtPrice, i18n.resolvedLanguage ?? i18n.language)}</s><span>{formatCount(planDiscount(p.compareAtPrice,p.price).percent)}{fa?'٪':'%'} {t('coachWorkspace.copy.off')}</span></div>}
             <div className="cw-plan-price-row"><strong>{money(p.price, i18n.resolvedLanguage ?? i18n.language)}</strong><span><Icon name="clock" size={14}/>{formatCount(p.durationDays)} {t('coachWorkspace.copy.days')}</span></div>
           </div>
-          <div className="cw-plan-details"><div className="cw-services">{p.includes.map(code=><span key={code}><Icon name="check" size={13}/>{programLabel(code,fa)}</span>)}</div>{p.structureLocked && <small>{t('coachWorkspace.copy.structureLocked')}</small>}</div>
+          <div className="cw-plan-details"><div className="cw-services">{p.includes.map(code=><span key={code}><Icon name="check" size={13}/>{programLabel(code,t)}</span>)}</div>{p.structureLocked && <small>{t('coachWorkspace.copy.structureLocked')}</small>}</div>
           <div className={`cw-plan-actions${archived?' is-archived':''}`}>
             {!archived && <button className="cw-plan-action cw-plan-action-primary" type="button" disabled={!!pending} onClick={()=>onEdit(p)}><Icon name="edit" size={16}/>{t('coachWorkspace.copy.editPlan')}</button>}
             <button className="cw-plan-action cw-plan-action-secondary" type="button" aria-label={t('coachWorkspace.copy.manageSharedFile') + p.title} disabled={!!pending} onClick={()=>onGuide(p.planId)}><Icon name="file" size={16}/>{t('coachWorkspace.copy.sharedFile')}</button>
@@ -767,20 +768,17 @@ function NotificationsPage({ items, onRead, onAllRead }: { items: NotificationIt
   const { t, i18n } = useTranslation()
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const visible = items.filter(i => filter === 'all' || !i.read_at)
-  return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onAction={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name={n.title.includes('اشتراک') ? 'users' : 'check'}/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onAction={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}<p className="cw-hint">{t('coachWorkspace.copy.in_app_notifications_must_be_enabled_by_the_backend_in_the_target_environment')}</p></Card>
+  return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onAction={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name="bell"/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onAction={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}<p className="cw-hint">{t('coachWorkspace.copy.in_app_notifications_must_be_enabled_by_the_backend_in_the_target_environment')}</p></Card>
 }
 function SettingsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { resolvedTheme: theme, setTheme } = useTheme()
   return (
           <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('coachWorkspace.copy.language_and_direction')}</h2>
               <p className="mt-1 text-xs text-fg-muted">{t('coachWorkspace.copy.the_interface_direction_changes_with_the_selected_language')}</p>
-              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>فارسی</button>
-                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>English</button>
-              </div>
+              <LanguageSwitcher variant="segmented" />
             </div>
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('coachWorkspace.copy.appearance')}</h2>

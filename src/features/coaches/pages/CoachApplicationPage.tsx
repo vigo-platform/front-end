@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../../shared/utils/language'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +30,7 @@ const labelClass = 'mb-2 block text-xs font-semibold text-fg'
 function CoachApplicationPage() {
   const { t, i18n } = useTranslation()
   const { isAuthenticated } = useAuth()
-  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const isPersian = isPersianLanguage(i18n)
   const [step, setStep] = useState(1)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')

@@ -1,3 +1,4 @@
+import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import type { TFunction } from 'i18next'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { useCallback, useEffect, useState } from 'react'
@@ -62,7 +63,7 @@ function makePreviewNotifications(t: TFunction): AthleteNotification[] {
 export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const { accessToken, user, updateUser, signOut } = useAuth()
   const navigate = useNavigate()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const location = useLocation()
 
@@ -82,14 +83,14 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const [loading, setLoading] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
   const [readingNotificationId, setReadingNotificationId] = useState<string | null>(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ cause: unknown; key: string } | null>(null)
 
   const loadDashboard = useCallback(async () => {
     if (isPreview) return
     if (!accessToken) return
 
     setLoading(true)
-    setError('')
+    setError(null)
 
     try {
       const [currentUser, notificationPage, unread] = await Promise.allSettled([
@@ -105,14 +106,14 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
       if (notificationPage.status === 'fulfilled') setNotifications(notificationPage.value.items ?? [])
       if (unread.status === 'fulfilled') setUnreadCount(unread.value)
       // A failure in notifications must not block subscription file access.
-      if (currentUser.status === 'rejected') setError(getUserErrorMessage(currentUser.reason, t, 'errors.action'))
-      else if (section === 'notifications' && notificationPage.status === 'rejected') setError(getUserErrorMessage(notificationPage.reason, t, 'errors.action'))
+      if (currentUser.status === 'rejected') setError({ cause: currentUser.reason, key: 'errors.action' })
+      else if (section === 'notifications' && notificationPage.status === 'rejected') setError({ cause: notificationPage.reason, key: 'errors.action' })
     } catch (requestError) {
-      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+      setError({ cause: requestError, key: 'errors.action' })
     } finally {
       setLoading(false)
     }
-  }, [accessToken, isPreview, t, updateUser, section])
+  }, [accessToken, isPreview, updateUser, section])
 
   useEffect(() => {
     const task = Promise.resolve().then(loadDashboard)
@@ -152,7 +153,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
       if (!isPreview) setUnreadCount(await notificationService.unreadCount(accessToken))
       else setUnreadCount(current => Math.max(0, current - 1))
     } catch (requestError) {
-      setError(getUserErrorMessage(requestError, t, 'errors.action'))
+      setError({ cause: requestError, key: 'errors.action' })
     } finally {
       setReadingNotificationId(null)
     }
@@ -164,7 +165,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   }
 
   const saveProfile = async (data: UpdateProfileRequest) => {
-    setError('')
+    setError(null)
     if (isPreview) {
       const base = profile ?? user ?? makePreviewProfile(t)
       const updatedProfile: UserProfile = { ...base, ...data, updated_at: new Date().toISOString() }
@@ -181,12 +182,19 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
       setProfile(updatedProfile)
       if (typeof updateUser === 'function') updateUser(updatedProfile)
     } catch (requestError) {
-      setError(getUserErrorMessage(requestError, t, 'errors.saveProfile'))
+      setError({ cause: requestError, key: 'errors.saveProfile' })
       throw requestError
     } finally {
       setProfileSaving(false)
     }
   }
+
+  // Demo copy is presentation data: relabel it without resetting read state.
+  const visibleNotifications = isPreview ? notifications.map(item => ({
+    ...item,
+    title: t(item.id === 'preview-note-1' ? 'athleteDashboard.previewNotificationOneTitle' : 'athleteDashboard.previewNotificationTwoTitle'),
+    body: t(item.id === 'preview-note-1' ? 'athleteDashboard.previewNotificationOneBody' : 'athleteDashboard.previewNotificationTwoBody'),
+  })) : notifications
 
   return (
     <AthleteWorkspaceShell active={section}>
@@ -214,7 +222,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             role="alert"
             className="rounded-xl border border-border-default p-3 text-sm text-danger-fg"
           >
-            {error}
+            {getUserErrorMessage(error.cause, t, error.key)}
           </p>
         )}
 
@@ -227,10 +235,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('athleteDashboard.languageDirection')}</h2>
               <p className="mt-1 text-xs text-fg-muted">{t('athleteDashboard.languageDirectionHint')}</p>
-              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{t('language.persian')}</button>
-                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>{t('language.english')}</button>
-              </div>
+              <LanguageSwitcher variant="segmented" />
             </div>
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('athleteDashboard.appearance')}</h2>
@@ -241,12 +246,12 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             </div>
           </section>
         ) : section === 'overview' ? (
-          <AthleteOverview name={profile?.display_name} unread={unreadCount} notifications={notifications}/>
+          <AthleteOverview name={profile?.display_name} unread={unreadCount} notifications={visibleNotifications}/>
         ) : section === 'files' ? (
           <AthleteSubscriptionFiles subscriptions={subscriptions} page={subscriptionsPager.page} totalPages={subscriptionsPager.totalPages} range={subscriptionsPager.range} loading={subscriptionLoading} pendingPage={subscriptionsPager.pendingPage} hasData={!!subscriptionsPager.data} error={subscriptionError} onPageChange={subscriptionsPager.goTo} onRefresh={() => subscriptionsPager.refresh()} onRetry={subscriptionsPager.retry} />
         ) : section === 'notifications' ? (
           <AthleteNotificationsPanel
-            items={notifications}
+            items={visibleNotifications}
             token={accessToken}
             onRead={markNotificationAsRead}
             busyId={readingNotificationId}

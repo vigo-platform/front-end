@@ -1,11 +1,26 @@
+import { getAppLanguage } from '../utils/language'
 import { useTranslation } from 'react-i18next'
 
 /** A compact, shared language toggle used by every application shell. */
-function LanguageSwitcher() {
+function LanguageSwitcher({ variant = 'compact' }: { variant?: 'compact' | 'segmented' }) {
   const { t, i18n } = useTranslation()
-  const language = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
+  const language = getAppLanguage(i18n)
   const nextLanguage = language === 'fa' ? 'en' : 'fa'
   const label = language === 'fa' ? t('language.switchToEnglish') : t('language.switchToPersian')
+
+  if (variant === 'segmented') {
+    return (
+      <div role="group" aria-label={t('ui.Language selection')} className="mt-auto grid grid-cols-2 gap-2 pt-5">
+        {(['fa', 'en'] as const).map(code => (
+          <button key={code} type="button" lang={code} aria-pressed={language === code}
+            onClick={() => void i18n.changeLanguage(code)}
+            className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${language === code ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>
+            {code === 'fa' ? t('language.persian') : t('language.english')}
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   return (
     <button

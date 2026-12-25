@@ -9,12 +9,11 @@ import type { Subscription } from '../types/purchase.types'
 import { isCurrentSubscription, phaseDescription, publishedProgramServices, subscriptionPath, subscriptionPhase } from '../utils/subscription-workflow'
 
 type FileAccess = Pick<Subscription,'status'|'planId'|'subscriptionId'|'endsAt'> & Partial<Subscription>
-const serviceLabel = (service: string, fa: boolean, t: TFunction) => service === 'WORKOUT' ? t('athleteSubscriptions.workoutProgram') : service === 'NUTRITION' ? t('athleteSubscriptions.nutritionProgram') : service === 'SUPPLEMENT' ? t('athleteSubscriptions.supplementProgram') : programLabel(service, fa)
+const serviceLabel = (service: string, t: TFunction) => service === 'WORKOUT' ? t('athleteSubscriptions.workoutProgram') : service === 'NUTRITION' ? t('athleteSubscriptions.nutritionProgram') : service === 'SUPPLEMENT' ? t('athleteSubscriptions.supplementProgram') : programLabel(service,t)
 
 export default function SubscriptionFileActions({ subscription: sub, detailed = false, showAssessment = true }: { subscription: FileAccess; detailed?: boolean; showAssessment?: boolean }) {
   const { accessToken, isPreview } = useAuth()
-  const { t, i18n } = useTranslation()
-  const fa = i18n.dir() === 'rtl'
+  const { t } = useTranslation()
   const phase = subscriptionPhase(sub)
   const current = isCurrentSubscription(phase)
   const services = publishedProgramServices(sub)
@@ -22,7 +21,7 @@ export default function SubscriptionFileActions({ subscription: sub, detailed = 
   const requiredServices = [...new Set([...(sub.requiredServices ?? []), ...services.map(service => service ?? 'PROGRAM')])]
   const assessment = phase === 'assessment' && showAssessment && !isPreview
   if (!accessToken && !isPreview) return null
-  const download = (service?: string) => <PrivateFileAction label={detailed ? t('athleteSubscriptions.getFile') : serviceLabel(service ?? 'PROGRAM', fa, t)} preview={isPreview}
+  const download = (service?: string) => <PrivateFileAction label={detailed ? t('athleteSubscriptions.getFile') : serviceLabel(service ?? 'PROGRAM', t)} preview={isPreview}
     request={() => subscriptionFilesService.getProgramDownload(accessToken!, sub.subscriptionId, service)} />
   const sharedDownload = <PrivateFileAction label={detailed ? t('athleteSubscriptions.getDocument') : t('athleteSubscriptions.sharedGuide')} preview={isPreview}
     request={() => subscriptionFilesService.getPlanDownload(accessToken!, sub.planId)} />
@@ -33,7 +32,7 @@ export default function SubscriptionFileActions({ subscription: sub, detailed = 
       {requiredServices.map(service => {
         const available = services.includes(service) || (service === 'PROGRAM' && services.includes(undefined))
         return <article key={service} className="flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-border-default bg-surface-subtle p-4">
-          <div className="flex w-full items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-muted text-fg-secondary"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 13h8M8 17h6"/></svg></span><div className="min-w-0 flex-1"><h3 className="font-bold text-fg">{serviceLabel(service, fa, t)}</h3><span className={available ? 'text-xs text-success-fg' : 'text-xs text-fg-muted'}>{available ? t('athleteSubscriptions.published') : !current ? t('athleteSubscriptions.accessUnavailable') : t('athleteSubscriptions.notPublished')}</span></div></div>
+          <div className="flex w-full items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-muted text-fg-secondary"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H5v20h14V7ZM14 2v5h5M8 13h8M8 17h6"/></svg></span><div className="min-w-0 flex-1"><h3 className="font-bold text-fg">{serviceLabel(service, t)}</h3><span className={available ? 'text-xs text-success-fg' : 'text-xs text-fg-muted'}>{available ? t('athleteSubscriptions.published') : !current ? t('athleteSubscriptions.accessUnavailable') : t('athleteSubscriptions.notPublished')}</span></div></div>
           {available && download(service === 'PROGRAM' && services.includes(undefined) ? undefined : service)}
         </article>
       })}

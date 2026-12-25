@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../../shared/utils/language'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -84,7 +85,7 @@ function CoachDashboardPage({ isPreview = false }: { isPreview?: boolean }) {
   const navigate = useNavigate()
   const { user, accessToken, isPreview: previewContext } = useAuth()
   const preview = Boolean(isPreview || previewContext)
-  const isFa = i18n.language.startsWith('fa')
+  const isFa = isPersianLanguage(i18n)
   const locale = isFa ? 'fa' : 'en'
   const coachPath = preview ? '/_preview/coach' : '/coach'
   const [profile, setProfile] = useState<CoachProfile | null>(preview ? previewCoachProfile : null)

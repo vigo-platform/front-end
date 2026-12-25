@@ -27,8 +27,10 @@ function placeholders(value) {
 }
 
 test('English and Persian resources have identical keys and interpolation variables', () => {
-  const en = flatten(i18n.getResourceBundle('en', 'translation'))
-  const fa = flatten(i18n.getResourceBundle('fa', 'translation'))
+  const namespaces = Object.keys(i18n.store.data.en).sort()
+  assert.deepEqual(Object.keys(i18n.store.data.fa).sort(), namespaces)
+  const en = flatten(i18n.store.data.en)
+  const fa = flatten(i18n.store.data.fa)
   const enKeys = Object.keys(en).sort()
   const faKeys = Object.keys(fa).sort()
   assert.deepEqual(faKeys.filter(key => !enKeys.includes(key)), [], 'Persian-only keys')
@@ -57,5 +59,27 @@ test('language switching changes resolved locale and translated output', async (
     assert.notEqual(i18n.t('adminDashboard.settings.light'), english)
   } finally {
     await i18n.changeLanguage(original)
+  }
+})
+
+test('coach and shared UI keys are translated in both languages without fallback', () => {
+  for (const locale of locales) {
+    for (const namespace of ['coachUi', 'sharedUi']) {
+      const keys = Object.keys(flatten(i18n.getResourceBundle(locale, 'translation')[namespace], namespace))
+      for (const key of keys) {
+        const value = i18n.getResource(locale, 'translation', key)
+        assert.equal(typeof value, 'string', `${locale}: ${key}`)
+        assert.notEqual(i18n.t(key, { lng: locale }), key)
+      }
+    }
+  }
+})
+
+test('workflow status, service and known backend error keys resolve directly in both languages', async () => {
+  for (const locale of locales) {
+    for (const code of ['WORKOUT', 'NUTRITION', 'SUPPLEMENT', 'WAITING_FOR_ASSESSMENT', 'WAITING_FOR_PROGRAM', 'PROGRAM_DRAFT', 'READY_TO_PUBLISH', 'DELIVERED', 'ACTIVE', 'EXPIRED', 'SUBSCRIPTION_OVERLAP', 'PROGRAM_REVISION_CONFLICT']) {
+      const key = 'coachUi.program.' + code
+      assert.equal(typeof i18n.getResource(locale, 'translation', key), 'string', `${locale}: ${key}`)
+    }
   }
 })

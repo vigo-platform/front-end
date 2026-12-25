@@ -1,3 +1,4 @@
+import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination, { type PaginationProps } from '../../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
@@ -481,16 +482,13 @@ function ProfileView({ lang, profile, loading, saving, onSave }: { lang: 'fa'|'e
   </div>
 }
 function SettingsView({ theme, setTheme }: { theme: string; setTheme: (v: 'light'|'dark'|'system') => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   return (
           <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('adminDashboard.settings.languageDirection')}</h2>
               <p className="mt-1 text-xs text-fg-muted">{t('adminDashboard.settings.languageDirectionHint')}</p>
-              <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
-                <button type="button" onClick={() => void i18n.changeLanguage('fa')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>فارسی</button>
-                <button type="button" onClick={() => void i18n.changeLanguage('en')} className={`min-h-11 w-full rounded-xl border px-3 py-2 text-sm font-semibold ${!i18n.resolvedLanguage?.startsWith('fa') ? 'border-brand bg-brand text-on-brand' : 'border-border-default bg-surface-subtle text-fg'}`}>English</button>
-              </div>
+              <LanguageSwitcher variant="segmented" />
             </div>
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('adminDashboard.settings.appearance')}</h2>

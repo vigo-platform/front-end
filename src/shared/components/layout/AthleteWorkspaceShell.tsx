@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../utils/language'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +26,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
   const { t, i18n } = useTranslation()
   const { isPreview, user } = useAuth()
   const [drawer, setDrawer] = useState(false)
-  const isFa = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const isFa = isPersianLanguage(i18n)
   const root = isPreview ? '/_preview/athlete' : '/athlete'
   const nav: { key: Section; to: string; label: string; icon: 'overview' | 'file' | 'bell' | 'user' | 'purchase' | 'settings' | 'coach' }[] = [
     { key: 'overview', to: root, label: 'athleteDashboard.overview', icon: 'overview' },
