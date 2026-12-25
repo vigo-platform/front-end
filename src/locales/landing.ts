@@ -102,7 +102,7 @@ export const landingResources = {
           "next": "Next slide",
         },
         "invite": {
-          "signedInTitle": "Keep moving forward.",
+          "signedInTitle": "{{name}}, keep moving forward.",
           "signedInDescription": "Your workspace and activities are waiting in Vigo.",
           "guestTitle": "Bring your coaching to Vigo.",
           "guestDescription": "Create your coach profile and manage your athletes and programs in one place.",
