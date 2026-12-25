@@ -325,7 +325,7 @@ const resources = {
         "order": "Order", "subtitle": "Saved order details and subscription activation status", "loading": "Loading order…", "selectedPlan": "Selected plan",
         "activated": "Subscription activated", "savedAmount": "Saved amount", "planDuration": "Plan duration", "orderId": "Order ID", "createdAt": "Created at",
         "settledAt": "Settled at", "subscriptionActivation": "Subscription activation", "purchaseCompleted": "Purchase completed",
-        "activationConfirmed": "Payment is settled and the User service confirmed subscription access.", "viewSubscriptions": "View subscriptions",
+        "activationConfirmed": "Payment is settled and the User service confirmed subscription access.", "viewSubscriptionDetails": "View subscription & program steps", "viewSubscriptions": "View subscriptions",
         "testPayment": "Test payment", "testPaymentNote": "This is a simulated payment. No money will be charged and no card details are required.",
         "processing": "Processing…", "runTestPayment": "Run test payment", "pageTitle": "Order checkout"
       },
@@ -1824,7 +1824,7 @@ const resources = {
         "order": "سفارش", "subtitle": "جزئیات ذخیره‌شده سفارش و وضعیت فعال‌سازی اشتراک", "loading": "در حال دریافت سفارش…", "selectedPlan": "پلن انتخاب‌شده",
         "activated": "اشتراک فعال شد", "savedAmount": "مبلغ ثبت‌شده", "planDuration": "مدت پلن", "orderId": "شناسه سفارش", "createdAt": "زمان ثبت سفارش",
         "settledAt": "زمان تسویه", "subscriptionActivation": "وضعیت فعال‌سازی اشتراک", "purchaseCompleted": "خرید با موفقیت تکمیل شد",
-        "activationConfirmed": "پرداخت تسویه شده و سرویس User فعال‌شدن دسترسی اشتراک را تأیید کرده است.", "viewSubscriptions": "مشاهده اشتراک‌ها",
+        "activationConfirmed": "پرداخت تسویه شده و سرویس User فعال‌شدن دسترسی اشتراک را تأیید کرده است.", "viewSubscriptionDetails": "مشاهده اشتراک و مراحل برنامه", "viewSubscriptions": "مشاهده اشتراک‌ها",
         "testPayment": "پرداخت آزمایشی", "testPaymentNote": "این پرداخت آزمایشی است؛ مبلغی از شما کسر نمی‌شود و نیازی به اطلاعات بانکی نیست.",
         "processing": "در حال پرداخت…", "runTestPayment": "پرداخت آزمایشی و فعال‌سازی اشتراک", "pageTitle": "پرداخت سفارش"
       },
