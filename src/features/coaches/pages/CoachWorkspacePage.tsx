@@ -249,7 +249,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     const updateLocal = () => setPlans(old => old.map(p => p.planId === plan.planId
       ? { ...p, isArchived: nextArchived, status: nextArchived ? 'ARCHIVED' : p.isActive ? 'ACTIVE' : 'INACTIVE' }
       : p))
-    const updatedMessage = nextArchived ? (fa?'پلن به حذف‌شده‌ها منتقل شد.':'Plan moved to deleted items.') : (fa?'پلن بازیابی شد.':'Plan restored.')
+    const updatedMessage = nextArchived ? t('coachWorkspace.copy.planMovedToDeleted') : t('coachWorkspace.copy.planRestored')
     if (preview) { updateLocal(); setNotice(updatedMessage); return }
     if (!accessToken) return
     try {
@@ -259,7 +259,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       setNotice(updatedMessage)
       // Archive endpoints have no response body; reconcile the remaining plan metadata with the server.
       try { setPlans(await planService.getMyPlansWithRecommendations(accessToken)) }
-      catch { setError(fa ? 'وضعیت پلن تغییر کرد، اما دریافت آخرین اطلاعات پلن‌ها انجام نشد.' : 'The plan was updated, but the latest plan details could not be refreshed.') }
+      catch { setError(t('coachWorkspace.copy.planRefreshFailed')) }
     } catch (requestError) {
       setError(getUserErrorMessage(requestError, t, 'coachWorkspace.copy.could_not_update_the_plan_status'))
     }
@@ -270,7 +270,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     try {
       if (!preview) await planService.recommendPlan(accessToken!,plan.planId)
       setPlans(old=>applyPlanRecommendation(old,plan.planId))
-      setNotice(fa?'پلن پیشنهادی مربی تغییر کرد.':'Coach recommendation updated.')
+      setNotice(t('coachWorkspace.copy.recommendationUpdated'))
     } catch (requestError) { setError(getUserErrorMessage(requestError,t,'errors.action')) }
   }
   const removeRecommendation = async (plan:ManagedCoachPlan) => {
@@ -279,7 +279,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     try {
       if (!preview) await planService.removeRecommendation(accessToken!,plan.planId)
       setPlans(old=>removePlanRecommendation(old,plan.planId))
-      setNotice(fa?'پلن از پیشنهاد مربی حذف شد.':'Plan recommendation removed.')
+      setNotice(t('coachWorkspace.copy.recommendationRemoved'))
     } catch (requestError) { setError(getUserErrorMessage(requestError,t,'errors.action')) }
   }
   const reloadPlanRecommendations = async () => {
@@ -307,7 +307,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   return <div className="cw-canvas" data-theme={resolvedTheme} dir={i18n.dir()}>
     <div className="cw-shell">
       <aside id="coach-workspace-navigation" className={`cw-sidebar ${drawer ? 'is-open' : ''}`}>
-        <div className="cw-brand"><span><Icon name="grid" size={21}/></span><div><b>{fa ? 'ویگو' : 'VIGO'}</b><small>{fa ? 'فضای مربی' : 'Coach workspace'}</small></div><button className="cw-mobile-close" onClick={closeDrawer} aria-label={t('coachWorkspace.copy.close')}><Icon name="close"/></button></div>
+        <div className="cw-brand"><span><Icon name="grid" size={21}/></span><div><b>{t('coachWorkspace.copy.brandLabel')}</b><small>{t('coachWorkspace.copy.workspaceLabel')}</small></div><button className="cw-mobile-close" onClick={closeDrawer} aria-label={t('coachWorkspace.copy.close')}><Icon name="close"/></button></div>
         <nav className="cw-nav" aria-label={t('coachWorkspace.copy.workspace')}>
           <small>{t('coachWorkspace.copy.workspace')}</small>
           <Nav active={page === 'dashboard'} icon="grid" label={t('coachWorkspace.pageNames.dashboard')} onClick={() => go('dashboard')}/>
@@ -317,7 +317,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           <Nav active={page === 'delivery'} icon="upload" label={t('coachWorkspace.pageNames.delivery')} onClick={() => go('delivery')}/>
           <Nav active={page === 'files'} icon="folder" label={t('coachWorkspace.pageNames.files')} onClick={() => go('files')}/>
           <Nav active={page === 'notifications'} icon="bell" label={t('coachWorkspace.pageNames.notifications')} count={unread} onClick={() => go('notifications')}/>
-          <Nav active={false} icon="globe" label={fa ? 'صفحه اصلی ویگو' : 'Vigo website'} onClick={() => navigate('/')}/>
+          <Nav active={false} icon="globe" label={t('coachWorkspace.copy.website')} onClick={() => navigate('/')}/>
           <small className="cw-nav-account">{t('coachWorkspace.copy.account')}</small>
           <Nav active={page === 'profile'} icon="user" label={t('coachWorkspace.pageNames.profile')} onClick={() => go('profile')}/>
           <Nav active={page === 'settings'} icon="settings" label={t('coachWorkspace.pageNames.settings')} onClick={() => go('settings')}/>
@@ -333,25 +333,25 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
         <header className="cw-topbar"><button className="cw-menu" ref={menuRef} aria-expanded={drawer} aria-controls="coach-workspace-navigation" onClick={() => setDrawer(true)} aria-label={t('coachWorkspace.copy.menu')}><Icon name="menu"/></button><div className="cw-search"><Icon name="search" size={17}/><input placeholder={t('coachWorkspace.copy.search_the_dashboard')}/></div><div className="cw-top-actions"><button onClick={() => go('notifications')} className="cw-bell"><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button><button className="cw-user" onClick={() => go('profile')}><span>{profile?.avatar_url || account.avatarUrl ? <img src={getAvatarUrl(profile?.avatar_url || account.avatarUrl) ?? undefined} alt="" className="size-full rounded-full object-cover"/> : firstName.slice(0,1)}</span><b>{profile?.display_name || user?.display_name || t('coachWorkspace.copy.coach_profile')}</b></button></div></header>
         <main className="cw-content" ref={contentRef}>
           {page !== 'dashboard' && page !== 'athletes' && page !== 'assessment' && !(page==='subscriptions'&&rosterId) && !isProgramDetail && <div className="cw-page-heading"><div><p>{t('coachWorkspace.copy.coach_workspace')}</p><h1>{page==='create-plan' && editId ? t('coachWorkspace.copy.edit_plan') : t(pageNames[page])}</h1><span>{t(descriptions[page])}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { go('create-plan') }}>{t('coachWorkspace.copy.create_a_new_plan')}</Button>}</div>}
-          {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(fa?'بازگشت به اشتراک‌ها':'Back to subscriptions'):deliveryReturnTo.startsWith(`${basePath}/files`)?(fa?'بازگشت به فایل‌ها':'Back to files'):deliveryReturnTo===basePath?(fa?'بازگشت به داشبورد':'Back to dashboard'):(fa?'بازگشت به برنامه‌ها':'Back to programs')}</button><div><h1>{selected?.program_revision?(fa?'آخرین برنامه':'Latest program'):(fa?'برنامه ورزشکار':'Athlete program')}</h1>{selected&&<p>{selected.athlete_display_name} · {selected.plan_title}</p>}</div></div>}
+          {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(t('coachWorkspace.copy.backSubscriptions')):deliveryReturnTo.startsWith(`${basePath}/files`)?(t('coachWorkspace.copy.backFiles')):deliveryReturnTo===basePath?(t('coachWorkspace.copy.backDashboard')):(t('coachWorkspace.copy.backPrograms'))}</button><div><h1>{selected?.program_revision ? t('coachWorkspace.copy.latestProgram') : t('coachWorkspace.copy.athleteProgram')}</h1>{selected&&<p>{selected.athlete_display_name} · {selected.plan_title}</p>}</div></div>}
           {page !== 'assessment' && error && <p className="cw-alert" role="alert">{error}</p>}{page !== 'assessment' && notice && <button className="cw-notice" onClick={() => setNotice('')}>{notice} ×</button>}
           {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onViewChange={view => navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`, { replace: true })}/> : loading ? <DashboardStatsSkeleton count={4}/> : <>
             {page === 'dashboard' && <CoachOverview name={firstName} items={activeSubs} go={go} open={openDelivery} roster={openRoster}/>}
             {page === 'profile' && <ProfilePage key={`${account.displayName ?? ''}:${profile?.headline ?? ''}:${profile?.bio ?? ''}:${account.birthDate ?? ''}:${account.gender ?? ''}`} profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); if (nextAccount && user && typeof updateUser === 'function') { updateUser({ ...user, display_name: nextAccount.displayName ?? user.display_name, birth_date: nextAccount.birthDate || null, gender: (nextAccount.gender as 'MALE' | 'FEMALE' | 'OTHER' | null | undefined) ?? user.gender, avatar_url: nextAccount.avatarUrl ?? user.avatar_url }) } setNotice(t('coachWorkspace.copy.profile_saved')) }}/>}
             {page === 'plans' && <PlansPage onGuide={id=>go('files','?planId='+id)} archived={archived} plans={plans} onTabChange={next => { if (next !== archived) go('plans', next ? '?view=archived' : '') }} onArchive={archivePlan} onRecommend={chooseRecommendation} onRemoveRecommendation={removeRecommendation} onReloadRecommendations={reloadPlanRecommendations} onEdit={p => { go('create-plan','?edit='+p.planId) }} go={go}/>}
-            {page === 'create-plan' && (editId && !editingPlan ? <Card>{fa?'پلن پیدا نشد.':'Plan not found.'}</Card> :
+            {page === 'create-plan' && (editId && !editingPlan ? <Card>{t('coachWorkspace.copy.planNotFound')}</Card> :
               <PlanEditor key={editId} token={accessToken ?? ''} preview={preview} initial={editingPlan} previewSharedFile={previewSharedFiles[editId] ?? false} onSharedFileChange={updatePreviewSharedFile}
                 onSave={plan=>{setPlans(old=>[{...plan,isRecommended:plan.isRecommended ?? old.find(p=>p.planId===plan.planId)?.isRecommended ?? (preview?false:undefined)},...old.filter(p=>p.planId!==plan.planId)]); go('plans'); setNotice(t('coachWorkspace.copy.plan_saved_successfully'))}}
                 onCancel={()=>go('plans')}/>)}
             {page === 'subscriptions' && <SubscriptionsPage key={rosterId} rosterId={rosterId} api={athleteApi} plans={activePlans} items={subscriptions} previewSharedFiles={previewSharedFiles} onSelect={openDelivery} onChange={updateTerm} go={go}/>}
             {page === 'delivery' && (isProgramDetail ? <div key={selectedSubscription} className="vg-program-detail-page vg-page-enter">
- {selected ? <CoachProgramDelivery key={selected.subscription_id} item={selected} token={accessToken ?? ''} preview={preview} previewCatalog={previewCatalogs[selected.subscription_id]} onPreviewCatalogChange={(id,catalog)=>setPreviewCatalogs(old=>({...old,[id]:catalog}))} onBusyChange={setDeliveryBusy} onChange={updateTerm}/> : <Card className="cw-empty"><h2>{fa?'برنامه پیدا نشد.':'Program not found.'}</h2><p>{fa?'اشتراک انتخاب‌شده در دسترس نیست.':'The selected subscription is unavailable.'}</p><Button onClick={closeDelivery}>{fa?'بازگشت':'Back'}</Button></Card>}
+ {selected ? <CoachProgramDelivery key={selected.subscription_id} item={selected} token={accessToken ?? ''} preview={preview} previewCatalog={previewCatalogs[selected.subscription_id]} onPreviewCatalogChange={(id,catalog)=>setPreviewCatalogs(old=>({...old,[id]:catalog}))} onBusyChange={setDeliveryBusy} onChange={updateTerm}/> : <Card className="cw-empty"><h2>{t('coachWorkspace.copy.programNotFound')}</h2><p>{t('coachWorkspace.copy.selectedSubscriptionUnavailable')}</p><Button onClick={closeDelivery}>{t('coachWorkspace.copy.back')}</Button></Card>}
             </div> : <DeliveryQueue items={subscriptions} disabled={deliveryBusy} onSelect={openDelivery}/>)}
             {page === 'files' && <CoachFileHub key={params.get('planId')} initialPlanId={Number(params.get('planId'))} items={activeSubs} plans={plans} profile={profile} token={accessToken} preview={preview} previewSharedFiles={previewSharedFiles} onSharedFileChange={updatePreviewSharedFile} onSelect={openDelivery} onProfileChange={setProfile}/>}
             {page === 'notifications' && <NotificationsPage items={notifications} onRead={markRead} onAllRead={markAllRead}/>}
             {page === 'settings' && <SettingsPage/>}
           </>}
-          <footer className="cw-footer"><span>{fa ? 'ویگو · فضای مربی' : 'VIGO · Coach workspace'}</span></footer>
+          <footer className="cw-footer"><span>{t('coachWorkspace.copy.workspaceFooter')}</span></footer>
         </main>
       </div>
     </div>
@@ -435,11 +435,11 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
     if (!file) return
     setImageError('')
     if (!/\.(png|jpe?g)$/i.test(file.name) || !file.size) {
-      setImageError(fa ? 'یک تصویر غیرخالی PNG یا JPG انتخاب کنید.' : 'Choose a non-empty PNG or JPG image.')
+      setImageError(t('coachWorkspace.copy.imageInvalidType'))
       return
     }
     if (file.size > 20 * 1024 * 1024) {
-      setImageError(fa ? 'حجم تصویر نباید بیشتر از ۲۰ مگابایت باشد.' : 'The image must be 20 MB or smaller.')
+      setImageError(t('coachWorkspace.copy.imageTooLarge'))
       return
     }
     setSelectedAvatarFile(file)
@@ -455,29 +455,29 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
     const specialtyList = specialties.split(/[،,]/).map(value => value.trim()).filter(Boolean)
     const years = experience.trim() === '' ? Number.NaN : Number(experience)
 
-    if (cleanName.length < 2) errors.displayName = fa ? 'نام باید حداقل ۲ کاراکتر باشد.' : 'Name must contain at least 2 characters.'
-    else if (cleanName.length > 60) errors.displayName = fa ? 'نام نمی‌تواند بیشتر از ۶۰ کاراکتر باشد.' : 'Name cannot exceed 60 characters.'
+    if (cleanName.length < 2) errors.displayName = t('coachWorkspace.copy.nameMin')
+    else if (cleanName.length > 60) errors.displayName = t('coachWorkspace.copy.nameMax')
 
     if (birthDate) {
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
       const parsed = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12) : null
       const validDate = !!match && !!parsed && parsed.getFullYear() === Number(match[1]) && parsed.getMonth() === Number(match[2]) - 1 && parsed.getDate() === Number(match[3])
-      if (!validDate || parsed > new Date()) errors.birthDate = fa ? 'تاریخ تولد معتبر نیست.' : 'Enter a valid date of birth.'
+      if (!validDate || parsed > new Date()) errors.birthDate = t('coachWorkspace.copy.invalidBirthDate')
     }
 
-    if (cleanHeadline.length > 120) errors.headline = fa ? 'عنوان حرفه‌ای حداکثر ۱۲۰ کاراکتر است.' : 'Professional title cannot exceed 120 characters.'
-    if (cleanBio.length < 20) errors.bio = fa ? 'بیوگرافی باید حداقل ۲۰ کاراکتر باشد.' : 'Bio must contain at least 20 characters.'
-    else if (cleanBio.length > 3000) errors.bio = fa ? 'بیوگرافی حداکثر ۳۰۰۰ کاراکتر است.' : 'Bio cannot exceed 3000 characters.'
+    if (cleanHeadline.length > 120) errors.headline = t('coachWorkspace.copy.professionalTitleMax')
+    if (cleanBio.length < 20) errors.bio = t('coachWorkspace.copy.bioMin')
+    else if (cleanBio.length > 3000) errors.bio = t('coachWorkspace.copy.bioMax')
 
-    if (specialtyList.length < 1) errors.specialties = fa ? 'حداقل یک تخصص وارد کنید.' : 'Add at least one specialty.'
-    else if (specialtyList.length > 10) errors.specialties = fa ? 'حداکثر ۱۰ تخصص می‌توانید وارد کنید.' : 'You can add up to 10 specialties.'
+    if (specialtyList.length < 1) errors.specialties = t('coachWorkspace.copy.specialtyMin')
+    else if (specialtyList.length > 10) errors.specialties = t('coachWorkspace.copy.specialtyMax')
 
-    if (!Number.isFinite(years)) errors.experience = fa ? 'سابقه را به‌صورت عدد وارد کنید.' : 'Enter experience as a number.'
-    else if (!Number.isInteger(years)) errors.experience = fa ? 'سابقه باید عدد صحیح باشد.' : 'Experience must be a whole number.'
-    else if (years < 0 || years > 60) errors.experience = fa ? 'سابقه باید بین صفر تا ۶۰ سال باشد.' : 'Experience must be between 0 and 60 years.'
+    if (!Number.isFinite(years)) errors.experience = t('coachWorkspace.copy.experienceNumber')
+    else if (!Number.isInteger(years)) errors.experience = t('coachWorkspace.copy.experienceInteger')
+    else if (years < 0 || years > 60) errors.experience = t('coachWorkspace.copy.experienceRange')
 
     setFieldErrors(errors)
-    setFormError(Object.keys(errors).length ? (fa ? 'لطفاً خطاهای مشخص‌شده را اصلاح کنید.' : 'Please fix the highlighted fields.') : '')
+    setFormError(Object.keys(errors).length ? (t('coachWorkspace.copy.fixProfileErrors')) : '')
     return { valid: Object.keys(errors).length === 0, specialtyList, years }
   }
 
@@ -510,7 +510,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
         } catch (error) {
           const message = getUserErrorMessage(error, t, 'errors.action')
           setImageError(message)
-          setFormError(fa ? 'بارگذاری تصویر انجام نشد. لطفاً تصویر را بررسی کنید و دوباره تلاش کنید.' : 'The profile image could not be uploaded. Check the image and try again.')
+          setFormError(t('coachWorkspace.copy.profileImageUploadFailed'))
           setSaving(false)
           setUploadingImage(false)
           return
@@ -532,7 +532,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
             gender: (gender || null) as 'MALE' | 'FEMALE' | 'OTHER' | null,
           })
         } catch {
-          setFormError(fa ? 'پروفایل مربی ذخیره شد، اما به‌روزرسانی اطلاعات حساب انجام نشد.' : 'The coach profile was saved, but account details could not be updated.')
+          setFormError(t('coachWorkspace.copy.profileSavedAccountUpdateFailed'))
         }
         const safeCoach = updatedCoach ?? { ...(profile ?? {}), ...coachData }
         onSaved({ ...(safeCoach as CoachProfile), avatar_url: savedAvatarUrl || safeCoach.avatar_url }, {
@@ -559,7 +559,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
   }
 
   const accountGender = account.gender
-  const genderLabel = accountGender === 'MALE' ? (fa ? 'مرد' : 'Male') : accountGender === 'FEMALE' ? (fa ? 'زن' : 'Female') : accountGender === 'OTHER' ? (fa ? 'سایر' : 'Other') : (fa ? 'ثبت نشده' : 'Not set')
+  const genderLabel = accountGender === 'MALE' ? (t('coachWorkspace.copy.male')) : accountGender === 'FEMALE' ? (t('coachWorkspace.copy.female')) : accountGender === 'OTHER' ? (t('coachWorkspace.copy.other')) : (t('coachWorkspace.copy.notSet'))
   const avatar = !avatarLoadFailed ? (getAvatarUrl(profile?.avatar_url || account.avatarUrl) || '') : ''
 
   const readingView = (
@@ -572,7 +572,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
         <Badge tone={profile?.status === 'APPROVED' ? 'success' : 'warning'}>{profile?.status || 'PENDING'}</Badge>
         <div className="cw-profile-progress"><b>{t('coachWorkspace.copy.profile_approval_status')}</b><small>{profile?.status === 'APPROVED' ? t('coachWorkspace.copy.approved') : t('coachWorkspace.copy.pending_review')}</small></div>
         <div className="cw-account-info"><span><small>{t('coachWorkspace.copy.account_role')}</small><b>{account.role || 'COACH'}</b></span><span><small>{t('coachWorkspace.copy.account_status')}</small><b>{account.status || 'ACTIVE'}</b></span></div>
-        <div className="cw-form-actions"><Button variant="primary" icon="edit" onClick={startEditing}>{fa ? 'ویرایش پروفایل' : 'Edit profile'}</Button></div>
+        <div className="cw-form-actions"><Button variant="primary" icon="edit" onClick={startEditing}>{t('coachWorkspace.copy.edit_profile')}</Button></div>
       </Card>
       <div className="cw-profile-forms">
         <Card>
@@ -624,19 +624,19 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
                 mode="date"
                 persian={fa}
                 ariaLabel={t('coachWorkspace.copy.date_of_birth')}
-                placeholder={fa ? 'انتخاب تاریخ تولد' : 'Select date of birth'}
+                placeholder={t('athleteProfilePanel.chooseDateOfBirth')}
                 invalid={!!fieldErrors.birthDate}
               />
             </div>
             {fieldErrors.birthDate && <small className="cw-field-error">{fieldErrors.birthDate}</small>}
           </div>
-          <label className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><select value={gender} onChange={event => setGender(event.target.value)}><option value="">{fa ? 'ثبت نشده' : 'Not set'}</option><option value="MALE">{t('coachWorkspace.copy.male')}</option><option value="FEMALE">{t('coachWorkspace.copy.female')}</option><option value="OTHER">{fa ? 'سایر' : 'Other'}</option></select></label>
+          <label className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><select value={gender} onChange={event => setGender(event.target.value)}><option value="">{t('coachWorkspace.copy.notSet')}</option><option value="MALE">{t('coachWorkspace.copy.male')}</option><option value="FEMALE">{t('coachWorkspace.copy.female')}</option><option value="OTHER">{t('coachWorkspace.copy.other')}</option></select></label>
           <Field label={t('coachWorkspace.copy.email')} value={account.email || ''} readOnly/>
           <Field label={t('coachWorkspace.copy.phone_number')} value={account.phone || ''} readOnly/>
           <label className="cw-field cw-full">
-            <span>{fa ? 'تصویر پروفایل' : 'Profile photo'}</span>
+            <span>{t('coachWorkspace.copy.profilePhoto')}</span>
             <input type="file" accept=".png,.jpg,.jpeg" onChange={event => void uploadAvatar(event)} disabled={uploadingImage || saving}/>
-            <small>{fa ? 'حداکثر حجم ۲۰ مگابایت.' : 'Maximum file size: 20 MB.'}</small>
+            <small>{t('coachWorkspace.copy.imageSizeHint')}</small>
             {imageError && <small className="cw-field-error">{imageError}</small>}
           </label>
         </div>
@@ -653,7 +653,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
         <div className="cw-form-actions cw-profile-save-actions">
           <div className="cw-profile-form-error" role="alert">{formError}</div>
           <div className="cw-profile-form-buttons">
-            <Button onClick={cancelEditing} disabled={saving || uploadingImage}>{fa ? 'انصراف' : 'Cancel'}</Button>
+            <Button onClick={cancelEditing} disabled={saving || uploadingImage}>{t('coachWorkspace.copy.cancel')}</Button>
             <Button type="submit" variant="primary" loading={saving || uploadingImage}>{t('coachWorkspace.copy.save_changes')}</Button>
           </div>
         </div>
