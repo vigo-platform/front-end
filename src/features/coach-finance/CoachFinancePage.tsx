@@ -43,7 +43,7 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
   const online = useMemo(() => period && { ...period, ...(selected?.userId ? { athleteId: selected.userId } : {}), ...(kind ? { settlementKind: kind } : {}) },[period,selected,kind])
   const saved = (message: string) => { setDialog(null); refresh(n=>n+1); setNotice(message) }
   return <div className="cf-root">
-    <div className="cf-actions cf-top"><p className="cf-muted">{tr('currency')}</p><Button disabled={selected?.archived} onClick={() => { setNotice(''); setDialog('add') }}>{tr('add')}</Button></div>
+    <div className="cf-actions cf-top"><Button disabled={selected?.archived} onClick={() => { setNotice(''); setDialog('add') }}>{tr('add')}</Button></div>
     {notice && <p className="cf-success" role="status">{tr(notice)}</p>}
     <div className="cf-panel">
       <div className="cf-filters">
@@ -54,7 +54,6 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
         {source === 'ONLINE' && <FinanceFilter label={tr('classification')} value={kind} onChange={value=>setKind(value as typeof kind)} options={[{value:'',label:tr('allKinds')},...settlementKinds.map(k=>({value:k,label:tr(k)}))]}/>}
         <FinanceFilter label={tr('report')} value={granularity} onChange={value=>setGranularity(value as Granularity)} options={granularities.map(g=>({value:g,label:tr(g)}))}/>
       </div>
-      <p className="cf-muted">{tr('periodHint')}</p>
       {!period && <p className="cf-error" role="alert">{tr('invalidPeriod')}</p>}
       <div className="cf-tabs" role="group" aria-label={tr('source')}>{(['MANUAL','ONLINE'] as const).map(s=><button type="button" key={s} aria-pressed={source===s} onClick={()=>{setSource(s);setMethod('');setKind('')}}>{tr(s.toLowerCase())}</button>)}</div>
     </div>
