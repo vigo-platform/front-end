@@ -1,5 +1,5 @@
 import { useFinanceCopy } from './copy'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Button from '../../shared/components/ui/Button'
 import { Skeleton } from '../../shared/components/feedback'
 import { getUserErrorMessage } from '../../shared/api/user-error'
@@ -48,11 +48,20 @@ export function Trends({ buckets, keys }: { buckets: Bucket<ManualMeasures | Onl
 
 export function FinanceFilter({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const closeOutside = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', closeOutside)
+    document.addEventListener('keydown', closeEscape)
+    return () => { document.removeEventListener('mousedown', closeOutside); document.removeEventListener('keydown', closeEscape) }
+  }, [open])
   const selected = options.find(option => option.value === value)?.label ?? options[0]?.label ?? label
-  return <div className="cf-filter-select">
+  return <div className="cf-filter-select" ref={root}>
     <span className="cf-label">{label}</span>
     <div className="cf-filter-control">
-      <button type="button" className="cf-filter-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(current => !current)}>
+      <button type="button" className="cf-filter-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen(current => !current)}>
         <span>{selected}</span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"/></svg>
       </button>
       {open && <div className="cf-filter-menu" role="listbox" aria-label={label}>
