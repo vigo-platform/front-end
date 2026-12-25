@@ -45,16 +45,19 @@ test('contract client routes source filters, excludes list-only status from aggr
     const manual = {...period,coachAthleteId:81,method:'CASH'}
     await api.manualList(manual,'REVERSED',0)
     await api.manualSummary(manual)
-    await api.onlineSeries({...period,athleteId:501,settlementKind:'TEST'},'WEEK')
+    await api.onlineSeries({...period,athleteId:501,method:'CHECKOUT',settlementKind:'TEST'},'WEEK')
+    await api.onlineList({...period,athleteId:501,method:'CHECKOUT'},0)
     const body = {coachAthleteId:81, amount:10, currency:'IRR', method:'CASH', paidAt:period.from,idempotencyKey:'07c4cf5d-49ff-45d2-8e02-bb4d04e3df9e'}
     await api.create(body)
     assert.match(calls[0].url,/coachAthleteId=81.*method=CASH.*status=REVERSED/)
     assert.doesNotMatch(calls[1].url,/status=|page=/)
     assert.match(calls[2].url,/orders\/coach\/payments\/series.*athleteId=501.*settlementKind=TEST.*granularity=WEEK/)
     assert.doesNotMatch(calls[2].url,/coachAthleteId/)
-    assert.equal(JSON.parse(calls[3].options.body).idempotencyKey,body.idempotencyKey)
-    assert.equal(calls[3].options.headers.get('Authorization'),'Bearer token')
-    assert.equal(calls[3].options.cache,'no-store')
+    assert.match(calls[2].url,/method=CHECKOUT/)
+    assert.match(calls[3].url,/orders\/coach\/payments.*athleteId=501.*method=CHECKOUT/)
+    assert.equal(JSON.parse(calls[4].options.body).idempotencyKey,body.idempotencyKey)
+    assert.equal(calls[4].options.headers.get('Authorization'),'Bearer token')
+    assert.equal(calls[4].options.cache,'no-store')
   } finally {globalThis.fetch=original}
 })
 test('finance translations remain symmetrical', () => assert.deepEqual(Object.keys(financeCopy.fa).sort(),Object.keys(financeCopy.en).sort()))
