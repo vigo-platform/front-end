@@ -14,7 +14,7 @@ export function useAuthConfig() {
   const [config, setConfig] = useState<AuthConfig>(DEFAULT_CONFIG)
   const [settings, setSettings] = useState<AuthSettings | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [errorKey, setErrorKey] = useState<string | null>(null)
 
   useEffect(() => {
     let isMounted = true
@@ -25,13 +25,13 @@ export function useAuthConfig() {
         if (isMounted) {
           setConfig(response.data)
           setSettings(response.settings)
-          setError(null)
+          setErrorKey(null)
         }
       } catch {
         if (isMounted) {
           setConfig(DEFAULT_CONFIG)
           setSettings(null)
-          setError(t('errors.authSettings'))
+          setErrorKey('errors.authSettings')
         }
       } finally {
         if (isMounted) setIsLoading(false)
@@ -45,5 +45,5 @@ export function useAuthConfig() {
     }
   }, [t])
 
-  return { config, settings, isLoading, error }
+  return { config, settings, isLoading, error: errorKey ? t(errorKey) : null }
 }

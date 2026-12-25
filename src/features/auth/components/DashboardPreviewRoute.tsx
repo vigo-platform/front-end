@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState, type ReactNode } from 'react'
 import { AuthContext } from '../context/auth-context'
 import type { AuthContextValue } from '../context/auth-context'
@@ -11,6 +12,7 @@ interface DashboardPreviewRouteProps {
 }
 
 function DashboardPreviewRoute({ role }: DashboardPreviewRouteProps) {
+  const { t } = useTranslation()
   const initialUser = role === 'COACH' ? previewCoach : previewAthlete
   const [user, setUser] = useState(initialUser)
   const previewAuth: AuthContextValue = {
@@ -32,7 +34,7 @@ function DashboardPreviewRoute({ role }: DashboardPreviewRouteProps) {
   return (
     <AuthContext.Provider value={previewAuth}>
       <div className="fixed bottom-4 right-4 z-[100] rounded-full border border-success-border bg-success-surface px-3 py-1.5 text-[9px] font-bold uppercase tracking-[1px] text-success-fg shadow-sm">
-        Preview data · Not connected to API
+        {t('common.previewData')}
       </div>
       {dashboard}
     </AuthContext.Provider>

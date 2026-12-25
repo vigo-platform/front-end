@@ -8,7 +8,7 @@ import { FeatureArtwork, PhotoTrace, SectionTrace } from '../components/VigoGeom
 import { HeroContours, VigoTrack } from '../../../shared/components/ui/VigoTrace'
 import BrandMark from '../components/BrandMark'
 import PublicNavbar from '../components/PublicNavbar'
-import { athleteSteps, coachFeatures, coachIntro, slides } from '../data/landingContent'
+import { athleteSteps, coachFeatures, slides } from '../data/landingContent'
 import { getHeroImageSources, TRAINING_FEEDBACK_SOURCES } from '../data/heroImages'
 import { useSlideRotation } from './useSlideRotation'
 import { moveSlide } from './slideCountdown'
@@ -20,20 +20,18 @@ function FeatureIcon({ path }: { path: string }) {
 
 function PublicLandingPage() {
   const { t, i18n } = useTranslation()
-  const lang = i18n.resolvedLanguage?.startsWith('fa') ? 'fa' : 'en'
-  const fa = lang === 'fa'
   const { hash } = useLocation()
   const { isAuthenticated, user } = useAuth()
-  const dashboardLabel = fa ? 'ورود به داشبورد' : 'My dashboard'
+  const dashboardLabel = t('landing.dashboardAction')
   const coachPath = isAuthenticated ? '/dashboard' : '/coaches/apply'
-  const coachAction = isAuthenticated ? dashboardLabel : coachIntro[lang].action
+  const coachAction = isAuthenticated ? dashboardLabel : t('landing.coachIntro.action')
   const [index, setIndex] = useState(0)
   const advance = useCallback(() => setIndex(current => moveSlide(current, slides.length)), [])
   const { carouselRef, progressRef, setActionFocused, rotating } = useSlideRotation(index, advance)
   const mainRef = useRef<HTMLElement>(null)
   const current = slides[index]
   const primaryPath = isAuthenticated && current.primary !== '/coaches' ? '/dashboard' : current.primary
-  const primaryLabel = primaryPath === '/dashboard' ? dashboardLabel : current[lang].action
+  const primaryLabel = primaryPath === '/dashboard' ? dashboardLabel : t(`landing.slides.${current.id}.action`)
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
@@ -59,7 +57,7 @@ function PublicLandingPage() {
     <div className="coach-public-design vigo-home">
       <PublicNavbar />
       <main ref={mainRef}>
-        <section ref={carouselRef} className="sport-hero public-width" aria-roledescription={fa ? 'اسلایدر' : 'carousel'} aria-label={fa ? 'معرفی ویگو' : 'Explore Vigo'}
+        <section ref={carouselRef} className="sport-hero public-width" aria-roledescription={t('landing.carousel.role')} aria-label={t('landing.carousel.label')}
           onFocusCapture={event => setActionFocused(event.target.matches(':focus-visible'))}
           onBlurCapture={event => {
             if (!event.currentTarget.contains(event.relatedTarget)) setActionFocused(false)
@@ -92,16 +90,16 @@ function PublicLandingPage() {
             <div className="hero-copy">
               <div aria-live={rotating ? 'off' : 'polite'} aria-atomic="true" className="hero-message">
                 {slides.map((slide, i) => {
-                  const copy = slide[lang]
+                  const copyKey = `landing.slides.${slide.id}`
                   return (
-                    <div className="hero-panel" data-active={i === index} aria-hidden={i !== index} key={`${slide.id}-${lang}`}>
-                      <p className="sport-kicker hero-kicker">{copy.label}</p>
+                    <div className="hero-panel" data-active={i === index} aria-hidden={i !== index} key={`${slide.id}-${i18n.resolvedLanguage}`}>
+                      <p className="sport-kicker hero-kicker">{t(`${copyKey}.label`)}</p>
                       <AnimatedHeroCopy
-                        title={copy.title}
-                        emphasis={copy.emphasis}
-                        accent={copy.accent}
+                        title={t(`${copyKey}.title`)}
+                        emphasis={t(`${copyKey}.emphasis`)}
+                        accent={t(`${copyKey}.accent`)}
                         shape={slide.shape}
-                        description={copy.description}
+                        description={t(`${copyKey}.description`)}
                         active={i === index}
                       />
                     </div>
@@ -110,15 +108,15 @@ function PublicLandingPage() {
               </div>
               <div className="hero-actions">
                 <Link className="sport-button" to={primaryPath}>{primaryLabel}<ArrowIcon /></Link>
-                <Link className="sport-button secondary" to={current.secondary}>{current[lang].secondaryAction}<ArrowIcon diagonal /></Link>
+                <Link className="sport-button secondary" to={current.secondary}>{t(`landing.slides.${current.id}.secondaryAction`)}<ArrowIcon diagonal /></Link>
               </div>
             </div>
 
             <div className="hero-controls">
-              <div className="hero-pager" role="group" aria-label={fa ? 'انتخاب اسلاید' : 'Select slide'}>
+              <div className="hero-pager" role="group" aria-label={t('landing.carousel.select')}>
                 {slides.map((item, i) => (
-                  <button type="button" key={item.id} aria-label={item[lang].label} aria-pressed={i === index} onClick={() => setIndex(i)}>
-                    <span className="hero-tab-label">{item[lang].tab}</span>
+                  <button type="button" key={item.id} aria-label={t(`landing.slides.${item.id}.label`)} aria-pressed={i === index} onClick={() => setIndex(i)}>
+                    <span className="hero-tab-label">{t(`landing.slides.${item.id}.tab`)}</span>
                     <span className="hero-progress-track" aria-hidden="true">
                       {i === index && <span ref={progressRef} className="hero-progress-fill" />}
                     </span>
@@ -126,8 +124,8 @@ function PublicLandingPage() {
                 ))}
               </div>
               <div className="hero-arrows">
-                <button type="button" className="hero-arrow" aria-label={fa ? 'اسلاید قبلی' : 'Previous slide'} onClick={() => setIndex(current => moveSlide(current, slides.length, -1))}><ArrowIcon /></button>
-                <button type="button" className="hero-arrow" aria-label={fa ? 'اسلاید بعدی' : 'Next slide'} onClick={advance}><ArrowIcon /></button>
+                <button type="button" className="hero-arrow" aria-label={t('landing.carousel.previous')} onClick={() => setIndex(current => moveSlide(current, slides.length, -1))}><ArrowIcon /></button>
+                <button type="button" className="hero-arrow" aria-label={t('landing.carousel.next')} onClick={advance}><ArrowIcon /></button>
               </div>
             </div>
           </div>
@@ -136,9 +134,9 @@ function PublicLandingPage() {
         <section id="coaches" className="public-width coach-features" aria-labelledby="coach-tools-title">
           <div id="product" className="section-intro" data-reveal>
             <div>
-              <p className="sport-kicker">{coachIntro[lang].label}</p>
-              <h2 id="coach-tools-title"><span className="sr-only">{coachIntro[lang].title}</span><MotionWords text={coachIntro[lang].title} className="section-title-words" delay={55} step={31} /></h2>
-              <p>{coachIntro[lang].description}</p>
+              <p className="sport-kicker">{t('landing.coachIntro.label')}</p>
+              <h2 id="coach-tools-title"><span className="sr-only">{t('landing.coachIntro.title')}</span><MotionWords text={t('landing.coachIntro.title')} className="section-title-words" delay={55} step={31} /></h2>
+              <p>{t('landing.coachIntro.description')}</p>
             </div>
             <Link to={coachPath} className="sport-button">{coachAction}<ArrowIcon /></Link>
             <SectionTrace className="section-intro-trace" />
@@ -149,8 +147,8 @@ function PublicLandingPage() {
                 <span className="feature-icon"><FeatureIcon path={feature.icon} /></span>
                 <FeatureArtwork feature={feature.id} />
               </div>
-              <h3>{feature[lang].title}</h3>
-              <p>{feature[lang].description}</p>
+              <h3>{t(`landing.coachFeatures.${feature.id}.title`)}</h3>
+              <p>{t(`landing.coachFeatures.${feature.id}.description`)}</p>
             </article>)}
           </div>
         </section>
@@ -158,23 +156,23 @@ function PublicLandingPage() {
         <section id="how-it-works" className="public-width home-steps" aria-labelledby="athlete-title">
           <div className="athlete-visual" aria-hidden="true" data-reveal><img src="/images/landing/feature-training-feedback.webp" srcSet={TRAINING_FEEDBACK_SOURCES.srcSet} sizes={TRAINING_FEEDBACK_SOURCES.sizes} width={TRAINING_FEEDBACK_SOURCES.width} height={TRAINING_FEEDBACK_SOURCES.height} loading="lazy" decoding="async" alt="" /><PhotoTrace className="athlete-photo-trace" /></div>
           <div id="athletes" className="athlete-steps-copy" data-reveal>
-            <p className="sport-kicker">{fa ? 'ویگو برای ورزشکاران' : 'Vigo for athletes'}</p>
-            <h2 id="athlete-title">{fa ? 'از انتخاب مربی تا دریافت برنامه' : 'From finding a coach to getting your program'}</h2>
+            <p className="sport-kicker">{t('landing.slides.training.label')}</p>
+            <h2 id="athlete-title">{t('landing.athleteTitle')}</h2>
             <div className="steps-grid">
-              {athleteSteps.map(step => <article key={step[lang].title}>
+              {athleteSteps.map(step => <article key={step.id}>
                 <span className="feature-icon"><FeatureIcon path={step.icon} /></span>
-                <div><h3>{step[lang].title}</h3><p>{step[lang].description}</p></div>
+                <div><h3>{t(`landing.athleteSteps.${step.id}.title`)}</h3><p>{t(`landing.athleteSteps.${step.id}.description`)}</p></div>
               </article>)}
             </div>
-            <Link to="/coaches" className="sport-button secondary">{t('ui.Find a coach')} <ArrowIcon /></Link>
+            <Link to="/coaches" className="sport-button secondary">{t('landing.findCoach')} <ArrowIcon /></Link>
           </div>
         </section>
 
         <section className="public-width coach-invite" data-reveal>
           <VigoTrack className="invite-track-art" />
           <div>
-            <h2>{isAuthenticated ? (fa ? `${user?.display_name?.split(' ')[0] || 'دوست عزیز'}، مسیرت رو ادامه بده.` : 'Keep moving forward.') : fa ? 'مربیگری‌ات را با ویگو شروع کن.' : 'Bring your coaching to Vigo.'}</h2>
-            <p>{isAuthenticated ? (fa ? 'پنل اختصاصی و فعالیت‌هایت در ویگو در دسترس هستند.' : 'Your workspace and activities are waiting in Vigo.') : fa ? 'پروفایل مربیگری‌ات را بساز و شاگردان و برنامه‌هایت را حرفه‌ای‌تر مدیریت کن.' : 'Create your coach profile and manage your athletes and programs in one place.'}</p>
+            <h2>{isAuthenticated ? t('landing.invite.signedInTitle', { name: user?.display_name?.split(' ')[0] || t('landing.invite.fallbackName') }) : t('landing.invite.guestTitle')}</h2>
+            <p>{isAuthenticated ? t('landing.invite.signedInDescription') : t('landing.invite.guestDescription')}</p>
           </div>
           <Link to={coachPath} className="sport-button">{coachAction}<ArrowIcon diagonal /></Link>
         </section>
@@ -183,10 +181,10 @@ function PublicLandingPage() {
         <div className="footer-brand"><BrandMark /><SectionTrace className="footer-trace" /></div>
         <nav aria-label={t('ui.Footer navigation')}>
           <Link to="/coaches">{t('ui.Coaches')}</Link>
-          <Link to="/#coaches">{fa ? 'امکانات مربی' : 'Coach tools'}</Link>
-          <Link to="/#how-it-works">{t('ui.How it works')}</Link>
+          <Link to="/#coaches">{t('landing.nav.coachTools')}</Link>
+          <Link to="/#how-it-works">{t('landing.howItWorks')}</Link>
           {isAuthenticated ? <Link to="/dashboard">{dashboardLabel}</Link> : <>
-            <Link to="/login">{t('ui.Log in')}</Link>
+            <Link to="/login">{t('common.signIn')}</Link>
             <Link to="/register">{t('ui.Get started')}</Link>
           </>}
         </nav>

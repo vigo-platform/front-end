@@ -46,13 +46,13 @@ export default function OtpLoginIdentifierStep({
   return (
     <>
       <AuthProgress steps={[t('auth.identifierStep'), t('auth.loginStep')]} active={0} />
-      <AuthHeading title={t('ui.Welcome back')} description={t('auth.loginChoice')} />
+      <AuthHeading title={t('auth.welcomeBack')} description={t('auth.loginChoice')} />
       {isConfigLoading ? <AuthOptionsSkeleton /> : isLoginDisabled ? (
-        <AuthError message={configError || t('ui.Login is currently disabled. Please try again later.')} />
+        <AuthError message={configError || t('auth.loginUnavailable')} />
       ) : (
         <form onSubmit={handleSubmit} className="auth-form">
           <OtpChannelSelector channels={['EMAIL', 'PHONE']} value={activeChannel} onChange={onChannelChange} disabled={isLoading} />
-          <AuthInput id="identifier" name="username" label={t(isEmail ? 'ui.Email address' : 'ui.Phone number')}
+          <AuthInput id="identifier" name="username" label={t(isEmail ? 'common.emailAddress' : 'common.phoneNumber')}
             type={isEmail ? 'email' : 'tel'} inputMode={isEmail ? 'email' : 'tel'} autoComplete="username"
             dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'}
             value={identifier} onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
@@ -71,8 +71,8 @@ export default function OtpLoginIdentifierStep({
         </form>
       )}
       <div className="auth-links-row">
-        <span>{t('ui.New to Vigo?')} <Link to={purchaseAuthUrl('/register', returnTo)}>{t('ui.Create an account')}</Link></span>
-        <Link to="/forgot-password">{t('ui.Forgot password?')}</Link>
+        <span>{t('auth.newToVigo')} <Link to={purchaseAuthUrl('/register', returnTo)}>{t('auth.createAnAccount')}</Link></span>
+        <Link to="/forgot-password">{t('auth.forgotPassword')}</Link>
       </div>
     </>
   )

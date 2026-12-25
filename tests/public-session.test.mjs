@@ -13,8 +13,9 @@ after(() => server.close())
 const { default: Landing } = await server.ssrLoadModule('/src/features/landing/pages/PublicLandingPage.tsx')
 const { AuthContext } = await server.ssrLoadModule('/src/features/auth/context/auth-context.ts')
 const { ThemeContext } = await server.ssrLoadModule('/src/shared/theme/ThemeContext.ts')
+const { default: productionI18n } = await server.ssrLoadModule('/src/i18n.ts')
 const i18n = createInstance()
-await i18n.init({ lng: 'en', resources: { en: { translation: { sample: 'English' } }, fa: { translation: { sample: 'فارسی' } } } })
+await i18n.init({ lng: 'en', resources: productionI18n.store.data, fallbackLng: false, interpolation: { escapeValue: false } })
 function render(isAuthenticated, role = 'ATHLETE', path = '/', isInitializing = false) {
   return renderToStaticMarkup(createElement(I18nextProvider, { i18n },
     createElement(ThemeContext.Provider, { value: { theme: 'dark', resolvedTheme: 'dark', setTheme() {} } },

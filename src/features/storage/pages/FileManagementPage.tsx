@@ -268,8 +268,8 @@ function FileManagementPage() {
                 <label htmlFor="storage-upload-file">{t('storage.chooseFile')}</label>
                 <div className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-subtle px-3 py-2">
                   <input id="storage-upload-file" required type="file" onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)} className="sr-only" />
-                  <span className="min-w-0 truncate text-[11px] font-normal text-fg-muted">{uploadFile?.name || (i18n.resolvedLanguage?.startsWith('fa') ? 'فایلی انتخاب نشده' : 'No file selected')}</span>
-                  <label htmlFor="storage-upload-file" className="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-lg bg-brand px-3 text-[10px] font-bold text-on-brand transition hover:bg-brand-hover">{i18n.resolvedLanguage?.startsWith('fa') ? 'انتخاب فایل' : 'Choose file'}</label>
+                  <span className="min-w-0 truncate text-[11px] font-normal text-fg-muted">{uploadFile?.name || (t('sharedUi.noFileSelected'))}</span>
+                  <label htmlFor="storage-upload-file" className="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-lg bg-brand px-3 text-[10px] font-bold text-on-brand transition hover:bg-brand-hover">{t('storage.chooseFile')}</label>
                 </div>
                 <span className="text-[9px] font-normal text-fg-muted">20 MiB maximum</span>
               </div>

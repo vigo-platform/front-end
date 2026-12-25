@@ -263,7 +263,7 @@ function Confirm({ text, cancel, action, pending }: { text: string; cancel: () =
   return <div className="space-y-3 rounded-xl border border-warning-border bg-warning-surface p-4 text-sm text-warning-fg"><p>{text}</p><div className="flex flex-wrap gap-2"><Button loading={pending} variant="primary" onClick={action}>{t('confirm')}</Button><Button disabled={pending} className="text-fg" onClick={cancel}>{t('cancel')}</Button></div></div>
 }
 function AthleteDetails({ id, api, revision, saved, openInvitation, openPrograms }: { id: number; api: AthleteApi; revision: number; saved: (inv?: Invitation) => void; openInvitation: (id: number) => void; openPrograms: (id: number) => void }) {
-  const { t, i18n } = useTranslation('athleteManagement')
+  const { t } = useTranslation('athleteManagement')
   const [mode, setMode] = useState<'edit' | 'archive' | 'restore' | 'history'>()
   const [retry, setRetry] = useState(0)
   const load = useCallback((signal: AbortSignal) => api.athlete(id, signal), [api, id])
@@ -274,7 +274,7 @@ function AthleteDetails({ id, api, revision, saved, openInvitation, openPrograms
     <div className="flex flex-wrap items-center gap-3"><h3 className="text-lg font-bold" dir="auto">{fullName(data) || t('noName')}</h3><Badge status={data.status}/></div>
     <Details items={[[t('email'), <bdi>{data.email}</bdi>], [t('phone'), <bdi>{data.phoneNumber}</bdi>], [t('source'), t(data.source)], [t('description'), data.description]]}/>
     <div className="flex flex-wrap gap-2">
-      {!data.archived && <Button variant="primary" onClick={()=>openPrograms(data.id)}>{i18n.dir()==='rtl'?'برنامه‌ها و تخصیص پلن':'Programs & enrollment'}</Button>}
+      {!data.archived && <Button variant="primary" onClick={()=>openPrograms(data.id)}>{t('programsEnrollment')}</Button>}
       <Button disabled={command.pending} onClick={() => setMode(mode === 'history' ? undefined : 'history')}>{t('history')}</Button>
       {!data.archived && <Button disabled={command.pending} onClick={() => setMode('edit')}>{t('edit')}</Button>}
       {!data.archived && !data.userId && !!data.email && data.status !== 'INVITED' && <Button variant="primary" loading={command.pending && !mode} disabled={command.pending} onClick={() => { setMode(undefined); void command.run(async () => saved(await api.invite(id))) }}>{t('send')}</Button>}

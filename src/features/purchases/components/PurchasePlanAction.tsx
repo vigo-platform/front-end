@@ -32,7 +32,7 @@ export default function PurchasePlanAction({ planId }: { planId: number }) {
       <div className="space-y-3">
         <p className="text-sm leading-6 text-fg-secondary">{t('purchaseAction.signInDescription')}</p>
         <Link to={purchaseAuthUrl('/login', location.pathname)} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-on-brand hover:bg-brand-hover">{t('purchaseAction.signInAndContinue')}</Link>
-        <Link to={purchaseAuthUrl('/register', location.pathname)} className="block text-center text-sm font-semibold text-fg-secondary hover:underline">{t('ui.Create an account')}</Link>
+        <Link to={purchaseAuthUrl('/register', location.pathname)} className="block text-center text-sm font-semibold text-fg-secondary hover:underline">{t('auth.createAnAccount')}</Link>
       </div>
     )
   }

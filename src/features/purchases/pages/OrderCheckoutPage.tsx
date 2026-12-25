@@ -208,7 +208,7 @@ function CheckoutContent({ orderId, admin }: { orderId: string; admin: boolean }
                 )}
                 {error && !(pending && error === t('orderCheckout.activationPending')) && <p role="alert" className="rounded-xl border border-warning-border bg-warning-surface p-3 text-sm leading-6 text-warning-fg">{error}</p>}
                 {!admin && activated && <>
-                  <Link to={`/athlete/subscriptions/from-order/${orderId}`} className={actionClass}>{fa ? 'مشاهده اشتراک و مراحل برنامه' : 'View subscription & program steps'} <PlanIcon name="arrow" /></Link>
+                  <Link to={`/athlete/subscriptions/from-order/${orderId}`} className={actionClass}>{t('orderCheckout.viewSubscriptionDetails')} <PlanIcon name="arrow" /></Link>
                   <Link to="/athlete/subscriptions" className="flex min-h-11 items-center justify-center rounded-xl border border-border-default px-4 font-bold text-fg hover:bg-surface-muted">{t('orderCheckout.viewSubscriptions')}</Link>
                 </>}
                 {!admin && canPayOrder(order) && (

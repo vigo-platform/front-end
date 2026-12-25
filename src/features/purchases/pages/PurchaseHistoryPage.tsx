@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../../shared/utils/language'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination from '../../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
@@ -44,7 +45,7 @@ const emptyFilters = {
 function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: boolean; view?: View }) {
   const { t, i18n } = useTranslation()
   const { accessToken, isPreview } = useAuth()
-  const fa = i18n.language.startsWith('fa')
+  const fa = isPersianLanguage(i18n)
   const [searchParams, setSearchParams] = useSearchParams()
   const subscriptionTab: SubscriptionTab = searchParams.get('tab') === 'past' ? 'past' : 'active'
   const [filterDraft, setFilterDraft] = useState({ ...emptyFilters })
@@ -86,12 +87,12 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
           )
         return { page, size: 20, items: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
       }
-      const filtered = previewSubscriptions(fa).filter(subscription => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
+      const filtered = previewSubscriptions(t).filter(subscription => subscriptionTab === 'active' ? subscription.status === 'ACTIVE' : subscription.status !== 'ACTIVE')
       return { page, size: 20, content: filtered.slice(page * 20, page * 20 + 20), totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 20) }
     }
     if (!accessToken) throw new Error('Missing access token')
     return view === 'orders' ? purchaseService.listOrders(accessToken, page, 20, filters, signal) : purchaseService.listSubscriptions(accessToken, subscriptionTab === 'active', page, 20, signal)
-  }, [accessToken, admin, isPreview, view, subscriptionTab, filters, fa])
+  }, [accessToken, admin, isPreview, view, subscriptionTab, filters, t])
   const pager = usePaginatedQuery(loadPage, { enabled: !!accessToken || !!isPreview })
   const data = pager.data
   const orders = data && 'items' in data ? data.items : []
@@ -123,8 +124,8 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
     ? (admin ? (t('purchaseHistory.platformOrders')) : (t('purchaseHistory.myOrders')))
     : (t('purchaseHistory.mySubscriptions'))
   const subtitle = isOrders
-    ? (admin ? t('purchaseHistory.ordersDescription') : fa ? 'سوابق خرید، پرداخت و فعال‌سازی اشتراک‌های آنلاین شما.' : 'Your online purchase, payment and activation history.')
-    : (fa ? 'وضعیت فعلی، مراحل دریافت برنامه و بازه اعتبار هر اشتراک را دنبال کنید.' : 'Track each subscription’s current status, program delivery and validity.')
+    ? (admin ? t('purchaseHistory.ordersDescription') : t('purchaseHistory.onlineOrdersDescription'))
+    : (t('purchaseHistory.subscriptionTrackingDescription'))
 
   const content = (
     <div className={`w-full space-y-6 ${admin ? 'mx-auto max-w-[1180px]' : ''}`}>

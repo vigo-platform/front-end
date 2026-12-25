@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../utils/language'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Spinner from '../components/feedback/Spinner'
@@ -18,8 +19,8 @@ interface Props {
 
 /** Keeps the old rows visible but inert until the actual new rows are committed. */
 export default function PaginatedContent({ page, pendingPage = null, hasData, children, header, table = false, className = '' }: Props) {
-  const { i18n } = useTranslation()
-  const fa = i18n.language?.startsWith('fa') ?? true
+  const { t, i18n } = useTranslation()
+  const fa = isPersianLanguage(i18n)
   const contentKey = hasData ? `page-${page}` : 'initial'
   const busy = pendingPage !== null && hasData
   const viewport = useRef<HTMLDivElement>(null)
@@ -99,7 +100,7 @@ export default function PaginatedContent({ page, pendingPage = null, hasData, ch
   }, [busy, table])
 
   const destination = pendingPage === null ? '' : new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(pendingPage + 1)
-  const label = fa ? `در حال دریافت صفحه ${destination}` : `Loading page ${destination}`
+  const label = t('sharedUi.pagination.loading', { page: destination })
   return <div className={`vigo-paginated-content ${className}`.trim()}>
     {header}
     <div className="vigo-page-viewport" ref={viewport} data-table={table || undefined} data-loading={busy || undefined}>

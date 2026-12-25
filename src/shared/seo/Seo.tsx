@@ -1,3 +1,4 @@
+import { getAppLanguage } from '../utils/language'
 import { useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { writeSeoHead, type PreloadImageOptions } from './head'
@@ -18,7 +19,7 @@ export interface SeoProps {
 
 export default function Seo(props: SeoProps) {
   const { i18n } = useTranslation()
-  const locale = i18n.resolvedLanguage?.startsWith('en') ? 'en' : 'fa'
+  const locale = getAppLanguage(i18n)
   const capture = useContext(SeoCaptureContext)
   capture?.({ ...props, locale })
   const jsonLdKey = props.jsonLd ? JSON.stringify(props.jsonLd) : ''

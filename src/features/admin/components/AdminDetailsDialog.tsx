@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../../shared/utils/language'
 import Skeleton from '../../../shared/components/feedback/Skeleton'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { useTranslation } from 'react-i18next'
@@ -41,8 +42,8 @@ function AdminDetailsDialog({ user, application, loading, busyId, busyAction, on
         {!loading && user && (
           <div className="grid gap-3 py-6 sm:grid-cols-2">
             {[
-              [t('ui.Email'), user.email],
-              [t('ui.Phone number'), user.phone || t('ui.Not provided')],
+              [t('common.email'), user.email],
+              [t('common.phoneNumber'), user.phone || t('ui.Not provided')],
               [t('ui.Role'), t('ui.' + user.role)],
               [t('ui.Status'), t('ui.' + user.status)],
               [t('ui.User ID'), user.user_id],
@@ -60,11 +61,11 @@ function AdminDetailsDialog({ user, application, loading, busyId, busyAction, on
           <div className="space-y-5 py-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-warning-surface px-3 py-1 text-[9px] font-bold text-warning-fg">{t('ui.' + (application.status || 'PENDING'))}</span>
-              <span className="text-[10px] text-fg-muted">{t('ui.{{count}} years experience', { count: new Intl.NumberFormat(i18n.language === 'fa' ? 'fa-IR' : 'en-US').format(application.experience_years) })}</span>
+              <span className="text-[10px] text-fg-muted">{t('ui.{{count}} years experience', { count: new Intl.NumberFormat(isPersianLanguage(i18n) ? 'fa-IR' : 'en-US').format(application.experience_years) })}</span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-border-default bg-surface-subtle p-4"><p className="text-[9px] font-bold text-fg-muted">{t('ui.Email address')}</p><p className="mt-2 break-all text-[11px] font-semibold text-fg">{application.email || '—'}</p></div>
-              <div className="rounded-2xl border border-border-default bg-surface-subtle p-4"><p className="text-[9px] font-bold text-fg-muted">{t('ui.Phone number')}</p><p className="mt-2 text-[11px] font-semibold text-fg">{application.phone || '—'}</p></div>
+              <div className="rounded-2xl border border-border-default bg-surface-subtle p-4"><p className="text-[9px] font-bold text-fg-muted">{t('common.emailAddress')}</p><p className="mt-2 break-all text-[11px] font-semibold text-fg">{application.email || '—'}</p></div>
+              <div className="rounded-2xl border border-border-default bg-surface-subtle p-4"><p className="text-[9px] font-bold text-fg-muted">{t('common.phoneNumber')}</p><p className="mt-2 text-[11px] font-semibold text-fg">{application.phone || '—'}</p></div>
             </div>
             <div className="rounded-2xl border border-border-default bg-surface-subtle p-4">
               <p className="text-[9px] font-bold text-fg-muted">{t('ui.Professional headline')}</p>

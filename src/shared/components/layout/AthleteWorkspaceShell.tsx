@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../utils/language'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -25,7 +26,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
   const { t, i18n } = useTranslation()
   const { isPreview, user } = useAuth()
   const [drawer, setDrawer] = useState(false)
-  const isFa = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const isFa = isPersianLanguage(i18n)
   const root = isPreview ? '/_preview/athlete' : '/athlete'
   const nav: { key: Section; to: string; label: string; icon: 'overview' | 'file' | 'bell' | 'user' | 'purchase' | 'settings' | 'coach' }[] = [
     { key: 'overview', to: root, label: 'athleteDashboard.overview', icon: 'overview' },
@@ -47,7 +48,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
               <span className="athlete-brand-mark"><Pulse /></span>
               <span><b>VIGO</b><small>{t('athleteDashboard.brand')}</small></span>
             </Link>
-            <button type="button" className="athlete-mobile-close" onClick={() => setDrawer(false)} aria-label="Close menu">×</button>
+            <button type="button" className="athlete-mobile-close" onClick={() => setDrawer(false)} aria-label={t('athleteDashboard.closeMenu')}>×</button>
           </div>
           <nav aria-label={t('navigation.main')} className="athlete-nav">
             <small>{t('navigation.main')}</small>
@@ -57,17 +58,17 @@ export default function AthleteWorkspaceShell({ children, active = 'overview' }:
                 <span>{t(item.label)}</span>
               </Link>
             ))}
-            <Link to="/" className="athlete-nav-item"><span className="athlete-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span><span>{isFa ? 'صفحه اصلی ویگو' : 'Vigo website'}</span></Link>
+            <Link to="/" className="athlete-nav-item"><span className="athlete-nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span><span>{t('athleteDashboard.vigoWebsite')}</span></Link>
           </nav>
           <div className="athlete-sidebar-account">
             {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : <span>{(user?.display_name || user?.email || 'V').slice(0, 1)}</span>}
             <div><b>{user?.display_name || user?.email || t('workspace.memberName')}</b><small>{t('workspace.athleteAccount')}</small></div>
           </div>
         </aside>
-        {drawer && <button type="button" className="athlete-backdrop" onClick={() => setDrawer(false)} aria-label="Close menu" />}
+        {drawer && <button type="button" className="athlete-backdrop" onClick={() => setDrawer(false)} aria-label={t('athleteDashboard.closeMenu')} />}
         <div className="athlete-main">
           <header className="athlete-topbar">
-            <button type="button" className="athlete-menu" onClick={() => setDrawer(true)} aria-label="Open menu">☰</button>
+            <button type="button" className="athlete-menu" onClick={() => setDrawer(true)} aria-label={t('athleteDashboard.openMenu')}>☰</button>
             <div className="athlete-top-actions">
               <Link to={root + '/notifications'} aria-label={t('athleteDashboard.notifications')} className="athlete-top-icon"><Glyph type="bell" /></Link>
               <Link to={root + '/profile'} aria-label={t('athleteDashboard.profile')} className="athlete-top-icon"><Glyph type="user" /></Link>

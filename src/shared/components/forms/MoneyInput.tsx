@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../utils/language'
 import { useLayoutEffect, useRef, type InputHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { editMoneyInput, formatMoneyInput, parseMoneyInput } from '../../utils/money'
@@ -12,7 +13,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'def
 /** An editable, grouped integer amount. State and form values always use ungrouped ASCII digits. */
 export default function MoneyInput({ value, onValueChange, min = 0, max = Number.MAX_SAFE_INTEGER, name, required, disabled, ...props }: Props) {
   const { i18n } = useTranslation()
-  const fa = i18n.dir() === 'rtl'
+  const fa = isPersianLanguage(i18n)
   const ref = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
   useLayoutEffect(() => {

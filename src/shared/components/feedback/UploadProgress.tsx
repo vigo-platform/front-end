@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../utils/language'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { listenToUploads, type Transfer } from '../../api/upload'
@@ -6,7 +7,7 @@ import './upload-progress.css'
 export default function UploadProgress() {
   const [rows, setRows] = useState<Transfer[]>([])
   const { i18n } = useTranslation()
-  const fa = i18n.dir() === 'rtl'
+  const fa = isPersianLanguage(i18n)
   const labels = fa
     ? { sending: 'در حال بارگذاری', processing: 'در حال ثبت فایل', done: 'فایل بارگذاری شد', failed: 'بارگذاری ناموفق بود' }
     : { sending: 'Uploading', processing: 'Saving file', done: 'File uploaded', failed: 'Upload failed' }

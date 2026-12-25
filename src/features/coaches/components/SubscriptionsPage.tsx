@@ -12,7 +12,7 @@ import { dateText } from '../../athlete-management/utils'
 import { coachSubscriptionService as service, type Enrollment } from '../services/subscription.service'
 import { subscriptionFilesService as files } from '../../storage/services/subscription-files.service'
 import PrivateFileAction from '../../storage/components/PrivateFileAction'
-import { programLabel, programError } from '../utils/program'
+import { programLabel, programErrorKey } from '../utils/program'
 import { coachProgramAction, coachSubscriptionState, coachDisplayStatus, coachStatusTone, isLiveSubscription, isProgramDelivered } from '../utils/subscription-access'
 import type { CoachSubscription, ManagedCoachPlan } from '../types/coach.types'
 import { programFileTitle } from '../utils/program-file'
@@ -27,9 +27,9 @@ type Props = {
 type Latest = Awaited<ReturnType<typeof service.latest>>
 const previewTime = () => Date.now()
 function useCopy() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
-  return {fa,tr:(f:string,e:string)=>fa?f:e,locale:fa?'fa-IR':'en-US'}
+  return {fa,t,locale:fa?'fa-IR':'en-US'}
 }
 
 function SubscriptionIcon({name}:{name:'back'|'plus'|'chevron'|'calendar'|'file'|'edit'|'search'|'close'}) {
@@ -38,7 +38,7 @@ function SubscriptionIcon({name}:{name:'back'|'plus'|'chevron'|'calendar'|'file'
 
 function RosterTerms({rosterId,api,plans,go,onChange,onSelect,items,previewSharedFiles}:Props & {rosterId:number}) {
   const { accessToken, isPreview } = useAuth()
-  const { tr,fa,locale } = useCopy()
+  const { t,fa,locale } = useCopy()
   const [athlete,setAthlete] = useState<Athlete>()
   const [latest,setLatest] = useState<Latest>()
   const [error,setError] = useState('')
@@ -57,11 +57,11 @@ function RosterTerms({rosterId,api,plans,go,onChange,onSelect,items,previewShare
   const [retry,reload] = useState(0)
   useEffect(()=>{
     let alive = true
-    api.athlete(rosterId).then(a=>{if(alive)setAthlete(a)}).catch(e=>{if(alive)setError(programError(e,fa))})
+    api.athlete(rosterId).then(a=>{if(alive)setAthlete(a)}).catch(e=>{if(alive)setError(programErrorKey(e))})
     if (!isPreview && accessToken) service.latest(accessToken,rosterId).then(v=>{if(alive){setLatest(v);setHistoryError('')}})
-      .catch(e=>{if(alive)setHistoryError(programError(e,fa))})
+      .catch(e=>{if(alive)setHistoryError(programErrorKey(e))})
     return ()=>{alive=false}
-  },[api,rosterId,accessToken,isPreview,fa,retry])
+  },[api,rosterId,accessToken,isPreview,retry])
   const scoped=items.filter(s=>s.roster_athlete_id===rosterId)
   const previewLatest=scoped.filter(s=>isProgramDelivered(s)&&s.program_revision>0).sort((a,b)=>Date.parse(b.program_assigned_at ?? '')-Date.parse(a.program_assigned_at ?? ''))[0]
   const lastProgram=isPreview ? previewLatest : latest?.program
@@ -75,7 +75,7 @@ function RosterTerms({rosterId,api,plans,go,onChange,onSelect,items,previewShare
     const durationDays = Number(days)
     const date = start ? new Date(start) : undefined
     if (finalAmount === null || !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365 || (date && !Number.isFinite(date.getTime()))) {
-      setError(tr('مبلغ، مدت و تاریخ اشتراک را بررسی کنید.','Check the amount, duration and start date.')); return
+      setError('coachWorkspace.copy.subscriptionsCopy001'); return
     }
     const body = {
       planId:plan.planId,assessmentRequired:data.has('assessment'),
@@ -91,7 +91,7 @@ function RosterTerms({rosterId,api,plans,go,onChange,onSelect,items,previewShare
       if (isPreview) {
         const from = date ?? new Date(), ends = new Date(from.getTime()+durationDays*86400000)
         if (items.some(s=>s.roster_athlete_id===rosterId && s.plan_id===plan.planId && s.subscription_status==='ACTIVE' && Date.parse(s.starts_at)<ends.getTime() && Date.parse(s.ends_at)>from.getTime())) {
-          setError(programLabel('SUBSCRIPTION_OVERLAP',fa));return
+          setError('coachUi.program.SUBSCRIPTION_OVERLAP');return
         }
         const required = plan.includes.filter(c=>['WORKOUT','NUTRITION','SUPPLEMENT'].includes(c))
         const scheduled = from.getTime()>previewTime()
@@ -99,49 +99,49 @@ function RosterTerms({rosterId,api,plans,go,onChange,onSelect,items,previewShare
       } else term=await service.enroll(accessToken!,rosterId,last.current!)
       last.current=undefined
       onChange(term);form.reset();setStart('');setAmount(String(plan.price));setDays(String(plan.durationDays));setCreated(term);setEnrollmentOpen(false)
-    } catch(e){setError(programError(e,fa))}
+    } catch(e){setError(programErrorKey(e))}
     finally{submitting.current=false;setBusy(false)}
   }
   return <section className="vg-roster-terms vg-stack">
-    <div className="vg-roster-nav"><button type="button" className="vg-back-link" disabled={busy} onClick={()=>go('athletes')}><SubscriptionIcon name="back"/>{tr('بازگشت به ورزشکاران','Back to athletes')}</button><button type="button" className="vg-text-link" disabled={busy} onClick={()=>go('subscriptions')}>{tr('همه اشتراک‌ها','All subscriptions')}</button></div>
+    <div className="vg-roster-nav"><button type="button" className="vg-back-link" disabled={busy} onClick={()=>go('athletes')}><SubscriptionIcon name="back"/>{t('coachWorkspace.copy.subscriptionsCopy002')}</button><button type="button" className="vg-text-link" disabled={busy} onClick={()=>go('subscriptions')}>{t('coachWorkspace.copy.subscriptionsCopy003')}</button></div>
     <div className="cw-card vg-roster-overview">
-      <div className="vg-roster-identity"><span className="vg-athlete-avatar">{athlete?.firstName?.[0] ?? scoped[0]?.athlete_display_name?.[0] ?? '–'}</span><div><h1>{athlete ? athlete.firstName+' '+athlete.lastName : scoped[0]?.athlete_display_name ?? tr('اشتراک‌های شاگرد','Athlete subscriptions')}</h1><p>{athlete ? (athlete.userId ? tr('حساب کاربری متصل','Account linked') : tr('شاگرد بدون حساب کاربری','Unregistered athlete')) : !error ? tr('در حال دریافت اطلاعات ورزشکار','Loading athlete details') : tr('اطلاعات ورزشکار در دسترس نیست','Athlete details unavailable')}</p></div></div>
-      <div className="vg-roster-metrics"><div><b>{scoped.filter(isLiveSubscription).length.toLocaleString(locale)}</b><small>{tr('اشتراک فعال','Active')}</small></div><div><b>{scoped.length.toLocaleString(locale)}</b><small>{tr('کل اشتراک‌ها','Total')}</small></div></div>
-      {!athlete?.archived && <button type="button" className="cw-btn cw-btn-primary vg-enrollment-trigger" aria-expanded={enrollmentOpen} aria-controls="vg-enrollment-panel" disabled={busy||!athlete} onClick={()=>setEnrollmentOpen(v=>!v)}><SubscriptionIcon name={enrollmentOpen?'close':'plus'}/>{enrollmentOpen?tr('بستن فرم تخصیص','Close enrollment'):tr('تخصیص پلن جدید','Assign new plan')}</button>}
+      <div className="vg-roster-identity"><span className="vg-athlete-avatar">{athlete?.firstName?.[0] ?? scoped[0]?.athlete_display_name?.[0] ?? '–'}</span><div><h1>{athlete ? athlete.firstName+' '+athlete.lastName : scoped[0]?.athlete_display_name ?? t('coachWorkspace.copy.subscriptionsCopy004')}</h1><p>{athlete ? (athlete.userId ? t('coachWorkspace.copy.subscriptionsCopy005') : t('coachWorkspace.copy.subscriptionsCopy006')) : !error ? t('coachWorkspace.copy.subscriptionsCopy007') : t('coachWorkspace.copy.subscriptionsCopy008')}</p></div></div>
+      <div className="vg-roster-metrics"><div><b>{scoped.filter(isLiveSubscription).length.toLocaleString(locale)}</b><small>{t('coachWorkspace.copy.subscriptionsCopy009')}</small></div><div><b>{scoped.length.toLocaleString(locale)}</b><small>{t('coachWorkspace.copy.subscriptionsCopy010')}</small></div></div>
+      {!athlete?.archived && <button type="button" className="cw-btn cw-btn-primary vg-enrollment-trigger" aria-expanded={enrollmentOpen} aria-controls="vg-enrollment-panel" disabled={busy||!athlete} onClick={()=>setEnrollmentOpen(v=>!v)}><SubscriptionIcon name={enrollmentOpen?'close':'plus'}/>{enrollmentOpen?t('coachWorkspace.copy.subscriptionsCopy011'):t('coachWorkspace.copy.subscriptionsCopy012')}</button>}
       {!athlete && !error && <Spinner size="sm"/>}
     </div>
     <AnimatedDisclosure open={enrollmentOpen} id="vg-enrollment-panel">
     {athlete && !athlete.archived && (plan ? <form className="cw-card vg-enrollment-form" onSubmit={enroll}>
       <fieldset className="vg-stack" disabled={busy}>
-        <div className="vg-enrollment-form-heading"><h2>{tr('تخصیص پلن جدید','Assign new plan')}</h2><p>{tr('اشتراک جدید فقط پس از ثبت نهایی ایجاد می‌شود.','The subscription is created only after confirmation.')}</p></div>
-        <label className="cw-field">{tr('پلن مورد نظر','Plan')}<select value={planId} onChange={e=>{const next=plans.find(p=>p.planId===Number(e.target.value));if(next){setPlanId(next.planId);setAmount(String(next.price));setDays(String(next.durationDays));setCreated(undefined)}}}>
-          {plans.map(p=><option key={p.planId} value={p.planId}>{p.title}{p.privateOnly?tr(' · خصوصی',' · Private'):''}</option>)}
+        <div className="vg-enrollment-form-heading"><h2>{t('coachWorkspace.copy.subscriptionsCopy013')}</h2><p>{t('coachWorkspace.copy.subscriptionsCopy014')}</p></div>
+        <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy015')}<select value={planId} onChange={e=>{const next=plans.find(p=>p.planId===Number(e.target.value));if(next){setPlanId(next.planId);setAmount(String(next.price));setDays(String(next.durationDays));setCreated(undefined)}}}>
+          {plans.map(p=><option key={p.planId} value={p.planId}>{p.title}{p.privateOnly?t('coachWorkspace.copy.subscriptionsCopy016'):''}</option>)}
         </select></label>
-        <div className="vg-enrollment-plan"><div><strong>{plan.title}</strong><p>{plan.summary || plan.description}</p></div><div className="vg-service-chips">{plan.includes.map(code=><span key={code}>{programLabel(code,fa)}</span>)}</div></div>
+        <div className="vg-enrollment-plan"><div><strong>{plan.title}</strong><p>{plan.summary || plan.description}</p></div><div className="vg-service-chips">{plan.includes.map(code=><span key={code}>{programLabel(code,t)}</span>)}</div></div>
         <div className="cw-form-grid three" key={planId}>
-          <div className="cw-field-wrap"><div className="cw-field"><span>{tr('شروع (پیش‌فرض اکنون)','Start (defaults to now)')}</span><JalaliDatePicker value={start} onChange={setStart} mode="datetime" persian={fa} ariaLabel={tr('زمان شروع اشتراک','Subscription start')} placeholder={tr('انتخاب تاریخ و ساعت','Select date & time')}/></div></div>
-          <label className="cw-field">{tr('مدت (روز)','Days')}<input type="number" name="days" required min={1} max={365} value={days} onChange={e=>setDays(e.target.value)}/></label>
-          <label className="cw-field">{tr('مبلغ','Amount')} ({plan.currency==='IRR'?tr('ریال','IRR'):plan.currency})<MoneyInput required min={0} value={amount} onValueChange={setAmount}/></label>
+          <div className="cw-field-wrap"><div className="cw-field"><span>{t('coachWorkspace.copy.subscriptionsCopy017')}</span><JalaliDatePicker value={start} onChange={setStart} mode="datetime" persian={fa} ariaLabel={t('coachWorkspace.copy.subscriptionsCopy018')} placeholder={t('coachWorkspace.copy.subscriptionsCopy019')}/></div></div>
+          <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy020')}<input type="number" name="days" required min={1} max={365} value={days} onChange={e=>setDays(e.target.value)}/></label>
+          <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy021')} ({plan.currency==='IRR'?t('coachWorkspace.copy.subscriptionsCopy022'):plan.currency})<MoneyInput required min={0} value={amount} onValueChange={setAmount}/></label>
         </div>
-        <label className="cw-field">{tr('یادداشت خصوصی مربی','Private coach note')}<textarea name="description" maxLength={2000}/></label>
-        <label className="vg-choice"><input type="checkbox" name="assessment"/><span>{tr('ارزیابی الزامی باشد','Require assessment')}<small>{tr('ارسال برنامه پس از ثبت نهایی ارزیابی توسط ورزشکار فعال می‌شود.','Delivery unlocks after the athlete submits the assessment.')}</small></span></label>
-        <div className="vg-form-actions"><LoadingButton type="submit" className="cw-btn cw-btn-primary" loading={busy}>{tr('تخصیص پلن و ثبت اشتراک','Assign plan & enroll')}</LoadingButton><button type="button" className="cw-btn cw-btn-secondary" disabled={busy} onClick={()=>setEnrollmentOpen(false)}>{tr('انصراف','Cancel')}</button></div>
+        <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy023')}<textarea name="description" maxLength={2000}/></label>
+        <label className="vg-choice"><input type="checkbox" name="assessment"/><span>{t('coachWorkspace.copy.subscriptionsCopy024')}<small>{t('coachWorkspace.copy.subscriptionsCopy025')}</small></span></label>
+        <div className="vg-form-actions"><LoadingButton type="submit" className="cw-btn cw-btn-primary" loading={busy}>{t('coachWorkspace.copy.subscriptionsCopy026')}</LoadingButton><button type="button" className="cw-btn cw-btn-secondary" disabled={busy} onClick={()=>setEnrollmentOpen(false)}>{t('coachWorkspace.copy.subscriptionsCopy027')}</button></div>
       </fieldset>
-    </form>:<div className="cw-card vg-line"><p>{tr('برای تخصیص اشتراک ابتدا یک پلن فعال بسازید.','Create an active plan before enrolling an athlete.')}</p><button className="cw-btn cw-btn-primary" onClick={()=>go('create-plan')}>{tr('ساخت پلن','Create plan')}</button></div>)}
+    </form>:<div className="cw-card vg-line"><p>{t('coachWorkspace.copy.subscriptionsCopy028')}</p><button className="cw-btn cw-btn-primary" onClick={()=>go('create-plan')}>{t('coachWorkspace.copy.subscriptionsCopy029')}</button></div>)}
     </AnimatedDisclosure>
-    {created && !enrollmentOpen && <div role="status" className="vg-enrolled vg-appear"><div><strong>{tr('اشتراک جدید ثبت شد','Subscription created')}</strong><p>{created.plan_title} · {programLabel(created.workflow_status,fa)}</p></div><button className="cw-btn cw-btn-primary" onClick={()=>onSelect(created.subscription_id)}>{coachProgramAction(created,fa)}</button></div>}
+    {created && !enrollmentOpen && <div role="status" className="vg-enrolled vg-appear"><div><strong>{t('coachWorkspace.copy.subscriptionsCopy030')}</strong><p>{created.plan_title} · {programLabel(created.workflow_status,t)}</p></div><button className="cw-btn cw-btn-primary" onClick={()=>onSelect(created.subscription_id)}>{coachProgramAction(created,t)}</button></div>}
     <div className="cw-card vg-latest-program">
-      <div className="vg-latest-main"><span className="vg-latest-icon"><SubscriptionIcon name="file"/></span><div className="min-w-0"><h2>{tr('آخرین برنامه','Latest program')}</h2>{lastProgram?<p><strong>{lastProgram.plan_title}</strong> · {tr('نسخه ','Revision ')}{lastProgram.program_revision.toLocaleString(locale)} · {dateText(lastProgram.program_assigned_at ?? '',locale)}</p>:<p>{historyError?tr('اطلاعات برنامه دریافت نشد.','Could not load the program.'):latest===undefined&&!isPreview?tr('در حال دریافت آخرین برنامه…','Loading latest program…'):tr('هنوز برنامه‌ای منتشر نشده است.','No program published yet.')}</p>}</div></div>
-      <div className="vg-latest-actions">{lastProgram && <><button type="button" className="cw-btn cw-btn-secondary" onClick={()=>onSelect(lastProgram.subscription_id)}>{tr('مشاهده برنامه','View program')}</button>{lastFiles.length>0&&<button type="button" className="vg-disclosure-trigger" aria-expanded={latestOpen} aria-controls="vg-latest-files" aria-label={tr('فایل‌های آخرین برنامه','Latest program files')} onClick={()=>setLatestOpen(v=>!v)}><SubscriptionIcon name="chevron"/></button>}</>}{historyError&&<button type="button" className="vg-text-link" onClick={()=>reload(v=>v+1)}>{tr('تلاش دوباره','Retry')}</button>}</div>
-      <AnimatedDisclosure open={latestOpen} id="vg-latest-files"><div className="vg-latest-file-list">{lastFiles.map(f=><div className="vg-line" key={f.file_id}><b>{programFileTitle(f.service,fa)}</b>{lastProgram&&isLiveSubscription(lastProgram)&&accessToken&&<PrivateFileAction label={tr('مشاهده','Preview')} request={()=>files.preview(accessToken,lastProgram.subscription_id,f.file_id)}/>}</div>)}</div></AnimatedDisclosure>
+      <div className="vg-latest-main"><span className="vg-latest-icon"><SubscriptionIcon name="file"/></span><div className="min-w-0"><h2>{t('coachWorkspace.copy.subscriptionsCopy031')}</h2>{lastProgram?<p><strong>{lastProgram.plan_title}</strong> · {t('coachWorkspace.copy.subscriptionsCopy032')}{lastProgram.program_revision.toLocaleString(locale)} · {dateText(lastProgram.program_assigned_at ?? '',locale)}</p>:<p>{historyError?t('coachWorkspace.copy.subscriptionsCopy033'):latest===undefined&&!isPreview?t('coachWorkspace.copy.subscriptionsCopy034'):t('coachWorkspace.copy.subscriptionsCopy035')}</p>}</div></div>
+      <div className="vg-latest-actions">{lastProgram && <><button type="button" className="cw-btn cw-btn-secondary" onClick={()=>onSelect(lastProgram.subscription_id)}>{t('coachWorkspace.copy.subscriptionsCopy036')}</button>{lastFiles.length>0&&<button type="button" className="vg-disclosure-trigger" aria-expanded={latestOpen} aria-controls="vg-latest-files" aria-label={t('coachWorkspace.copy.subscriptionsCopy037')} onClick={()=>setLatestOpen(v=>!v)}><SubscriptionIcon name="chevron"/></button>}</>}{historyError&&<button type="button" className="vg-text-link" onClick={()=>reload(v=>v+1)}>{t('coachWorkspace.copy.subscriptionsCopy038')}</button>}</div>
+      <AnimatedDisclosure open={latestOpen} id="vg-latest-files"><div className="vg-latest-file-list">{lastFiles.map(f=><div className="vg-line" key={f.file_id}><b>{programFileTitle(f.service,t)}</b>{lastProgram&&isLiveSubscription(lastProgram)&&accessToken&&<PrivateFileAction label={t('coachWorkspace.copy.subscriptionsCopy039')} request={()=>files.preview(accessToken,lastProgram.subscription_id,f.file_id)}/>}</div>)}</div></AnimatedDisclosure>
     </div>
-    {error && <div role="alert" className="vg-error vg-line">{error}<button onClick={()=>{setError('');reload(v=>v+1)}}>{tr('تازه‌سازی','Refresh')}</button></div>}
+    {error && <div role="alert" className="vg-error vg-line">{t(error)}<button onClick={()=>{setError('');reload(v=>v+1)}}>{t('coachWorkspace.copy.subscriptionsCopy040')}</button></div>}
   </section>
 }
 
 function EditTerm({term,onChange,close,onBusyChange}:{term:CoachSubscription;onChange:Props['onChange'];close:()=>void;onBusyChange:(value:boolean)=>void}) {
   const {accessToken,isPreview}=useAuth()
-  const {tr,fa}=useCopy()
+  const {t}=useCopy()
   const [current,setCurrent]=useState<CoachSubscription | undefined>(isPreview?term:undefined)
   const [amount,setAmount]=useState(String(term.amount ?? 0))
   const [error,setError]=useState('')
@@ -150,41 +150,41 @@ function EditTerm({term,onChange,close,onBusyChange}:{term:CoachSubscription;onC
   useEffect(()=>{
     if (isPreview || !accessToken) return
     let alive=true
-    service.detail(accessToken,term.subscription_id).then(s=>{if(alive){setCurrent(s);setAmount(String(s.amount ?? 0))}}).catch(e=>{if(alive)setError(programError(e,fa))})
+    service.detail(accessToken,term.subscription_id).then(s=>{if(alive){setCurrent(s);setAmount(String(s.amount ?? 0))}}).catch(e=>{if(alive)setError(programErrorKey(e))})
     return ()=>{alive=false}
-  },[accessToken,term.subscription_id,fa,isPreview])
+  },[accessToken,term.subscription_id,isPreview])
   async function save(data:FormData|null) {
     if (!current || (!isPreview && !accessToken) || lock.current) return
     const finalAmount = parseMoneyInput(amount)
-    if (data && finalAmount === null) {setError(tr('مبلغ معتبر وارد کنید.','Enter a valid amount.'));return}
-    if (!data && !window.confirm(tr('اشتراک لغو و دسترسی شاگرد قطع شود؟','Cancel this subscription and end access?'))) return
+    if (data && finalAmount === null) {setError('coachWorkspace.copy.subscriptionsCopy041');return}
+    if (!data && !window.confirm(t('coachWorkspace.copy.subscriptionsCopy042'))) return
     lock.current=true;setBusy(data?'save':'cancel');onBusyChange(true)
     try {
       const patch = data ? {amount:finalAmount!,description:String(data.get('note')??'')} : null
       onChange(isPreview ? (patch ? {...current,...patch} : {...current,subscription_status:'CANCELLED',workflow_status:'CANCELLED',can_send_program:false,can_publish:false}) : await service.update(accessToken!,current.subscription_id,patch))
       close()
-    } catch(e){setError(programError(e,fa))}
+    } catch(e){setError(programErrorKey(e))}
     finally{lock.current=false;setBusy('');onBusyChange(false)}
   }
   return <form className="vg-stack vg-inset" onSubmit={e=>{e.preventDefault();void save(new FormData(e.currentTarget))}}>
     {!current && !error && <Spinner/>}
     {current && <fieldset className="vg-stack" disabled={!!busy}>
-      <label className="cw-field">{tr('مبلغ','Amount')} ({current.currency && current.currency!=='IRR'?current.currency:tr('ریال','IRR')})<MoneyInput min={0} required value={amount} onValueChange={setAmount}/></label>
-      <label className="cw-field">{tr('یادداشت خصوصی','Private note')}<textarea name="note" maxLength={2000} defaultValue={current.description ?? ''}/></label>
+      <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy043')} ({current.currency && current.currency!=='IRR'?current.currency:t('coachWorkspace.copy.subscriptionsCopy044')})<MoneyInput min={0} required value={amount} onValueChange={setAmount}/></label>
+      <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy045')}<textarea name="note" maxLength={2000} defaultValue={current.description ?? ''}/></label>
       <div className="vg-line">
-        <LoadingButton type="submit" className="cw-btn cw-btn-primary" loading={busy==='save'}>{tr('ذخیره تغییرات','Save changes')}</LoadingButton>
-        <LoadingButton className="text-danger-fg" loading={busy==='cancel'} onAction={()=>save(null)}>{tr('لغو اشتراک','Cancel subscription')}</LoadingButton>
+        <LoadingButton type="submit" className="cw-btn cw-btn-primary" loading={busy==='save'}>{t('coachWorkspace.copy.subscriptionsCopy046')}</LoadingButton>
+        <LoadingButton className="text-danger-fg" loading={busy==='cancel'} onAction={()=>save(null)}>{t('coachWorkspace.copy.subscriptionsCopy047')}</LoadingButton>
       </div>
     </fieldset>}
-    {error && <p role="alert" className="vg-error">{error}</p>}
-    <button type="button" disabled={!!busy} onClick={close}>{tr('بستن','Close')}</button>
+    {error && <p role="alert" className="vg-error">{t(error)}</p>}
+    <button type="button" disabled={!!busy} onClick={close}>{t('coachWorkspace.copy.subscriptionsCopy048')}</button>
   </form>
 }
 
 export default function SubscriptionsPage(props:Props) {
   const location = useLocation()
   const {rosterId,items,onChange,onSelect,go}=props
-  const {tr,fa,locale}=useCopy()
+  const {t,locale}=useCopy()
   const {isPreview}=useAuth()
   const [editing,setEditing]=useState<number>()
   const [editBusy,setEditBusy]=useState(false)
@@ -198,13 +198,13 @@ export default function SubscriptionsPage(props:Props) {
     const state=coachSubscriptionState(s)
     return key==='all'||(key==='active'&&state==='ACTIVE')||(key==='scheduled'&&state==='SCHEDULED')||(key==='payment'&&state==='PENDING_PAYMENT')||(key==='closed'&&!['ACTIVE','SCHEDULED','PENDING_PAYMENT'].includes(state))
   }
-  const filters=[['all',tr('همه','All')],['active',tr('فعال','Active')],['scheduled',tr('شروع آینده','Upcoming')],['closed',tr('پایان‌یافته','Closed')],['payment',tr('در انتظار پرداخت','Awaiting payment')]].filter(([key])=>key!=='payment'||filter==='payment'||scoped.some(s=>matches(s,key)))
+  const filters=[['all',t('coachWorkspace.copy.subscriptionsCopy049')],['active',t('coachWorkspace.copy.subscriptionsCopy050')],['scheduled',t('coachWorkspace.copy.subscriptionsCopy051')],['closed',t('coachWorkspace.copy.subscriptionsCopy052')],['payment',t('coachWorkspace.copy.subscriptionsCopy053')]].filter(([key])=>key!=='payment'||filter==='payment'||scoped.some(s=>matches(s,key)))
   const visible=scoped.filter(s=>matches(s,filter)&&(s.athlete_display_name+' '+s.plan_title+' '+s.subscription_id).toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>Number(isLiveSubscription(b))-Number(isLiveSubscription(a))||Date.parse(b.starts_at)-Date.parse(a.starts_at))
   return <div className="vg-stack vg-subscriptions-page">
     {rosterId && <RosterTerms {...props} rosterId={rosterId}/>}
     <section className="cw-card vg-subscription-history">
-      <div className="vg-history-heading"><div><h2>{rosterId?tr('سوابق اشتراک‌ها','Subscription history'):tr('فهرست اشتراک‌ها','Subscriptions')}</h2><p>{scoped.length.toLocaleString(locale)} {tr('اشتراک ثبت‌شده','subscriptions')}</p></div>{!rosterId&&<button type="button" className="cw-btn cw-btn-primary" onClick={()=>go('athletes')}><SubscriptionIcon name="plus"/>{tr('تخصیص پلن','Assign plan')}</button>}</div>
-      <div className="vg-history-toolbar"><div className="vg-pills vg-filter-tabs">{filters.map(([key,label])=><button type="button" key={key} aria-pressed={key===filter} disabled={editBusy} onClick={()=>{setEditing(undefined);setParam('status',key)}}>{label} <small>{scoped.filter(s=>matches(s,key)).length.toLocaleString(locale)}</small></button>)}</div><label className="vg-history-search"><SubscriptionIcon name="search"/><input type="search" value={query} disabled={editBusy} aria-label={tr('جست‌وجوی اشتراک','Search subscriptions')} placeholder={rosterId?tr('جست‌وجوی پلن','Search plans'):tr('جست‌وجوی ورزشکار یا پلن','Search athletes or plans')} onChange={e=>{setEditing(undefined);setParam('q',e.target.value)}}/></label></div>
+      <div className="vg-history-heading"><div><h2>{rosterId?t('coachWorkspace.copy.subscriptionsCopy054'):t('coachWorkspace.copy.subscriptionsCopy055')}</h2><p>{scoped.length.toLocaleString(locale)} {t('coachWorkspace.copy.subscriptionsCopy056')}</p></div>{!rosterId&&<button type="button" className="cw-btn cw-btn-primary" onClick={()=>go('athletes')}><SubscriptionIcon name="plus"/>{t('coachWorkspace.copy.subscriptionsCopy057')}</button>}</div>
+      <div className="vg-history-toolbar"><div className="vg-pills vg-filter-tabs">{filters.map(([key,label])=><button type="button" key={key} aria-pressed={key===filter} disabled={editBusy} onClick={()=>{setEditing(undefined);setParam('status',key)}}>{label} <small>{scoped.filter(s=>matches(s,key)).length.toLocaleString(locale)}</small></button>)}</div><label className="vg-history-search"><SubscriptionIcon name="search"/><input type="search" value={query} disabled={editBusy} aria-label={t('coachWorkspace.copy.subscriptionsCopy058')} placeholder={rosterId?t('coachWorkspace.copy.subscriptionsCopy059'):t('coachWorkspace.copy.subscriptionsCopy060')} onChange={e=>{setEditing(undefined);setParam('q',e.target.value)}}/></label></div>
       <div className="vg-subscription-list" key={filter}>
       {visible.map(s=>{
         const state=coachSubscriptionState(s)
@@ -213,18 +213,18 @@ export default function SubscriptionsPage(props:Props) {
         const canEdit=s.source==='COACH_ASSIGNED'&&!['EXPIRED','CANCELLED'].includes(state)
         const hasRosterHistory=!rosterId&&!!s.roster_athlete_id
         return <article key={s.subscription_id} className="vg-subscription-card" data-state={state} data-status-tone={coachStatusTone(coachDisplayStatus(s))} data-history-link={hasRosterHistory&&!editBusy?true:undefined}>
-          <div className="vg-sub-card-main"><div className="vg-sub-card-person">{!rosterId&&<span className="vg-athlete-avatar">{s.athlete_display_name?.[0]??'–'}</span>}<div><h3>{rosterId?s.plan_title:s.athlete_display_name}</h3><p>{!rosterId&&<>{s.plan_title} · </>}<bdi>#{s.subscription_id}</bdi>{s.source==='COACH_ASSIGNED'&&<> · {tr('تخصیص مربی','Coach assigned')}</>}{s.source==='SITE_PURCHASE'&&<> · {tr('خرید سایت','Purchased online')}</>}</p></div></div><div className="vg-sub-card-badges"><CoachStatus status={state} fa={fa} label={state==='ACTIVE'?tr('اشتراک فعال','Active subscription'):undefined}/>{state==='ACTIVE'&&s.workflow_status!==state&&<CoachStatus status={coachDisplayStatus(s)} fa={fa}/>}</div></div>
-          <div className="vg-sub-card-facts"><div><SubscriptionIcon name="calendar"/><span>{dateText(s.starts_at,locale)} <span className="vg-date-separator">{tr('تا','to')}</span> {dateText(s.ends_at,locale)}</span></div>{s.amount!=null&&<div className="vg-sub-amount">{s.amount.toLocaleString(locale)} {s.currency==='IRR'||!s.currency?tr('ریال','IRR'):s.currency}</div>}</div>
-          <div className="vg-sub-card-bottom"><div className="vg-service-chips">{(s.required_services??[]).map(code=><span className={s.published_services?.includes(code)?'is-ready':''} key={code}>{programLabel(code,fa)}</span>)}{s.program_revision>0&&<small className="vg-sub-version">{tr('نسخه ','v')}{s.program_revision.toLocaleString(locale)}</small>}</div><div className="vg-sub-card-actions">
-            <button type="button" className="vg-sub-action is-primary" disabled={editBusy} onClick={()=>onSelect(s.subscription_id)}><SubscriptionIcon name="file"/>{coachProgramAction(s,fa)}</button>
-            {s.assessment_status==='SUBMITTED'&&live&&!isPreview&&<Link className="vg-sub-action" to={`/coach/subscriptions/${s.subscription_id}/assessment`} state={{assessmentReturnTo:location.pathname+location.search}}>{tr('ارزیابی','Assessment')}</Link>}
-            {hasRosterHistory&&<button type="button" className="vg-sub-action vg-sub-history-trigger" disabled={editBusy} aria-label={`${tr('سوابق شاگرد','Athlete history')}: ${s.athlete_display_name}`} onClick={()=>{setEditing(undefined);go('subscriptions','?athleteId='+s.roster_athlete_id)}}>{tr('سوابق شاگرد','Athlete history')}</button>}
-            {canEdit&&<button type="button" className="vg-sub-action" aria-expanded={opened} aria-controls={`vg-edit-${s.subscription_id}`} disabled={editBusy} onClick={()=>setEditing(opened?undefined:s.subscription_id)}><SubscriptionIcon name="edit"/>{opened?tr('بستن ویرایش','Close edit'):tr('ویرایش','Edit')}<span className="vg-action-chevron"><SubscriptionIcon name="chevron"/></span></button>}
+          <div className="vg-sub-card-main"><div className="vg-sub-card-person">{!rosterId&&<span className="vg-athlete-avatar">{s.athlete_display_name?.[0]??'–'}</span>}<div><h3>{rosterId?s.plan_title:s.athlete_display_name}</h3><p>{!rosterId&&<>{s.plan_title} · </>}<bdi>#{s.subscription_id}</bdi>{s.source==='COACH_ASSIGNED'&&<> · {t('coachWorkspace.copy.subscriptionsCopy061')}</>}{s.source==='SITE_PURCHASE'&&<> · {t('coachWorkspace.copy.subscriptionsCopy062')}</>}</p></div></div><div className="vg-sub-card-badges"><CoachStatus status={state} label={state==='ACTIVE'?t('coachWorkspace.copy.subscriptionsCopy063'):undefined}/>{state==='ACTIVE'&&s.workflow_status!==state&&<CoachStatus status={coachDisplayStatus(s)}/>}</div></div>
+          <div className="vg-sub-card-facts"><div><SubscriptionIcon name="calendar"/><span>{dateText(s.starts_at,locale)} <span className="vg-date-separator">{t('coachWorkspace.copy.subscriptionsCopy064')}</span> {dateText(s.ends_at,locale)}</span></div>{s.amount!=null&&<div className="vg-sub-amount">{s.amount.toLocaleString(locale)} {s.currency==='IRR'||!s.currency?t('coachWorkspace.copy.subscriptionsCopy065'):s.currency}</div>}</div>
+          <div className="vg-sub-card-bottom"><div className="vg-service-chips">{(s.required_services??[]).map(code=><span className={s.published_services?.includes(code)?'is-ready':''} key={code}>{programLabel(code,t)}</span>)}{s.program_revision>0&&<small className="vg-sub-version">{t('coachWorkspace.copy.subscriptionsCopy066')}{s.program_revision.toLocaleString(locale)}</small>}</div><div className="vg-sub-card-actions">
+            <button type="button" className="vg-sub-action is-primary" disabled={editBusy} onClick={()=>onSelect(s.subscription_id)}><SubscriptionIcon name="file"/>{coachProgramAction(s,t)}</button>
+            {s.assessment_status==='SUBMITTED'&&live&&!isPreview&&<Link className="vg-sub-action" to={`/coach/subscriptions/${s.subscription_id}/assessment`} state={{assessmentReturnTo:location.pathname+location.search}}>{t('coachWorkspace.copy.subscriptionsCopy067')}</Link>}
+            {hasRosterHistory&&<button type="button" className="vg-sub-action vg-sub-history-trigger" disabled={editBusy} aria-label={`${t('coachWorkspace.copy.subscriptionsCopy068')}: ${s.athlete_display_name}`} onClick={()=>{setEditing(undefined);go('subscriptions','?athleteId='+s.roster_athlete_id)}}>{t('coachWorkspace.copy.subscriptionsCopy069')}</button>}
+            {canEdit&&<button type="button" className="vg-sub-action" aria-expanded={opened} aria-controls={`vg-edit-${s.subscription_id}`} disabled={editBusy} onClick={()=>setEditing(opened?undefined:s.subscription_id)}><SubscriptionIcon name="edit"/>{opened?t('coachWorkspace.copy.subscriptionsCopy070'):t('coachWorkspace.copy.subscriptionsCopy071')}<span className="vg-action-chevron"><SubscriptionIcon name="chevron"/></span></button>}
           </div></div>
           <AnimatedDisclosure open={opened} id={`vg-edit-${s.subscription_id}`}><EditTerm term={s} onChange={onChange} close={()=>setEditing(undefined)} onBusyChange={setEditBusy}/></AnimatedDisclosure>
         </article>
       })}
-      {!visible.length&&<div className="vg-empty vg-history-empty"><SubscriptionIcon name="file"/><p>{tr('اشتراکی در این فهرست نیست.','No matching subscriptions.')}</p>{query&&<button className="vg-text-link" type="button" onClick={()=>setParam('q','')}>{tr('پاک کردن جست‌وجو','Clear search')}</button>}</div>}
+      {!visible.length&&<div className="vg-empty vg-history-empty"><SubscriptionIcon name="file"/><p>{t('coachWorkspace.copy.subscriptionsCopy072')}</p>{query&&<button className="vg-text-link" type="button" onClick={()=>setParam('q','')}>{t('coachWorkspace.copy.subscriptionsCopy073')}</button>}</div>}
       </div>
     </section>
   </div>

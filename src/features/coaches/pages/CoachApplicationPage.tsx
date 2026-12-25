@@ -1,3 +1,4 @@
+import { isPersianLanguage } from '../../../shared/utils/language'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -29,7 +30,7 @@ const labelClass = 'mb-2 block text-xs font-semibold text-fg'
 function CoachApplicationPage() {
   const { t, i18n } = useTranslation()
   const { isAuthenticated } = useAuth()
-  const isPersian = i18n.resolvedLanguage?.startsWith('fa') ?? false
+  const isPersian = isPersianLanguage(i18n)
   const [step, setStep] = useState(1)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -324,10 +325,10 @@ function CoachApplicationPage() {
               <form onSubmit={step === 4 ? handleSubmit : (event) => { event.preventDefault(); nextStep() }} className="space-y-6">
                 {step === 1 && (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Input id="firstName" label={t('ui.First name') + ' *'} value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
-                    <Input id="lastName" label={t('ui.Last name') + ' *'} value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
-                    <Input id="email" type="email" label={t('ui.Email address') + ' *'} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required maxLength={254} dir="ltr" className={inputClass} labelClassName={labelClass} />
-                    <Input id="phone" type="tel" label={t('ui.Phone number')} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" inputMode="tel" maxLength={30} dir="ltr" placeholder={isPersian ? 'مثلاً 09121234567' : 'e.g. 09121234567'} className={inputClass} labelClassName={labelClass} />
+                    <Input id="firstName" label={t('common.firstName') + ' *'} value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
+                    <Input id="lastName" label={t('common.lastName') + ' *'} value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
+                    <Input id="email" type="email" label={t('common.emailAddress') + ' *'} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required maxLength={254} dir="ltr" className={inputClass} labelClassName={labelClass} />
+                    <Input id="phone" type="tel" label={t('common.phoneNumber')} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" inputMode="tel" maxLength={30} dir="ltr" placeholder={isPersian ? 'مثلاً 09121234567' : 'e.g. 09121234567'} className={inputClass} labelClassName={labelClass} />
                     <div className="sm:col-span-2">
                       <Input id="headline" label={t('ui.Professional headline')} value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={120} placeholder={t('ui.e.g. Strength and conditioning coach')} className={inputClass} labelClassName={labelClass} />
                     </div>
@@ -397,7 +398,7 @@ function CoachApplicationPage() {
                   <div className="space-y-4">
                     <div className="rounded-2xl border border-border-default bg-surface-muted p-5">
                       <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-bold text-fg">{t('ui.Personal information')}</h3><button type="button" onClick={() => setStep(1)} className="text-xs font-semibold text-brand">{t('ui.Edit')}</button></div>
-                      <div className="grid gap-3 text-sm sm:grid-cols-2"><p><span className="text-fg-muted">{t('ui.Name')}: </span><b className="text-fg">{firstName} {lastName}</b></p><p><span className="text-fg-muted">{t('ui.Email address')}: </span><b dir="ltr" className="text-fg">{email}</b></p><p><span className="text-fg-muted">{t('ui.Phone number')}: </span><b dir="ltr" className="text-fg">{phone || '—'}</b></p><p><span className="text-fg-muted">{t('ui.Professional headline')}: </span><b className="text-fg">{headline || '—'}</b></p></div>
+                      <div className="grid gap-3 text-sm sm:grid-cols-2"><p><span className="text-fg-muted">{t('ui.Name')}: </span><b className="text-fg">{firstName} {lastName}</b></p><p><span className="text-fg-muted">{t('common.emailAddress')}: </span><b dir="ltr" className="text-fg">{email}</b></p><p><span className="text-fg-muted">{t('common.phoneNumber')}: </span><b dir="ltr" className="text-fg">{phone || '—'}</b></p><p><span className="text-fg-muted">{t('ui.Professional headline')}: </span><b className="text-fg">{headline || '—'}</b></p></div>
                     </div>
                     <div className="rounded-2xl border border-border-default bg-surface-muted p-5">
                       <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-bold text-fg">{t('ui.Experience and specialties')}</h3><button type="button" onClick={() => setStep(2)} className="text-xs font-semibold text-brand">{t('ui.Edit')}</button></div>
@@ -415,8 +416,8 @@ function CoachApplicationPage() {
 
                 {error && <p role="alert" className="rounded-xl border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger-fg">{error}</p>}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-5">
-                  <Button type="button" variant="ghost" disabled={step === 1 || isSubmitting} onClick={() => { setError(''); setStep((current) => Math.max(1, current - 1)) }}>{t('ui.Back')}</Button>
-                  <Button type="submit" size="lg" loading={isSubmitting} className="min-w-36 rounded-full">{step === 4 ? t('ui.Submit application') : t('ui.Continue')} {step < 4 && <span aria-hidden="true">→</span>}</Button>
+                  <Button type="button" variant="ghost" disabled={step === 1 || isSubmitting} onClick={() => { setError(''); setStep((current) => Math.max(1, current - 1)) }}>{t('common.back')}</Button>
+                  <Button type="submit" size="lg" loading={isSubmitting} className="min-w-36 rounded-full">{step === 4 ? t('ui.Submit application') : t('common.continue')} {step < 4 && <span aria-hidden="true">→</span>}</Button>
                 </div>
               </form>
               {isAuthenticated && <p className="mt-5 text-xs text-fg-muted">{t('ui.This is a public application form and is separate from your signed-in profile.')}</p>}
