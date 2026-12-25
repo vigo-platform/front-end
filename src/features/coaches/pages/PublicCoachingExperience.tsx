@@ -107,8 +107,8 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
   const visible = page?.content ?? []
   const specialties = [...new Set([...(specialty ? [specialty] : []), ...visible.flatMap(item => item.specialties ?? []).filter(Boolean)])]
 
-  const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{tr('Try again', 'تلاش دوباره')}</button>
-  const pageTitle = planId ? tr('Coaching plan', 'برنامه مربیگری') : coachId ? tr('Coach profile', 'پروفایل مربی') : tr('Find a coach', 'پیدا کردن مربی')
+  const retryAction = <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-xl bg-accent px-5 py-3 text-sm font-bold text-on-accent hover:brightness-110">{t('publicCoaches.tryAgain')}</button>
+  const pageTitle = planId ? t('publicCoaches.coachingPlan') : coachId ? t('publicCoaches.coachProfile') : t('publicCoaches.findCoach')
 
   const publicCoachesPath = '/coaches'
   const currentRequestDone = requestState.key === requestKey && requestState.done
@@ -196,13 +196,13 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
                 <input
                   ref={searchInput}
                   type="search"
-                  aria-label={tr('Search coaches', 'جست‌وجوی مربی')}
+                  aria-label={t('publicCoaches.searchCoaches')}
                   value={query}
                   onChange={event => setQuery(event.target.value)}
-                  placeholder={tr('Search by name or specialty', 'جست‌وجو بر اساس نام یا تخصص مربی')}
+                  placeholder={t('publicCoaches.searchPlaceholder')}
                 />
                 {query && (
-                  <button type="button" aria-label={tr('Clear search', 'پاک کردن جست‌وجو')}
+                  <button type="button" aria-label={t('publicCoaches.clearSearch')}
                     onClick={() => { setQuery(''); searchInput.current?.focus() }}>×</button>
                 )}
               </div>
@@ -211,7 +211,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
 
           <section className="public-width listing-wrap" id="coach-directory">
             <div className="listing-title">
-              <h2>{tr('Explore coaches', 'فهرست مربیان')}</h2>
+              <h2>{t('publicCoaches.exploreCoaches')}</h2>
               {page && (
                 <span aria-live="polite">
                   {query.trim() || specialty
@@ -220,7 +220,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
                 </span>
               )}
             </div>
-            {!!specialties.length && <div className="filter-bar" role="group" aria-label={tr('Specialties', 'تخصص‌ها')}>
+            {!!specialties.length && <div className="filter-bar" role="group" aria-label={t('publicCoaches.specialties')}>
               <Icon name="filter" size={20} />
               {['', ...specialties].map(option => (
                 <button
@@ -230,7 +230,7 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
                   aria-pressed={specialty === option}
                   onClick={() => setSpecialty(option)}
                 >
-                  {option || tr('All', 'همه')}
+                  {option || t('publicCoaches.all')}
                 </button>
               ))}
             </div>}
@@ -580,7 +580,7 @@ function PlanDetails({ plan, locale, tr, isPreview }: { plan: CoachPublicPlanDet
   const { user } = useAuth()
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const days = (value: number) => tr(`${number(value)} days`, `${number(value)} روز`)
-  const title = plan.title || tr('Coaching plan', 'برنامه مربیگری')
+  const title = plan.title || t('publicCoaches.coachingPlan')
   const timing = [
     { value: plan.duration_days, label: tr('Coaching duration', 'مدت مربیگری'), icon: 'clock' },
     { value: plan.first_delivery_days, label: tr('First delivery', 'اولین تحویل'), icon: 'pulse' },
