@@ -123,8 +123,8 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
     ? (admin ? (t('purchaseHistory.platformOrders')) : (t('purchaseHistory.myOrders')))
     : (t('purchaseHistory.mySubscriptions'))
   const subtitle = isOrders
-    ? (admin ? t('purchaseHistory.ordersDescription') : fa ? 'سوابق خرید، پرداخت و فعال‌سازی اشتراک‌های آنلاین شما.' : 'Your online purchase, payment and activation history.')
-    : (fa ? 'وضعیت فعلی، مراحل دریافت برنامه و بازه اعتبار هر اشتراک را دنبال کنید.' : 'Track each subscription’s current status, program delivery and validity.')
+    ? (admin ? t('purchaseHistory.ordersDescription') : t('purchaseHistory.onlineOrdersDescription'))
+    : (t('purchaseHistory.subscriptionTrackingDescription'))
 
   const content = (
     <div className={`w-full space-y-6 ${admin ? 'mx-auto max-w-[1180px]' : ''}`}>
