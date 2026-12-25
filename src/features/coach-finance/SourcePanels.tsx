@@ -7,7 +7,7 @@ import type { Athlete, AthleteApi } from '../athlete-management/api'
 import type { FinanceApi } from './service'
 import { useFinanceRead } from './useFinanceRead'
 import { athleteName } from './roster'
-import { Field, Money, Panel, State, Totals, Trends } from './FinanceUi'
+import { Field, FinanceFilter, Money, Panel, State, Totals, Trends } from './FinanceUi'
 import { useFinanceCopy } from './copy'
 import { financeDate } from './format'
 import { manualKeys, onlineKeys } from './types'
@@ -46,7 +46,7 @@ export function ManualPanel({ api, roster, filters, granularity, selected, revis
   const name = (row: Receipt | ManualGroup) => <RosterName id={row.coachAthleteId} name={row.athleteName} roster={roster} selected={selected}/>
   return <div className="cf-source"><header><h2>{tr('manual')}</h2><p>{tr('manualHint')}</p></header>
     <Panel title={tr('manual')}><State {...summary}>{summary.data && <Totals values={summary.data} keys={manualKeys}/>}</State></Panel>
-    <Panel title={tr('history')} action={<Field label={tr('status')}><select value={status} onChange={e => setStatus(e.target.value as ReceiptStatus | '')}><option value="">{tr('allStatuses')}</option><option value="RECORDED">{tr('RECORDED')}</option><option value="REVERSED">{tr('REVERSED')}</option></select></Field>}>
+    <Panel title={tr('history')} action={<FinanceFilter label={tr('status')} value={status} onChange={value => setStatus(value as ReceiptStatus | '')} options={[{value:'',label:tr('allStatuses')},{value:'RECORDED',label:tr('RECORDED')},{value:'REVERSED',label:tr('REVERSED')}]}/>}>
       <p className="cf-muted">{tr('listFilterHint')}</p>
       <PagedTable load={listLoad} revision={revision} headers={['athlete','amount','method','paidAt','status','details'].map(trKey=>tr(trKey))} render={row => <tr key={row.id}><td>{name(row)}</td><td><Money value={row.amount}/></td><td>{tr(row.method)}</td><td>{financeDate(row.paidAt,language,true)}</td><td><span className={'cf-badge '+(row.status === 'REVERSED' ? 'cf-void' : 'cf-valid')}>{tr(row.status)}</span></td><td><details><summary>{tr('details')}</summary><p>{tr('id')}: {row.id}</p><p>{tr('createdAt')}: {financeDate(row.createdAt,language,true)}</p>{row.note && <p dir="auto">{row.note}</p>}{row.reversedAt && <p>{tr('voidedAt')}: {financeDate(row.reversedAt,language,true)}</p>}{row.reversalReason && <p dir="auto">{row.reversalReason}</p>}</details>{row.status === 'RECORDED' && <Button variant="danger" size="sm" onClick={()=>onReverse(row)}>{tr('reverse')}</Button>}</td></tr>}/>
     </Panel>
