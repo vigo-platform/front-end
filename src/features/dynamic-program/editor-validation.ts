@@ -98,17 +98,19 @@ function valueAt(value: unknown, key: PathToken | symbol): unknown {
   return value != null && typeof value === 'object' ? (value as Record<PropertyKey, unknown>)[key] : undefined
 }
 
-/** Local rules are recomputed after edits. Preserve untouched service errors and carry
- * catalog lookup errors with the actual row if reordered. Do not retain obsolete indexes. */
+/** Local rules are recomputed after edits. Preserve errors for unchanged server
+ * fields, including across row reorder; drop errors whose value or dependent
+ * field changed so the next save can revalidate them. */
 export function reconcileServerIssues(issues: ProgramIssue[], before: DraftDocument, after: DraftDocument, changed: ProgramKind): ProgramIssue[] {
   return issues.flatMap(issue => {
     if (issueKind(issue.path) !== changed) return [issue]
-    if (issue.code !== 'CATALOG_ITEM_NOT_FOUND') return []
     let old: unknown = before, next: unknown = after
+    let oldParent: unknown, nextParent: unknown
     let path = ''
     const parts = tokens(issue.path)
     if (!parts.length) return []
     for (const token of parts) {
+      oldParent = old; nextParent = next
       if (typeof token === 'number') {
         if (!Array.isArray(old) || !Array.isArray(next)) return []
         const oldRow = old[token]
@@ -121,7 +123,21 @@ export function reconcileServerIssues(issues: ProgramIssue[], before: DraftDocum
         old = valueAt(old, token); next = valueAt(next, token); path += (path ? '.' : '') + token
       }
     }
-    return old === next && old != null ? [{ ...issue, path }] : []
+
+    // Some server validation rules depend on another field, not just the value
+    // named in the error. A changed dependency needs a fresh validation.
+    const field = parts.at(-1)
+    const dependencies = field === 'reps_max' || field === 'duration_seconds' ? ['reps_min']
+      : field === 'name' ? ['exercise_id', 'food_id', 'supplement_id']
+      : field === 'exercises' && issue.code === 'NOT_ALLOWED' ? ['is_rest_day'] : []
+    if (dependencies.some(key => valueAt(oldParent, key) !== valueAt(nextParent, key))) return []
+    // Position/day uniqueness is validated on the entire collection; let the
+    // server (and the ordered editor) revalidate it after an edit.
+    if (issue.code === 'DUPLICATE') return []
+    if (issue.code === 'CATALOG_ITEM_NOT_FOUND') return old === next && old != null ? [{ ...issue, path }] : []
+    const unchanged = Array.isArray(old) && Array.isArray(next) && issue.code === 'TOO_MANY'
+      ? old.length === next.length : Object.is(old, next) || JSON.stringify(old) === JSON.stringify(next)
+    return unchanged ? [{ ...issue, path }] : []
   })
 }
 

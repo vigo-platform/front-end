@@ -124,3 +124,33 @@ Bruno 63, 67, 71–74, real UI sign-in and signed-file tests. Those may create
 or publish revisions and must be run only on a designated disposable
 subscription. The local automated test uses an ephemeral synthetic HTTP server
 to check the runner itself, including malformed response and redirect rejection.
+
+## Final frontend code-review safeguards
+
+- Server field errors now follow stable row identities across reorder and stay
+  visible when an unrelated field in the same service changes. Changing the
+  affected value or its validation dependency clears the old server error; local
+  validation is recomputed and the next save remains authoritative.
+- A write with a network error, 5xx, or unusable success response may already
+  have reached the server. Keep local edits, report that the result could not be
+  confirmed, and require an explicit reload before any further mutation.
+  Inactive, inaccessible or missing subscriptions/drafts also require reload.
+  A publish confirmation must match the expected nonempty saved service kinds
+  and linked assessment revision; the request body remains the Bruno contract.
+- On the athlete reader the top-level latest revision/source/kinds must agree
+  with the deliveries at that revision. Older services may still be current
+  with their own source/revision, so mixed FILE/DYNAMIC remains supported.
+  Invalid supplement default units do not populate unsupported choice values.
+- Reuse the shared decorative Skeleton inside a localized status announcer.
+  Service error tabs, revision controls and athlete file/program actions have
+  contextual accessible descriptions. Following a write, focus moves to the
+  result only if the initiating control lost/retained focus; field-level issues
+  still take precedence. Existing shared buttons, disclosure transitions and
+  private-link handling are retained.
+- Browser checks exercise Tab/Shift+Tab/Escape, activation via Enter, accessible
+  descriptions, and a synthetic committed save with a malformed response. No
+  manual screen-reader session, real login, actual publication or signed URL
+  download is implied by these checks.
+
+The Gateway catalog-prefix and deployment/feature-flag prerequisites are tracked
+in frontend PR #21. Gateway, User and deployment repositories remain unchanged.

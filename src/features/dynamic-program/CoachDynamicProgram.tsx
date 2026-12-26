@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../shared/api/client'
 import { Button } from '../../shared/components/ui'
 import { Skeleton } from '../../shared/components/feedback'
+import ProgramLoading from './ProgramLoading'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { dynamicProgramService as api } from './service'
-import { dynamicError, needsReload } from './errors'
+import { dynamicError, needsReload, writeOutcomeUncertain } from './errors'
 import { assessmentForDraft, canPublishDraft, draftMatchesOverview, emptyDraft, programNumber, publishableKinds, sameProgramKinds, savePayload, sectionKey, validationIssues } from './model'
 import { IssueContext } from './issue-context'
 import { identifyDraft } from './editor-identity'
@@ -43,6 +44,9 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
   const focused = useRef<typeof focusRequest>(undefined)
   const editor = useRef<HTMLFieldSetElement>(null)
   const errorSummary = useRef<HTMLDivElement>(null)
+  const noticeRef = useRef<HTMLElement>(null)
+  const mutationOpener = useRef<HTMLElement | null>(null)
+  const tabErrorId = useId()
   const [recoveryCandidate, setRecoveryCandidate] = useState<RecoverableDraft>()
   const mounted = useRef(false)
   const lock = useRef(false)
@@ -84,6 +88,17 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
     errorSummary.current?.focus()
   }, [focusRequest, active, busy])
 
+  // Loading buttons disable themselves during a mutation. If that takes focus
+  // away, return it to the result message (never steal it from a new target).
+  useEffect(() => {
+    if (busy || !mutationOpener.current || !error && !notice) return
+    const opener = mutationOpener.current
+    mutationOpener.current = null
+    if (document.activeElement !== opener && document.activeElement !== document.body) return
+    if (error) errorSummary.current?.focus()
+    else noticeRef.current?.focus()
+  }, [busy, error, notice])
+
   function trackLocal(next: DraftDocument, revision: number | null) {
     if (!model) return
     const baseAssessment = version === 0 ? assessmentForDraft(model.overview, null) : model.draft.assessment_revision
@@ -118,8 +133,9 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
   }
 
   function fail(e: unknown, fallback: 'saveError' | 'publishError') {
-    setError(dynamicError(e, fallback))
-    if (needsReload(e) || e instanceof ApiError && e.code === 'INVALID_PROGRAM_RESPONSE') setStale(true)
+    const uncertain = writeOutcomeUncertain(e)
+    setError(uncertain ? 'dynamicProgram.writeUnverified' : dynamicError(e, fallback))
+    if (uncertain || needsReload(e)) setStale(true)
     if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') {
       const found = validationIssues(e.data); setServerIssues(found); setValidated(true)
       if (found[0]) jumpToIssue(found[0].path)
@@ -128,6 +144,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
 
   async function refreshAssessment() {
     if (!model || lock.current || !dirty) return
+    mutationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     lock.current = true; setBusy('assessment'); onBusyChange(true)
     try {
       const [overview, draft] = await Promise.all([api.overview(token, subscriptionId), api.draft(token, subscriptionId)])
@@ -150,6 +167,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
       setValidated(true)
       if (found.length) { setError('dynamicProgram.validation'); jumpToIssue(found[0].path); return }
     }
+    mutationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     lock.current = true; setBusy(action); onBusyChange(true); setError(''); setNotice(''); setServerIssues([])
     try {
       let confirmedDraft = model.draft
@@ -162,7 +180,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
         setModel(old => old ? { ...old, draft: saved, overview: { ...old.overview, draft: { exists: true, draft_version: saved.draft_version, updated_at: saved.updated_at, has_unpublished_changes: true } } } : old)
         setNotice('saved')
       } else {
-        const published = await api.publish(token, subscriptionId, model.overview.delivery.program_revision, version)
+        const published = await api.publish(token, subscriptionId, model.overview.delivery.program_revision, version, { kinds: publishable, assessment_revision: model.draft.assessment_revision })
         if (!mounted.current) return
         setNotice('published')
         setModel(old => old ? { ...old, overview: { ...old.overview, delivery: { ...old.overview.delivery, program_revision: published.program_revision, source: 'DYNAMIC',
@@ -180,16 +198,16 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
     finally { lock.current = false; if (mounted.current) { setBusy(''); onBusyChange(false) } }
   }
 
-  if (!model) return <section className="cw-card vg-stack">{error ? <div className="vg-line vg-error" role="alert">{t(error)}<Button variant="outline" onClick={reload}>{t('dynamicProgram.retry')}</Button></div> : <><Skeleton className="h-12 rounded-xl"/><Skeleton className="h-44 rounded-2xl"/></>}</section>
+  if (!model) return <section className="cw-card vg-stack">{error ? <div className="vg-line vg-error" role="alert">{t(error)}<Button variant="outline" onClick={reload}>{t('dynamicProgram.retry')}</Button></div> : <ProgramLoading><Skeleton className="h-12 rounded-xl"/><Skeleton className="h-44 rounded-2xl"/></ProgramLoading>}</section>
   const overview = model.overview
   const assessmentChanged = assessment !== (overview.assessment.available ? overview.assessment.revision : null)
   const n = (value: number) => programNumber(value, fa)
   return <div className="cw-create-layout vg-page-enter dp-editor">
     <section className="cw-card vg-stack">
       <div className="vg-line"><div><h2>{t('dynamicProgram.title')}</h2><p>{t('dynamicProgram.description')}</p></div><span className={'vg-status ' + (dirty || overview.draft.has_unpublished_changes ? 'is-missing' : version ? 'is-ready' : '')}>{t(dirty ? 'dynamicProgram.unsaved' : version ? (overview.draft.has_unpublished_changes ? 'dynamicProgram.unpublished' : 'dynamicProgram.saved') : 'dynamicProgram.noDraft')}</span></div>
-      {recoveryCandidate && <div className="vg-inset vg-stack" role="status">
-        <b>{t('dynamicProgram.recoveryTitle')}</b>
-        <p>{t(recoveryMatches(recoveryCandidate, version, allowed) ? 'dynamicProgram.recoveryHint' : 'dynamicProgram.recoveryConflict')}</p>
+      {recoveryCandidate && <div className="vg-inset vg-stack">
+        <div role="status"><b>{t('dynamicProgram.recoveryTitle')}</b>
+        <p>{t(recoveryMatches(recoveryCandidate, version, allowed) ? 'dynamicProgram.recoveryHint' : 'dynamicProgram.recoveryConflict')}</p></div>
         <div className="vg-line">
           <Button variant="outline" disabled={!editable || stale || overview.subscription_status !== 'ACTIVE' || !recoveryMatches(recoveryCandidate, version, allowed)} onClick={restoreLocal}>{t('dynamicProgram.restoreLocalEdits')}</Button>
           <Button variant="ghost" onClick={discardLocal}>{t('dynamicProgram.discardLocalEdits')}</Button>
@@ -198,7 +216,8 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
           <DraftPreview unsaved content={recoveryCandidate.content} allowed={allowed.filter(kind => recoveryCandidate.allowed.includes(kind))}/>}
       </div>}
       {!allowed.length ? <p className="vg-inset">{t('dynamicProgram.noKinds')}</p> : <>
-        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{allowed.map(kind => <button key={kind} type="button" aria-pressed={kind === active} disabled={!!busy} onClick={() => setSelected(kind)}>{t('dynamicProgram.' + kind)}{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg"> !</span>}</button>)}</div>
+        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{allowed.map(kind => <button key={kind} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy} onClick={() => setSelected(kind)}>{t('dynamicProgram.' + kind)}{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
+        {issues.length > 0 && <span id={tabErrorId} className="sr-only">{t('dynamicProgram.hasErrors')}</span>}
         <IssueContext.Provider value={issues}><fieldset ref={editor} disabled={!canEdit} className="dp-fieldset" aria-label={active ? t('dynamicProgram.' + active) : undefined}>
           {active === 'WORKOUT' && <WorkoutEditor token={token} section={content.workout} onChange={workout => update({ workout }, 'WORKOUT')} disabled={!canEdit}/>}
           {active === 'NUTRITION' && <NutritionEditor token={token} section={content.nutrition} onChange={nutrition => update({ nutrition }, 'NUTRITION')} disabled={!canEdit}/>}
@@ -227,7 +246,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
             {issueLocation(issue.path, content).map(part => t('dynamicProgram.' + part.key, { number: part.number == null ? undefined : n(part.number) })).join(' · ')}: {t('dynamicProgram.' + issue.code, { defaultValue: t('dynamicProgram.unknownIssue') })}
           </button>
         </li>)}</ul>}</div>}
-        {notice && <strong role="status" className="text-success-fg">{t('dynamicProgram.' + notice)}</strong>}
+        {notice && <strong ref={noticeRef} tabIndex={-1} role="status" className="text-success-fg dp-result-notice">{t('dynamicProgram.' + notice)}</strong>}
         <Button variant="outline" onClick={reload} disabled={!!busy}>{t('dynamicProgram.reload')}</Button>
         <Button variant="secondary" disabled={!canEdit || !allowed.length || !dirty || assessmentMismatch} loading={busy === 'save'} onAction={() => mutate('save')}>{t('dynamicProgram.save')}</Button>
         <Button disabled={!canEdit || !canPublish} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>

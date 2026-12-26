@@ -75,6 +75,16 @@ export function serviceDeliveries(value: unknown, revision: number, withContent:
     return !withContent || (row.source === 'DYNAMIC' ? snapshotSection(row.service, row.content) : row.content == null)
   }) && new Set(value.map(row => row.service)).size === value.length
 }
+/** The latest revision and per-service current deliveries come from the same
+ * delivery views. A concurrent read or malformed response must not mix a
+ * different source/kind at the latest revision. Older services can still be current. */
+export function latestDeliveryMatches(value: unknown, revision: number, source: unknown, expectedKinds?: unknown) {
+  if (!Array.isArray(value)) return false
+  const latest = value.filter(row => record(row) && row.program_revision === revision)
+  if (revision === 0) return latest.length === 0 && value.length === 0 && source == null
+  return latest.length > 0 && latest.every(row => row.source === source) &&
+    (source !== 'DYNAMIC' || expectedKinds === undefined || sameKinds(latest.map(row => row.service), expectedKinds))
+}
 export function revisionItem(value: unknown) {
   return record(value) && integer(value.revision, 1) && sourceCheck(value.source) && optionalText(value.published_at) && list(value.kinds, nonemptyText) &&
     list(value.files, file => fields(file, { service: nonemptyText, file_id: nonemptyText })) &&

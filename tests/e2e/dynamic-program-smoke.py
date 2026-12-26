@@ -59,6 +59,8 @@ def mock(route):
             for day in state['content']['workout']['days']:
                 for ex in day['exercises']:
                     if ex['exercise_id']:ex['name']='Catalog squat'
+            if state.pop('uncertain_save_response',False):
+                ok({**draft(),'summary':None});return
             ok({**draft(),'summary':summary})
     elif path==base+'/program/publish':
         if state.get('publish_conflict'):fail('PROGRAM_REVISION_CONFLICT',409,{'program_revision':state['revision']+1});return
@@ -138,6 +140,10 @@ with sync_playwright() as p:
     catalog_trigger.click()
     search=page.get_by_role('searchbox')
     expect(search).to_be_focused()
+    search.press('Tab')
+    expect(page.get_by_label('Category',exact=True)).to_be_focused()
+    page.get_by_label('Category',exact=True).press('Shift+Tab')
+    expect(search).to_be_focused()
     search.press('Escape')
     expect(catalog_trigger).to_be_focused()
     catalog_trigger.click()
@@ -155,6 +161,7 @@ with sync_playwright() as p:
     expect(sets).to_have_attribute('aria-invalid','true')
     expect(sets).to_be_focused()
     assert sets.get_attribute('aria-describedby')
+    expect(page.get_by_role('button',name='Workout',exact=True)).to_have_accessible_description('This service has fields that need review.')
     assert not any(m=='PUT' and path.endswith('/program/draft') for m,path,_ in calls)
     sets.fill('4')
     page.get_by_label('Reps (min)',exact=True).fill('8')
@@ -222,7 +229,10 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Publish saved draft',exact=True).click()
     page.get_by_text('Program published',exact=True).wait_for()
     page.get_by_role('button',name='Delivery history',exact=True).click()
-    page.get_by_role('button',name='View revision',exact=True).click()
+    revision_button=page.get_by_role('button',name='View revision',exact=True)
+    expect(revision_button).to_have_accessible_description(re.compile('Revision 1'))
+    revision_button.focus()
+    revision_button.press('Enter')
     page.get_by_text('Frozen squat',exact=True).wait_for()
     page.get_by_role('button',name='Workout',exact=True).click()
     page.get_by_role('spinbutton',name='Sets',exact=True).fill('5')
@@ -308,6 +318,8 @@ with sync_playwright() as p:
                     screenshot(page,f'coach-{tab}-{"fa" if locale else "en"}-mobile.png')
     page.set_viewport_size({'width':390,'height':844})
     page.goto(HARNESS+'?athlete&fa')
+    expect(page.get_by_role('button',name='مشاهده برنامه',exact=True)).to_have_accessible_description('تمرین')
+    expect(page.get_by_role('button',name='دریافت فایل',exact=True)).to_have_accessible_description('تغذیه')
     page.get_by_role('button',name='مشاهده برنامه',exact=True).click()
     page.get_by_text('اسکوات ثبت‌شده',exact=True).wait_for()
     assert page.get_by_role('button',name='دریافت فایل',exact=True).count()==1
@@ -346,6 +358,27 @@ with sync_playwright() as p:
     expect(page.get_by_role('button',name='Switch mock subscription')).to_be_visible()
     expect(page.get_by_role('button',name='Get file',exact=True)).to_have_count(0)
     assert not any(path.endswith('/program') for _,path,_ in calls[before:])
+    # The save is committed by the mock server but the response is malformed:
+    # distinguish uncertainty from rejection, preserve the edit and block retries.
+    state['uncertain_save_response']=True
+    page.goto(HARNESS)
+    field=page.get_by_role('spinbutton',name='Sets',exact=True)
+    field.fill('7')
+    old_version=state['version']
+    save=page.get_by_role('button',name='Save draft',exact=True)
+    save.focus()
+    save.press('Enter')
+    uncertain=page.get_by_role('alert').filter(has_text='The result of the request could not be confirmed.')
+    expect(uncertain).to_be_visible()
+    expect(uncertain).to_be_focused()
+    expect(save).to_be_disabled()
+    expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
+    expect(field).to_have_value('7')
+    assert state['version']==old_version+1
+    page.get_by_role('button',name='Reload from server',exact=True).click()
+    expect(field).to_have_value('7')
+    expect(save).to_be_disabled()
+    assert state['version']==old_version+1
     assert not errors, errors
-    print('PASS: coach all editors, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace. API calls:',len(calls))
+    print('PASS: coach all editors, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace, keyboard accessibility and uncertain committed write recovery. API calls:',len(calls))
     browser.close()

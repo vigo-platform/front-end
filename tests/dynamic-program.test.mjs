@@ -11,7 +11,7 @@ after(() => server.close())
 const load = name => server.ssrLoadModule('/src/features/dynamic-program/' + name)
 const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber } = await load('model.ts')
 const { dynamicProgramService: api } = await load('service.ts')
-const { needsReload, dynamicError } = await load('errors.ts')
+const { needsReload, dynamicError, writeOutcomeUncertain } = await load('errors.ts')
 const { dynamicProgramCopy } = await load('copy.ts')
 const { SnapshotView } = await load('SnapshotView.tsx')
 const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
@@ -99,6 +99,14 @@ test('Bruno 73/74 preserve field paths and require explicit reload after concurr
   assert.equal(needsReload(new ApiError(null, 'PROGRAM_DRAFT_CHANGED', 409, { draft_version: 3 })), true)
   assert.equal(needsReload(new ApiError(null, 'ASSESSMENT_REVISION_MISMATCH', 409, null)), true)
   assert.equal(needsReload(new ApiError(null, 'VALIDATION_FAILED', 400, { issues })), false)
+  assert.equal(needsReload(new ApiError(null, 'SUBSCRIPTION_NOT_ACTIVE', 403, null)), true)
+  assert.equal(needsReload(new ApiError(null, 'PROGRAM_DRAFT_NOT_FOUND', 404, null)), true)
+  assert.equal(needsReload(new ApiError(null, 'FORBIDDEN', 403, null)), true)
+  assert.equal(writeOutcomeUncertain(new TypeError('network failure')), true)
+  assert.equal(writeOutcomeUncertain(new ApiError(null, 'INVALID_PROGRAM_RESPONSE', 502, null)), true)
+  assert.equal(writeOutcomeUncertain(new ApiError(null, 'UNKNOWN_ERROR', 503, null)), true)
+  assert.equal(writeOutcomeUncertain(new ApiError(null, 'VALIDATION_FAILED', 400, { issues })), false)
+  assert.equal(writeOutcomeUncertain(new ApiError(null, 'PROGRAM_DRAFT_CONFLICT', 409, null)), false)
   assert.equal(dynamicError(new ApiError(null, 'PROGRAM_EMPTY', 409, null), 'publishError'), 'dynamicProgram.empty')
 })
 
@@ -124,7 +132,7 @@ test('Bruno clients use exact routes, method, bearer, version and no-store', asy
     assert.equal(page.totalPages, 3)
     await api.catalog('coach', 'foods', 0, { q: 'egg', category: 'PROTEIN', equipment_level: 'ignored' })
     await api.catalog('coach', 'supplements', 0, { q: '', category: '' })
-    await api.publish('coach', 22, 4, 1)
+    await api.publish('coach', 22, 4, 1, { kinds: ['WORKOUT'], assessment_revision: null })
     await api.revisions('coach', 22)
     await api.revision('coach', 22, 6)
     const result = await api.athlete('athlete', 22)
@@ -204,6 +212,9 @@ test('Bruno 69–70 validate frozen snapshots and mixed deliveries in either pub
       { ...latest, deliveries: [{ ...workoutDelivery, content: { ...frozenWorkout, summary: null } }, fileDelivery] },
       { ...latest, deliveries: [workoutDelivery, workoutDelivery] },
       { ...latest, deliveries: [{ ...workoutDelivery, program_revision: 3 }, fileDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, program_revision: 1 }, fileDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, program_revision: 1 }, { ...fileDelivery, program_revision: 2 }] },
+      { ...latest, content: { ...content, kinds: ['WORKOUT', 'SUPPLEMENT'], supplement: frozenSupplement }, kinds: ['WORKOUT', 'SUPPLEMENT'] },
       { ...latest, deliveries: [{ ...workoutDelivery, service: 'PROGRAM' }, fileDelivery] },
       { ...latest, deliveries: [{ ...workoutDelivery, content: frozenSupplement }, fileDelivery] },
       { ...latest, deliveries: [workoutDelivery, { ...fileDelivery, source: 'OTHER' }] },
@@ -283,13 +294,13 @@ test('Bruno conflict and validation responses, including uncertain or oversized 
     for (const code of ['PROGRAM_REVISION_CONFLICT', 'PROGRAM_DRAFT_CHANGED', 'PROGRAM_EMPTY', 'PROGRAM_DRAFT_NOT_FOUND']) {
       const status = code === 'PROGRAM_DRAFT_NOT_FOUND' ? 404 : 409
       globalThis.fetch = async () => new Response(JSON.stringify({ success: false, code }), { status })
-      await assert.rejects(api.publish('coach', 22, 1, 1), { code, status })
+      await assert.rejects(api.publish('coach', 22, 1, 1, { kinds: ['WORKOUT'], assessment_revision: null }), { code, status })
     }
     let called = false
     globalThis.fetch = async () => { called = true; return response({}) }
     await assert.rejects(api.save('coach', 22, { ...body, content: { ...body.content, workout: {days:[{...document.workout.days[0], notes:'ش'.repeat(140000)}]} } }), { code: 'PROGRAM_TOO_LARGE' })
     assert.equal(called, false)
-    await assert.rejects(api.publish('coach', 22, 1, 1), { code: 'INVALID_PROGRAM_RESPONSE' })
+    await assert.rejects(api.publish('coach', 22, 1, 1, { kinds: ['WORKOUT'], assessment_revision: null }), { code: 'INVALID_PROGRAM_RESPONSE' })
   } finally { globalThis.fetch = original }
 })
 
@@ -340,7 +351,7 @@ test('editable validation reflects Bruno workout combinations, required fields a
   assert.deepEqual(validateEditableDraft(invalid, ['WORKOUT']), [])
 })
 
-test('server catalog errors follow the original row on reorder; other service errors stay visible', async () => {
+test('server field errors follow their original rows on reorder or unrelated edits and are cleared when fixed', async () => {
   const { identifyDraft } = await load('editor-identity.ts')
   const { reconcileServerIssues } = await load('editor-validation.ts')
   const { ordered, move } = await load('model.ts')
@@ -353,9 +364,16 @@ test('server catalog errors follow the original row on reorder; other service er
   ]
   const next = identifyDraft({...before, workout:{days:[{...day,exercises:ordered(move(day.exercises, 0, 1))}]}})
   const remapped = reconcileServerIssues(issues,before,next,'WORKOUT')
-  assert.deepEqual(remapped,[{...issues[0],path:'workout.days[0].exercises[1].exercise_id'},issues[2]])
+  assert.deepEqual(remapped,[{...issues[0],path:'workout.days[0].exercises[1].exercise_id'},{...issues[1],path:'workout.days[0].exercises[0].sets'},issues[2]])
   const replaced = identifyDraft({...next, workout:{days:[{...next.workout.days[0], exercises:next.workout.days[0].exercises.map((e,i)=>i===1?{...e,exercise_id:99}:e)}]}})
-  assert.deepEqual(reconcileServerIssues(remapped,next,replaced,'WORKOUT'),[issues[2]])
+  const remaining = reconcileServerIssues(remapped,next,replaced,'WORKOUT')
+  assert.deepEqual(remaining,[{...issues[1],path:'workout.days[0].exercises[0].sets'},issues[2]])
+  const fixed = identifyDraft({...replaced, workout:{days:[{...replaced.workout.days[0], exercises:replaced.workout.days[0].exercises.map((e,i)=>i===0?{...e,sets:5}:e)}]}})
+  assert.deepEqual(reconcileServerIssues(remaining,replaced,fixed,'WORKOUT'),[issues[2]])
+  const dependent = identifyDraft({...before, workout:{days:[{...day, exercises:[{...day.exercises[0],reps_min:null},day.exercises[1]]}]}})
+  const dependentIssue = {path:'workout.days[0].exercises[0].reps_max',code:'INVALID_COMBINATION'}
+  const corrected = identifyDraft({...dependent, workout:{days:[{...dependent.workout.days[0], exercises:[{...dependent.workout.days[0].exercises[0],reps_min:8},day.exercises[1]]}]}})
+  assert.deepEqual(reconcileServerIssues([dependentIssue],dependent,corrected,'WORKOUT'),[])
 })
 
 test('memory-only recovery is isolated to a workspace and must match both version and entitlements', async () => {
@@ -374,4 +392,43 @@ test('memory-only recovery is isolated to a workspace and must match both versio
   const disabled = new DraftRecoveryStore(false)
   disabled.keep(22,draft)
   assert.equal(disabled.get(22),undefined)
+})
+
+test('publish confirmation must match the saved draft’s expected service kinds and assessment revision', async () => {
+  const original = globalThis.fetch
+  const expected = { kinds: ['WORKOUT', 'SUPPLEMENT'], assessment_revision: 3 }
+  const published = { subscription_id: 22, program_revision: 2, source: 'DYNAMIC', kinds: ['SUPPLEMENT', 'WORKOUT'], assessment_revision: 3 }
+  try {
+    globalThis.fetch = async () => response(published)
+    assert.deepEqual(await api.publish('coach', 22, 1, 1, expected), published)
+    for (const invalid of [{ ...published, kinds: ['WORKOUT'] }, { ...published, assessment_revision: 2 }, { ...published, assessment_revision: null }]) {
+      globalThis.fetch = async () => response(invalid)
+      await assert.rejects(api.publish('coach', 22, 1, 1, expected), { code: 'INVALID_PROGRAM_RESPONSE' })
+    }
+  } finally { globalThis.fetch = original }
+})
+
+test('unsupported supplement default units cannot initialize an invalid draft choice', async () => {
+  const original = globalThis.fetch
+  const item = { id: 8, name_fa: 'Fixture', owner: 'GLOBAL', category: 'CREATINE' }
+  const page = { content: [{ ...item, default_unit: 'SCOOP' }], totalElements: 1, page: 0, size: 20 }
+  try {
+    globalThis.fetch = async () => response(page)
+    assert.equal((await api.catalog('coach', 'supplements', 0, { q:'', category:'' })).content[0].default_unit, 'SCOOP')
+    globalThis.fetch = async () => response({ ...page, content: [{ ...item, default_unit: 'UNSUPPORTED' }] })
+    await assert.rejects(api.catalog('coach', 'supplements', 0, { q:'', category:'' }), { code: 'INVALID_PROGRAM_RESPONSE' })
+  } finally { globalThis.fetch = original }
+})
+
+test('loading skeletons announce their operation in either language while remaining decorative', async () => {
+  const { default: ProgramLoading } = await load('ProgramLoading.tsx')
+  for (const language of ['en', 'fa']) {
+    const i18n = createInstance()
+    await i18n.init({ lng: language, fallbackLng: false, resources: { en: { translation: { dynamicProgram: dynamicProgramCopy.en } }, fa: { translation: { dynamicProgram: dynamicProgramCopy.fa } } } })
+    const html = renderToStaticMarkup(h(I18nextProvider, { i18n }, h(ProgramLoading, { label:'loadingCatalog' }, h('div', { 'aria-hidden': true }))))
+    assert.match(html, /role="status"/)
+    assert.match(html, /class="sr-only"/)
+    assert.ok(html.includes(dynamicProgramCopy[language].loadingCatalog))
+    assert.ok(html.includes('aria-hidden="true"'))
+  }
 })

@@ -11,5 +11,12 @@ export function dynamicError(error: unknown, fallback: string) {
   return error instanceof ApiError && errors[error.code] ? 'dynamicProgram.' + errors[error.code] : getUserErrorKey(error, 'dynamicProgram.' + fallback)
 }
 export function needsReload(error: unknown) {
-  return error instanceof ApiError && ['PROGRAM_DRAFT_CONFLICT', 'PROGRAM_DRAFT_CHANGED', 'PROGRAM_REVISION_CONFLICT', 'ASSESSMENT_REVISION_MISMATCH', 'PROGRAM_KIND_NOT_IN_PLAN'].includes(error.code)
+  return error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404 ||
+    ['PROGRAM_DRAFT_CONFLICT', 'PROGRAM_DRAFT_CHANGED', 'PROGRAM_REVISION_CONFLICT', 'ASSESSMENT_REVISION_MISMATCH', 'PROGRAM_KIND_NOT_IN_PLAN', 'SUBSCRIPTION_NOT_ACTIVE', 'PROGRAM_DRAFT_NOT_FOUND'].includes(error.code))
+}
+
+/** A failed/invalid response does not prove that the server rejected the write.
+ * Never repeat a possibly committed save or publish without reading the server. */
+export function writeOutcomeUncertain(error: unknown) {
+  return !(error instanceof ApiError) || error.status >= 500 || error.code === 'INVALID_PROGRAM_RESPONSE'
 }

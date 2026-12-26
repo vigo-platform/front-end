@@ -29,6 +29,6 @@
 .dp-field label{font-size:12px;line-height:1.55}
 .dp-field small{font-size:11px;line-height:1.6}
 .dp-issue-link{text-align:start;color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;line-height:1.7}
-.dp-issue-link:focus-visible,.dp-editor [data-issue-path]:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.dp-issue-link:focus-visible,.dp-error-summary:focus-visible,.dp-result-notice:focus-visible,.dp-editor [data-issue-path]:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .dp-catalog-issue{border-color:var(--danger-border)}
 .dp-fieldset :is(input,textarea,select):disabled{opacity:1;color:var(--foreground-secondary);cursor:default}

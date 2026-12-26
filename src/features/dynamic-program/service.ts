@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from '../../shared/api/client'
-import { catalogItem, distinctKinds, draftDocument, draftSummary, integer, revisionItem, serviceDeliveries, snapshot, sourceCheck } from './response-validation'
-import type { AthleteProgram, CatalogKind, CatalogPage, DraftSaved, DraftView, ProgramOverview, PublishResult, RevisionDetail, RevisionList, SaveDraftRequest } from './types'
+import { sameProgramKinds, supplementUnits } from './model'
+import { catalogItem, distinctKinds, draftDocument, draftSummary, integer, latestDeliveryMatches, revisionItem, serviceDeliveries, snapshot, sourceCheck } from './response-validation'
+import type { AthleteProgram, CatalogKind, CatalogPage, DraftSaved, DraftView, ProgramOverview, ProgramKind, PublishResult, RevisionDetail, RevisionList, SaveDraftRequest } from './types'
 
 const coachPath = (id: number) => `/api/v1/coaches/me/subscriptions/${encodeURIComponent(id)}/program`
 const auth = (token: string, signal?: AbortSignal) => ({ cache: 'no-store' as const, headers: { Authorization: `Bearer ${token}` }, signal })
@@ -37,9 +38,10 @@ export const dynamicProgramService = {
         (result.data.assessment_revision ?? null) !== (body.assessment_revision ?? null)) invalid()
     return { ...subscription(result.data, id), assessment_revision: result.data.assessment_revision ?? null }
   },
-  async publish(token: string, id: number, expected_revision: number, draft_version: number) {
+  async publish(token: string, id: number, expected_revision: number, draft_version: number, expected: { kinds: ProgramKind[]; assessment_revision: number | null }) {
     const result = await apiRequest<PublishResult>(coachPath(id) + '/publish', { ...auth(token), method: 'POST', body: { expected_revision, draft_version } })
-    if (!result?.success || result.data?.source !== 'DYNAMIC' || result.data.program_revision !== expected_revision + 1 || !distinctKinds(result.data.kinds) || !result.data.kinds.length) invalid()
+    if (!result?.success || result.data?.source !== 'DYNAMIC' || result.data.program_revision !== expected_revision + 1 || !distinctKinds(result.data.kinds) || !result.data.kinds.length ||
+        !sameProgramKinds(result.data.kinds, expected.kinds) || (result.data.assessment_revision ?? null) !== expected.assessment_revision) invalid()
     return subscription(result.data, id)
   },
   async revisions(token: string, id: number, signal?: AbortSignal) {
@@ -55,7 +57,7 @@ export const dynamicProgramService = {
   async athlete(token: string, id: number, signal?: AbortSignal) {
     const data = subscription(await read<AthleteProgram>(`/api/v1/users/me/subscriptions/${encodeURIComponent(id)}/program`, token, signal), id)
     if (!integer(data.program_revision, 1) || !sourceCheck(data.source) || !serviceDeliveries(data.deliveries, data.program_revision, true) ||
-        !data.deliveries.length || (data.source === 'DYNAMIC' ? !snapshot(data.content, data.kinds) :
+        !latestDeliveryMatches(data.deliveries, data.program_revision, data.source, data.kinds) || (data.source === 'DYNAMIC' ? !snapshot(data.content, data.kinds) :
           data.content != null || !Array.isArray(data.kinds) || data.kinds.length !== 0)) invalid()
     return data
   },
@@ -65,7 +67,7 @@ export const dynamicProgramService = {
     if (filters.category) query.set('category', filters.category)
     if (kind === 'exercises' && filters.equipment_level) query.set('equipment_level', filters.equipment_level)
     const data = await read<CatalogPage>(`/api/v1/program-catalog/${kind}?${query}`, token, signal)
-    if (!Array.isArray(data.content) || !data.content.every(catalogItem) || new Set(data.content.map(item => item.id)).size !== data.content.length || !integer(data.totalElements) || !integer(data.page) || !integer(data.size, 1) ||
+    if (!Array.isArray(data.content) || !data.content.every(item => catalogItem(item) && (kind !== 'supplements' || item.default_unit == null || supplementUnits.includes(item.default_unit))) || new Set(data.content.map(item => item.id)).size !== data.content.length || !integer(data.totalElements) || !integer(data.page) || !integer(data.size, 1) ||
         data.content.length > data.size || (data.page !== page && data.page !== Math.max(0, Math.ceil(data.totalElements / data.size) - 1))) invalid()
     return { ...data, totalPages: Math.ceil(data.totalElements / data.size) }
   },

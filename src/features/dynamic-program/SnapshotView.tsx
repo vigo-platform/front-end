@@ -93,12 +93,12 @@ export function SnapshotView({ snapshot }: { snapshot: ProgramSnapshot }) {
     {snapshot.supplement && <div className="vg-stack"><h3 className="font-bold">{t('dynamicProgram.SUPPLEMENT')}</h3><SnapshotSupplementView section={snapshot.supplement}/></div>}
   </div>
 }
-export function PublishedSectionDisclosure({ kind, section }: { kind: string; section: SnapshotSection }) {
+export function PublishedSectionDisclosure({ kind, section, descriptionId }: { kind: string; section: SnapshotSection; descriptionId?: string }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const id = useId()
   return <div className="min-w-0 w-full">
-    <Button variant="outline" aria-expanded={open} aria-controls={id} onClick={() => setOpen(v => !v)}>{t(open ? 'dynamicProgram.hide' : 'dynamicProgram.show')}</Button>
+    <Button variant="outline" aria-expanded={open} aria-controls={id} aria-describedby={descriptionId} onClick={() => setOpen(v => !v)}>{t(open ? 'dynamicProgram.hide' : 'dynamicProgram.show')}</Button>
     <AnimatedDisclosure open={open} id={id}><div className="mt-4"><SnapshotSectionView kind={kind} section={section}/></div></AnimatedDisclosure>
   </div>
 }
