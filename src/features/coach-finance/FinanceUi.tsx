@@ -51,7 +51,9 @@ export function State({ loading, error, retry, empty, children }: { loading?: bo
   const group = useContext(FinanceErrorContext)
   const id = useId()
   const retryRef = useRef(retry)
-  retryRef.current = retry
+  useEffect(() => {
+    retryRef.current = retry
+  }, [retry])
   const report = group?.report
   useEffect(() => {
     report?.(id, error ? { error, retry: () => retryRef.current?.() } : null)
