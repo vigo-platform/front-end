@@ -3,7 +3,7 @@ import { programLabel } from '../utils/program'
 import CoachOverview from '../components/CoachOverview'
 import PlanEditor from '../components/PlanEditor'
 import SubscriptionsPage from '../components/SubscriptionsPage'
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LoadingButton, DashboardStatsSkeleton } from '../../../shared/components/feedback'
@@ -33,11 +33,13 @@ import type { NotificationItem } from '../../notifications/types/notification.ty
 import CoachAthleteManager, { type View as AthleteView } from '../../athlete-management/CoachAthleteManager'
 import { createAthleteApi } from '../../athlete-management/api'
 import { makeDemoApi } from '../../athlete-management/demo'
+const CoachFinancePage = lazy(() => import('../../coach-finance/CoachFinancePage'))
+import { financeEnabled } from '../../coach-finance/config'
 import './coach-workspace.css'
 
-type Page = 'athletes' | 'dashboard' | 'profile' | 'plans' | 'create-plan' | 'subscriptions' | 'assessment' | 'delivery' | 'files' | 'notifications' | 'settings'
+type Page = 'finance' | 'athletes' | 'dashboard' | 'profile' | 'plans' | 'create-plan' | 'subscriptions' | 'assessment' | 'delivery' | 'files' | 'notifications' | 'settings'
 type UserProfile = { userId?: number; displayName?: string; email?: string; phone?: string; birthDate?: string; gender?: string; avatarUrl?: string; role?: string; status?: string }
-const pagePaths: Record<Page, string> = { athletes: '/coach/athletes', dashboard: '/coach', profile: '/coach/profile', plans: '/coach/plans', 'create-plan': '/coach/plans/new', assessment: '/coach/subscriptions', subscriptions: '/coach/subscriptions', delivery: '/coach/delivery', files: '/coach/files', notifications: '/coach/notifications', settings: '/coach/settings' }
+const pagePaths: Record<Page, string> = { finance: '/coach/finance', athletes: '/coach/athletes', dashboard: '/coach', profile: '/coach/profile', plans: '/coach/plans', 'create-plan': '/coach/plans/new', assessment: '/coach/subscriptions', subscriptions: '/coach/subscriptions', delivery: '/coach/delivery', files: '/coach/files', notifications: '/coach/notifications', settings: '/coach/settings' }
 const previewPlans: ManagedCoachPlan[] = [
   { planId: 10, coachId: 123, title: 'فیتنس حرفه‌ای', summary: 'برنامه کامل تمرین و تغذیه', description: 'مناسب ورزشکارانی که به‌دنبال تغییر جدی و پایدار هستند.', price: 1500000, compareAtPrice: null, currency: 'IRR', durationDays: 30, firstDeliveryDays: 3, includes: ['WORKOUT', 'NUTRITION', 'CHAT_SUPPORT'], features: [], featureIds: [], fieldValues: [], status: 'ACTIVE', isActive: true, isArchived: false, isRecommended: true, createdAt: '2026-01-10', updatedAt: '2026-01-10' },
   { planId: 11, coachId: 123, title: 'شروع قدرتمند', summary: 'مسیر اصولی برای شروع تمرین', description: 'برنامه تمرینی شخصی‌سازی شده همراه با پشتیبانی.', price: 890000, compareAtPrice: null, currency: 'IRR', durationDays: 30, firstDeliveryDays: 2, includes: ['WORKOUT', 'CHAT_SUPPORT'], features: [], featureIds: [], fieldValues: [], status: 'ACTIVE', isActive: true, isArchived: false, isRecommended: false, createdAt: '2026-01-12', updatedAt: '2026-01-12' },
@@ -57,9 +59,10 @@ const previewNotes: NotificationItem[] = [
   { id: '2', title: 'برنامه تحویل داده شد', body: 'نسخه دوم برنامه مهسا کریمی با موفقیت ثبت شد.', created_at: '2026-12-03T08:30:00Z', read_at: '2026-12-03T09:00:00Z' },
   { id: '3', title: 'اشتراک جدید', body: 'نسترن محمدی به پلن شروع قدرتمند پیوست.', created_at: '2026-12-02T15:20:00Z', read_at: null },
 ]
-const pageNames: Record<Page, string> = { athletes: 'athleteManagement:athletes', dashboard: 'coachWorkspace.pageNames.dashboard', profile: 'coachWorkspace.pageNames.profile', plans: 'coachWorkspace.pageNames.plans', 'create-plan': 'coachWorkspace.pageNames.createPlan', assessment: 'assessment.title', subscriptions: 'coachWorkspace.pageNames.subscriptions', delivery: 'coachWorkspace.pageNames.delivery', files: 'coachWorkspace.pageNames.files', notifications: 'coachWorkspace.pageNames.notifications', settings: 'coachWorkspace.pageNames.settings' }
-const descriptions: Record<Page, string> = { athletes: 'athleteManagement:subtitle', dashboard: 'coachWorkspace.descriptions.dashboard', profile: 'coachWorkspace.descriptions.profile', plans: 'coachWorkspace.descriptions.plans', 'create-plan': 'coachWorkspace.descriptions.createPlan', assessment: 'assessment.coachOnly', subscriptions: 'coachWorkspace.descriptions.subscriptions', delivery: 'coachWorkspace.descriptions.delivery', files: 'coachWorkspace.descriptions.files', notifications: 'coachWorkspace.descriptions.notifications', settings: 'coachWorkspace.descriptions.settings' }
+const pageNames: Record<Page, string> = { finance: 'coachFinance.title', athletes: 'athleteManagement:athletes', dashboard: 'coachWorkspace.pageNames.dashboard', profile: 'coachWorkspace.pageNames.profile', plans: 'coachWorkspace.pageNames.plans', 'create-plan': 'coachWorkspace.pageNames.createPlan', assessment: 'assessment.title', subscriptions: 'coachWorkspace.pageNames.subscriptions', delivery: 'coachWorkspace.pageNames.delivery', files: 'coachWorkspace.pageNames.files', notifications: 'coachWorkspace.pageNames.notifications', settings: 'coachWorkspace.pageNames.settings' }
+const descriptions: Record<Page, string> = { finance: 'coachFinance.description', athletes: 'athleteManagement:subtitle', dashboard: 'coachWorkspace.descriptions.dashboard', profile: 'coachWorkspace.descriptions.profile', plans: 'coachWorkspace.descriptions.plans', 'create-plan': 'coachWorkspace.descriptions.createPlan', assessment: 'assessment.coachOnly', subscriptions: 'coachWorkspace.descriptions.subscriptions', delivery: 'coachWorkspace.descriptions.delivery', files: 'coachWorkspace.descriptions.files', notifications: 'coachWorkspace.descriptions.notifications', settings: 'coachWorkspace.descriptions.settings' }
 const iconPaths: Record<string, ReactNode> = {
+  finance: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/></>,
   back: <path d="m14 7-5 5 5 5M9 12h11"/>,
   more: <><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></>,
   star: <path d="m12 3 2.8 5.7 6.3.9-4.55 4.44 1.07 6.26L12 17.36 6.38 20.3l1.07-6.26L2.9 9.6l6.3-.9Z"/>,
@@ -98,6 +101,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const navigate = useNavigate()
   const preview = Boolean(isPreview || previewContext)
   const page = pageFromPath(location.pathname)
+  const showFinance = financeEnabled && !preview
   const [demoAthletes] = useState(makeDemoApi)
   const athleteApi = useMemo(() => preview ? demoAthletes : createAthleteApi(apiRequest, accessToken ?? undefined), [preview, demoAthletes, accessToken])
   const athleteQuery = new URLSearchParams(location.search).get('view')
@@ -147,6 +151,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const archived = page === 'plans' && params.get('view') === 'archived'
   const selectedSubscription = Number(params.get('subscriptionId'))
   const isProgramDetail = page==='delivery' && params.has('subscriptionId')
+  const financeRosterId = Number(params.get('athleteId'))
   const rosterId = page === 'subscriptions' ? Number(params.get('athleteId')) || undefined : undefined
   const viewKey = page + '-' + (rosterId ?? '')
   const loading = !preview && viewKey !== loadedView
@@ -314,6 +319,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           <Nav active={page === 'athletes'} icon="users" label={t('athleteManagement:athletes')} onClick={() => go('athletes')}/>
           <Nav active={page === 'plans' || page === 'create-plan'} icon="plans" label={t('coachWorkspace.pageNames.plans')} onClick={() => go('plans')}/>
           <Nav active={page === 'subscriptions' || page === 'assessment'} icon="file" label={t('coachWorkspace.pageNames.subscriptions')} onClick={() => go('subscriptions')}/>
+          {showFinance && <Nav active={page === 'finance'} icon="finance" label={t('coachFinance.title')} onClick={() => go('finance')}/>}
           <Nav active={page === 'delivery'} icon="upload" label={t('coachWorkspace.pageNames.delivery')} onClick={() => go('delivery')}/>
           <Nav active={page === 'files'} icon="folder" label={t('coachWorkspace.pageNames.files')} onClick={() => go('files')}/>
           <Nav active={page === 'notifications'} icon="bell" label={t('coachWorkspace.pageNames.notifications')} count={unread} onClick={() => go('notifications')}/>
@@ -335,7 +341,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           {page !== 'dashboard' && page !== 'athletes' && page !== 'assessment' && !(page==='subscriptions'&&rosterId) && !isProgramDetail && <div className="cw-page-heading"><div><p>{t('coachWorkspace.copy.coach_workspace')}</p><h1>{page==='create-plan' && editId ? t('coachWorkspace.copy.edit_plan') : t(pageNames[page])}</h1><span>{t(descriptions[page])}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { go('create-plan') }}>{t('coachWorkspace.copy.create_a_new_plan')}</Button>}</div>}
           {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(t('coachWorkspace.copy.backSubscriptions')):deliveryReturnTo.startsWith(`${basePath}/files`)?(t('coachWorkspace.copy.backFiles')):deliveryReturnTo===basePath?(t('coachWorkspace.copy.backDashboard')):(t('coachWorkspace.copy.backPrograms'))}</button><div><h1>{selected?.program_revision ? t('coachWorkspace.copy.latestProgram') : t('coachWorkspace.copy.athleteProgram')}</h1>{selected&&<p>{selected.athlete_display_name} · {selected.plan_title}</p>}</div></div>}
           {page !== 'assessment' && error && <p className="cw-alert" role="alert">{getUserErrorMessage(error.cause, t, error.key)}</p>}{page !== 'assessment' && notice && <button className="cw-notice" onClick={() => setNotice('')}>{t(notice)} ×</button>}
-          {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onViewChange={view => navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`, { replace: true })}/> : loading ? <DashboardStatsSkeleton count={4}/> : <>
+          {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onOpenFinance={showFinance ? id => go('finance','?athleteId='+id) : undefined} onViewChange={view => navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`, { replace: true })}/> : page === 'finance' ? (showFinance ? <Suspense fallback={<DashboardStatsSkeleton count={4}/> }><CoachFinancePage key={accessToken ?? ''} token={accessToken ?? ''} roster={athleteApi} rosterId={Number.isSafeInteger(financeRosterId) && financeRosterId > 0 ? financeRosterId : undefined} back={() => go('athletes')}/></Suspense> : <p>{t('coachFinance.unavailable')}</p>) : loading ? <DashboardStatsSkeleton count={4}/> : <>
             {page === 'dashboard' && <CoachOverview name={firstName} items={activeSubs} go={go} open={openDelivery} roster={openRoster}/>}
             {page === 'profile' && <ProfilePage key={`${account.displayName ?? ''}:${profile?.headline ?? ''}:${profile?.bio ?? ''}:${account.birthDate ?? ''}:${account.gender ?? ''}`} profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); if (nextAccount && user && typeof updateUser === 'function') { updateUser({ ...user, display_name: nextAccount.displayName ?? user.display_name, birth_date: nextAccount.birthDate || null, gender: (nextAccount.gender as 'MALE' | 'FEMALE' | 'OTHER' | null | undefined) ?? user.gender, avatar_url: nextAccount.avatarUrl ?? user.avatar_url }) } setNotice('coachWorkspace.copy.profile_saved') }}/>}
             {page === 'plans' && <PlansPage onGuide={id=>go('files','?planId='+id)} archived={archived} plans={plans} onTabChange={next => { if (next !== archived) go('plans', next ? '?view=archived' : '') }} onArchive={archivePlan} onRecommend={chooseRecommendation} onRemoveRecommendation={removeRecommendation} onReloadRecommendations={reloadPlanRecommendations} onEdit={p => { go('create-plan','?edit='+p.planId) }} go={go}/>}
@@ -362,6 +368,7 @@ function pageFromPath(path: string): Page {
   path = path.replace(/\/+$/, '')
   if (/\/subscriptions\/[^/]+\/assessment$/.test(path)) return 'assessment'
   if (path.endsWith('/athletes')) return 'athletes'
+  if (path.endsWith('/finance')) return 'finance'
   if (path.endsWith('/profile')) return 'profile'
   if (path.endsWith('/plans/new')) return 'create-plan'
   if (path.endsWith('/plans')) return 'plans'

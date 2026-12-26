@@ -1,3 +1,4 @@
+import { financeCopy } from './features/coach-finance/copy'
 import { coachUiResources } from './locales/coach-ui'
 import { sharedUiResources } from './locales/shared-ui'
 import { adminResources } from './locales/admin'
@@ -16,6 +17,7 @@ const resources = {
     "translation": {
       ...adminResources.en,
       coachUi: coachUiResources.en,
+      coachFinance: financeCopy.en,
       sharedUi: sharedUiResources.en,
       publicCoaches: {
         tryAgain: 'Try again',
@@ -1320,6 +1322,7 @@ const resources = {
     "translation": {
       ...adminResources.fa,
       coachUi: coachUiResources.fa,
+      coachFinance: financeCopy.fa,
       sharedUi: sharedUiResources.fa,
       publicCoaches: {
         tryAgain: 'تلاش دوباره',

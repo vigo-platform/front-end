@@ -136,6 +136,10 @@ export default function JalaliDatePicker({
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    setPortalTarget(rootRef.current?.closest('dialog') ?? document.body)
+  }, [])
 
   const viewParts = calendarParts(view, system)
   const monthStart = calendarMonthStart(view, system)
@@ -306,7 +310,7 @@ export default function JalaliDatePicker({
   const prevDirection = persian ? 'right' : 'left'
   const nextDirection = persian ? 'left' : 'right'
 
-  const popover = open && typeof document !== 'undefined' ? createPortal(
+  const popover = open && portalTarget ? createPortal(
     <div
       ref={popoverRef}
       className={`jdp-popover${persian ? ' is-rtl' : ''}`}
@@ -438,7 +442,7 @@ export default function JalaliDatePicker({
         </div>
       </div>
     </div>,
-    document.body,
+    portalTarget,
   ) : null
 
   return (
