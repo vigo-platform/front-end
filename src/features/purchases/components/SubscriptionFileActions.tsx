@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/context/auth-context'
 import PrivateFileAction from '../../storage/components/PrivateFileAction'
+import AthleteProgramActions from '../../dynamic-program/AthleteProgramActions'
+import { dynamicProgramEnabled } from '../../dynamic-program/config'
 import { subscriptionFilesService } from '../../storage/services/subscription-files.service'
 import { programLabel } from '../../coaches/utils/program'
 import type { Subscription } from '../types/purchase.types'
@@ -11,7 +13,7 @@ import { isCurrentSubscription, phaseDescription, publishedProgramServices, subs
 type FileAccess = Pick<Subscription,'status'|'planId'|'subscriptionId'|'endsAt'> & Partial<Subscription>
 const serviceLabel = (service: string, t: TFunction) => service === 'WORKOUT' ? t('athleteSubscriptions.workoutProgram') : service === 'NUTRITION' ? t('athleteSubscriptions.nutritionProgram') : service === 'SUPPLEMENT' ? t('athleteSubscriptions.supplementProgram') : programLabel(service,t)
 
-export default function SubscriptionFileActions({ subscription: sub, detailed = false, showAssessment = true }: { subscription: FileAccess; detailed?: boolean; showAssessment?: boolean }) {
+export default function SubscriptionFileActions({ subscription: sub, detailed = false, showAssessment = true, inlineProgram = false }: { subscription: FileAccess; detailed?: boolean; showAssessment?: boolean; inlineProgram?: boolean }) {
   const { accessToken, isPreview } = useAuth()
   const { t } = useTranslation()
   const phase = subscriptionPhase(sub)
@@ -26,6 +28,11 @@ export default function SubscriptionFileActions({ subscription: sub, detailed = 
   const sharedDownload = <PrivateFileAction label={detailed ? t('athleteSubscriptions.getDocument') : t('athleteSubscriptions.sharedGuide')} preview={isPreview}
     request={() => subscriptionFilesService.getPlanDownload(accessToken!, sub.planId)} />
   const assessmentLink = assessment && <Link to={subscriptionPath(sub.subscriptionId) + '/assessment'} className="inline-flex rounded-xl bg-brand px-4 py-3 text-xs font-bold text-on-brand">{t('athleteSubscriptions.completeAssessment')}</Link>
+  // Bruno 70 is authoritative for each service, not the subscription's latest revision source.
+  if (dynamicProgramEnabled && !isPreview && accessToken && ['preparing', 'delivered'].includes(phase)) {
+    const programs = <AthleteProgramActions key={`${accessToken}:${sub.subscriptionId}:${sub.programRevision ?? 0}`} token={accessToken} subscriptionId={sub.subscriptionId} revision={sub.programRevision} requiredServices={sub.requiredServices} phase={phase} detailed={detailed} inlineProgram={inlineProgram}/>
+    return detailed ? <div className="space-y-4">{programs}{shared && <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-default p-4"><div><h3 className="font-bold text-fg">{t('athleteSubscriptions.sharedGuide')}</h3><p className="mt-1 text-xs text-fg-muted">{t('athleteSubscriptions.sharedGuideHint')}</p></div>{sharedDownload}</article>}</div> : <div className="flex flex-wrap items-center gap-2">{programs}{shared && sharedDownload}</div>
+  }
   if (detailed) return <div className="space-y-4">
     {!services.length && <div className="rounded-2xl bg-surface-muted p-4 text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t)} {assessmentLink}</div>}
     <div className="grid gap-3 sm:grid-cols-2">

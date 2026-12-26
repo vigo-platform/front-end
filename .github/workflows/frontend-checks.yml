@@ -19,3 +19,29 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+
+  dynamic-program-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        enabled: ['true', 'false']
+    name: Dynamic program browser (enabled=${{ matrix.enabled }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: bash tests/e2e/run-dynamic-program-smoke.sh "${{ matrix.enabled }}"
+      - name: Build with selected feature flag
+        env:
+          VITE_DYNAMIC_PROGRAM_ENABLED: ${{ matrix.enabled }}
+        run: npm run build

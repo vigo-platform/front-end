@@ -102,6 +102,8 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          build-args: |
+            VITE_DYNAMIC_PROGRAM_ENABLED=${{ vars.VITE_DYNAMIC_PROGRAM_ENABLED || 'false' }}
           tags: ${{ steps.resolve_tag.outputs.docker_tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

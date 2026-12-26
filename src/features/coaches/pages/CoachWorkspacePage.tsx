@@ -19,6 +19,7 @@ import { coachService } from '../services/coach.service'
 import { planService } from '../services/plan.service'
 import { coachSubscriptionService } from '../services/subscription.service'
 import CoachProgramDelivery from '../components/CoachProgramDelivery'
+import { DraftRecoveryStore } from '../../dynamic-program/draft-recovery'
 import { isLiveSubscription } from '../utils/subscription-access'
 import DeliveryQueue from '../components/DeliveryQueue'
 import { planDiscount } from '../../../shared/utils/money'
@@ -157,12 +158,25 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const loading = !preview && viewKey !== loadedView
   const needsTerms = ['delivery', 'subscriptions','files'].includes(page)
   const needsPlans = (needsTerms && page !== 'delivery') || ['plans','create-plan'].includes(page)
+  const draftRecovery = useMemo(() => new DraftRecoveryStore(!!accessToken && !preview), [accessToken, preview])
   const [deliveryBusy, setDeliveryBusy] = useState(false)
+  const [deliveryDirty, setDeliveryDirty] = useState(false)
+  const canLeaveDelivery = () => {
+    if (deliveryBusy || deliveryDirty && !window.confirm(t('dynamicProgram.leave'))) return false
+    if (deliveryDirty) draftRecovery.discard(selectedSubscription)
+    return true
+  }
+  useEffect(()=>{
+    if(!deliveryDirty && !deliveryBusy) return
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
+    window.addEventListener('beforeunload',warn)
+    return ()=>window.removeEventListener('beforeunload',warn)
+  },[deliveryDirty,deliveryBusy])
   const editId = Number(params.get('edit'))
   const editingPlan = plans.find(p=>p.planId===editId) ?? null
   const [notice, setNotice] = useState('')
   const basePath = location.pathname.startsWith('/_preview/coach') ? '/_preview/coach' : '/coach'
-  const go = (next: Page, query = '') => { setNotice(''); navigate(pagePaths[next].replace('/coach', basePath) + query); setDrawer(false) }
+  const go = (next: Page, query = '') => { if(!canLeaveDelivery()) return; setDeliveryDirty(false); setNotice(''); navigate(pagePaths[next].replace('/coach', basePath) + query); setDrawer(false) }
   const getProgramReturn = (value:string|null) => {
     if(!value||value.includes('\\')||value.includes('#')) return `${basePath}/delivery`
     const [path,query='']=value.split('?')
@@ -238,7 +252,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     const query=new URLSearchParams({subscriptionId:String(id),returnTo})
     go('delivery','?'+query.toString())
   }
-  const closeDelivery = () => {if(!deliveryBusy){setNotice('');navigate(deliveryReturnTo,{replace:true})}}
+  const closeDelivery = () => {if(canLeaveDelivery()){setDeliveryDirty(false);setNotice('');navigate(deliveryReturnTo,{replace:true})}}
   const openRoster = (id: number) => go('subscriptions','?athleteId='+id)
   const updateTerm = useCallback((term:CoachSubscription) => setSubscriptions(old=>[term,...old.filter(s=>s.subscription_id!==term.subscription_id)]), [])
   const updatePreviewSharedFile = (planId:number, attached:boolean) => {
@@ -300,11 +314,14 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const markAllRead = async () => { const unreadItems = notifications.filter(n => !n.read_at); if (!preview && accessToken) await Promise.allSettled(unreadItems.map(n => notificationService.markAsRead(accessToken, n.id))); setNotifications(old => old.map(n => ({ ...n, read_at: n.read_at || new Date().toISOString() }))); setUnread(0) }
 
   const handleSignOut = async () => {
+    if(!canLeaveDelivery()) return
+    setDeliveryDirty(false)
     if (preview) {
       navigate(basePath, { replace: true })
       setDrawer(false)
       return
     }
+    draftRecovery.clear()
     await signOut()
     navigate('/login', { replace: true })
   }
@@ -323,7 +340,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           <Nav active={page === 'delivery'} icon="upload" label={t('coachWorkspace.pageNames.delivery')} onClick={() => go('delivery')}/>
           <Nav active={page === 'files'} icon="folder" label={t('coachWorkspace.pageNames.files')} onClick={() => go('files')}/>
           <Nav active={page === 'notifications'} icon="bell" label={t('coachWorkspace.pageNames.notifications')} count={unread} onClick={() => go('notifications')}/>
-          <Nav active={false} icon="globe" label={t('coachWorkspace.copy.website')} onClick={() => navigate('/')}/>
+          <Nav active={false} icon="globe" label={t('coachWorkspace.copy.website')} onClick={() => {if(canLeaveDelivery()){setDeliveryDirty(false);navigate('/')}}}/>
           <small className="cw-nav-account">{t('coachWorkspace.copy.account')}</small>
           <Nav active={page === 'profile'} icon="user" label={t('coachWorkspace.pageNames.profile')} onClick={() => go('profile')}/>
           <Nav active={page === 'settings'} icon="settings" label={t('coachWorkspace.pageNames.settings')} onClick={() => go('settings')}/>
@@ -351,7 +368,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
                 onCancel={()=>go('plans')}/>)}
             {page === 'subscriptions' && <SubscriptionsPage key={rosterId} rosterId={rosterId} api={athleteApi} plans={activePlans} items={subscriptions} previewSharedFiles={previewSharedFiles} onSelect={openDelivery} onChange={updateTerm} go={go}/>}
             {page === 'delivery' && (isProgramDetail ? <div key={selectedSubscription} className="vg-program-detail-page vg-page-enter">
- {selected ? <CoachProgramDelivery key={selected.subscription_id} item={selected} token={accessToken ?? ''} preview={preview} previewCatalog={previewCatalogs[selected.subscription_id]} onPreviewCatalogChange={(id,catalog)=>setPreviewCatalogs(old=>({...old,[id]:catalog}))} onBusyChange={setDeliveryBusy} onChange={updateTerm}/> : <Card className="cw-empty"><h2>{t('coachWorkspace.copy.programNotFound')}</h2><p>{t('coachWorkspace.copy.selectedSubscriptionUnavailable')}</p><Button onClick={closeDelivery}>{t('coachWorkspace.copy.back')}</Button></Card>}
+ {selected ? <CoachProgramDelivery key={JSON.stringify([accessToken,selected.subscription_id])} item={selected} token={accessToken ?? ''} preview={preview} draftRecovery={draftRecovery} previewCatalog={previewCatalogs[selected.subscription_id]} onPreviewCatalogChange={(id,catalog)=>setPreviewCatalogs(old=>({...old,[id]:catalog}))} onBusyChange={setDeliveryBusy} onDirtyChange={setDeliveryDirty} onChange={updateTerm}/> : <Card className="cw-empty"><h2>{t('coachWorkspace.copy.programNotFound')}</h2><p>{t('coachWorkspace.copy.selectedSubscriptionUnavailable')}</p><Button onClick={closeDelivery}>{t('coachWorkspace.copy.back')}</Button></Card>}
             </div> : <DeliveryQueue items={subscriptions} disabled={deliveryBusy} onSelect={openDelivery}/>)}
             {page === 'files' && <CoachFileHub key={params.get('planId')} initialPlanId={Number(params.get('planId'))} items={activeSubs} plans={plans} profile={profile} token={accessToken} preview={preview} previewSharedFiles={previewSharedFiles} onSharedFileChange={updatePreviewSharedFile} onSelect={openDelivery} onProfileChange={setProfile}/>}
             {page === 'notifications' && <NotificationsPage items={notifications} onRead={markRead} onAllRead={markAllRead}/>}
