@@ -19,7 +19,7 @@ export const dynamicProgramCopy = {
     remove: 'Remove', moveUp: 'Move up', moveDown: 'Move down', removeRest: 'Changing this to a rest day removes the exercises. Continue?',
     catalog: 'Search catalog', search: 'Search by name', category: 'Category', equipment: 'Equipment', all: 'All', own: 'Your catalog', global: 'Vigo catalog',
     add: 'Add', custom: 'Add custom item', customLabel: 'Custom item', noResults: 'No matching items.', close: 'Close', serving: 'Serving',
-    kcal: 'kcal', protein: 'Protein (g)', carbs: 'Carbs (g)', fat: 'Fat (g)', unknown: '{{number}} items have unknown nutrition values', knownTotals: 'Known totals',
+    kcal: 'kcal', protein: 'Protein (g)', carbs: 'Carbs (g)', fat: 'Fat (g)', unknown: 'Items with unknown nutrition values: {{number}}', knownTotals: 'Known totals',
     summary: 'Saved draft summary', trainingDays: 'Training days', restDays: 'Rest days', exercises: 'Exercises', totalSets: 'Total sets', meals: 'Meals', days: 'Days', items: 'Items', dailyAverage: 'Daily average (known values)',
     show: 'View program', hide: 'Hide program', noHistory: 'No published revisions yet.', viewRevision: 'View revision', download: 'Get file',
     loadError: 'Could not load the program.', saveError: 'Could not save your draft.', publishError: 'Could not publish the draft.', catalogError: 'Could not load the catalog.',

@@ -1,4 +1,5 @@
 import type { DraftDocument, ProgramKind } from './types'
+import { sameProgramKinds } from './model'
 
 export interface RecoverableDraft {
   draftVersion: number
@@ -21,6 +22,5 @@ export class DraftRecoveryStore {
 }
 
 export function recoveryMatches(candidate: RecoverableDraft, draftVersion: number, allowed: ProgramKind[]) {
-  return candidate.draftVersion === draftVersion && candidate.allowed.length === allowed.length &&
-    candidate.allowed.every(kind => allowed.includes(kind))
+  return candidate.draftVersion === draftVersion && sameProgramKinds(candidate.allowed, allowed)
 }

@@ -6,7 +6,7 @@ import { Skeleton } from '../../shared/components/feedback'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { dynamicProgramService as api } from './service'
 import { dynamicError, needsReload } from './errors'
-import { assessmentForDraft, canPublishDraft, emptyDraft, publishableKinds, savePayload, sectionKey, validationIssues } from './model'
+import { assessmentForDraft, canPublishDraft, draftMatchesOverview, emptyDraft, programNumber, publishableKinds, sameProgramKinds, savePayload, sectionKey, validationIssues } from './model'
 import { IssueContext } from './issue-context'
 import { identifyDraft } from './editor-identity'
 import { issueKind, issueLocation, mergeIssues, reconcileServerIssues, validateEditableDraft } from './editor-validation'
@@ -55,8 +55,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
       if (controller.signal.aborted) return
       setModel({ overview, draft }); setRecoveryCandidate(recovery?.get(subscriptionId)); setContent(identifyDraft(draft.content ?? emptyDraft())); setAssessment(draft.draft_version === 0 ? assessmentForDraft(overview, null) : draft.assessment_revision)
       setSelected(old => old && draft.allowed_kinds.includes(old) ? old : draft.allowed_kinds[0])
-      const consistent = overview.draft.draft_version === draft.draft_version &&
-        overview.allowed_kinds.length === draft.allowed_kinds.length && draft.allowed_kinds.every(kind => overview.allowed_kinds.includes(kind))
+      const consistent = draftMatchesOverview(draft, overview)
       setStale(!consistent); setError(consistent ? '' : 'dynamicProgram.conflict'); setServerIssues([]); setValidated(false); setSummary(undefined)
     }).catch(e => { if (!controller.signal.aborted) setError(dynamicError(e, 'loadError')) })
     return () => controller.abort()
@@ -133,9 +132,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
     try {
       const [overview, draft] = await Promise.all([api.overview(token, subscriptionId), api.draft(token, subscriptionId)])
       if (!mounted.current) return
-      const sameDraft = draft.draft_version === version && overview.draft.draft_version === version &&
-        draft.allowed_kinds.length === allowed.length && draft.allowed_kinds.every(kind => allowed.includes(kind)) &&
-        overview.allowed_kinds.length === allowed.length && overview.allowed_kinds.every(kind => allowed.includes(kind))
+      const sameDraft = draftMatchesOverview(draft, overview) && draft.draft_version === version && sameProgramKinds(draft.allowed_kinds, allowed)
       if (!sameDraft) { setStale(true); setError('dynamicProgram.conflict'); return }
       // Never replace edits or change the linked evaluation automatically.
       setModel({ overview, draft }); setStale(false)
@@ -155,9 +152,11 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
     }
     lock.current = true; setBusy(action); onBusyChange(true); setError(''); setNotice(''); setServerIssues([])
     try {
+      let confirmedDraft = model.draft
       if (action === 'save') {
         const saved = await api.save(token, subscriptionId, savePayload(content, allowed, version, assessment))
         if (!mounted.current) return
+        confirmedDraft = saved
         recovery?.discard(subscriptionId)
         setContent(identifyDraft(saved.content ?? emptyDraft(), content)); setValidated(false); setAssessment(saved.assessment_revision); setSummary(saved.summary); changeDirty(false)
         setModel(old => old ? { ...old, draft: saved, overview: { ...old.overview, draft: { exists: true, draft_version: saved.draft_version, updated_at: saved.updated_at, has_unpublished_changes: true } } } : old)
@@ -174,7 +173,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
         const overview = await api.overview(token, subscriptionId)
         if (!mounted.current) return
         setModel(old => old ? { ...old, overview } : old)
-        if (overview.draft.draft_version !== (action === 'save' ? version + 1 : version)) { setStale(true); setError('dynamicProgram.conflict') }
+        if (!draftMatchesOverview(confirmedDraft, overview)) { setStale(true); setError('dynamicProgram.conflict') }
         await onRefresh()
       } catch (e) { if (mounted.current) { setStale(true); setError(dynamicError(e, 'loadError')) } }
     } catch (e) { if (mounted.current) fail(e, action === 'save' ? 'saveError' : 'publishError') }
@@ -184,8 +183,8 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
   if (!model) return <section className="cw-card vg-stack">{error ? <div className="vg-line vg-error" role="alert">{t(error)}<Button variant="outline" onClick={reload}>{t('dynamicProgram.retry')}</Button></div> : <><Skeleton className="h-12 rounded-xl"/><Skeleton className="h-44 rounded-2xl"/></>}</section>
   const overview = model.overview
   const assessmentChanged = assessment !== (overview.assessment.available ? overview.assessment.revision : null)
-  const n = (value: number) => value.toLocaleString(fa ? 'fa-IR' : 'en-US')
-  return <div className="cw-create-layout vg-page-enter">
+  const n = (value: number) => programNumber(value, fa)
+  return <div className="cw-create-layout vg-page-enter dp-editor">
     <section className="cw-card vg-stack">
       <div className="vg-line"><div><h2>{t('dynamicProgram.title')}</h2><p>{t('dynamicProgram.description')}</p></div><span className={'vg-status ' + (dirty || overview.draft.has_unpublished_changes ? 'is-missing' : version ? 'is-ready' : '')}>{t(dirty ? 'dynamicProgram.unsaved' : version ? (overview.draft.has_unpublished_changes ? 'dynamicProgram.unpublished' : 'dynamicProgram.saved') : 'dynamicProgram.noDraft')}</span></div>
       {recoveryCandidate && <div className="vg-inset vg-stack" role="status">
@@ -223,7 +222,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, r
           return <div key={kind} className={delivery || publishable.includes(kind) ? 'is-ready' : ''}><span aria-hidden="true">{delivery || publishable.includes(kind) ? '✓' : '○'}</span><div><b>{t('dynamicProgram.' + kind)}</b><small>{delivery ? t('dynamicProgram.current') + ' · ' + t('dynamicProgram.' + delivery.source) + ' · ' + t('dynamicProgram.revision', { number: n(delivery.program_revision) }) : publishable.includes(kind) ? t('dynamicProgram.draft') : t('dynamicProgram.emptySection')}</small></div></div>
         })}</div>
         {(!editable || overview.subscription_status !== 'ACTIVE') && <p>{t('dynamicProgram.readOnly')}</p>}
-        {(error || issues.length > 0) && <div ref={errorSummary} tabIndex={-1} className="vg-error vg-stack" role="alert"><p>{t(error || 'dynamicProgram.validation')}</p>{['dynamicProgram.assessmentConflict','dynamicProgram.assessmentRefreshError'].includes(error) && dirty && <Button variant="outline" loading={busy === 'assessment'} disabled={!!busy} onAction={refreshAssessment}>{t('dynamicProgram.refreshAssessment')}</Button>}{issues.length > 0 && <ul className="dp-issue-list">{issues.map(issue => <li key={issue.path + ':' + issue.code}>
+        {(error || issues.length > 0) && <div ref={errorSummary} tabIndex={-1} className="vg-error vg-stack dp-error-summary" role="alert"><p>{t(error || 'dynamicProgram.validation')}</p>{['dynamicProgram.assessmentConflict','dynamicProgram.assessmentRefreshError'].includes(error) && dirty && <Button variant="outline" loading={busy === 'assessment'} disabled={!!busy} onAction={refreshAssessment}>{t('dynamicProgram.refreshAssessment')}</Button>}{issues.length > 0 && <ul className="dp-issue-list">{issues.map(issue => <li key={issue.path + ':' + issue.code}>
           <button type="button" className="dp-issue-link" onClick={() => jumpToIssue(issue.path)} disabled={!!busy}>
             {issueLocation(issue.path, content).map(part => t('dynamicProgram.' + part.key, { number: part.number == null ? undefined : n(part.number) })).join(' · ')}: {t('dynamicProgram.' + issue.code, { defaultValue: t('dynamicProgram.unknownIssue') })}
           </button>

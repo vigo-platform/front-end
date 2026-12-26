@@ -9,7 +9,7 @@ import { I18nextProvider } from 'react-i18next'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const load = name => server.ssrLoadModule('/src/features/dynamic-program/' + name)
-const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay } = await load('model.ts')
+const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber } = await load('model.ts')
 const { dynamicProgramService: api } = await load('service.ts')
 const { needsReload, dynamicError } = await load('errors.ts')
 const { dynamicProgramCopy } = await load('copy.ts')
@@ -77,6 +77,18 @@ test('only nonempty entitled kinds publish; rest days and meals without items ar
   assert.deepEqual(publishableKinds(empty, ['WORKOUT', 'NUTRITION', 'SUPPLEMENT']), [])
   assert.equal(nextDay([{ day_number: 1 }, { day_number: 3 }]), 2)
   assert.deepEqual(moveDay([{ day_number: 1, title: 'First' }, { day_number: 3, title: 'Third' }], 1, -1), [{ day_number: 1, title: 'Third' }, { day_number: 3, title: 'First' }])
+})
+
+test('overview and draft must agree on subscription, version and service entitlements, irrespective of order', () => {
+  const draft = { subscription_id: 22, draft_version: 3, allowed_kinds: ['NUTRITION', 'WORKOUT'] }
+  const overview = { subscription_id: 22, draft: { draft_version: 3 }, allowed_kinds: ['WORKOUT', 'NUTRITION'] }
+  assert.equal(draftMatchesOverview(draft, overview), true)
+  assert.equal(draftMatchesOverview(draft, { ...overview, subscription_id: 23 }), false)
+  assert.equal(draftMatchesOverview(draft, { ...overview, draft: { draft_version: 4 } }), false)
+  assert.equal(draftMatchesOverview(draft, { ...overview, allowed_kinds: ['WORKOUT', 'SUPPLEMENT'] }), false)
+  assert.equal(draftMatchesOverview(draft, { ...overview, allowed_kinds: ['WORKOUT'] }), false)
+  assert.equal(programNumber(12.5, true), '۱۲٫۵')
+  assert.equal(programNumber(12.5, false), '12.5')
 })
 
 test('Bruno 73/74 preserve field paths and require explicit reload after concurrency errors', () => {
@@ -162,7 +174,8 @@ test('snapshot reader renders frozen names, notes, unknown macros, and no editab
     assert.match(html, language === 'en' ? /Frozen squat/ : /اسکوات ثبت‌شده/)
     assert.match(html, /Frozen day note/)
     assert.match(html, /Custom food/)
-    assert.match(html, language === 'en' ? /items have unknown nutrition values/ : /ارزش غذایی/)
+    assert.match(html, language === 'en' ? /Items with unknown nutrition values/ : /ارزش غذایی/)
+    assert.match(html, language === 'en' ? /<bdi dir="ltr">8–12<\/bdi>/ : /<bdi dir="ltr">۸–۱۲<\/bdi>/)
     assert.doesNotMatch(html, /<input|<textarea|dynamicProgram\./)
   }
   assert.deepEqual(Object.keys(dynamicProgramCopy.en).sort(), Object.keys(dynamicProgramCopy.fa).sort())
@@ -186,6 +199,8 @@ test('Bruno 69–70 validate frozen snapshots and mixed deliveries in either pub
       { ...latest, content: { ...content, schema: 2 } },
       { ...latest, content: { ...content, workout: null } },
       { ...latest, deliveries: [{ ...workoutDelivery, content: { ...frozenWorkout, days: [null] } }, fileDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, content: { ...frozenWorkout, days: [...frozenWorkout.days, ...frozenWorkout.days] } }, fileDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, content: { ...frozenWorkout, days: [{ ...frozenWorkout.days[0], exercises: [...frozenWorkout.days[0].exercises, ...frozenWorkout.days[0].exercises] }] } }, fileDelivery] },
       { ...latest, deliveries: [{ ...workoutDelivery, content: { ...frozenWorkout, summary: null } }, fileDelivery] },
       { ...latest, deliveries: [workoutDelivery, workoutDelivery] },
       { ...latest, deliveries: [{ ...workoutDelivery, program_revision: 3 }, fileDelivery] },
@@ -214,16 +229,39 @@ test('malformed draft and catalog responses fail without mounting an invalid edi
     const draft = { subscription_id: 22, draft_version: 1, allowed_kinds: ['WORKOUT'], content: { workout: { days: [null] }, nutrition: null, supplement: null } }
     globalThis.fetch = async () => response(draft)
     await assert.rejects(api.draft('coach', 22), { code: 'INVALID_PROGRAM_RESPONSE' })
+    for (const data of [
+      { ...draft, content: document, assessment_revision: '2' },
+      { ...draft, content: { ...document, workout: { days: [...document.workout.days, ...document.workout.days] } } },
+      { ...draft, content: { ...document, supplement: { items: [{ ...document.supplement.items[0], unit: 'UNSUPPORTED' }] } } },
+    ]) {
+      globalThis.fetch = async () => response(data)
+      await assert.rejects(api.draft('coach', 22), { code: 'INVALID_PROGRAM_RESPONSE' })
+    }
     for (const page of [
       { page: 0, size: 0.5, totalElements: 3, content: [] },
       { page: 0, size: 20, totalElements: 3, content: [null] },
       { page: 0, size: 20, totalElements: 3, content: [{ id: 1, category: 'STRENGTH', name: { bad: true }, owner: 'GLOBAL' }] },
+      { page: 0, size: 20, totalElements: 2, content: Array.from({length: 2}, () => ({ id: 1, category: 'STRENGTH', name: 'Exercise', owner: 'GLOBAL' })) },
     ]) {
       globalThis.fetch = async () => response(page)
       await assert.rejects(api.catalog('coach', 'exercises', 0, { q: '', category: '' }), { code: 'INVALID_PROGRAM_RESPONSE' })
     }
     globalThis.fetch = async () => response({ page: 0, size: 20, totalElements: 0, content: [] })
     assert.equal((await api.catalog('coach', 'exercises', 2, { q: '', category: '' })).totalPages, 0)
+  } finally { globalThis.fetch = original }
+})
+
+test('assessment link in the saved response must match the requested link', async () => {
+  const original = globalThis.fetch
+  const body = savePayload(document, ['WORKOUT'], 1, 3)
+  const valid = { subscription_id: 22, draft_version: 2, allowed_kinds: ['WORKOUT'], assessment_revision: 3, content: document, summary: { workout: null, nutrition: null, supplement: null } }
+  try {
+    globalThis.fetch = async () => response(valid)
+    assert.equal((await api.save('coach', 22, body)).assessment_revision, 3)
+    for (const revision of [null, 4, '3']) {
+      globalThis.fetch = async () => response({ ...valid, assessment_revision: revision })
+      await assert.rejects(api.save('coach', 22, body), { code: 'INVALID_PROGRAM_RESPONSE' })
+    }
   } finally { globalThis.fetch = original }
 })
 

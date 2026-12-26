@@ -1,4 +1,4 @@
-import { kinds, sectionKey } from './model'
+import { foodUnits, frequencies, kinds, mealTypes, sectionKey, supplementUnits, timings } from './model'
 import type { ProgramKind } from './types'
 
 type Row = Record<string, unknown>
@@ -12,7 +12,9 @@ const optional = (check: Check): Check => value => value == null || check(value)
 const list = (value: unknown, check: Check) => Array.isArray(value) && value.every(check)
 const fields = (value: unknown, checks: Record<string, Check>) =>
   record(value) && Object.entries(checks).every(([key, check]) => check(value[key]))
-const nested = (key: string, check: Check): Check => value => fields(value, { [key]: items => list(items, check) })
+const distinctRows = (value: unknown, key: string, check: Check) =>
+  Array.isArray(value) && value.every(row => record(row) && check(row)) && new Set(value.map(row => row[key])).size === value.length
+const nested = (key: string, check: Check, identity = 'position'): Check => value => fields(value, { [key]: items => distinctRows(items, identity, check) })
 const kindCheck = (v: unknown): v is ProgramKind => kinds.some(kind => kind === v)
 export const sourceCheck = (v: unknown) => v === 'FILE' || v === 'DYNAMIC'
 export const distinctKinds = (v: unknown) => Array.isArray(v) && v.every(kindCheck) && new Set(v).size === v.length
@@ -21,15 +23,16 @@ const optionalText = optional(text)
 const optionalNumber = optional(number)
 const nullableId = (v: unknown) => v === null || positiveInteger(v)
 const positiveInteger = (v: unknown) => integer(v, 1)
+const choice = (values: string[]): Check => value => text(value) && values.includes(value)
 const position = { position: positiveInteger }
 const day = { day_number: positiveInteger, title: text, notes: optionalText }
 const workoutItem = { ...position, name: optionalText, sets: number, reps_min: optionalNumber, reps_max: optionalNumber, duration_seconds: optionalNumber, rest_seconds: optionalNumber, tempo: optionalText, rpe: optionalNumber, notes: optionalText }
-const mealItem = { ...position, name: optionalText, amount: number, unit: text, note: optionalText }
-const meal = { ...position, title: text, meal_type: text, time_hint: optionalText, notes: optionalText }
-const supplementItem = { ...position, name: optionalText, dose: number, unit: text, timing: text, frequency: text, notes: optionalText }
-const checkWorkoutDays = (check: Check) => nested('days', d => fields(d, { ...day, is_rest_day: v => typeof v === 'boolean', exercises: items => list(items, check) }))
+const mealItem = { ...position, name: optionalText, amount: number, unit: choice(foodUnits), note: optionalText }
+const meal = { ...position, title: text, meal_type: choice(mealTypes), time_hint: optionalText, notes: optionalText }
+const supplementItem = { ...position, name: optionalText, dose: number, unit: choice(supplementUnits), timing: choice(timings), frequency: choice(frequencies), notes: optionalText }
+const checkWorkoutDays = (check: Check) => nested('days', d => fields(d, { ...day, is_rest_day: v => typeof v === 'boolean', exercises: items => distinctRows(items, 'position', check) }), 'day_number')
 const checkNutritionDays = (check: Check, extraDay: Record<string, Check> = {}, extraMeal: Record<string, Check> = {}) =>
-  nested('days', d => fields(d, { ...day, ...extraDay, meals: meals => list(meals, m => fields(m, { ...meal, ...extraMeal, items: items => list(items, check) })) }))
+  nested('days', d => fields(d, { ...day, ...extraDay, meals: meals => distinctRows(meals, 'position', m => fields(m, { ...meal, ...extraMeal, items: items => distinctRows(items, 'position', check) })) }), 'day_number')
 
 // Validate fields consumed by the editors/readers, not server-side business rules.
 export function draftDocument(value: unknown) {

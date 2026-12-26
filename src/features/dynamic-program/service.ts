@@ -21,19 +21,21 @@ export const dynamicProgramService = {
         !serviceDeliveries(data.delivery.services, data.delivery.program_revision, false) ||
         (data.delivery.program_revision > 0 ? !sourceCheck(data.delivery.source) : data.delivery.source != null) ||
         !data.draft || !integer(data.draft.draft_version) || typeof data.draft.has_unpublished_changes !== 'boolean' ||
-        !data.assessment || typeof data.assessment.available !== 'boolean' || (data.assessment.revision != null && !integer(data.assessment.revision, 1))) invalid()
+        !data.assessment || typeof data.assessment.available !== 'boolean' || (data.assessment.available ? !integer(data.assessment.revision, 1) : data.assessment.revision != null)) invalid()
     return data
   },
   async draft(token: string, id: number, signal?: AbortSignal) {
     const data = subscription(await read<DraftView>(coachPath(id) + '/draft', token, signal), id)
-    if (!integer(data.draft_version) || !distinctKinds(data.allowed_kinds) || (data.draft_version === 0 ? data.content != null : !draftDocument(data.content))) invalid()
-    return data
+    if (!integer(data.draft_version) || !distinctKinds(data.allowed_kinds) || (data.assessment_revision != null && !integer(data.assessment_revision, 1)) ||
+        (data.draft_version === 0 ? data.content != null || data.assessment_revision != null : !draftDocument(data.content))) invalid()
+    return { ...data, assessment_revision: data.assessment_revision ?? null }
   },
   async save(token: string, id: number, body: SaveDraftRequest) {
     if (new TextEncoder().encode(JSON.stringify(body)).length > 262144) throw new ApiError(null, 'PROGRAM_TOO_LARGE', 413, null)
     const result = await apiRequest<DraftSaved>(coachPath(id) + '/draft', { ...auth(token), method: 'PUT', body })
-    if (!result?.success || !result.data || !draftDocument(result.data.content) || result.data.draft_version !== body.draft_version + 1 || !distinctKinds(result.data.allowed_kinds) || !draftSummary(result.data.summary)) invalid()
-    return subscription(result.data, id)
+    if (!result?.success || !result.data || !draftDocument(result.data.content) || result.data.draft_version !== body.draft_version + 1 || !distinctKinds(result.data.allowed_kinds) || !draftSummary(result.data.summary) ||
+        (result.data.assessment_revision ?? null) !== (body.assessment_revision ?? null)) invalid()
+    return { ...subscription(result.data, id), assessment_revision: result.data.assessment_revision ?? null }
   },
   async publish(token: string, id: number, expected_revision: number, draft_version: number) {
     const result = await apiRequest<PublishResult>(coachPath(id) + '/publish', { ...auth(token), method: 'POST', body: { expected_revision, draft_version } })
@@ -63,7 +65,7 @@ export const dynamicProgramService = {
     if (filters.category) query.set('category', filters.category)
     if (kind === 'exercises' && filters.equipment_level) query.set('equipment_level', filters.equipment_level)
     const data = await read<CatalogPage>(`/api/v1/program-catalog/${kind}?${query}`, token, signal)
-    if (!Array.isArray(data.content) || !data.content.every(catalogItem) || !integer(data.totalElements) || !integer(data.page) || !integer(data.size, 1) ||
+    if (!Array.isArray(data.content) || !data.content.every(catalogItem) || new Set(data.content.map(item => item.id)).size !== data.content.length || !integer(data.totalElements) || !integer(data.page) || !integer(data.size, 1) ||
         data.content.length > data.size || (data.page !== page && data.page !== Math.max(0, Math.ceil(data.totalElements / data.size) - 1))) invalid()
     return { ...data, totalPages: Math.ceil(data.totalElements / data.size) }
   },

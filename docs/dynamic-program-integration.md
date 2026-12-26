@@ -4,7 +4,7 @@ Contract source: `vigo-platform/user` main commit `59293824d99909c9252c23208757c
 
 ## Enable and navigate
 
-- Backend must deploy its dynamic program migration/controller and enable `app.dynamic-program.enabled`.
+- Backend must deploy its dynamic program migration/controller and enable `app.dynamic-program.enabled` (the `user` service reads `DYNAMIC_PROGRAM_ENABLED=true`). At the checked backend commit, `user/compose.yml` does not forward that environment variable into the service container, so setting it in a Compose `.env` file alone does not enable it. The backend/deployment owner must explicitly pass the variable into the test service environment or configure the equivalent Spring property. This frontend branch does not modify backend deployment.
 - Frontend defaults off; set `VITE_DYNAMIC_PROGRAM_ENABLED=true` before `npm run dev` or build. For Docker, pass the build arg (compose supports the environment variable; CI uses the repository Actions variable). Keep both flags coordinated. There is no automatic production rollout.
 - Coach: existing Program delivery queue → subscription → Build program / Upload files. Existing dynamic drafts or new structured subscriptions initially open Build program. A coach can continue sending files for individual services. Preview/demo remains on the existing file workflow; no authenticated writes in preview.
 - Athlete: existing overview, files, and subscription details. A structured card links to subscription detail where it expands its immutable program. File cards use the existing private link flow. No additional navigation silo is required.
@@ -68,3 +68,11 @@ VIGO_SMOKE_LEGACY=1 python tests/e2e/dynamic-program-smoke.py
 ```
 
 This checks file publication and athlete private-file controls without making a structured-program request. The enabled smoke checks local validation, catalog replacement, reorder, assessment conflict, save and publish conflicts, confirmation cancellation, recovery on browser history and refusal of stale recovery, plus English/Persian and widths from 320 to 1360 CSS pixels. Both modes use mock API responses only.
+
+## Final frontend review
+
+- The dynamic UI uses the existing workspace cards, status/pill patterns, shared buttons, paginated content, skeletons and animated disclosure. No separate styling system, dependencies, storage layer or new backend route was added.
+- The overview and draft must agree on subscription, draft version and allowed kinds on initial load, assessment refresh and after a confirmed write. A saved response must also return the requested assessment link. If the overview changes after save, the saved result is retained but further editing/publishing requires reloading the server state.
+- Response validation rejects duplicate row identities (day number, item position or catalog ID) and unsupported document enum values instead of displaying ambiguous controls or raw translation keys.
+- Keyboard focus moves to the new title when adding a day or meal and to the adjacent row or add control when removing a row. Row actions have localized group labels, and catalog add buttons identify their result via an accessible description. Persian number formatting and bidirectional text isolation are applied to the readers and catalog. Read-only fields retain contrast rather than dimming the entire editor.
+- The browser fixture now uses the fixed coach frame, sidebar width and independent content scroller used by the real workspace. Its checks exercise **populated** workout, nutrition and supplement editors at narrow and wide sizes in both languages and themes, as well as all three published read-only sections, catalog filters/paging, focus and reduced-motion behavior. The fixture still has synthetic account data and mocked API calls; it does not exercise real login, deployment, actual signed downloads or a manual screen-reader session.

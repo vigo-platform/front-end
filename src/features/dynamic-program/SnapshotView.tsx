@@ -3,15 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { isPersianLanguage } from '../../shared/utils/language'
 import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
 import { Button } from '../../shared/components/ui'
-import { catalogName } from './model'
+import { catalogName, programNumber } from './model'
 import type { DraftSummary, Macros, ProgramSnapshot, SnapshotNutrition, SnapshotSection, SnapshotSupplement, SnapshotWorkout } from './types'
 import '../coaches/components/programs.css'
 import './dynamic-program.css'
 
 export function StatGrid({ stats }: { stats: [string, number | string | null | undefined][] }) {
   const { t, i18n } = useTranslation()
-  const format = new Intl.NumberFormat(isPersianLanguage(i18n) ? 'fa-IR' : 'en-US', { maximumFractionDigits: 2 })
-  return <dl className="dp-stats">{stats.map(([label, value]) => <div key={label}><dt>{t('dynamicProgram.' + label)}</dt><dd>{typeof value === 'number' ? format.format(value) : value ?? '—'}</dd></div>)}</dl>
+  const fa = isPersianLanguage(i18n)
+  return <dl className="dp-stats">{stats.map(([label, value]) => <div key={label}><dt>{t('dynamicProgram.' + label)}</dt><dd>{typeof value === 'number' ? programNumber(value, fa) : typeof value === 'string' && (label === 'reps' || label === 'tempo') ? <bdi dir="ltr">{value}</bdi> : value ?? '—'}</dd></div>)}</dl>
 }
 export function MacroGrid({ macros }: { macros: Macros }) {
   return <StatGrid stats={ [['kcal', macros.kcal], ['protein', macros.protein_g], ['carbs', macros.carb_g], ['fat', macros.fat_g]] }/>
@@ -37,11 +37,11 @@ export function SnapshotWorkoutView({ section }: { section: SnapshotWorkout }) {
   return <div className="dp-reader vg-stack">
     <StatGrid stats={ [['trainingDays', section.summary.training_days], ['restDays', section.summary.rest_days], ['exercises', section.summary.total_exercises], ['totalSets', section.summary.total_sets]] }/>
     {section.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack">
-      <div className="vg-line"><h3 dir="auto">{t('dynamicProgram.day', { number: day.day_number })} · {day.title}</h3>{day.is_rest_day && <span className="vg-status">{t('dynamicProgram.restDay')}</span>}</div>
+      <div className="vg-line"><h3>{t('dynamicProgram.day', { number: programNumber(day.day_number, fa) })} · <bdi>{day.title}</bdi></h3>{day.is_rest_day && <span className="vg-status">{t('dynamicProgram.restDay')}</span>}</div>
       <Notes>{day.notes}</Notes>
       {day.exercises.map(ex => <article className="dp-reader-item" key={ex.position}>
         <b dir="auto">{ex.exercise ? catalogName(ex.exercise, fa) : ex.name}</b>
-        <StatGrid stats={ [['sets', ex.sets], ...(ex.reps_min != null ? [['reps', ex.reps_max != null ? ex.reps_min + '–' + ex.reps_max : ex.reps_min] as [string, string | number]] : []), ...(ex.duration_seconds != null ? [['duration', ex.duration_seconds] as [string, number]] : []), ['rest', ex.rest_seconds], ...(ex.tempo ? [['tempo', ex.tempo] as [string, string]] : []), ...(ex.rpe != null ? [['rpe', ex.rpe] as [string, number]] : [])] }/>
+        <StatGrid stats={ [['sets', ex.sets], ...(ex.reps_min != null ? [['reps', ex.reps_max != null ? programNumber(ex.reps_min, fa) + '–' + programNumber(ex.reps_max, fa) : ex.reps_min] as [string, string | number]] : []), ...(ex.duration_seconds != null ? [['duration', ex.duration_seconds] as [string, number]] : []), ['rest', ex.rest_seconds], ...(ex.tempo ? [['tempo', ex.tempo] as [string, string]] : []), ...(ex.rpe != null ? [['rpe', ex.rpe] as [string, number]] : [])] }/>
         <Notes>{ex.notes}</Notes>
       </article>)}
     </section>)}
@@ -53,13 +53,13 @@ export function SnapshotNutritionView({ section }: { section: SnapshotNutrition 
   return <div className="dp-reader vg-stack">
     <StatGrid stats={ [['days', section.summary.days], ['meals', section.summary.meals]] }/><UnknownMacros count={section.summary.unknown_items}/>
     {section.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack">
-      <h3 dir="auto">{t('dynamicProgram.day', { number: day.day_number })} · {day.title}</h3><Notes>{day.notes}</Notes>
+      <h3>{t('dynamicProgram.day', { number: programNumber(day.day_number, fa) })} · <bdi>{day.title}</bdi></h3><Notes>{day.notes}</Notes>
       <div><small>{t('dynamicProgram.knownTotals')}</small><MacroGrid macros={day.totals}/><UnknownMacros count={day.totals.unknown_items}/></div>
       {day.meals.map(meal => <article className="dp-reader-item vg-stack" key={meal.position}>
         <div className="vg-line"><b dir="auto">{meal.title}</b><small>{t('dynamicProgram.' + meal.meal_type)} {meal.time_hint && <bdi>{meal.time_hint}</bdi>}</small></div>
         <Notes>{meal.notes}</Notes>
         {meal.items.map(item => <div className="dp-reader-food" key={item.position}>
-          <div className="vg-line"><b dir="auto">{item.food ? catalogName(item.food, fa) : item.name}</b><small>{item.amount?.toLocaleString(fa ? 'fa-IR' : 'en-US')} {t('dynamicProgram.' + item.unit)}</small></div>
+          <div className="vg-line"><b dir="auto">{item.food ? catalogName(item.food, fa) : item.name}</b><small>{item.amount == null ? '—' : programNumber(item.amount, fa)} {t('dynamicProgram.' + item.unit)}</small></div>
           <MacroGrid macros={item}/><Notes>{item.note}</Notes>
         </div>)}
         <small>{t('dynamicProgram.knownTotals')}</small><MacroGrid macros={meal.totals}/><UnknownMacros count={meal.totals.unknown_items}/>
@@ -74,7 +74,7 @@ export function SnapshotSupplementView({ section }: { section: SnapshotSupplemen
     <StatGrid stats={ [['items', section.summary.count]] }/>
     {section.items.map(item => <article className="dp-reader-item" key={item.position}>
       <b dir="auto">{item.supplement ? catalogName(item.supplement, fa) : item.name}</b>
-      <StatGrid stats={ [['dose', (item.dose?.toLocaleString(fa ? 'fa-IR' : 'en-US') ?? '—') + ' ' + t('dynamicProgram.' + item.unit)], ['timing', t('dynamicProgram.' + item.timing)], ['frequency', t('dynamicProgram.' + item.frequency)]] }/>
+      <StatGrid stats={ [['dose', (item.dose == null ? '—' : programNumber(item.dose, fa)) + ' ' + t('dynamicProgram.' + item.unit)], ['timing', t('dynamicProgram.' + item.timing)], ['frequency', t('dynamicProgram.' + item.frequency)]] }/>
       <Notes>{item.notes}</Notes>
     </article>)}
   </div>

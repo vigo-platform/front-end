@@ -1,4 +1,4 @@
-import type { AthleteDelivery, CatalogItem, DraftDocument, ProgramKind, ProgramIssue, WorkoutDay, NutritionDay, ProgramOverview, SaveDraftRequest } from './types'
+import type { AthleteDelivery, CatalogItem, DraftDocument, DraftView, ProgramKind, ProgramIssue, WorkoutDay, NutritionDay, ProgramOverview, SaveDraftRequest } from './types'
 
 export const kinds: ProgramKind[] = ['WORKOUT', 'NUTRITION', 'SUPPLEMENT']
 export const sectionKey = { WORKOUT: 'workout', NUTRITION: 'nutrition', SUPPLEMENT: 'supplement' } as const
@@ -10,6 +10,15 @@ export const timings = ['MORNING', 'PRE_WORKOUT', 'POST_WORKOUT', 'WITH_MEAL', '
 export const frequencies = ['DAILY', 'TRAINING_DAYS', 'REST_DAYS', 'WEEKLY', 'AS_NEEDED']
 export const catalogName = (item: Pick<CatalogItem, 'name' | 'name_fa' | 'name_en'>, fa: boolean) =>
   (fa ? item.name_fa || item.name || item.name_en : item.name_en || item.name || item.name_fa) || ''
+export const programNumber = (value: number, fa: boolean) => value.toLocaleString(fa ? 'fa-IR' : 'en-US', { maximumFractionDigits: 2 })
+export function sameProgramKinds(a: ProgramKind[], b: ProgramKind[]) {
+  return a.length === b.length && a.every(kind => b.includes(kind))
+}
+/** The overview and draft are separate Bruno requests and can race another session. */
+export function draftMatchesOverview(draft: Pick<DraftView, 'subscription_id' | 'draft_version' | 'allowed_kinds'>, overview: ProgramOverview) {
+  return draft.subscription_id === overview.subscription_id && draft.draft_version === overview.draft.draft_version &&
+    sameProgramKinds(draft.allowed_kinds, overview.allowed_kinds)
+}
 export const nextDay = (days: { day_number: number }[]) => [1, 2, 3, 4, 5, 6, 7].find(n => !days.some(d => d.day_number === n))
 export function ordered<T extends { position: number }>(list: T[]): T[] {
   return list.map((item, index) => ({ ...item, position: index + 1 }))

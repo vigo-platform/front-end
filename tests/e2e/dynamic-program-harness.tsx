@@ -33,14 +33,24 @@ export function Fixture() {
   const navigate = useNavigate()
   const away = new URLSearchParams(location.search).has('away')
   const auth = { accessToken:'mock-athlete',isPreview:false,isAuthenticated:true,isInitializing:false } as AuthContextValue
-  return <main className={params.has('athlete') ? 'mx-auto max-w-6xl p-4' : 'cw-canvas mx-auto max-w-6xl p-4'} data-theme={params.has('dark') ? 'dark' : 'light'}
-    style={{position:'relative',height:'auto',minHeight:'100vh',overflow:'visible'}} >
-    {params.has('athlete') ? <>
+  if (params.has('athlete')) return <main className="mx-auto max-w-6xl p-4">
       <button type="button" onClick={() => setSubscription(23)}>Switch mock subscription</button>
       <AuthContext.Provider value={auth}><SubscriptionFileActions subscription={{subscriptionId:subscription,planId:12,status:params.has('expired')?'EXPIRED':'ACTIVE',startsAt:'2020-01-01',endsAt:'2099-01-01',programRevision:2,deliveryStatus:'DELIVERED',requiredServices:['WORKOUT','NUTRITION'],publishedServices:['NUTRITION']}} detailed inlineProgram/></AuthContext.Provider>
-    </> : away ? <button type="button" onClick={()=>navigate(location.pathname)}>Open mock program</button>
-    : <CoachProgramDelivery item={detail} token="mock-coach" preview={false} onBusyChange={setBusy} onDirtyChange={setDirty} onChange={setDetail} draftRecovery={recovery}/>}
-    <span hidden data-fixture-busy={busy}/>
+  </main>
+  // Match the real workspace's sidebar width, fixed frame and independently
+  // scrollable content area; the sidebar/header themselves are not under test.
+  return <main className="cw-canvas" dir={fa ? 'rtl' : 'ltr'} data-theme={params.has('dark') ? 'dark' : 'light'}>
+    <div className="cw-shell">
+      <aside className="cw-sidebar" aria-hidden="true"/>
+      <div className="cw-main">
+        <div className="cw-topbar" aria-hidden="true"/>
+        <div className="cw-content">
+          {away ? <button type="button" onClick={()=>navigate(location.pathname)}>Open mock program</button>
+            : <CoachProgramDelivery item={detail} token="mock-coach" preview={false} onBusyChange={setBusy} onDirtyChange={setDirty} onChange={setDetail} draftRecovery={recovery}/>}
+          <span hidden data-fixture-busy={busy}/>
+        </div>
+      </div>
+    </div>
   </main>
 }
 createRoot(document.getElementById('root')!).render(<BrowserRouter><Fixture/></BrowserRouter>)
