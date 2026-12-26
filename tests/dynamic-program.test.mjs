@@ -9,7 +9,7 @@ import { I18nextProvider } from 'react-i18next'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const load = name => server.ssrLoadModule('/src/features/dynamic-program/' + name)
-const { savePayload, emptyDraft, publishableKinds, moveDay, currentDelivery, validationIssues, nextDay } = await load('model.ts')
+const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay } = await load('model.ts')
 const { dynamicProgramService: api } = await load('service.ts')
 const { needsReload, dynamicError } = await load('errors.ts')
 const { dynamicProgramCopy } = await load('copy.ts')
@@ -24,6 +24,36 @@ const document = {
   nutrition: { days: [{ day_number: 1, title: 'Day one', meals: [{ position: 5, meal_type: 'BREAKFAST', title: 'Meal', time_hint: '07:30', items: [{ position: 5, food_id: 3, amount: 100, unit: 'GRAM', kcal: 123 }, { position: 2, food_id: null, name: 'Custom food', amount: 1, unit: 'SERVING' }] }] }] },
   supplement: { items: [{ position: 8, supplement_id: 1, name: 'Resolved', dose: 1, unit: 'CAPSULE', timing: 'WITH_MEAL', frequency: 'DAILY' }] },
 }
+
+const frozenWorkout = {
+  days: [{ day_number: 1, title: 'Training', is_rest_day: false, exercises: [
+    { position: 1, exercise: { name: 'Frozen exercise', name_fa: 'حرکت', id: 3, category: 'STRENGTH' }, sets: 2, reps_min: 5, rest_seconds: 30 },
+  ] }], summary: { training_days: 1, rest_days: 0, total_exercises: 1, total_sets: 2 },
+}
+const frozenSupplement = {
+  items: [{ position: 1, supplement: null, name: 'Custom item', unit: 'CAPSULE', dose: 1, timing: 'WITH_MEAL', frequency: 'DAILY' }],
+  summary: { count: 1 },
+}
+const response = data => new Response(JSON.stringify({ success: true, data }), { status: 200 })
+
+test('unchanged structured draft is not republishable solely because a different service was delivered as FILE', () => {
+  const overview = {
+    draft: { draft_version: 2, has_unpublished_changes: false },
+    delivery: { source: 'FILE', program_revision: 4, services: [
+      { service: 'WORKOUT', source: 'DYNAMIC', program_revision: 3 },
+      { service: 'NUTRITION', source: 'FILE', program_revision: 4 },
+    ] },
+  }
+  assert.equal(canPublishDraft(overview, ['WORKOUT']), false)
+  assert.equal(canPublishDraft(overview, ['NUTRITION']), true)
+  assert.equal(canPublishDraft(overview, ['WORKOUT', 'NUTRITION']), true)
+  assert.equal(canPublishDraft(overview, ['SUPPLEMENT']), true)
+  assert.equal(canPublishDraft({ ...overview, draft: { draft_version: 3, has_unpublished_changes: true } }, ['WORKOUT']), true)
+  assert.equal(canPublishDraft({ ...overview, draft: { draft_version: 0, has_unpublished_changes: true } }, ['WORKOUT']), false)
+  assert.equal(canPublishDraft(overview, []), false)
+  assert.deepEqual(structuredReplacements(overview, ['WORKOUT', 'NUTRITION', 'SUPPLEMENT']), ['WORKOUT'])
+  assert.deepEqual(structuredReplacements(overview, ['NUTRITION']), [])
+})
 
 test('Bruno 63 strict whole draft request contains allowed kinds, ordered positions and no snapshot metadata', () => {
   const request = JSON.parse(JSON.stringify(savePayload(document, ['WORKOUT', 'NUTRITION'], 0, 3)))
@@ -63,13 +93,13 @@ test('Bruno 73/74 preserve field paths and require explicit reload after concurr
 test('Bruno clients use exact routes, method, bearer, version and no-store', async () => {
   const original = globalThis.fetch
   const calls = []
-  const overview = { subscription_id: 22, allowed_kinds: ['WORKOUT'], assessment: { available: false }, delivery: { program_revision: 4, services: [] }, draft: { draft_version: 0 } }
+  const overview = { subscription_id: 22, allowed_kinds: ['WORKOUT'], assessment: { available: false }, delivery: { program_revision: 4, source: 'FILE', services: [] }, draft: { draft_version: 0, has_unpublished_changes: false } }
   const draft = { subscription_id: 22, draft_version: 0, allowed_kinds: ['WORKOUT'], assessment_revision: null, content: null }
-  const saved = { ...draft, draft_version: 1, content: document, summary: {} }
+  const saved = { ...draft, draft_version: 1, content: document, summary: { workout: null, nutrition: null, supplement: null } }
   const published = { subscription_id: 22, program_revision: 5, source: 'DYNAMIC', kinds: ['WORKOUT'] }
-  const deliveries = [{ service: 'WORKOUT', source: 'DYNAMIC', program_revision: 5, content: { days: [] } }, { service: 'NUTRITION', source: 'FILE', program_revision: 6, content: null }]
-  const responses = [overview, draft, saved, { content: [{ id: 8 }], totalElements: 41, page: 1, size: 20 }, { content: [], totalElements: 0, page: 0, size: 20 }, { content: [], totalElements: 0, page: 0, size: 20 }, published,
-    { subscription_id: 22, current_revision: 6, items: [] }, { revision: 6, source: 'FILE', files: [{ service: 'NUTRITION', file_id: 'file' }], content: null }, { subscription_id: 22, program_revision: 6, source: 'FILE', content: null, deliveries }]
+  const deliveries = [{ service: 'WORKOUT', source: 'DYNAMIC', program_revision: 5, content: frozenWorkout }, { service: 'NUTRITION', source: 'FILE', program_revision: 6, content: null }]
+  const responses = [overview, draft, saved, { content: [{ id: 8, name: 'Exercise', owner: 'GLOBAL', category: 'STRENGTH' }], totalElements: 41, page: 1, size: 20 }, { content: [], totalElements: 0, page: 0, size: 20 }, { content: [], totalElements: 0, page: 0, size: 20 }, published,
+    { subscription_id: 22, current_revision: 6, items: [] }, { revision: 6, source: 'FILE', kinds: ['NUTRITION'], files: [{ service: 'NUTRITION', file_id: 'file' }], content: null }, { subscription_id: 22, program_revision: 6, source: 'FILE', content: null, kinds: [], deliveries }]
   globalThis.fetch = async (url, options) => {
     calls.push({ url, options })
     return new Response(JSON.stringify({ success: true, data: responses.shift() }), { status: 200 })
@@ -136,4 +166,91 @@ test('snapshot reader renders frozen names, notes, unknown macros, and no editab
     assert.doesNotMatch(html, /<input|<textarea|dynamicProgram\./)
   }
   assert.deepEqual(Object.keys(dynamicProgramCopy.en).sort(), Object.keys(dynamicProgramCopy.fa).sort())
+})
+
+test('Bruno 69–70 validate frozen snapshots and mixed deliveries in either publication order', async () => {
+  const original = globalThis.fetch
+  const workoutDelivery = { service: 'WORKOUT', source: 'DYNAMIC', program_revision: 2, content: frozenWorkout }
+  const fileDelivery = { service: 'NUTRITION', source: 'FILE', program_revision: 1, content: null }
+  const content = { schema: 1, kinds: ['WORKOUT'], workout: frozenWorkout }
+  const latest = { subscription_id: 22, source: 'DYNAMIC', program_revision: 2, kinds: ['WORKOUT'], content, deliveries: [workoutDelivery, fileDelivery] }
+  try {
+    globalThis.fetch = async () => response(latest)
+    assert.equal((await api.athlete('athlete', 22)).deliveries[1].source, 'FILE')
+    const fileLatest = { ...latest, source: 'FILE', program_revision: 3, kinds: [], content: null, deliveries: [workoutDelivery, { ...fileDelivery, program_revision: 3 }] }
+    globalThis.fetch = async () => response(fileLatest)
+    assert.deepEqual((await api.athlete('athlete', 22)).deliveries[0].content, frozenWorkout)
+    // Unsupported schema, missing nested arrays, duplicate service, unexpected source,
+    // a file falsely carrying structured data, and a response for a different subscription.
+    for (const invalid of [
+      { ...latest, content: { ...content, schema: 2 } },
+      { ...latest, content: { ...content, workout: null } },
+      { ...latest, deliveries: [{ ...workoutDelivery, content: { ...frozenWorkout, days: [null] } }, fileDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, content: { ...frozenWorkout, summary: null } }, fileDelivery] },
+      { ...latest, deliveries: [workoutDelivery, workoutDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, program_revision: 3 }, fileDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, service: 'PROGRAM' }, fileDelivery] },
+      { ...latest, deliveries: [{ ...workoutDelivery, content: frozenSupplement }, fileDelivery] },
+      { ...latest, deliveries: [workoutDelivery, { ...fileDelivery, source: 'OTHER' }] },
+      { ...latest, deliveries: [workoutDelivery, { ...fileDelivery, content: frozenWorkout }] },
+      { ...latest, subscription_id: 99 },
+    ]) {
+      globalThis.fetch = async () => response(invalid)
+      await assert.rejects(api.athlete('athlete', 22), { code: 'INVALID_PROGRAM_RESPONSE', status: 502 })
+    }
+    const revision = { revision: 2, source: 'DYNAMIC', kinds: ['WORKOUT'], files: [], content }
+    globalThis.fetch = async () => response(revision)
+    assert.deepEqual((await api.revision('coach', 22, 2)).content, content)
+    globalThis.fetch = async () => response({ ...revision, kinds: ['SUPPLEMENT'] })
+    await assert.rejects(api.revision('coach', 22, 2), { code: 'INVALID_PROGRAM_RESPONSE' })
+    globalThis.fetch = async () => response({ ...revision, source: 'FILE', content: null })
+    await assert.rejects(api.revision('coach', 22, 2), { code: 'INVALID_PROGRAM_RESPONSE' })
+  } finally { globalThis.fetch = original }
+})
+
+test('malformed draft and catalog responses fail without mounting an invalid editor', async () => {
+  const original = globalThis.fetch
+  try {
+    const draft = { subscription_id: 22, draft_version: 1, allowed_kinds: ['WORKOUT'], content: { workout: { days: [null] }, nutrition: null, supplement: null } }
+    globalThis.fetch = async () => response(draft)
+    await assert.rejects(api.draft('coach', 22), { code: 'INVALID_PROGRAM_RESPONSE' })
+    for (const page of [
+      { page: 0, size: 0.5, totalElements: 3, content: [] },
+      { page: 0, size: 20, totalElements: 3, content: [null] },
+      { page: 0, size: 20, totalElements: 3, content: [{ id: 1, category: 'STRENGTH', name: { bad: true }, owner: 'GLOBAL' }] },
+    ]) {
+      globalThis.fetch = async () => response(page)
+      await assert.rejects(api.catalog('coach', 'exercises', 0, { q: '', category: '' }), { code: 'INVALID_PROGRAM_RESPONSE' })
+    }
+    globalThis.fetch = async () => response({ page: 0, size: 20, totalElements: 0, content: [] })
+    assert.equal((await api.catalog('coach', 'exercises', 2, { q: '', category: '' })).totalPages, 0)
+  } finally { globalThis.fetch = original }
+})
+
+test('Bruno conflict and validation responses, including uncertain or oversized writes, do not report success', async () => {
+  const original = globalThis.fetch
+  const body = savePayload(document, ['WORKOUT'], 1, null)
+  try {
+    for (const [status, code, payload] of [
+      [400, 'VALIDATION_FAILED', { issues: [{ path: 'workout.days[0].exercises[0].sets', code: 'OUT_OF_RANGE' }] }],
+      [409, 'PROGRAM_DRAFT_CONFLICT', { draft_version: 2 }],
+      [409, 'ASSESSMENT_REVISION_MISMATCH', null],
+      [409, 'PROGRAM_KIND_NOT_IN_PLAN', {kind: 'WORKOUT'}],
+      [413, 'PROGRAM_TOO_LARGE', null],
+      [403, 'SUBSCRIPTION_NOT_ACTIVE', null],
+    ]) {
+      globalThis.fetch = async () => new Response(JSON.stringify({ success: false, code, data: payload }), { status })
+      await assert.rejects(api.save('coach', 22, body), { code, status })
+    }
+    for (const code of ['PROGRAM_REVISION_CONFLICT', 'PROGRAM_DRAFT_CHANGED', 'PROGRAM_EMPTY', 'PROGRAM_DRAFT_NOT_FOUND']) {
+      const status = code === 'PROGRAM_DRAFT_NOT_FOUND' ? 404 : 409
+      globalThis.fetch = async () => new Response(JSON.stringify({ success: false, code }), { status })
+      await assert.rejects(api.publish('coach', 22, 1, 1), { code, status })
+    }
+    let called = false
+    globalThis.fetch = async () => { called = true; return response({}) }
+    await assert.rejects(api.save('coach', 22, { ...body, content: { ...body.content, workout: {days:[{...document.workout.days[0], notes:'ش'.repeat(140000)}]} } }), { code: 'PROGRAM_TOO_LARGE' })
+    assert.equal(called, false)
+    await assert.rejects(api.publish('coach', 22, 1, 1), { code: 'INVALID_PROGRAM_RESPONSE' })
+  } finally { globalThis.fetch = original }
 })

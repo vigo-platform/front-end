@@ -17,6 +17,7 @@ import AnimatedDisclosure from './AnimatedDisclosure'
 import CoachStatus from './CoachStatus'
 import { dynamicProgramEnabled } from '../../dynamic-program/config'
 import { dynamicProgramService } from '../../dynamic-program/service'
+import { structuredReplacements } from '../../dynamic-program/model'
 import type { ProgramOverview } from '../../dynamic-program/types'
 import CoachDynamicProgram from '../../dynamic-program/CoachDynamicProgram'
 import RevisionHistory from '../../dynamic-program/RevisionHistory'
@@ -49,6 +50,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const [dynamicBusy,setDynamicBusy] = useState(false)
   const [dynamicDirty,setDynamicDirty] = useState(false)
   const showDynamic = dynamicProgramEnabled && !preview
+  const canBuild = showDynamic && (model?.overview?.allowed_kinds.length !== 0 || mode === 'dynamic')
   const changeDirty = (value:boolean) => {setDynamicDirty(value);onDirtyChange?.(value)}
   function changeMode(value:'file'|'dynamic') {
     if (busy || dynamicBusy || value===mode || dynamicDirty && !window.confirm(t('dynamicProgram.leave'))) return
@@ -126,6 +128,17 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     try { for(const code of codes) {const draft=await upload(code);if(draft)next=[draft,...next]} }
     finally {if(preview) simulate(next)}
   }
+  async function confirmFilePublish() {
+    if (!ready || blocked) return
+    if (showDynamic) {
+      const overview = model?.overview?.delivery.program_revision === s.program_revision ? model.overview : undefined
+      const replacements = structuredReplacements(overview, bundle.map(f => f.service))
+      const names = replacements.map(code=>programFileTitle(code,t)).join(fa?'، ':', ')
+      if ((!overview && !window.confirm(t('dynamicProgram.confirmFileUnknown'))) ||
+          (replacements.length > 0 && !window.confirm(t('dynamicProgram.confirmReplaceStructured', {services:names})))) return
+    }
+    await run('publish',publish)
+  }
   async function publish() {
     if (!ready || blocked) return
     if (preview) {
@@ -157,14 +170,14 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
         <div className="vg-plan-file-description"><span className="vg-plan-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 14h7m-7 3h5"/></svg></span><div><b>{t('coachWorkspace.copy.deliveryCopy008')}</b><small>{t('coachWorkspace.copy.deliveryCopy009')}</small></div></div>
         <div className="vg-plan-file-actions"><span className={`vg-status ${!stale && s.shared_file_available?'is-ready':''}`}>{stale || typeof s.shared_file_available !== 'boolean' ? t('coachWorkspace.copy.deliveryCopy010') : s.shared_file_available ? t('coachWorkspace.copy.deliveryCopy011') : t('coachWorkspace.copy.deliveryCopy012')}</span></div>
       </div>
-      {!!s.program_revision && <p>{s.delivery_status==='DELIVERED'?t('coachWorkspace.copy.deliveryCopy013', { program_revision: s.program_revision }):t('coachWorkspace.copy.deliveryCopy014', { program_revision: s.program_revision })}</p>}
+      {!!s.program_revision && <p>{s.delivery_status==='DELIVERED'?(showDynamic?t('dynamicProgram.revisionDelivered',{number:s.program_revision.toLocaleString(fa?'fa-IR':'en-US')}):t('coachWorkspace.copy.deliveryCopy013', { program_revision: s.program_revision })):t('coachWorkspace.copy.deliveryCopy014', { program_revision: s.program_revision })}</p>}
       {(!live || !s.can_send_program) && <p className="vg-inset">{programLabel(s.workflow_status,t)} · {t('coachWorkspace.copy.deliveryCopy015')}</p>}
     </section>
-    {showDynamic && <div className="cw-card vg-stack"><div className="vg-pills" role="group" aria-label={t('dynamicProgram.deliveryMethod')}>
+    {canBuild && <div className="cw-card vg-stack"><div className="vg-pills" role="group" aria-label={t('dynamicProgram.deliveryMethod')}>
       <button type="button" aria-pressed={mode==='file'} disabled={!!busy||dynamicBusy} onClick={()=>changeMode('file')}>{t('dynamicProgram.fileMode')}</button>
       <button type="button" aria-pressed={mode==='dynamic'} disabled={!!busy||dynamicBusy} onClick={()=>changeMode('dynamic')}>{t('dynamicProgram.dynamicMode')}</button>
     </div></div>}
-    {showDynamic && mode==='dynamic' ? <CoachDynamicProgram token={token} subscriptionId={id} editable={live&&s.can_send_program} onBusyChange={value=>{setDynamicBusy(value);onBusyChange(value)}} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/> : <div className="cw-create-layout vg-page-enter">
+    {canBuild && mode==='dynamic' ? <CoachDynamicProgram token={token} subscriptionId={id} editable={live&&s.can_send_program} onBusyChange={value=>{setDynamicBusy(value);onBusyChange(value)}} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/> : <div className="cw-create-layout vg-page-enter">
       <div className="vg-stack">
         <div className="vg-line"><div><h2>{t('coachWorkspace.copy.deliveryCopy016')}</h2><p>{t('coachWorkspace.copy.deliveryCopy017')}</p></div><span className="vg-status">{services.length.toLocaleString(fa?'fa':'en')} {t('coachWorkspace.copy.deliveryCopy018')}</span></div>
         {!services.length && <div className="vg-inset">{t('coachWorkspace.copy.deliveryCopy019')}</div>}
@@ -215,7 +228,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
           <p>{pending.length ? t('coachWorkspace.copy.deliveryCopy050') : !live || !s.can_send_program ? programLabel(coachDisplayStatus(s),t) : bundle.length>0 && !s.can_publish ? t('coachWorkspace.copy.deliveryCopy051') : bundle.length>0 ? t('coachWorkspace.copy.deliveryCopy052') : s.delivery_status==='DELIVERED' ? t('coachWorkspace.copy.deliveryCopy053') : t('coachWorkspace.copy.deliveryCopy054')}</p>
           {error && !failedService && alert}
           {notice && <strong role="status" className="text-success-fg">{t(notice)}</strong>}
-          <LoadingButton className="cw-btn cw-btn-primary" disabled={blocked||!ready} loading={busy==='publish'} onAction={()=>run('publish',publish)}>{t('coachWorkspace.copy.deliveryCopy055')}{s.program_revision+1}</LoadingButton>
+          <LoadingButton className="cw-btn cw-btn-primary" disabled={blocked||!ready} loading={busy==='publish'} onAction={confirmFilePublish}>{t('coachWorkspace.copy.deliveryCopy055')}{s.program_revision+1}</LoadingButton>
         </section>
       </div>
     </div>}

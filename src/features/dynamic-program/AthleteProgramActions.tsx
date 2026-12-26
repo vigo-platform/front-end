@@ -23,20 +23,21 @@ export default function AthleteProgramActions({ token, subscriptionId, revision,
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
   const [attempt, retry] = useState(0)
-  const [state, setState] = useState<{ attempt: number; deliveries?: AthleteDelivery[]; error?: string }>()
+  const scope = JSON.stringify([token, subscriptionId, revision, attempt])
+  const [state, setState] = useState<{ scope: string; deliveries?: AthleteDelivery[]; error?: string }>()
   useEffect(() => {
     const controller = new AbortController()
     dynamicProgramService.athlete(token, subscriptionId, controller.signal).then(result => {
-      if (!controller.signal.aborted) setState({ attempt, deliveries: result.deliveries })
+      if (!controller.signal.aborted) setState({ scope, deliveries: result.deliveries })
     }).catch(error => {
       if (controller.signal.aborted) return
-      if (error instanceof ApiError && error.code === 'PROGRAM_NOT_ASSIGNED') setState({ attempt, deliveries: [] })
-      else setState({ attempt, error: dynamicError(error, 'loadError') })
+      if (error instanceof ApiError && error.code === 'PROGRAM_NOT_ASSIGNED') setState({ scope, deliveries: [] })
+      else setState({ scope, error: dynamicError(error, 'loadError') })
     })
     return () => controller.abort()
-  }, [token, subscriptionId, revision, attempt])
+  }, [token, subscriptionId, scope])
 
-  if (!state || state.attempt !== attempt) return <div role="status" aria-label={t('athleteSubscriptions.loading')} className="w-full"><Skeleton className={detailed ? 'h-24 rounded-2xl' : 'h-10 rounded-xl'}/></div>
+  if (!state || state.scope !== scope) return <div role="status" aria-label={t('athleteSubscriptions.loading')} className="w-full"><Skeleton className={detailed ? 'h-24 rounded-2xl' : 'h-10 rounded-xl'}/></div>
   if (state.error) return <div className="rounded-xl bg-danger-surface p-3 text-sm text-danger-fg flex flex-wrap items-center justify-between gap-2" role="alert">{t(state.error)}<Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
   const deliveries = state.deliveries ?? []
   const services = [...new Set([...(requiredServices ?? []), ...deliveries.map(d => d.service)])]

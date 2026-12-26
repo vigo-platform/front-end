@@ -35,7 +35,7 @@ function CatalogSearch({ token, kind, disabled, pick, close }: { token: string; 
   return <div className="vg-inset vg-stack dp-catalog">
     <div className="vg-line"><h3 className="font-bold">{label('catalog')}</h3><Button size="sm" variant="ghost" onClick={close}>{label('close')}</Button></div>
     <div className="dp-fields">
-      <label className="cw-field"><span>{label('search')}</span><input type="search" value={search} onChange={e => setSearch(e.target.value)} disabled={disabled}/></label>
+      <label className="cw-field"><span>{label('search')}</span><input type="search" maxLength={120} value={search} onChange={e => setSearch(e.target.value)} disabled={disabled}/></label>
       <label className="cw-field"><span>{label('category')}</span><select value={category} onChange={e => setCategory(e.target.value)} disabled={disabled}><option value="">{label('all')}</option>{categories[kind].map(c => <option key={c} value={c}>{label(c === 'PRE_WORKOUT' ? 'PRE_WORKOUT_CATEGORY' : c)}</option>)}</select></label>
       {kind === 'exercises' && <label className="cw-field"><span>{label('equipment')}</span><select value={equipmentLevel} onChange={e => setEquipment(e.target.value)} disabled={disabled}><option value="">{label('all')}</option>{equipment.map(c => <option key={c} value={c}>{label(c)}</option>)}</select></label>}
     </div>
@@ -45,7 +45,7 @@ function CatalogSearch({ token, kind, disabled, pick, close }: { token: string; 
           <div className="min-w-0"><b dir="auto">{catalogName(item, fa)}</b><small className="block">{label(item.category === 'PRE_WORKOUT' && kind === 'supplements' ? 'PRE_WORKOUT_CATEGORY' : item.category)} · {label(item.owner === 'OWN' ? 'own' : 'global')}{item.equipment_level && ' · ' + label(item.equipment_level)}</small>
             {kind === 'foods' && <small className="block">{item.serving_label} · {item.serving_grams} {label('GRAM')} · {item.kcal} {label('kcal')}<br/>{label('protein')}: {item.protein_g} · {label('carbs')}: {item.carb_g} · {label('fat')}: {item.fat_g}</small>}
             {kind === 'exercises' && item.muscle_group && <small dir="auto">{item.muscle_group}</small>}{kind === 'supplements' && item.default_unit && <small className="block">{label('unit')}: {label(item.default_unit)}</small>}
-          </div><Button size="sm" variant="outline" disabled={disabled || waiting} onClick={() => pick(item)}>{label('add')}</Button>
+          </div><Button size="sm" variant="outline" disabled={disabled || waiting || result.loading || !!result.error} onClick={() => pick(item)}>{label('add')}</Button>
         </article>)}
       </div> : !error && <p>{label('noResults')}</p>}
     </PaginatedContent>

@@ -32,3 +32,23 @@ The old local-only workout prototype routes were not modified; this subscription
 5. The frontend flag is not an authorization boundary; the service enforces permissions. Do not set production flag until the backend endpoints are enabled.
 
 Local unit tests use API mocks and snapshot rendering, not real athlete data or live writes. A Chromium mock smoke test also exercised the three editors, save/publish, history, conflict/reload and mixed delivery in English and Persian mobile layouts.
+
+## Mixed delivery safeguards and repeatable browser smoke test
+
+- Publishing a saved draft is enabled only for unpublished changes or when one of the draft's **nonempty services** is no longer delivered dynamically. A later unrelated file revision does not enable duplicate publication.
+- File publication that replaces a current structured service requires confirmation naming the affected service(s); if the latest source could not be verified, it warns instead of assuming all current deliveries are files.
+- API responses used by editors and immutable readers are checked for valid document/section shape, matching subscription, known dynamic kind, revision bounds and unique per-service deliveries. Unsupported or malformed snapshots show a retryable error instead of editable or empty content. Requests and their results are scoped to the current account, subscription and revision.
+- The mock browser smoke fixture is dev-only, uses synthetic credentials, and intercepts all API requests. It is not a real-backend integration test.
+
+To repeat locally, install the optional Python Playwright dependency and Chromium (not required for the normal Node test suite), then run these commands from the repository root:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+VITE_DYNAMIC_PROGRAM_ENABLED=true VITE_API_BASE_URL=http://127.0.0.1:5187 \
+  npm run dev -- --host 127.0.0.1 --port 5187 --strictPort
+# In another terminal:
+python tests/e2e/dynamic-program-smoke.py
+```
+
+Optional: `VIGO_SMOKE_CHROMIUM` specifies an installed Chromium executable; `VIGO_SMOKE_SCREENSHOTS` specifies a local screenshot output directory. The smoke exercises the real delivery components with mocked Bruno responses (three editors, history, conflict/reload, confirmation cancellation and file replacement, publish eligibility, athlete mixed delivery, malformed payload and subscription switch, mobile RTL). It does not open a real signed storage URL or run the backend authorization checks.

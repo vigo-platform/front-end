@@ -21,7 +21,7 @@ export interface MacroTotals extends Macros { unknown_items: number }
 export interface WorkoutSummary { training_days: number; rest_days: number; total_exercises: number; total_sets: number }
 export interface NutritionSummary { days: number; meals: number; unknown_items: number; daily_average: Macros }
 export interface DraftSummary { workout: WorkoutSummary | null; nutrition: NutritionSummary | null; supplement: { count: number } | null }
-export interface ServiceDelivery { service: string; source: ProgramSource; program_revision: number; published_at: string }
+export interface ServiceDelivery { service: string; source: ProgramSource; program_revision: number; published_at: string | null }
 export interface ProgramOverview {
   subscription_id: number; allowed_kinds: ProgramKind[]; subscription_status: string
   assessment: { available: boolean; revision: number | null; submitted_at: string | null }
@@ -33,7 +33,7 @@ export interface DraftSaved extends DraftView { summary: DraftSummary }
 export interface SaveDraftRequest { draft_version: number; assessment_revision?: number; content: DraftDocument }
 export interface PublishResult { subscription_id: number; program_revision: number; source: 'DYNAMIC'; kinds: ProgramKind[]; published_at: string; assessment_revision: number | null }
 export interface RevisionFile { service: string; file_id: string }
-export interface RevisionItem { revision: number; source: ProgramSource; published_at: string; kinds: string[]; files: RevisionFile[]; draft_version?: number | null; assessment_revision?: number | null }
+export interface RevisionItem { revision: number; source: ProgramSource; published_at: string | null; kinds: string[]; files: RevisionFile[]; draft_version?: number | null; assessment_revision?: number | null }
 export interface RevisionList { subscription_id: number; current_revision: number; items: RevisionItem[] }
 export interface RevisionDetail extends RevisionItem { content: ProgramSnapshot | null }
 export interface CatalogItem {
@@ -52,5 +52,5 @@ export interface SnapshotSupplement { items: (Omit<SupplementItem, 'supplement_i
 export interface ProgramSnapshot { schema: 1; kinds: ProgramKind[]; workout?: SnapshotWorkout; nutrition?: SnapshotNutrition; supplement?: SnapshotSupplement }
 export type SnapshotSection = SnapshotWorkout | SnapshotNutrition | SnapshotSupplement
 export interface AthleteDelivery extends ServiceDelivery { content: SnapshotSection | null }
-export interface AthleteProgram { subscription_id: number; program_revision: number; source: ProgramSource; published_at: string; kinds: string[]; content: ProgramSnapshot | null; deliveries: AthleteDelivery[] }
+export interface AthleteProgram { subscription_id: number; program_revision: number; source: ProgramSource; published_at: string | null; kinds: string[]; content: ProgramSnapshot | null; deliveries: AthleteDelivery[] }
 export interface ProgramIssue { path: string; code: string }

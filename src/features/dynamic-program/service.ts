@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from '../../shared/api/client'
+import { catalogItem, distinctKinds, draftDocument, draftSummary, integer, revisionItem, serviceDeliveries, snapshot, sourceCheck } from './response-validation'
 import type { AthleteProgram, CatalogKind, CatalogPage, DraftSaved, DraftView, ProgramOverview, PublishResult, RevisionDetail, RevisionList, SaveDraftRequest } from './types'
 
 const coachPath = (id: number) => `/api/v1/coaches/me/subscriptions/${encodeURIComponent(id)}/program`
@@ -16,39 +17,44 @@ function subscription<T extends { subscription_id: number }>(data: T, id: number
 export const dynamicProgramService = {
   async overview(token: string, id: number, signal?: AbortSignal) {
     const data = subscription(await read<ProgramOverview>(coachPath(id), token, signal), id)
-    if (!Array.isArray(data.allowed_kinds) || !Array.isArray(data.delivery?.services) || !Number.isSafeInteger(data.delivery.program_revision) || !data.draft || !data.assessment) invalid()
+    if (!distinctKinds(data.allowed_kinds) || !data.delivery || !integer(data.delivery.program_revision) ||
+        !serviceDeliveries(data.delivery.services, data.delivery.program_revision, false) ||
+        (data.delivery.program_revision > 0 ? !sourceCheck(data.delivery.source) : data.delivery.source != null) ||
+        !data.draft || !integer(data.draft.draft_version) || typeof data.draft.has_unpublished_changes !== 'boolean' ||
+        !data.assessment || typeof data.assessment.available !== 'boolean' || (data.assessment.revision != null && !integer(data.assessment.revision, 1))) invalid()
     return data
   },
   async draft(token: string, id: number, signal?: AbortSignal) {
     const data = subscription(await read<DraftView>(coachPath(id) + '/draft', token, signal), id)
-    if (!Number.isSafeInteger(data.draft_version) || data.draft_version < 0 || !Array.isArray(data.allowed_kinds) || (data.draft_version === 0 && data.content != null)) invalid()
+    if (!integer(data.draft_version) || !distinctKinds(data.allowed_kinds) || (data.draft_version === 0 ? data.content != null : !draftDocument(data.content))) invalid()
     return data
   },
   async save(token: string, id: number, body: SaveDraftRequest) {
     if (new TextEncoder().encode(JSON.stringify(body)).length > 262144) throw new ApiError(null, 'PROGRAM_TOO_LARGE', 413, null)
     const result = await apiRequest<DraftSaved>(coachPath(id) + '/draft', { ...auth(token), method: 'PUT', body })
-    if (!result?.success || !result.data?.content || result.data.draft_version !== body.draft_version + 1 || !result.data.summary) invalid()
+    if (!result?.success || !result.data || !draftDocument(result.data.content) || result.data.draft_version !== body.draft_version + 1 || !distinctKinds(result.data.allowed_kinds) || !draftSummary(result.data.summary)) invalid()
     return subscription(result.data, id)
   },
   async publish(token: string, id: number, expected_revision: number, draft_version: number) {
     const result = await apiRequest<PublishResult>(coachPath(id) + '/publish', { ...auth(token), method: 'POST', body: { expected_revision, draft_version } })
-    if (!result?.success || result.data?.source !== 'DYNAMIC' || result.data.program_revision !== expected_revision + 1 || !result.data.kinds?.length) invalid()
+    if (!result?.success || result.data?.source !== 'DYNAMIC' || result.data.program_revision !== expected_revision + 1 || !distinctKinds(result.data.kinds) || !result.data.kinds.length) invalid()
     return subscription(result.data, id)
   },
   async revisions(token: string, id: number, signal?: AbortSignal) {
     const data = subscription(await read<RevisionList>(coachPath(id) + '/revisions', token, signal), id)
-    if (!Array.isArray(data.items)) invalid()
+    if (!integer(data.current_revision) || !Array.isArray(data.items) || !data.items.every(item => revisionItem(item) && item.revision <= data.current_revision) || new Set(data.items.map(item => item.revision)).size !== data.items.length) invalid()
     return data
   },
   async revision(token: string, id: number, revision: number, signal?: AbortSignal) {
     const data = await read<RevisionDetail>(coachPath(id) + '/revisions/' + revision, token, signal)
-    if (data.revision !== revision || (data.source === 'DYNAMIC' && data.content?.schema !== 1) || (data.source === 'FILE' && !Array.isArray(data.files))) invalid()
+    if (!revisionItem(data) || data.revision !== revision || (data.source === 'DYNAMIC' ? !snapshot(data.content, data.kinds) : data.content != null)) invalid()
     return data
   },
   async athlete(token: string, id: number, signal?: AbortSignal) {
     const data = subscription(await read<AthleteProgram>(`/api/v1/users/me/subscriptions/${encodeURIComponent(id)}/program`, token, signal), id)
-    if (!Array.isArray(data.deliveries) || !data.deliveries.length || new Set(data.deliveries.map(d => d.service)).size !== data.deliveries.length ||
-        data.deliveries.some(d => d.source !== 'FILE' && (d.source !== 'DYNAMIC' || !d.content))) invalid()
+    if (!integer(data.program_revision, 1) || !sourceCheck(data.source) || !serviceDeliveries(data.deliveries, data.program_revision, true) ||
+        !data.deliveries.length || (data.source === 'DYNAMIC' ? !snapshot(data.content, data.kinds) :
+          data.content != null || !Array.isArray(data.kinds) || data.kinds.length !== 0)) invalid()
     return data
   },
   async catalog(token: string, kind: CatalogKind, page: number, filters: { q: string; category: string; equipment_level?: string }, signal?: AbortSignal) {
@@ -57,7 +63,8 @@ export const dynamicProgramService = {
     if (filters.category) query.set('category', filters.category)
     if (kind === 'exercises' && filters.equipment_level) query.set('equipment_level', filters.equipment_level)
     const data = await read<CatalogPage>(`/api/v1/program-catalog/${kind}?${query}`, token, signal)
-    if (!Array.isArray(data.content) || !Number.isSafeInteger(data.totalElements) || data.totalElements < 0 || data.page !== page || data.size <= 0) invalid()
+    if (!Array.isArray(data.content) || !data.content.every(catalogItem) || !integer(data.totalElements) || !integer(data.page) || !integer(data.size, 1) ||
+        data.content.length > data.size || (data.page !== page && data.page !== Math.max(0, Math.ceil(data.totalElements / data.size) - 1))) invalid()
     return { ...data, totalPages: Math.ceil(data.totalElements / data.size) }
   },
 }

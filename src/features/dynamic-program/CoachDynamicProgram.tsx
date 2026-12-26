@@ -6,7 +6,7 @@ import { Skeleton } from '../../shared/components/feedback'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { dynamicProgramService as api } from './service'
 import { dynamicError, needsReload } from './errors'
-import { assessmentForDraft, emptyDraft, publishableKinds, savePayload, sectionKey, validationIssues } from './model'
+import { assessmentForDraft, canPublishDraft, emptyDraft, publishableKinds, savePayload, sectionKey, validationIssues } from './model'
 import { IssueContext } from './issue-context'
 import { NutritionEditor, SupplementEditor, WorkoutEditor } from './Editors'
 import { DraftSummaryView } from './SnapshotView'
@@ -53,6 +53,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, o
   const canEdit = editable && model?.overview.subscription_status === 'ACTIVE' && !stale && !busy
   const publishable = publishableKinds(content, allowed)
   const version = model?.draft.draft_version ?? 0
+  const canPublish = !!model && !dirty && canPublishDraft(model.overview, publishable)
 
   function update(patch: Partial<DraftDocument>) {
     setContent(old => ({ ...old, ...patch })); changeDirty(true); setSummary(undefined); setIssues([]); setNotice('')
@@ -66,7 +67,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, o
 
   function fail(e: unknown, fallback: 'saveError' | 'publishError') {
     setError(dynamicError(e, fallback))
-    if (needsReload(e)) setStale(true)
+    if (needsReload(e) || e instanceof ApiError && e.code === 'INVALID_PROGRAM_RESPONSE') setStale(true)
     if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') {
       const found = validationIssues(e.data); setIssues(found)
       const first = allowed.find(kind => found.some(issue => issue.path.startsWith(sectionKey[kind])))
@@ -76,7 +77,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, o
 
   async function mutate(action: 'save' | 'publish') {
     if (lock.current || !model || !canEdit) return
-    if (action === 'publish' && (dirty || version === 0 || !publishable.length || !window.confirm(t('dynamicProgram.confirmPublish', { services: publishable.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ') })))) return
+    if (action === 'publish' && (!canPublish || !window.confirm(t('dynamicProgram.confirmPublish', { services: publishable.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ') })))) return
     lock.current = true; setBusy(action); onBusyChange(true); setError(''); setNotice(''); setIssues([])
     try {
       if (action === 'save') {
@@ -87,7 +88,8 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, o
       } else {
         const published = await api.publish(token, subscriptionId, model.overview.delivery.program_revision, version)
         setNotice('published')
-        setModel(old => old ? { ...old, overview: { ...old.overview, delivery: { ...old.overview.delivery, program_revision: published.program_revision, source: 'DYNAMIC' }, draft: { ...old.overview.draft, has_unpublished_changes: false } } } : old)
+        setModel(old => old ? { ...old, overview: { ...old.overview, delivery: { ...old.overview.delivery, program_revision: published.program_revision, source: 'DYNAMIC',
+          services: [...old.overview.delivery.services.filter(d => !published.kinds.some(kind => kind === d.service)), ...published.kinds.map(service => ({ service, source: 'DYNAMIC' as const, program_revision: published.program_revision, published_at: published.published_at }))] }, draft: { ...old.overview.draft, has_unpublished_changes: false } } } : old)
       }
       // A committed write must never be reported as failed solely because refetch failed.
       try {
@@ -135,7 +137,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, editable, o
         {notice && <strong role="status" className="text-success-fg">{t('dynamicProgram.' + notice)}</strong>}
         <Button variant="outline" onClick={reload} disabled={!!busy}>{t('dynamicProgram.reload')}</Button>
         <Button variant="secondary" disabled={!canEdit || !allowed.length || !dirty} loading={busy === 'save'} onAction={() => mutate('save')}>{t('dynamicProgram.save')}</Button>
-        <Button disabled={!canEdit || dirty || version === 0 || !publishable.length || !overview.draft.has_unpublished_changes && overview.delivery.source === 'DYNAMIC'} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>
+        <Button disabled={!canEdit || !canPublish} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>
       </section>
       {summary && !dirty && <section className="cw-card"><DraftSummaryView summary={summary}/></section>}
     </aside>

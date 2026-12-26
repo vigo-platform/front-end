@@ -61,6 +61,15 @@ export function savePayload(content: DraftDocument, allowed: ProgramKind[], vers
 export function publishableKinds(content: DraftDocument, allowed: ProgramKind[]) {
   return allowed.filter(kind => kind === 'WORKOUT' ? content.workout?.days.some(d => !d.is_rest_day && d.exercises.length) : kind === 'NUTRITION' ? content.nutrition?.days.some(d => d.meals.some(m => m.items.length)) : content.supplement?.items.length)
 }
+/** The top-level source describes only the latest revision, not every service. */
+export function canPublishDraft(overview: ProgramOverview, publishable: ProgramKind[]) {
+  return overview.draft.draft_version > 0 && publishable.length > 0 &&
+    (overview.draft.has_unpublished_changes || publishable.some(kind =>
+      overview.delivery.services.find(d => d.service === kind)?.source !== 'DYNAMIC'))
+}
+export function structuredReplacements(overview: ProgramOverview | undefined, services: string[]) {
+  return services.filter(service => overview?.delivery.services.some(d => d.service === service && d.source === 'DYNAMIC'))
+}
 export function currentDelivery(deliveries: AthleteDelivery[], service: string) {
   return deliveries.find(d => d.service === service)
 }

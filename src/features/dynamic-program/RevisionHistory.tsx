@@ -15,15 +15,16 @@ import type { RevisionDetail, RevisionList } from './types'
 function RevisionContent({ token, subscriptionId, revision, canDownload }: { token: string; subscriptionId: number; revision: number; canDownload: boolean }) {
   const { t } = useTranslation()
   const [attempt, retry] = useState(0)
-  const [state, setState] = useState<{ attempt: number; data?: RevisionDetail; error?: string }>()
+  const scope = JSON.stringify([token, subscriptionId, revision, attempt])
+  const [state, setState] = useState<{ scope: string; data?: RevisionDetail; error?: string }>()
   useEffect(() => {
     const controller = new AbortController()
     dynamicProgramService.revision(token, subscriptionId, revision, controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ attempt, data })
-    }).catch(error => { if (!controller.signal.aborted) setState({ attempt, error: dynamicError(error, 'loadError') }) })
+      if (!controller.signal.aborted) setState({ scope, data })
+    }).catch(error => { if (!controller.signal.aborted) setState({ scope, error: dynamicError(error, 'loadError') }) })
     return () => controller.abort()
-  }, [token, subscriptionId, revision, attempt])
-  if (!state || state.attempt !== attempt) return <Skeleton className="h-24 rounded-xl"/>
+  }, [token, subscriptionId, revision, scope])
+  if (!state || state.scope !== scope) return <Skeleton className="h-24 rounded-xl"/>
   if (state.error) return <div className="vg-error vg-line" role="alert">{t(state.error)}<Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
   const data = state.data!
   return data.source === 'DYNAMIC' && data.content ? <SnapshotView snapshot={data.content}/> : <div className="vg-stack">{data.files.map(file => <div className="vg-line" key={file.file_id}><b>{t('dynamicProgram.' + file.service, { defaultValue: t('dynamicProgram.PROGRAM') })}</b>{canDownload && <PrivateFileAction label={t('dynamicProgram.download')} request={()=>subscriptionFilesService.preview(token, subscriptionId, file.file_id)}/>}</div>)}</div>
@@ -32,16 +33,17 @@ function HistoryContent({ token, subscriptionId, revision, canDownload }: { toke
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
   const [attempt, retry] = useState(0)
-  const [state, setState] = useState<{ revision: number; attempt: number; data?: RevisionList; error?: string }>()
+  const scope = JSON.stringify([token, subscriptionId, revision, attempt])
+  const [state, setState] = useState<{ scope: string; data?: RevisionList; error?: string }>()
   const [selected, setSelected] = useState<number>()
   const id = useId()
   useEffect(() => {
     const controller = new AbortController()
-    dynamicProgramService.revisions(token, subscriptionId, controller.signal).then(data => { if (!controller.signal.aborted) setState({ revision, attempt, data }) })
-      .catch(error => { if (!controller.signal.aborted) setState({ revision, attempt, error: dynamicError(error, 'loadError') }) })
+    dynamicProgramService.revisions(token, subscriptionId, controller.signal).then(data => { if (!controller.signal.aborted) setState({ scope, data }) })
+      .catch(error => { if (!controller.signal.aborted) setState({ scope, error: dynamicError(error, 'loadError') }) })
     return () => controller.abort()
-  }, [token, subscriptionId, revision, attempt])
-  if (!state || state.revision !== revision || state.attempt !== attempt) return <Skeleton className="h-20 rounded-xl"/>
+  }, [token, subscriptionId, revision, scope])
+  if (!state || state.scope !== scope) return <Skeleton className="h-20 rounded-xl"/>
   if (state.error) return <div className="vg-error vg-line" role="alert">{t(state.error)}<Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
   return <div className="vg-stack">{state.data?.items.length ? state.data.items.map(item => <article key={item.revision} className="vg-inset vg-stack">
     <div className="vg-line"><div><b>{t('dynamicProgram.revision', { number: item.revision.toLocaleString(fa ? 'fa-IR' : 'en-US') })} · {t('dynamicProgram.' + item.source)}</b><p>{formatDateValue(item.published_at, fa, { dateStyle: 'medium', timeStyle: 'short' })} · {item.kinds.map(kind => t('dynamicProgram.' + kind, { defaultValue: t('dynamicProgram.PROGRAM') })).join(fa ? '، ' : ', ')}</p></div>
