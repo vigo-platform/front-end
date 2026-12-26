@@ -1,3 +1,4 @@
+import { dynamicProgramCopy } from './features/dynamic-program/copy'
 import { financeCopy } from './features/coach-finance/copy'
 import { coachUiResources } from './locales/coach-ui'
 import { sharedUiResources } from './locales/shared-ui'
@@ -18,6 +19,7 @@ const resources = {
       ...adminResources.en,
       coachUi: coachUiResources.en,
       coachFinance: financeCopy.en,
+      dynamicProgram: dynamicProgramCopy.en,
       sharedUi: sharedUiResources.en,
       publicCoaches: {
         tryAgain: 'Try again',
@@ -1323,6 +1325,7 @@ const resources = {
       ...adminResources.fa,
       coachUi: coachUiResources.fa,
       coachFinance: financeCopy.fa,
+      dynamicProgram: dynamicProgramCopy.fa,
       sharedUi: sharedUiResources.fa,
       publicCoaches: {
         tryAgain: 'تلاش دوباره',

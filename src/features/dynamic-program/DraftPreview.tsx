@@ -1,0 +1,37 @@
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '../../shared/components/ui'
+import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
+import { SnapshotWorkoutView, SnapshotSupplementView } from './SnapshotView'
+import type { DraftDocument, ProgramKind } from './types'
+import { isPersianLanguage } from '../../shared/utils/language'
+
+/** Review the saved editable DTO without pretending it is the frozen revision. */
+export default function DraftPreview({ content, allowed }: { content: DraftDocument; allowed: ProgramKind[] }) {
+  const { t, i18n } = useTranslation()
+  const fa = isPersianLanguage(i18n)
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const workout = allowed.includes('WORKOUT') ? content.workout : null
+  const nutrition = allowed.includes('NUTRITION') ? content.nutrition : null
+  const supplement = allowed.includes('SUPPLEMENT') ? content.supplement : null
+  const exercises = workout?.days.flatMap(day => day.exercises) ?? []
+  return <div className="vg-stack">
+    <Button variant="outline" aria-expanded={open} aria-controls={id} onClick={() => setOpen(v => !v)}>{t('dynamicProgram.review')}</Button>
+    <AnimatedDisclosure open={open} id={id}><div className="vg-stack pt-2">
+      <p>{t('dynamicProgram.reviewHint')}</p>
+      {workout?.days.length ? <div className="vg-stack"><h3 className="font-bold">{t('dynamicProgram.WORKOUT')}</h3><SnapshotWorkoutView section={{
+        days: workout.days.map(day => ({ ...day, exercises: day.exercises.map(exercise => ({ ...exercise, exercise: null })) })),
+        summary: { training_days: workout.days.filter(day => !day.is_rest_day).length, rest_days: workout.days.filter(day => day.is_rest_day).length, total_exercises: exercises.length, total_sets: exercises.reduce((sum, ex) => sum + (ex.sets ?? 0), 0) },
+      }}/></div> : null}
+      {nutrition?.days.length ? <div className="vg-stack"><h3 className="font-bold">{t('dynamicProgram.NUTRITION')}</h3>
+        {nutrition.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack"><h3 dir="auto">{t('dynamicProgram.day', { number: day.day_number })} · {day.title}</h3>{day.notes && <p dir="auto" className="dp-notes">{day.notes}</p>}
+          {day.meals.map(meal => <article key={meal.position} className="dp-reader-item vg-stack"><div className="vg-line"><b dir="auto">{meal.title}</b><small>{t('dynamicProgram.' + meal.meal_type)} {meal.time_hint}</small></div>{meal.notes && <p className="dp-notes" dir="auto">{meal.notes}</p>}
+            {meal.items.map(item => <div key={item.position} className="dp-reader-food"><div className="vg-line"><b dir="auto">{item.name}</b><small>{item.amount?.toLocaleString(fa ? 'fa-IR' : 'en-US')} {t('dynamicProgram.' + item.unit)}</small></div>{item.note && <p className="dp-notes" dir="auto">{item.note}</p>}</div>)}
+          </article>)}
+        </section>)}
+      </div> : null}
+      {supplement?.items.length ? <div className="vg-stack"><h3 className="font-bold">{t('dynamicProgram.SUPPLEMENT')}</h3><SnapshotSupplementView section={{ items: supplement.items.map(item => ({ ...item, supplement: null })), summary: { count: supplement.items.length } }}/></div> : null}
+    </div></AnimatedDisclosure>
+  </div>
+}
