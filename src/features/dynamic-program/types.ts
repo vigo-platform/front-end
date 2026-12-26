@@ -1,16 +1,18 @@
+import type { EditorRow } from './editor-identity'
+
 export type ProgramKind = 'WORKOUT' | 'NUTRITION' | 'SUPPLEMENT'
 export type ProgramSource = 'FILE' | 'DYNAMIC'
 export type CatalogKind = 'exercises' | 'foods' | 'supplements'
-export interface WorkoutExercise {
+export interface WorkoutExercise extends EditorRow {
   position: number; exercise_id: number | null; name?: string | null; sets: number | null
   reps_min?: number | null; reps_max?: number | null; duration_seconds?: number | null
   rest_seconds?: number | null; tempo?: string | null; rpe?: number | null; notes?: string | null
 }
-export interface WorkoutDay { day_number: number; title: string; is_rest_day: boolean; notes?: string | null; exercises: WorkoutExercise[] }
-export interface MealItem { position: number; food_id: number | null; name?: string | null; amount: number | null; unit: string; note?: string | null }
-export interface Meal { position: number; meal_type: string; title: string; time_hint?: string | null; notes?: string | null; items: MealItem[] }
-export interface NutritionDay { day_number: number; title: string; notes?: string | null; meals: Meal[] }
-export interface SupplementItem { position: number; supplement_id: number | null; name?: string | null; dose: number | null; unit: string; timing: string; frequency: string; notes?: string | null }
+export interface WorkoutDay extends EditorRow { day_number: number; title: string; is_rest_day: boolean; notes?: string | null; exercises: WorkoutExercise[] }
+export interface MealItem extends EditorRow { position: number; food_id: number | null; name?: string | null; amount: number | null; unit: string; note?: string | null }
+export interface Meal extends EditorRow { position: number; meal_type: string; title: string; time_hint?: string | null; notes?: string | null; items: MealItem[] }
+export interface NutritionDay extends EditorRow { day_number: number; title: string; notes?: string | null; meals: Meal[] }
+export interface SupplementItem extends EditorRow { position: number; supplement_id: number | null; name?: string | null; dose: number | null; unit: string; timing: string; frequency: string; notes?: string | null }
 export interface DraftDocument {
   workout: { days: WorkoutDay[] } | null
   nutrition: { days: NutritionDay[] } | null

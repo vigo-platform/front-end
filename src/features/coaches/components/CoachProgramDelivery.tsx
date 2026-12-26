@@ -18,6 +18,7 @@ import CoachStatus from './CoachStatus'
 import { dynamicProgramEnabled } from '../../dynamic-program/config'
 import { dynamicProgramService } from '../../dynamic-program/service'
 import { structuredReplacements } from '../../dynamic-program/model'
+import type { DraftRecoveryStore } from '../../dynamic-program/draft-recovery'
 import type { ProgramOverview } from '../../dynamic-program/types'
 import CoachDynamicProgram from '../../dynamic-program/CoachDynamicProgram'
 import RevisionHistory from '../../dynamic-program/RevisionHistory'
@@ -27,8 +28,8 @@ async function readDelivery(token:string,id:number) {
     dynamicProgramEnabled ? dynamicProgramService.overview(token,id).catch(()=>undefined) : undefined])
   return {detail,catalog,overview}
 }
-export default function CoachProgramDelivery({item,token,preview,previewCatalog,onPreviewCatalogChange,onBusyChange,onChange,onDirtyChange}: {
-  item:CoachSubscription; token:string; preview:boolean; previewCatalog?:CatalogFile[]; onPreviewCatalogChange?:(id:number,catalog:CatalogFile[])=>void; onBusyChange:(value:boolean)=>void; onChange:(term:CoachSubscription)=>void; onDirtyChange?:(value:boolean)=>void
+export default function CoachProgramDelivery({item,token,preview,previewCatalog,onPreviewCatalogChange,onBusyChange,onChange,onDirtyChange,draftRecovery}: {
+  item:CoachSubscription; token:string; preview:boolean; previewCatalog?:CatalogFile[]; onPreviewCatalogChange?:(id:number,catalog:CatalogFile[])=>void; onBusyChange:(value:boolean)=>void; onChange:(term:CoachSubscription)=>void; onDirtyChange?:(value:boolean)=>void; draftRecovery?:DraftRecoveryStore
 }) {
   const location = useLocation()
   const { t, i18n } = useTranslation()
@@ -54,24 +55,29 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const changeDirty = (value:boolean) => {setDynamicDirty(value);onDirtyChange?.(value)}
   function changeMode(value:'file'|'dynamic') {
     if (busy || dynamicBusy || value===mode || dynamicDirty && !window.confirm(t('dynamicProgram.leave'))) return
+    if (dynamicDirty) draftRecovery?.discard(id)
     changeDirty(false);setMode(value)
   }
+  const mounted = useRef(true)
   async function refreshFromDynamic() {
     try {
       const updated=await readDelivery(token,id)
-      setModel(updated);onChange(updated.detail);setStale(false)
-    } catch (e) {setStale(true);setError(programErrorKey(e));throw e}
+      if(mounted.current){setModel(updated);onChange(updated.detail);setStale(false)}
+    } catch (e) {if(mounted.current){setStale(true);setError(programErrorKey(e))}throw e}
   }
   const lock = useRef(false)
   const initialMode = useRef(false)
-  useEffect(()=>()=>{onDirtyChange?.(false)},[onDirtyChange])
+  useEffect(()=>{
+    mounted.current=true
+    return ()=>{mounted.current=false;onDirtyChange?.(false);onBusyChange(false)}
+  },[onDirtyChange,onBusyChange])
   useEffect(()=>{
     if (preview) return
     let alive = true
-    readDelivery(token,id).then(value=>{if(alive){setModel(value);setStale(false);onChange(value.detail);if(!initialMode.current){initialMode.current=true;if(value.overview?.allowed_kinds.length&&(value.overview.draft.exists||value.overview.delivery.source!=='FILE'))setMode('dynamic')}}})
+    readDelivery(token,id).then(value=>{if(alive){setModel(value);setStale(false);onChange(value.detail);if(!initialMode.current){initialMode.current=true;if(draftRecovery?.get(id)||value.overview?.allowed_kinds.length&&(value.overview.draft.exists||value.overview.delivery.source!=='FILE'))setMode('dynamic')}}})
       .catch(e=>{if(alive){setError(programErrorKey(e));setStale(true)}})
     return ()=>{alive=false}
-  },[token,id,preview,retry,onChange])
+  },[token,id,preview,retry,onChange,draftRecovery])
   const s = model?.detail ?? item
   const catalog = model?.catalog ?? []
   const services = s.required_services ?? []
@@ -93,13 +99,13 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     try { await action() }
     catch(e){setError(programErrorKey(e));if(services.includes(key))setFailedService(key)}
     finally {
-      if (!preview) {
+      if (!preview && mounted.current) {
         try {
           const value=await readDelivery(token,id)
-          setModel(value);onChange(value.detail);setStale(false)
+          if(mounted.current){setModel(value);onChange(value.detail);setStale(false)}
         } catch(e){setStale(true);setError(programErrorKey(e))}
       }
-      setActiveUpload('');setBusy('');onBusyChange(false);lock.current=false
+      if(mounted.current){setActiveUpload('');setBusy('');onBusyChange(false)}lock.current=false
     }
   }
   function simulate(next:CatalogFile[],detail=s) {
@@ -163,7 +169,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
  <div className="vg-line"><div className="vg-athlete-heading"><span className="vg-athlete-avatar">{s.athlete_display_name?.[0] ?? '–'}</span><div><h2>{s.athlete_display_name}</h2><p>{s.plan_title} · #{id}</p></div></div><CoachStatus status={coachDisplayStatus(s)}/></div>
       <div className="vg-line">
         <p>{s.account_linked ? t('coachWorkspace.copy.deliveryCopy004') : t('coachWorkspace.copy.deliveryCopy005')} · {t('coachWorkspace.copy.deliveryCopy006')}{new Date(s.ends_at).toLocaleDateString(fa?'fa-IR-u-ca-persian':'en-US')}</p>
-        {s.assessment_status==='SUBMITTED' && live && !preview && <Link className="text-brand font-bold" to={`/coach/subscriptions/${id}/assessment`} state={{ assessmentReturnTo: location.pathname + location.search }} onClick={event=>{if(dynamicBusy||busy||dynamicDirty&&!window.confirm(t('dynamicProgram.leave')))event.preventDefault();else changeDirty(false)}}>{t('coachWorkspace.copy.deliveryCopy007')}</Link>}
+        {s.assessment_status==='SUBMITTED' && live && !preview && <Link className="text-brand font-bold" to={`/coach/subscriptions/${id}/assessment`} state={{ assessmentReturnTo: location.pathname + location.search }} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;if(dynamicBusy||busy||dynamicDirty&&!window.confirm(t('dynamicProgram.leave')))event.preventDefault();else{if(dynamicDirty)draftRecovery?.discard(id);changeDirty(false)}}}>{t('coachWorkspace.copy.deliveryCopy007')}</Link>}
       </div>
       <div className="vg-service-chips">{services.map(code=><span key={code} className={s.published_services?.includes(code)||drafts(code).length?'is-ready':''}>{programFileTitle(code,t)}</span>)}</div>
       <div className="vg-plan-file-status" data-available={stale || typeof s.shared_file_available !== 'boolean' ? 'unknown' : s.shared_file_available ? 'yes' : 'no'}>
@@ -177,7 +183,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
       <button type="button" aria-pressed={mode==='file'} disabled={!!busy||dynamicBusy} onClick={()=>changeMode('file')}>{t('dynamicProgram.fileMode')}</button>
       <button type="button" aria-pressed={mode==='dynamic'} disabled={!!busy||dynamicBusy} onClick={()=>changeMode('dynamic')}>{t('dynamicProgram.dynamicMode')}</button>
     </div></div>}
-    {canBuild && mode==='dynamic' ? <CoachDynamicProgram token={token} subscriptionId={id} editable={live&&s.can_send_program} onBusyChange={value=>{setDynamicBusy(value);onBusyChange(value)}} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/> : <div className="cw-create-layout vg-page-enter">
+    {canBuild && mode==='dynamic' ? <CoachDynamicProgram recovery={draftRecovery} token={token} subscriptionId={id} editable={live&&s.can_send_program} onBusyChange={value=>{setDynamicBusy(value);onBusyChange(value)}} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/> : <div className="cw-create-layout vg-page-enter">
       <div className="vg-stack">
         <div className="vg-line"><div><h2>{t('coachWorkspace.copy.deliveryCopy016')}</h2><p>{t('coachWorkspace.copy.deliveryCopy017')}</p></div><span className="vg-status">{services.length.toLocaleString(fa?'fa':'en')} {t('coachWorkspace.copy.deliveryCopy018')}</span></div>
         {!services.length && <div className="vg-inset">{t('coachWorkspace.copy.deliveryCopy019')}</div>}

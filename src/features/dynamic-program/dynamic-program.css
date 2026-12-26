@@ -23,3 +23,11 @@
 @media(max-width:600px){.dp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.dp-day,.dp-item,.dp-subitem,.dp-reader-day,.dp-reader-item{padding:10px}.dp-item-actions{gap:2px}}
 .dp-field[data-invalid=true] small,.vg-stack .dp-field[data-invalid=true] small{color:var(--danger-foreground)}
 .vg-error p{color:inherit}
+
+.dp-required{color:var(--danger-foreground);font-weight:700}
+.dp-field label{font-size:12px;line-height:1.55}
+.dp-field small{font-size:11px;line-height:1.6}
+.dp-issue-link{text-align:start;color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;line-height:1.7}
+.dp-issue-link:focus-visible,[data-issue-path]:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.dp-catalog-issue{border-color:var(--danger-border)}
+@media(max-width:360px){.dp-fields{grid-template-columns:1fr}}

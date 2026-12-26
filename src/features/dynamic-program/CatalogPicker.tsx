@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../shared/components/ui'
 import { Skeleton } from '../../shared/components/feedback'
@@ -10,6 +10,7 @@ import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
 import { dynamicProgramService } from './service'
 import { dynamicError } from './errors'
 import { catalogName } from './model'
+import { focusEditorPath } from './editor-focus'
 import type { CatalogItem, CatalogKind } from './types'
 
 const categories: Record<CatalogKind, string[]> = {
@@ -35,7 +36,7 @@ function CatalogSearch({ token, kind, disabled, pick, close }: { token: string; 
   return <div className="vg-inset vg-stack dp-catalog">
     <div className="vg-line"><h3 className="font-bold">{label('catalog')}</h3><Button size="sm" variant="ghost" onClick={close}>{label('close')}</Button></div>
     <div className="dp-fields">
-      <label className="cw-field"><span>{label('search')}</span><input type="search" maxLength={120} value={search} onChange={e => setSearch(e.target.value)} disabled={disabled}/></label>
+      <label className="cw-field"><span>{label('search')}</span><input data-catalog-search type="search" maxLength={120} value={search} onChange={e => setSearch(e.target.value)} disabled={disabled}/></label>
       <label className="cw-field"><span>{label('category')}</span><select value={category} onChange={e => setCategory(e.target.value)} disabled={disabled}><option value="">{label('all')}</option>{categories[kind].map(c => <option key={c} value={c}>{label(c === 'PRE_WORKOUT' ? 'PRE_WORKOUT_CATEGORY' : c)}</option>)}</select></label>
       {kind === 'exercises' && <label className="cw-field"><span>{label('equipment')}</span><select value={equipmentLevel} onChange={e => setEquipment(e.target.value)} disabled={disabled}><option value="">{label('all')}</option>{equipment.map(c => <option key={c} value={c}>{label(c)}</option>)}</select></label>}
     </div>
@@ -54,11 +55,26 @@ function CatalogSearch({ token, kind, disabled, pick, close }: { token: string; 
   </div>
 }
 
-export default function CatalogPicker({ token, kind, label, disabled, onPick }: { token: string; kind: CatalogKind; label: string; disabled: boolean; onPick: (item: CatalogItem | null) => void }) {
+export default function CatalogPicker({ token, kind, label, disabled, onPick }: { token: string; kind: CatalogKind; label: string; disabled: boolean; onPick: (item: CatalogItem | null) => void | string }) {
   const id = useId()
   const [open, setOpen] = useState(false)
-  return <div className="vg-stack">
-    <Button variant="outline" disabled={disabled} aria-expanded={open} aria-controls={id} onClick={() => setOpen(v => !v)}>{open ? '−' : '+'} {label}</Button>
-    <AnimatedDisclosure open={open} id={id}><CatalogSearch token={token} kind={kind} disabled={disabled || !open} pick={item => { onPick(item); setOpen(false) }} close={() => setOpen(false)}/></AnimatedDisclosure>
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (open && !disabled) root.current?.querySelector<HTMLElement>('[data-catalog-search]')?.focus()
+  }, [open, disabled])
+  function close(focusPath?: string) {
+    const editor = root.current?.closest('.dp-fieldset')
+    setOpen(false)
+    // The newly added row is mounted after this event; focus it, not closing content.
+    requestAnimationFrame(() => {
+      if (focusPath && editor?.isConnected && focusEditorPath(editor, focusPath)) return
+      root.current?.querySelector<HTMLElement>('[data-catalog-trigger]:not(:disabled)')?.focus()
+    })
+  }
+  return <div className="vg-stack" ref={root} onKeyDown={event => {
+    if (open && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close() }
+  }}>
+    <Button data-catalog-trigger variant="outline" disabled={disabled} aria-expanded={open} aria-controls={id} onClick={() => open ? close() : setOpen(true)}>{open ? '−' : '+'} {label}</Button>
+    <AnimatedDisclosure open={open} id={id}><CatalogSearch token={token} kind={kind} disabled={disabled || !open} pick={item => { if (!disabled && open) { const path = onPick(item); close(typeof path === 'string' ? path : undefined) } }} close={() => close()}/></AnimatedDisclosure>
   </div>
 }

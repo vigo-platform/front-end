@@ -1,36 +1,67 @@
-import { useContext, type ReactNode } from 'react'
+import { useContext, useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../shared/components/ui'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { catalogName, foodUnits, frequencies, mealTypes, move, moveDay, nextDay, ordered, sortDays, remove, replace, supplementUnits, timings } from './model'
 import CatalogPicker from './CatalogPicker'
-import type { DraftDocument, WorkoutDay, WorkoutExercise, Meal, MealItem, NutritionDay, SupplementItem } from './types'
+import type { DraftDocument, WorkoutDay, WorkoutExercise, Meal, MealItem, NutritionDay, SupplementItem, CatalogKind, CatalogItem } from './types'
 
 import { IssueContext } from './issue-context'
-function Field({ label, path, children }: { label: string; path: string; children: (invalid: boolean) => ReactNode }) {
+import { editorKey } from './editor-identity'
+interface FieldControl {
+  id: string
+  'aria-invalid'?: true
+  'aria-describedby'?: string
+}
+function Field({ label, path, required = false, hint, children }: { label: string; path: string; required?: boolean; hint?: string; children: (props: FieldControl) => ReactNode }) {
   const { t } = useTranslation()
+  const id = useId()
   const issues = useContext(IssueContext).filter(i => i.path === path)
-  return <label className="cw-field dp-field" data-invalid={!!issues.length}><span>{t('dynamicProgram.' + label)}</span>{children(!!issues.length)}
-    {issues.map((i, index) => <small className="text-danger-fg" key={index}>{t('dynamicProgram.' + i.code, { defaultValue: t('dynamicProgram.unknownIssue') })}</small>)}
-  </label>
+  const describedBy = [hint && id + '-hint', issues.length && id + '-errors'].filter(Boolean).join(' ')
+  return <div className="cw-field dp-field" data-issue-path={path} data-invalid={!!issues.length}>
+    <label htmlFor={id}>{t('dynamicProgram.' + label)}{required && <span aria-hidden="true" className="dp-required"> *</span>}</label>
+    {children({ id, 'aria-invalid': issues.length ? true : undefined, 'aria-describedby': describedBy || undefined })}
+    {hint && <small id={id + '-hint'}>{t('dynamicProgram.' + hint)}</small>}
+    {issues.length > 0 && <div id={id + '-errors'}>{issues.map((i, index) => <small className="cw-field-error" key={index}>{t('dynamicProgram.' + i.code, { defaultValue: t('dynamicProgram.unknownIssue') })}</small>)}</div>}
+  </div>
 }
-function TextField({ label, path, value, onChange, max = 120, multiline = false, type = 'text' }: { label: string; path: string; value?: string | null; onChange: (value: string) => void; max?: number; multiline?: boolean; type?: string }) {
-  return <Field label={label} path={path}>{invalid => multiline
-    ? <textarea aria-invalid={invalid || undefined} rows={2} maxLength={max} value={value ?? ''} onChange={e => onChange(e.target.value)}/>
-    : <input aria-invalid={invalid || undefined} type={type} maxLength={max} value={value ?? ''} onChange={e => onChange(e.target.value)}/>}</Field>
+function TextField({ label, path, value, onChange, max = 120, multiline = false, type = 'text', required = false }: { label: string; path: string; value?: string | null; onChange: (value: string) => void; max?: number; multiline?: boolean; type?: string; required?: boolean }) {
+  return <Field label={label} path={path} required={required}>{props => multiline
+    ? <textarea {...props} required={required} rows={2} maxLength={max} value={value ?? ''} onChange={e => onChange(e.target.value)}/>
+    : <input {...props} required={required} type={type} maxLength={max} value={value ?? ''} onChange={e => onChange(e.target.value)}/>}</Field>
 }
-function NumberField({ label, path, value, onChange, min, max, step = 1 }: { label: string; path: string; value?: number | null; onChange: (value: number | null) => void; min: number; max: number; step?: number }) {
-  return <Field label={label} path={path}>{invalid => <input type="number" dir="ltr" inputMode={step < 1 ? 'decimal' : 'numeric'} min={min} max={max} step={step} value={value ?? ''} aria-invalid={invalid || undefined} onChange={e => onChange(e.target.value === '' || !Number.isFinite(e.target.valueAsNumber) ? null : e.target.valueAsNumber)}/>}</Field>
+function NumberField({ label, path, value, onChange, min, max, step = 1, required = false, hint }: { label: string; path: string; value?: number | null; onChange: (value: number | null) => void; min: number; max: number; step?: number; required?: boolean; hint?: string }) {
+  return <Field label={label} path={path} required={required} hint={hint}>{props => <input {...props} required={required} type="number" dir="ltr" inputMode={step < 1 ? 'decimal' : 'numeric'} min={min} max={max} step={step} value={value ?? ''} onChange={e => onChange(e.target.value === '' || !Number.isFinite(e.target.valueAsNumber) ? null : e.target.valueAsNumber)}/>}</Field>
 }
 function Choice({ label, path, value, options, onChange }: { label: string; path: string; value: string; options: string[]; onChange: (value: string) => void }) {
   const { t } = useTranslation()
-  return <Field label={label} path={path}>{invalid => <select value={value} aria-invalid={invalid || undefined} onChange={e => onChange(e.target.value)}>{options.map(option => <option value={option} key={option}>{t('dynamicProgram.' + option)}</option>)}</select>}</Field>
+  return <Field label={label} path={path} required>{props => <select {...props} required value={value} onChange={e => onChange(e.target.value)}>{options.map(option => <option value={option} key={option}>{t('dynamicProgram.' + option)}</option>)}</select>}</Field>
+}
+/** A stale catalog reference is actionable without throwing away the coach's sets/dose/notes. */
+function CatalogReferenceIssue({ path, token, kind, disabled, onPick }: { path: string; token: string; kind: CatalogKind; disabled: boolean; onPick: (item: CatalogItem | null) => void | string }) {
+  const { t } = useTranslation()
+  const issues = useContext(IssueContext).filter(i => i.path === path)
+  if (!issues.length) return null
+  return <div className="vg-inset vg-stack dp-catalog-issue" data-issue-path={path} tabIndex={-1}>
+    {issues.map((issue, index) => <small className="cw-field-error" key={index}>{t('dynamicProgram.' + issue.code,{defaultValue:t('dynamicProgram.unknownIssue')})}</small>)}
+    <CatalogPicker token={token} kind={kind} label={t('dynamicProgram.replaceCatalogItem')} disabled={disabled} onPick={onPick}/>
+  </div>
 }
 function ItemActions({ index, total, onMove, onRemove }: { index: number; total: number; onMove: (step: number) => void; onRemove: () => void }) {
   const { t } = useTranslation()
-  return <div className="dp-item-actions">
-    <Button size="sm" variant="ghost" aria-label={t('dynamicProgram.moveUp')} title={t('dynamicProgram.moveUp')} disabled={index === 0} onClick={() => onMove(-1)}>↑</Button>
-    <Button size="sm" variant="ghost" aria-label={t('dynamicProgram.moveDown')} title={t('dynamicProgram.moveDown')} disabled={index === total - 1} onClick={() => onMove(1)}>↓</Button>
+  const controls = useRef<HTMLDivElement>(null)
+  function shift(step: number) {
+    const opener = document.activeElement
+    const focusedHere = opener instanceof HTMLElement && !!controls.current?.contains(opener)
+    onMove(step)
+    requestAnimationFrame(() => {
+      if (!focusedHere || !controls.current?.isConnected || !opener.matches(':disabled')) return
+      if (document.activeElement === opener || document.activeElement === document.body) controls.current.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
+    })
+  }
+  return <div className="dp-item-actions" ref={controls}>
+    <Button size="sm" variant="ghost" aria-label={t('dynamicProgram.moveUp')} title={t('dynamicProgram.moveUp')} disabled={index === 0} onClick={() => shift(-1)}>↑</Button>
+    <Button size="sm" variant="ghost" aria-label={t('dynamicProgram.moveDown')} title={t('dynamicProgram.moveDown')} disabled={index === total - 1} onClick={() => shift(1)}>↓</Button>
     <Button size="sm" variant="danger" onClick={onRemove}>{t('dynamicProgram.remove')}</Button>
   </div>
 }
@@ -47,23 +78,24 @@ export function WorkoutEditor({ token, section, onChange, disabled }: EditorProp
       const path = `workout.days[${di}]`
       const update = (patch: Partial<WorkoutDay>) => setDays(replace(days, di, { ...day, ...patch }))
       const exercises = (value: WorkoutExercise[]) => update({ exercises: ordered(value) })
-      return <section className="vg-inset dp-day vg-stack" key={day.day_number}>
+      return <section className="vg-inset dp-day vg-stack" key={editorKey(day, di)} data-issue-path={path} tabIndex={-1}>
         <div className="vg-line"><h3 className="font-bold">{t('dynamicProgram.day', { number: day.day_number })}</h3><ItemActions index={di} total={days.length} onMove={step => setDays(moveDay(days, di, step))} onRemove={() => setDays(remove(days, di))}/></div>
-        <TextField label="dayTitle" path={path + '.title'} value={day.title} max={80} onChange={title => update({ title })}/>
-        <label className="vg-choice"><input type="checkbox" checked={day.is_rest_day} onChange={e => { if (!e.target.checked || !day.exercises.length || window.confirm(t('dynamicProgram.removeRest'))) update({ is_rest_day: e.target.checked, exercises: e.target.checked ? [] : day.exercises }) }}/>{t('dynamicProgram.restDay')}</label>
+        <TextField required label="dayTitle" path={path + '.title'} value={day.title} max={80} onChange={title => update({ title })}/>
+        <label className="vg-choice" data-issue-path={path + '.is_rest_day'}><input type="checkbox" checked={day.is_rest_day} onChange={e => { if (!e.target.checked || !day.exercises.length || window.confirm(t('dynamicProgram.removeRest'))) update({ is_rest_day: e.target.checked, exercises: e.target.checked ? [] : day.exercises }) }}/>{t('dynamicProgram.restDay')}</label>
         <TextField label="notes" path={path + '.notes'} value={day.notes} max={400} multiline onChange={notes => update({ notes })}/>
         {!day.is_rest_day && <>
           {day.exercises.map((ex, ei) => {
             const ep = path + `.exercises[${ei}]`
             const patch = (change: Partial<WorkoutExercise>) => exercises(replace(day.exercises, ei, { ...ex, ...change }))
-            return <article className="dp-item vg-stack" key={ei}>
+            return <article className="dp-item vg-stack" key={editorKey(ex, ei)} data-issue-path={ep} tabIndex={-1}>
               <div className="vg-line"><b dir="auto">{ex.name || t('dynamicProgram.customLabel')}</b><ItemActions index={ei} total={day.exercises.length} onMove={step => exercises(move(day.exercises, ei, step))} onRemove={() => exercises(remove(day.exercises, ei))}/></div>
-              {ex.exercise_id === null && <TextField label="name" path={ep + '.name'} value={ex.name} onChange={name => patch({ name })}/>}
+              <CatalogReferenceIssue path={ep + '.exercise_id'} token={token} kind="exercises" disabled={disabled} onPick={item => { patch({ exercise_id: item?.id ?? null, name: item ? catalogName(item, fa) : '' }); return ep + (item ? '.sets' : '.name') }}/>
+              {ex.exercise_id === null && <TextField required label="name" path={ep + '.name'} value={ex.name} onChange={name => patch({ name })}/>}
               <div className="dp-fields">
-                <NumberField label="sets" path={ep + '.sets'} value={ex.sets} min={1} max={20} onChange={sets => patch({ sets })}/>
+                <NumberField required label="sets" path={ep + '.sets'} value={ex.sets} min={1} max={20} onChange={sets => patch({ sets })}/>
                 <NumberField label="repsMin" path={ep + '.reps_min'} value={ex.reps_min} min={1} max={100} onChange={reps_min => patch({ reps_min })}/>
                 <NumberField label="repsMax" path={ep + '.reps_max'} value={ex.reps_max} min={1} max={100} onChange={reps_max => patch({ reps_max })}/>
-                <NumberField label="duration" path={ep + '.duration_seconds'} value={ex.duration_seconds} min={1} max={3600} onChange={duration_seconds => patch({ duration_seconds })}/>
+                <NumberField hint="repsOrDuration" label="duration" path={ep + '.duration_seconds'} value={ex.duration_seconds} min={1} max={3600} onChange={duration_seconds => patch({ duration_seconds })}/>
                 <NumberField label="rest" path={ep + '.rest_seconds'} value={ex.rest_seconds} min={0} max={600} onChange={rest_seconds => patch({ rest_seconds })}/>
                 <NumberField label="rpe" path={ep + '.rpe'} value={ex.rpe} min={1} max={10} step={0.5} onChange={rpe => patch({ rpe })}/>
                 <TextField label="tempo" path={ep + '.tempo'} value={ex.tempo} max={12} onChange={tempo => patch({ tempo })}/>
@@ -71,7 +103,7 @@ export function WorkoutEditor({ token, section, onChange, disabled }: EditorProp
               <TextField label="notes" path={ep + '.notes'} value={ex.notes} max={300} multiline onChange={notes => patch({ notes })}/>
             </article>
           })}
-          <CatalogPicker token={token} kind="exercises" label={t('dynamicProgram.addExercise')} disabled={disabled || day.exercises.length >= 60} onPick={item => exercises([...day.exercises, { position: day.exercises.length + 1, exercise_id: item?.id ?? null, name: item ? catalogName(item, fa) : '', sets: null, rest_seconds: null }])}/>
+          <CatalogPicker token={token} kind="exercises" label={t('dynamicProgram.addExercise')} disabled={disabled || day.exercises.length >= 60} onPick={item => { exercises([...day.exercises, { position: day.exercises.length + 1, exercise_id: item?.id ?? null, name: item ? catalogName(item, fa) : '', sets: null, rest_seconds: 60 }]); return path + `.exercises[${day.exercises.length}]` + (item ? '.sets' : '.name') }}/>
         </>}
       </section>
     })}
@@ -85,10 +117,10 @@ function MealEditor({ meal, path, index, total, token, disabled, onChange, onMov
   const fa = isPersianLanguage(i18n)
   const patch = (value: Partial<Meal>) => onChange({ ...meal, ...value })
   const items = (value: MealItem[]) => patch({ items: ordered(value) })
-  return <article className="dp-item vg-stack">
+  return <article className="dp-item vg-stack" data-issue-path={path} tabIndex={-1}>
     <div className="vg-line"><b>{t('dynamicProgram.meal', { number: index + 1 })}</b><ItemActions index={index} total={total} onMove={onMove} onRemove={onRemove}/></div>
     <div className="dp-fields">
-      <TextField label="mealTitle" path={path + '.title'} max={80} value={meal.title} onChange={title => patch({ title })}/>
+      <TextField required label="mealTitle" path={path + '.title'} max={80} value={meal.title} onChange={title => patch({ title })}/>
       <Choice label="mealType" path={path + '.meal_type'} value={meal.meal_type} options={mealTypes} onChange={meal_type => patch({ meal_type })}/>
       <TextField label="time" type="time" path={path + '.time_hint'} value={meal.time_hint} onChange={time_hint => patch({ time_hint })}/>
     </div>
@@ -96,14 +128,15 @@ function MealEditor({ meal, path, index, total, token, disabled, onChange, onMov
     {meal.items.map((item, ii) => {
       const ip = path + `.items[${ii}]`
       const update = (value: Partial<MealItem>) => items(replace(meal.items, ii, { ...item, ...value }))
-      return <div className="dp-subitem vg-stack" key={ii}>
+      return <div className="dp-subitem vg-stack" key={editorKey(item, ii)} data-issue-path={ip} tabIndex={-1}>
         <div className="vg-line"><b dir="auto">{item.name || t('dynamicProgram.customLabel')}</b><ItemActions index={ii} total={meal.items.length} onMove={step => items(move(meal.items, ii, step))} onRemove={() => items(remove(meal.items, ii))}/></div>
-        {item.food_id === null && <TextField label="name" path={ip + '.name'} value={item.name} onChange={name => update({ name })}/>}
-        <div className="dp-fields"><NumberField label="amount" path={ip + '.amount'} value={item.amount} min={0.01} max={5000} step={0.01} onChange={amount => update({ amount })}/><Choice label="unit" path={ip + '.unit'} options={foodUnits} value={item.unit} onChange={unit => update({ unit })}/></div>
+        <CatalogReferenceIssue path={ip + '.food_id'} token={token} kind="foods" disabled={disabled} onPick={choice => { update({ food_id: choice?.id ?? null, name: choice ? catalogName(choice, fa) : '' }); return ip + (choice ? '.amount' : '.name') }}/>
+        {item.food_id === null && <TextField required label="name" path={ip + '.name'} value={item.name} onChange={name => update({ name })}/>}
+        <div className="dp-fields"><NumberField required label="amount" path={ip + '.amount'} value={item.amount} min={0.01} max={5000} step={0.01} onChange={amount => update({ amount })}/><Choice label="unit" path={ip + '.unit'} options={foodUnits} value={item.unit} onChange={unit => update({ unit })}/></div>
         <TextField label="notes" path={ip + '.note'} max={200} value={item.note} onChange={note => update({ note })}/>
       </div>
     })}
-    <CatalogPicker token={token} kind="foods" label={t('dynamicProgram.addFood')} disabled={disabled || meal.items.length >= 50} onPick={item => items([...meal.items, { position: meal.items.length + 1, food_id: item?.id ?? null, name: item ? catalogName(item, fa) : '', amount: null, unit: item ? 'SERVING' : 'GRAM' }])}/>
+    <CatalogPicker token={token} kind="foods" label={t('dynamicProgram.addFood')} disabled={disabled || meal.items.length >= 50} onPick={item => { items([...meal.items, { position: meal.items.length + 1, food_id: item?.id ?? null, name: item ? catalogName(item, fa) : '', amount: null, unit: item ? 'SERVING' : 'GRAM' }]); return path + `.items[${meal.items.length}]` + (item ? '.amount' : '.name') }}/>
   </article>
 }
 
@@ -117,11 +150,11 @@ export function NutritionEditor({ token, section, onChange, disabled }: EditorPr
       const path = `nutrition.days[${di}]`
       const update = (patch: Partial<NutritionDay>) => setDays(replace(days, di, { ...day, ...patch }))
       const meals = (value: Meal[]) => update({ meals: ordered(value) })
-      return <section className="vg-inset dp-day vg-stack" key={day.day_number}>
+      return <section className="vg-inset dp-day vg-stack" key={editorKey(day, di)} data-issue-path={path} tabIndex={-1}>
         <div className="vg-line"><h3 className="font-bold">{t('dynamicProgram.day', { number: day.day_number })}</h3><ItemActions index={di} total={days.length} onMove={step => setDays(moveDay(days, di, step))} onRemove={() => setDays(remove(days, di))}/></div>
-        <TextField label="dayTitle" path={path + '.title'} value={day.title} max={80} onChange={title => update({ title })}/>
+        <TextField required label="dayTitle" path={path + '.title'} value={day.title} max={80} onChange={title => update({ title })}/>
         <TextField label="notes" path={path + '.notes'} value={day.notes} multiline max={400} onChange={notes => update({ notes })}/>
-        {day.meals.map((meal, mi) => <MealEditor key={mi} meal={meal} path={path + `.meals[${mi}]`} index={mi} total={day.meals.length} token={token} disabled={disabled} onChange={value => meals(replace(day.meals, mi, value))} onMove={step => meals(move(day.meals, mi, step))} onRemove={() => meals(remove(day.meals, mi))}/>)}
+        {day.meals.map((meal, mi) => <MealEditor key={editorKey(meal, mi)} meal={meal} path={path + `.meals[${mi}]`} index={mi} total={day.meals.length} token={token} disabled={disabled} onChange={value => meals(replace(day.meals, mi, value))} onMove={step => meals(move(day.meals, mi, step))} onRemove={() => meals(remove(day.meals, mi))}/>)}
         <Button variant="outline" disabled={disabled || day.meals.length >= 15} onClick={() => meals([...day.meals, { position: day.meals.length + 1, meal_type: 'BREAKFAST', title: t('dynamicProgram.meal', { number: day.meals.length + 1 }), items: [] }])}>+ {t('dynamicProgram.addMeal')}</Button>
       </section>
     })}
@@ -139,11 +172,12 @@ export function SupplementEditor({ token, section, onChange, disabled }: EditorP
     {entries.map((item, index) => {
       const path = `supplement.items[${index}]`
       const update = (patch: Partial<SupplementItem>) => items(replace(entries, index, { ...item, ...patch }))
-      return <article className="vg-inset vg-stack" key={index}>
+      return <article className="vg-inset vg-stack" key={editorKey(item, index)} data-issue-path={path} tabIndex={-1}>
         <div className="vg-line"><b dir="auto">{item.name || t('dynamicProgram.customLabel')}</b><ItemActions index={index} total={entries.length} onMove={step => items(move(entries, index, step))} onRemove={() => items(remove(entries, index))}/></div>
-        {item.supplement_id === null && <TextField label="name" path={path + '.name'} value={item.name} onChange={name => update({ name })}/>}
+        <CatalogReferenceIssue path={path + '.supplement_id'} token={token} kind="supplements" disabled={disabled} onPick={choice => { update({ supplement_id: choice?.id ?? null, name: choice ? catalogName(choice, fa) : '' }); return path + (choice ? '.dose' : '.name') }}/>
+        {item.supplement_id === null && <TextField required label="name" path={path + '.name'} value={item.name} onChange={name => update({ name })}/>}
         <div className="dp-fields">
-          <NumberField label="dose" path={path + '.dose'} value={item.dose} min={0.01} max={10000} step={0.01} onChange={dose => update({ dose })}/>
+          <NumberField required label="dose" path={path + '.dose'} value={item.dose} min={0.01} max={10000} step={0.01} onChange={dose => update({ dose })}/>
           <Choice label="unit" path={path + '.unit'} value={item.unit} options={supplementUnits} onChange={unit => update({ unit })}/>
           <Choice label="timing" path={path + '.timing'} value={item.timing} options={timings} onChange={timing => update({ timing })}/>
           <Choice label="frequency" path={path + '.frequency'} value={item.frequency} options={frequencies} onChange={frequency => update({ frequency })}/>
@@ -152,6 +186,6 @@ export function SupplementEditor({ token, section, onChange, disabled }: EditorP
       </article>
     })}
     {!entries.length && <p className="vg-inset">{t('dynamicProgram.emptySection')}</p>}
-    <CatalogPicker token={token} kind="supplements" label={t('dynamicProgram.addSupplement')} disabled={disabled || entries.length >= 50} onPick={item => items([...entries, { position: entries.length + 1, supplement_id: item?.id ?? null, name: item ? catalogName(item, fa) : '', dose: null, unit: item?.default_unit ?? 'GRAM', timing: 'ANYTIME', frequency: 'DAILY' }])}/>
+    <CatalogPicker token={token} kind="supplements" label={t('dynamicProgram.addSupplement')} disabled={disabled || entries.length >= 50} onPick={item => { items([...entries, { position: entries.length + 1, supplement_id: item?.id ?? null, name: item ? catalogName(item, fa) : '', dose: null, unit: item?.default_unit ?? 'GRAM', timing: 'ANYTIME', frequency: 'DAILY' }]); return `supplement.items[${entries.length}]` + (item ? '.dose' : '.name') }}/>
   </div>
 }

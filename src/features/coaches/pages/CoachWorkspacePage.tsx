@@ -19,6 +19,7 @@ import { coachService } from '../services/coach.service'
 import { planService } from '../services/plan.service'
 import { coachSubscriptionService } from '../services/subscription.service'
 import CoachProgramDelivery from '../components/CoachProgramDelivery'
+import { DraftRecoveryStore } from '../../dynamic-program/draft-recovery'
 import { isLiveSubscription } from '../utils/subscription-access'
 import DeliveryQueue from '../components/DeliveryQueue'
 import { planDiscount } from '../../../shared/utils/money'
@@ -157,9 +158,14 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const loading = !preview && viewKey !== loadedView
   const needsTerms = ['delivery', 'subscriptions','files'].includes(page)
   const needsPlans = (needsTerms && page !== 'delivery') || ['plans','create-plan'].includes(page)
+  const draftRecovery = useMemo(() => new DraftRecoveryStore(!!accessToken && !preview), [accessToken, preview])
   const [deliveryBusy, setDeliveryBusy] = useState(false)
   const [deliveryDirty, setDeliveryDirty] = useState(false)
-  const canLeaveDelivery = () => !deliveryBusy && (!deliveryDirty || window.confirm(t('dynamicProgram.leave')))
+  const canLeaveDelivery = () => {
+    if (deliveryBusy || deliveryDirty && !window.confirm(t('dynamicProgram.leave'))) return false
+    if (deliveryDirty) draftRecovery.discard(selectedSubscription)
+    return true
+  }
   useEffect(()=>{
     if(!deliveryDirty && !deliveryBusy) return
     const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue=''}
@@ -315,6 +321,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       setDrawer(false)
       return
     }
+    draftRecovery.clear()
     await signOut()
     navigate('/login', { replace: true })
   }
@@ -361,7 +368,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
                 onCancel={()=>go('plans')}/>)}
             {page === 'subscriptions' && <SubscriptionsPage key={rosterId} rosterId={rosterId} api={athleteApi} plans={activePlans} items={subscriptions} previewSharedFiles={previewSharedFiles} onSelect={openDelivery} onChange={updateTerm} go={go}/>}
             {page === 'delivery' && (isProgramDetail ? <div key={selectedSubscription} className="vg-program-detail-page vg-page-enter">
- {selected ? <CoachProgramDelivery key={JSON.stringify([accessToken,selected.subscription_id])} item={selected} token={accessToken ?? ''} preview={preview} previewCatalog={previewCatalogs[selected.subscription_id]} onPreviewCatalogChange={(id,catalog)=>setPreviewCatalogs(old=>({...old,[id]:catalog}))} onBusyChange={setDeliveryBusy} onDirtyChange={setDeliveryDirty} onChange={updateTerm}/> : <Card className="cw-empty"><h2>{t('coachWorkspace.copy.programNotFound')}</h2><p>{t('coachWorkspace.copy.selectedSubscriptionUnavailable')}</p><Button onClick={closeDelivery}>{t('coachWorkspace.copy.back')}</Button></Card>}
+ {selected ? <CoachProgramDelivery key={JSON.stringify([accessToken,selected.subscription_id])} item={selected} token={accessToken ?? ''} preview={preview} draftRecovery={draftRecovery} previewCatalog={previewCatalogs[selected.subscription_id]} onPreviewCatalogChange={(id,catalog)=>setPreviewCatalogs(old=>({...old,[id]:catalog}))} onBusyChange={setDeliveryBusy} onDirtyChange={setDeliveryDirty} onChange={updateTerm}/> : <Card className="cw-empty"><h2>{t('coachWorkspace.copy.programNotFound')}</h2><p>{t('coachWorkspace.copy.selectedSubscriptionUnavailable')}</p><Button onClick={closeDelivery}>{t('coachWorkspace.copy.back')}</Button></Card>}
             </div> : <DeliveryQueue items={subscriptions} disabled={deliveryBusy} onSelect={openDelivery}/>)}
             {page === 'files' && <CoachFileHub key={params.get('planId')} initialPlanId={Number(params.get('planId'))} items={activeSubs} plans={plans} profile={profile} token={accessToken} preview={preview} previewSharedFiles={previewSharedFiles} onSharedFileChange={updatePreviewSharedFile} onSelect={openDelivery} onProfileChange={setProfile}/>}
             {page === 'notifications' && <NotificationsPage items={notifications} onRead={markRead} onAllRead={markAllRead}/>}

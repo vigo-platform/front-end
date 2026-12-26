@@ -52,3 +52,19 @@ python tests/e2e/dynamic-program-smoke.py
 ```
 
 Optional: `VIGO_SMOKE_CHROMIUM` specifies an installed Chromium executable; `VIGO_SMOKE_SCREENSHOTS` specifies a local screenshot output directory. The smoke exercises the real delivery components with mocked Bruno responses (three editors, history, conflict/reload, confirmation cancellation and file replacement, publish eligibility, athlete mixed delivery, malformed payload and subscription switch, mobile RTL). It does not open a real signed storage URL or run the backend authorization checks.
+
+## Editor UX, local recovery and validation
+
+- All editor rows have an in-memory identity independent of day number or API position. Reordering an exercise, meal, food or supplement preserves its own controls and catalog search. The strict Bruno PUT remains unchanged; editor identities are symbol properties and do not enter the request.
+- Before a save, the UI checks required fields, numerical boundaries, repetitions/duration combinations, decimal precision and enums as described by Bruno and the backend document codec. The API remains authoritative for validation, catalog existence, entitlement, assessment and revision conflicts. Errors are associated with fields via accessible descriptions; the localized summary links to the affected service and field. A server-rejected catalog reference can be replaced without discarding the other values on that row.
+- Catalog search receives keyboard focus on open; Escape restores the opener, and picking an item moves focus to the new input. The workout rest default of 60 seconds is the backend's documented codec default, not an added training recommendation.
+- A submitted assessment changing while a coach edits can be checked without discarding edits, provided the server draft version and allowed kinds have not changed. The coach must explicitly update or remove the assessment link; no automatic save or relink occurs.
+- Explicit navigation and reload retain their confirmation guards. In addition, Back/Forward inside the authenticated coach workspace can recover unsaved edits after remount. The workspace holds these edits only in memory, scoped to the current access-token session and subscription; recovery requires matching server draft version and allowed kinds, and explicit coach action. For an incompatible newer draft, local edits can be reviewed where the kind is still entitled but cannot replace the server version. Confirmed discard clears the recovery, as do successful saves and sign-out. This is not persistent autosave: a full reload, workspace unmount, or login/token change clears recovery. The existing app uses BrowserRouter, so no global history interception or router migration was introduced.
+
+To exercise the legacy file path, restart the same local mock server with `VITE_DYNAMIC_PROGRAM_ENABLED=false`, then run:
+
+```sh
+VIGO_SMOKE_LEGACY=1 python tests/e2e/dynamic-program-smoke.py
+```
+
+This checks file publication and athlete private-file controls without making a structured-program request. The enabled smoke checks local validation, catalog replacement, reorder, assessment conflict, save and publish conflicts, confirmation cancellation, recovery on browser history and refusal of stale recovery, plus English/Persian and widths from 320 to 1360 CSS pixels. Both modes use mock API responses only.

@@ -254,3 +254,86 @@ test('Bruno conflict and validation responses, including uncertain or oversized 
     await assert.rejects(api.publish('coach', 22, 1, 1), { code: 'INVALID_PROGRAM_RESPONSE' })
   } finally { globalThis.fetch = original }
 })
+
+test('editor identities survive day/item reorder and do not enter the strict API payload', async () => {
+  const { identifyDraft, editorIdentity } = await load('editor-identity.ts')
+  const { ordered, move } = await load('model.ts')
+  const initial = identifyDraft(structuredClone(document))
+  const day = initial.workout.days[0]
+  const [first, second] = day.exercises
+  assert.notEqual(first[editorIdentity], second[editorIdentity])
+  const changed = identifyDraft({
+    ...initial,
+    workout: { days: [{ ...day, exercises: ordered(move(day.exercises, 0, 1)) }] },
+  })
+  assert.equal(changed.workout.days[0].exercises[0][editorIdentity], second[editorIdentity])
+  assert.equal(changed.workout.days[0].exercises[1][editorIdentity], first[editorIdentity])
+  const payload = savePayload(changed, ['WORKOUT'], 1, null)
+  assert.deepEqual(Object.getOwnPropertySymbols(payload.content.workout.days[0].exercises[0]), [])
+  const saved = identifyDraft(JSON.parse(JSON.stringify(payload.content)), changed)
+  assert.equal(saved.workout.days[0].exercises[0][editorIdentity], second[editorIdentity])
+  assert.equal(saved.workout.days[0][editorIdentity], day[editorIdentity])
+  assert.notEqual(identifyDraft(payload.content).workout.days[0][editorIdentity], day[editorIdentity])
+})
+
+test('editable validation reflects Bruno workout combinations, required fields and decimal precision', async () => {
+  const { validateEditableDraft, issueLocation } = await load('editor-validation.ts')
+  const allowed = ['WORKOUT', 'NUTRITION', 'SUPPLEMENT']
+  assert.deepEqual(validateEditableDraft(document, allowed), [])
+  assert.deepEqual(validateEditableDraft(emptyDraft(), allowed), [])
+  const invalid = structuredClone(document)
+  const ex = invalid.workout.days[0].exercises[0]
+  Object.assign(ex, { sets: null, reps_min: null, reps_max: 8, duration_seconds: null, rpe: 7.25 })
+  invalid.workout.days[0].day_number = 3
+  invalid.nutrition.days[0].meals[0].items[1].amount = 0.001
+  invalid.supplement.items[0].dose = 1.234
+  const issues = validateEditableDraft(invalid, allowed)
+  assert.deepEqual(issues, [
+    { path: 'workout.days[0].exercises[0].sets', code: 'REQUIRED' },
+    { path: 'workout.days[0].exercises[0].rpe', code: 'INVALID_FORMAT' },
+    { path: 'workout.days[0].exercises[0].reps_max', code: 'INVALID_COMBINATION' },
+    { path: 'workout.days[0].exercises[0].duration_seconds', code: 'REQUIRED' },
+    { path: 'nutrition.days[0].meals[0].items[1].amount', code: 'OUT_OF_RANGE' },
+    { path: 'supplement.items[0].dose', code: 'INVALID_FORMAT' },
+  ])
+  assert.deepEqual(issueLocation(issues[0].path, invalid), [{key:'WORKOUT'}, {key:'day',number:3}, {key:'exerciseNumber',number:1}, {key:'sets'}])
+  assert.deepEqual(validateEditableDraft(invalid, ['NUTRITION']), [issues[4]])
+  ex.sets = 4; ex.reps_min = 6; ex.rpe = 7.5
+  assert.deepEqual(validateEditableDraft(invalid, ['WORKOUT']), [])
+})
+
+test('server catalog errors follow the original row on reorder; other service errors stay visible', async () => {
+  const { identifyDraft } = await load('editor-identity.ts')
+  const { reconcileServerIssues } = await load('editor-validation.ts')
+  const { ordered, move } = await load('model.ts')
+  const before = identifyDraft(structuredClone(document))
+  const day = before.workout.days[0]
+  const issues = [
+    {path:'workout.days[0].exercises[0].exercise_id',code:'CATALOG_ITEM_NOT_FOUND'},
+    {path:'workout.days[0].exercises[1].sets',code:'OUT_OF_RANGE'},
+    {path:'nutrition.days[0].meals[0].items[0].amount',code:'OUT_OF_RANGE'},
+  ]
+  const next = identifyDraft({...before, workout:{days:[{...day,exercises:ordered(move(day.exercises, 0, 1))}]}})
+  const remapped = reconcileServerIssues(issues,before,next,'WORKOUT')
+  assert.deepEqual(remapped,[{...issues[0],path:'workout.days[0].exercises[1].exercise_id'},issues[2]])
+  const replaced = identifyDraft({...next, workout:{days:[{...next.workout.days[0], exercises:next.workout.days[0].exercises.map((e,i)=>i===1?{...e,exercise_id:99}:e)}]}})
+  assert.deepEqual(reconcileServerIssues(remapped,next,replaced,'WORKOUT'),[issues[2]])
+})
+
+test('memory-only recovery is isolated to a workspace and must match both version and entitlements', async () => {
+  const { DraftRecoveryStore, recoveryMatches } = await load('draft-recovery.ts')
+  const store = new DraftRecoveryStore(true)
+  const draft = { draftVersion: 3, allowed: ['WORKOUT', 'NUTRITION'], assessment: 1, content: document }
+  store.keep(22, draft)
+  assert.equal(store.get(22), draft)
+  assert.equal(store.get(23), undefined)
+  assert.equal(new DraftRecoveryStore(true).get(22), undefined)
+  assert.equal(recoveryMatches(draft, 3, ['NUTRITION','WORKOUT']), true)
+  assert.equal(recoveryMatches(draft, 4, ['NUTRITION','WORKOUT']), false)
+  assert.equal(recoveryMatches(draft, 3, ['WORKOUT']), false)
+  store.discard(22)
+  assert.equal(store.get(22), undefined)
+  const disabled = new DraftRecoveryStore(false)
+  disabled.keep(22,draft)
+  assert.equal(disabled.get(22),undefined)
+})
