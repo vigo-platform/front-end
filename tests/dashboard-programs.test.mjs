@@ -8,6 +8,10 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { listenToUploads, sendMultipart } from '../src/shared/api/upload.ts'
 
+// These assertions cover the legacy file-delivery UI. Keep this test process isolated
+// from the developer's .env.local flag; enabled-mode behavior is covered by dynamic-program tests.
+process.env.VITE_DYNAMIC_PROGRAM_ENABLED = 'false'
+
 const server = await createServer({ server: { middlewareMode:true, hmr:false, ws:false, watch:null }, appType:'custom' })
 after(()=>server.close())
 const load = name=>server.ssrLoadModule('/src/features/'+name+'.tsx')
