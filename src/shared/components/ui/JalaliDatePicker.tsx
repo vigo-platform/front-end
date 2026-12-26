@@ -138,7 +138,7 @@ export default function JalaliDatePicker({
   const popoverRef = useRef<HTMLDivElement>(null)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
   useEffect(() => {
-    setPortalTarget(rootRef.current?.closest('dialog[open]') ?? document.body)
+    setPortalTarget(rootRef.current?.closest('dialog') ?? document.body)
   }, [])
 
   const viewParts = calendarParts(view, system)
