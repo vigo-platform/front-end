@@ -76,3 +76,51 @@ This checks file publication and athlete private-file controls without making a 
 - Response validation rejects duplicate row identities (day number, item position or catalog ID) and unsupported document enum values instead of displaying ambiguous controls or raw translation keys.
 - Keyboard focus moves to the new title when adding a day or meal and to the adjacent row or add control when removing a row. Row actions have localized group labels, and catalog add buttons identify their result via an accessible description. Persian number formatting and bidirectional text isolation are applied to the readers and catalog. Read-only fields retain contrast rather than dimming the entire editor.
 - The browser fixture now uses the fixed coach frame, sidebar width and independent content scroller used by the real workspace. Its checks exercise **populated** workout, nutrition and supplement editors at narrow and wide sizes in both languages and themes, as well as all three published read-only sections, catalog filters/paging, focus and reduced-motion behavior. The fixture still has synthetic account data and mocked API calls; it does not exercise real login, deployment, actual signed downloads or a manual screen-reader session.
+
+## Repeatable checks before review
+
+The pull-request workflow runs the Chromium smoke fixture and production builds
+with both `VITE_DYNAMIC_PROGRAM_ENABLED=true` and `false`. The normal lint,
+build and Node tests are retained. The wrapper starts a fresh local Vite
+process, makes the proxy target an unused loopback address, refuses an already
+occupied port and shuts Vite down after the test. No test account or real API
+is needed for CI.
+
+Run either mode locally (after installing the Playwright dependency and browser):
+
+```sh
+bash tests/e2e/run-dynamic-program-smoke.sh true
+bash tests/e2e/run-dynamic-program-smoke.sh false
+```
+
+### Read-only integration against a dedicated test API
+
+Once a backend owner supplies an enabled local/test API origin, an active test
+subscription and **separate test accounts** for coach and athlete, the following
+command checks actual HTTP responses with the production frontend service and
+response validators. Set the values in your local shell. Never paste tokens into
+chat, commit them, or make them frontend `VITE_*` variables.
+
+Required environment variables:
+- `VIGO_TEST_ENV_CONFIRMED=1` — confirm the endpoint and fixture belong to an isolated test environment.
+- `VIGO_TEST_API_URL` — exact API origin (HTTPS, or HTTP on loopback; the known production origin is rejected).
+- `VIGO_TEST_SUBSCRIPTION_ID` — active test subscription accessible to both test accounts.
+- `USER_BEARER_TOKEN` and `USER_ATHLETE_BEARER_TOKEN` — test-only access tokens.
+- Optional `VIGO_TEST_FOREIGN_SUBSCRIPTION_ID` — an approved separate test subscription inaccessible to this coach.
+
+```sh
+node tests/integration/dynamic-program-readonly.mjs
+```
+
+The check covers Bruno 61–62, 64–66, 68–70, 75 and 77, plus 76 with the
+optional fixture. It checks consistency across overview/draft, delivery/history,
+and coach/athlete views. It refuses non-GET requests and redirects and never
+logs tokens, response data or athlete names. Empty catalogs, missing published
+revision types and waiting-only subscriptions are reported as partial coverage.
+Run it with fixtures that include a populated draft, published structured
+content and mixed delivery to exercise those shapes. An active API and
+test accounts are still required; the script is **not** a substitute for
+Bruno 63, 67, 71–74, real UI sign-in and signed-file tests. Those may create
+or publish revisions and must be run only on a designated disposable
+subscription. The local automated test uses an ephemeral synthetic HTTP server
+to check the runner itself, including malformed response and redirect rejection.
