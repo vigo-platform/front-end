@@ -32,3 +32,7 @@
 .dp-issue-link:focus-visible,.dp-error-summary:focus-visible,.dp-result-notice:focus-visible,.dp-editor [data-issue-path]:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .dp-catalog-issue{border-color:var(--danger-border)}
 .dp-fieldset :is(input,textarea,select):disabled{opacity:1;color:var(--foreground-secondary);cursor:default}
+
+/* Per-service delivery selectors use the existing Vigo pill treatment. */
+.dp-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.dp-methods button{min-width:0;justify-content:center;text-align:center;overflow-wrap:anywhere}

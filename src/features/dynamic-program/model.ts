@@ -2,6 +2,10 @@ import type { AthleteDelivery, CatalogItem, DraftDocument, DraftView, ProgramKin
 
 export const kinds: ProgramKind[] = ['WORKOUT', 'NUTRITION', 'SUPPLEMENT']
 export const sectionKey = { WORKOUT: 'workout', NUTRITION: 'nutrition', SUPPLEMENT: 'supplement' } as const
+export type DeliveryMethod = 'file' | 'dynamic'
+export function deliveryMethodFor(overview:ProgramOverview | undefined,service:string):DeliveryMethod {
+  return overview?.delivery.services.find(row=>row.service===service)?.source==='DYNAMIC' ? 'dynamic' : 'file'
+}
 export const emptyDraft = (): DraftDocument => ({ workout: null, nutrition: null, supplement: null })
 export const mealTypes = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'PRE_WORKOUT', 'POST_WORKOUT']
 export const foodUnits = ['SERVING', 'GRAM']
@@ -75,6 +79,12 @@ export function canPublishDraft(overview: ProgramOverview, publishable: ProgramK
   return overview.draft.draft_version > 0 && publishable.length > 0 &&
     (overview.draft.has_unpublished_changes || publishable.some(kind =>
       overview.delivery.services.find(d => d.service === kind)?.source !== 'DYNAMIC'))
+}
+/** Bruno 67 publishes every nonempty saved section; it has no kinds selector. */
+export function structuredPublishScope(content:DraftDocument,allowed:ProgramKind[],methods:Partial<Record<ProgramKind,DeliveryMethod>>) {
+  const publishable=publishableKinds(content,allowed)
+  const fileDraftKinds=allowed.filter(kind=>methods[kind]==='file' && content[sectionKey[kind]]!=null)
+  return {publishable,conflicting:publishable.filter(kind=>methods[kind]==='file'),fileDraftKinds}
 }
 export function structuredReplacements(overview: ProgramOverview | undefined, services: string[]) {
   return services.filter(service => overview?.delivery.services.some(d => d.service === service && d.source === 'DYNAMIC'))

@@ -42,6 +42,7 @@ def mock(route):
         state['catalog'][0].update(file_status='CURRENT', program_revision=state['revision'])
         ok({'subscription_id':22,'program_revision':state['revision'],'delivery_status':'DELIVERED','program_assigned_at':timestamp,'files':[{'service':'NUTRITION','file_id':'nutrition-draft'}]})
     elif path==base+'/program':
+        if state.get('overview_failure'):fail('INTERNAL_ERROR',500);return
         ok({'subscription_id':22,'allowed_kinds':state.get('overview_allowed_override',allowed),'subscription_status':'ACTIVE','assessment':{'available':True,'revision':state['assessment_revision'],'submitted_at':timestamp},'delivery':{'status':'DELIVERED' if state['published'] else 'WAITING_FOR_PROGRAM','source':'FILE' if state['file_replaced'] else 'DYNAMIC' if state['published'] else None,'program_revision':state['revision'],'services':deliveries(),'published_at':timestamp if state['published'] else None},'draft':{'exists':state['version']>0,'draft_version':state['version'],'has_unpublished_changes':state['version']>0 and not state['published'],'updated_at':timestamp}})
     elif path==base+'/program/draft':
         if method=='GET':ok(draft())
@@ -125,6 +126,12 @@ with sync_playwright() as p:
 
     page.goto(HARNESS+'?away')
     page.get_by_role('button',name='Open mock program').click()
+    def choose_method(service,method):
+        page.get_by_role('group',name=service+' · Delivery method').get_by_role('button',name=method,exact=True).click()
+    # Each service has its own method; switching never discards structured edits.
+    for service in ['Workout','Nutrition','Supplements']:
+        expect(page.get_by_role('group',name=service+' · Delivery method')).to_be_visible()
+    choose_method('Workout','Build program')
     add_day=page.get_by_role('button',name=re.compile('Add day'))
     add_day.click()
     expect(page.get_by_role('textbox',name='Day title',exact=True)).to_be_focused()
@@ -168,6 +175,11 @@ with sync_playwright() as p:
     page.get_by_label('Reps (max)',exact=True).fill('12')
     page.get_by_label('Rest (sec)',exact=True).fill('90')
     screenshot(page,'coach-desktop.png')
+    choose_method('Workout','Upload files')
+    expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_count(0)
+    choose_method('Workout','Build program')
+    expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('4')
+    choose_method('Nutrition','Build program')
     page.get_by_role('button',name='Nutrition',exact=True).click()
     page.get_by_role('button',name=re.compile('Add day')).click()
     page.get_by_role('button',name=re.compile('Add meal')).click()
@@ -183,6 +195,7 @@ with sync_playwright() as p:
     second.get_by_role('button',name='Add custom item',exact=True).click()
     second.get_by_role('button',name='Move up',exact=True).first.click()
     page.get_by_role('textbox',name='Name',exact=True).fill('Custom food')
+    choose_method('Supplements','Build program')
     page.get_by_role('button',name='Supplements',exact=True).click()
     page.get_by_role('button',name=re.compile('Add supplement')).click()
     page.get_by_role('button',name='Add custom item',exact=True).click()
@@ -245,11 +258,11 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Restore local edits',exact=True).click()
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('5')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
-    # Cancelling explicit exit keeps local edits and does not change mode.
-    state['dismiss_confirmation']=True
-    page.get_by_role('button',name='Upload files',exact=True).click()
+    # Switching a single service to file keeps unsaved structured edits in memory.
+    choose_method('Workout','Upload files')
+    expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_count(0)
+    choose_method('Workout','Build program')
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('5')
-    state['dismiss_confirmation']=False
     state['conflict']=True
     page.get_by_role('button',name='Save draft',exact=True).click()
     page.get_by_text('The program was changed elsewhere.',exact=False).wait_for()
@@ -275,7 +288,7 @@ with sync_playwright() as p:
     # A saved file replaces only nutrition. Cancel must never send a PUT.
     state['catalog']=[{'file_id':'nutrition-draft','service':'NUTRITION','file_status':'DRAFT','original_filename':'nutrition.pdf','size_bytes':1024,'uploaded_at':timestamp,'program_revision':None}]
     page.reload()
-    page.get_by_role('button',name='Upload files',exact=True).click()
+    choose_method('Nutrition','Upload files')
     publish_file=page.get_by_role('button',name='Publish revision 2',exact=True)
     state['dismiss_confirmation']=True
     publish_file.click()
@@ -285,7 +298,14 @@ with sync_playwright() as p:
     publish_file.click()
     page.get_by_text('Program published.',exact=True).wait_for()
     assert state['file_replaced']
-    page.get_by_role('group',name='Delivery method').get_by_role('button',name='Build program',exact=True).click()
+    choose_method('Workout','Build program')
+    expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
+    expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
+    state['dismiss_confirmation']=True
+    page.get_by_role('button',name='Remove Nutrition from structured draft',exact=True).click()
+    expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
+    state['dismiss_confirmation']=False
+    choose_method('Nutrition','Build program')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_enabled()
     # Independently model a saved, already-published workout-only draft with a
     # later unrelated nutrition file. This must not enable an identical publish.
@@ -358,6 +378,12 @@ with sync_playwright() as p:
     expect(page.get_by_role('button',name='Switch mock subscription')).to_be_visible()
     expect(page.get_by_role('button',name='Get file',exact=True)).to_have_count(0)
     assert not any(path.endswith('/program') for _,path,_ in calls[before:])
+    # A failed structured overview must not replace the usable file UI with one global error.
+    state['overview_failure']=True
+    page.goto(HARNESS)
+    expect(page.get_by_text('Structured delivery could not be loaded.',exact=False)).to_be_visible()
+    expect(page.get_by_text('Athlete’s personal program',exact=True)).to_be_visible()
+    state['overview_failure']=False
     # The save is committed by the mock server but the response is malformed:
     # distinguish uncertainty from rejection, preserve the edit and block retries.
     state['uncertain_save_response']=True

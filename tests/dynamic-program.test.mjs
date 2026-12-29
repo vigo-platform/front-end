@@ -9,7 +9,7 @@ import { I18nextProvider } from 'react-i18next'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const load = name => server.ssrLoadModule('/src/features/dynamic-program/' + name)
-const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber } = await load('model.ts')
+const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber, deliveryMethodFor, structuredPublishScope } = await load('model.ts')
 const { dynamicProgramService: api } = await load('service.ts')
 const { needsReload, dynamicError, writeOutcomeUncertain } = await load('errors.ts')
 const { dynamicProgramCopy } = await load('copy.ts')
@@ -53,6 +53,23 @@ test('unchanged structured draft is not republishable solely because a different
   assert.equal(canPublishDraft(overview, []), false)
   assert.deepEqual(structuredReplacements(overview, ['WORKOUT', 'NUTRITION', 'SUPPLEMENT']), ['WORKOUT'])
   assert.deepEqual(structuredReplacements(overview, ['NUTRITION']), [])
+})
+
+test('delivery method is independent per service and Bruno 67 blocks file-selected nonempty draft sections', () => {
+  const overview = { delivery: { services: [{ service:'WORKOUT', source:'DYNAMIC' },{ service:'NUTRITION', source:'FILE' }] } }
+  assert.equal(deliveryMethodFor(overview,'WORKOUT'),'dynamic')
+  assert.equal(deliveryMethodFor(overview,'NUTRITION'),'file')
+  assert.equal(deliveryMethodFor(overview,'SUPPLEMENT'),'file')
+  const scope=structuredPublishScope(document,['WORKOUT','NUTRITION','SUPPLEMENT'],{WORKOUT:'dynamic',NUTRITION:'file',SUPPLEMENT:'dynamic'})
+  assert.deepEqual(scope.publishable,['WORKOUT','NUTRITION','SUPPLEMENT'])
+  assert.deepEqual(scope.conflicting,['NUTRITION'])
+  assert.deepEqual(scope.fileDraftKinds,['NUTRITION'])
+  const partial={...document,nutrition:{days:[]}}
+  const partialScope=structuredPublishScope(partial,['WORKOUT','NUTRITION','SUPPLEMENT'],{WORKOUT:'dynamic',NUTRITION:'file',SUPPLEMENT:'dynamic'})
+  assert.deepEqual(partialScope.conflicting,[])
+  assert.deepEqual(partialScope.fileDraftKinds,['NUTRITION'])
+  const cleared={...document,nutrition:null}
+  assert.deepEqual(structuredPublishScope(cleared,['WORKOUT','NUTRITION','SUPPLEMENT'],{WORKOUT:'dynamic',NUTRITION:'file',SUPPLEMENT:'dynamic'}),{publishable:['WORKOUT','SUPPLEMENT'],conflicting:[],fileDraftKinds:[]})
 })
 
 test('Bruno 63 strict whole draft request contains allowed kinds, ordered positions and no snapshot metadata', () => {
