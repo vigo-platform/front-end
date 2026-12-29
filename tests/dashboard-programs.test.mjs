@@ -8,10 +8,6 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { listenToUploads, sendMultipart } from '../src/shared/api/upload.ts'
 
-// These assertions cover the legacy file-delivery UI. Keep this test process isolated
-// from the developer's .env.local flag; enabled-mode behavior is covered by dynamic-program tests.
-process.env.VITE_DYNAMIC_PROGRAM_ENABLED = 'false'
-
 const server = await createServer({ server: { middlewareMode:true, hmr:false, ws:false, watch:null }, appType:'custom' })
 after(()=>server.close())
 const load = name=>server.ssrLoadModule('/src/features/'+name+'.tsx')
@@ -56,16 +52,19 @@ test('manual assessment links bypass orders and inactive terms never expose file
 test('athlete subscription opens a full detail route and shows only its specific services',()=>{
   const sub = {subscriptionId:22, orderId:null, planId:5, coachId:2, planTitle:'تغذیه اختصاصی', status:'ACTIVE', source:'COACH_ASSIGNED', startsAt:'2020-01-01', endsAt:'2099-01-01', createdAt:'2020-01-01', durationDays:30, assessmentStatus:'NOT_REQUIRED', workflowStatus:'WAITING_FOR_PROGRAM', requiredServices:['NUTRITION'], publishedServices:[], programRevision:0}
   assert.match(render(SubscriptionCard,{subscription:sub},false),/href="\/athlete\/subscriptions\/22"/)
-  const preparation=render(SubscriptionDetails,{subscription:sub},false)
+  const loading=render(SubscriptionDetails,{subscription:sub},false)
+  assert.match(loading,/در حال بارگذاری برنامه/)
+  assert.doesNotMatch(loading,/دریافت فایل/)
+  const preparation=render(SubscriptionDetails,{subscription:sub})
   assert.match(preparation,/در حال آماده‌سازی/)
   assert.match(preparation,/برنامه تغذیه/)
   assert.match(preparation,/نیازی به ارزیابی ندارد/)
   assert.doesNotMatch(preparation,/برنامه تمرینی|برنامه مکمل|دریافت فایل|\/athlete\/orders\/|\/assessment/)
   const delivered={...sub,workflowStatus:'DELIVERED',programRevision:2,publishedServices:['NUTRITION'],sharedFileAvailable:true,orderId:4,source:'SITE_PURCHASE'}
-  const detail=render(SubscriptionDetails,{subscription:delivered},false)
+  const detail=render(SubscriptionDetails,{subscription:delivered})
   assert.match(detail,/دریافت فایل/)
   assert.match(detail,/فایل مشترک پلن/)
-  assert.match(detail,/href="\/athlete\/orders\/4"/)
+  assert.match(render(SubscriptionDetails,{subscription:delivered},false),/href="\/athlete\/orders\/4"/)
   assert.doesNotMatch(detail,/برنامه تمرینی|برنامه مکمل/)
   const expired=render(SubscriptionDetails,{subscription:{...delivered,status:'EXPIRED'}},false)
   assert.match(expired,/اشتراک پایان یافته/)
@@ -73,7 +72,7 @@ test('athlete subscription opens a full detail route and shows only its specific
 })
 test('partial delivery keeps preparing status but exposes already published files for download',()=>{
   const sub={subscriptionId:23,orderId:null,planId:5,coachId:2,planTitle:'پلن ترکیبی',status:'ACTIVE',source:'COACH_ASSIGNED',startsAt:'2020-01-01',endsAt:'2099-01-01',createdAt:'2020-01-01',durationDays:30,assessmentStatus:'NOT_REQUIRED',deliveryStatus:'WAITING_FOR_PROGRAM',workflowStatus:'READY_TO_PUBLISH',programRevision:1,publishedServices:['WORKOUT'],requiredServices:['WORKOUT','NUTRITION']}
-  const html=render(SubscriptionDetails,{subscription:sub},false)
+  const html=render(SubscriptionDetails,{subscription:sub})
   assert.match(html,/در حال آماده‌سازی/)
   assert.doesNotMatch(html,/برنامه تحویل شده/)
   assert.equal((html.match(/دریافت فایل/g)??[]).length,1)

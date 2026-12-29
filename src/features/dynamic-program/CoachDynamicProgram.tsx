@@ -6,8 +6,9 @@ import { Skeleton } from '../../shared/components/feedback'
 import ProgramLoading from './ProgramLoading'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { dynamicProgramService as api } from './service'
-import { dynamicError, needsReload, writeOutcomeUncertain } from './errors'
-import { assessmentForDraft, canPublishDraft, draftMatchesOverview, emptyDraft, programNumber, sameProgramKinds, sameProgramOverview, savePayload, sectionKey, structuredPublishScope, validationIssues, type DeliveryMethod } from './model'
+import { deliveryIssue, dynamicError, needsReload, writeOutcomeUncertain, type DeliveryIssue } from './errors'
+import DeliveryIssues from './DeliveryIssues'
+import { assessmentForDraft, publicationKinds, draftMatchesOverview, emptyDraft, programNumber, sameProgramKinds, sameProgramOverview, savePayload, sectionKey, structuredPublishScope, validationIssues, type DeliveryMethod } from './model'
 import { IssueContext } from './issue-context'
 import { identifyDraft } from './editor-identity'
 import { issueKind, issueLocation, mergeIssues, reconcileServerIssues, validateEditableDraft } from './editor-validation'
@@ -37,6 +38,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const [dirty, setDirty] = useState(false)
   const [stale, setStale] = useState(false)
   const [error, setError] = useState('')
+  const [diagnostic,setDiagnostic] = useState<DeliveryIssue>()
   const [notice, setNotice] = useState('')
   const [serverIssues, setServerIssues] = useState<ProgramIssue[]>([])
   const [validated, setValidated] = useState(false)
@@ -59,8 +61,8 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
       if (controller.signal.aborted) return
       setModel({ overview, draft }); setRecoveryCandidate(recovery?.get(subscriptionId)); setContent(identifyDraft(draft.content ?? emptyDraft())); setAssessment(draft.draft_version === 0 ? assessmentForDraft(overview, null) : draft.assessment_revision)
       const consistent = draftMatchesOverview(draft, overview)
-      setStale(!consistent); setError(consistent ? '' : 'dynamicProgram.conflict'); setServerIssues([]); setValidated(false); setSummary(undefined)
-    }).catch(e => { if (!controller.signal.aborted) setError(dynamicError(e, 'loadError')) })
+      setStale(!consistent); setError(consistent ? '' : 'dynamicProgram.conflict'); setDiagnostic(undefined); setServerIssues([]); setValidated(false); setSummary(undefined)
+    }).catch(e => { if (!controller.signal.aborted) { setError(dynamicError(e, 'loadError')); setDiagnostic(deliveryIssue('programAction',e)) } })
     return () => controller.abort()
   }, [token, subscriptionId, recovery])
 
@@ -73,11 +75,12 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const revisionMismatch=!!model && model.overview.delivery.program_revision !== deliveryRevision
   const deliveryMismatch = revisionMismatch || !!model && !!deliveryOverview && !sameProgramOverview(model.overview,deliveryOverview)
   const canWrite = canEdit && !deliveryMismatch
-  const {publishable,conflicting,fileDraftKinds} = structuredPublishScope(content,allowed,methods)
+  const {publishable,fileDraftKinds} = structuredPublishScope(content,allowed,methods)
   const version = model?.draft.draft_version ?? 0
   const currentAssessment = model?.overview.assessment.available ? model.overview.assessment.revision : null
   const assessmentMismatch = assessment != null && assessment !== currentAssessment
-  const canPublish = !!model && !assessmentMismatch && !deliveryMismatch && !dirty && !issues.length && !conflicting.length && canPublishDraft(model.overview, publishable)
+  const selectedForPublish = model ? publicationKinds(model.overview,publishable.filter(kind=>selectedKinds.includes(kind))) : []
+  const canPublish = !!model && !assessmentMismatch && !deliveryMismatch && !dirty && !issues.length && selectedForPublish.length > 0
 
   function jumpToIssue(path: string) {
     const kind = issueKind(path)
@@ -126,12 +129,12 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
     setContent(next); trackLocal(next, assessment); setSummary(undefined); setNotice('')
     // Retain errors from other sections and remap unavailable catalog IDs to their row.
     setServerIssues(old => reconcileServerIssues(old, content, next, kind))
-    if (!stale) setError('')
+    if (!stale) {setError('');setDiagnostic(undefined)}
   }
 
   async function reload() {
     if (busy || externalBusy || lock.current || (dirty && !window.confirm(t('dynamicProgram.confirmReload'))) || !onBegin()) return
-    lock.current=true;setBusy('reload');setError('');setNotice('')
+    lock.current=true;setBusy('reload');setError('');setDiagnostic(undefined);setNotice('')
     try {
       const [overview,draft]=await Promise.all([api.overview(token,subscriptionId),api.draft(token,subscriptionId)])
       if(!mounted.current)return
@@ -143,11 +146,12 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
       changeDirty(false);setModel({overview,draft});setContent(identifyDraft(draft.content??emptyDraft()))
       setAssessment(draft.draft_version===0?assessmentForDraft(overview,null):draft.assessment_revision)
       setRecoveryCandidate(recovery?.get(subscriptionId));setSummary(undefined);setServerIssues([]);setValidated(false);setStale(false)
-    } catch(e) {if(mounted.current){setStale(true);setError(dynamicError(e,'loadError'))}}
+    } catch(e) {if(mounted.current){setStale(true);setError(dynamicError(e,'loadError'));setDiagnostic(deliveryIssue('programAction',e))}}
     finally {lock.current=false;if(mounted.current)setBusy('');onEnd()}
   }
 
   function fail(e: unknown, fallback: 'saveError' | 'publishError') {
+    setDiagnostic(deliveryIssue('programAction',e))
     const uncertain = writeOutcomeUncertain(e)
     setError(uncertain ? 'dynamicProgram.writeUnverified' : dynamicError(e, fallback))
     if (uncertain || needsReload(e)) setStale(true)
@@ -160,7 +164,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   async function refreshAssessment() {
     if (!model || lock.current || externalBusy || !onBegin()) return
     mutationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    lock.current = true; setBusy('assessment')
+    lock.current = true; setBusy('assessment'); setDiagnostic(undefined)
     try {
       const [overview, draft] = await Promise.all([api.overview(token, subscriptionId), api.draft(token, subscriptionId)])
       if (!mounted.current) return
@@ -171,14 +175,14 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
       if(!mounted.current)return
       setModel({ overview, draft }); setStale(false)
       setError('dynamicProgram.assessmentNeedsReview')
-    } catch { if (mounted.current) { setStale(true); setError('dynamicProgram.assessmentRefreshError') } }
+    } catch(e) { if (mounted.current) { setStale(true); setError('dynamicProgram.assessmentRefreshError'); setDiagnostic(deliveryIssue('programAction',e)) } }
     finally { lock.current = false; if (mounted.current) setBusy(''); onEnd() }
   }
 
   async function refreshDelivery() {
     if (!model || lock.current || externalBusy || stale || !onBegin()) return
     mutationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    lock.current=true;setBusy('delivery');setError('');setNotice('')
+    lock.current=true;setBusy('delivery');setError('');setDiagnostic(undefined);setNotice('')
     try {
       const [overview,draft]=await Promise.all([api.overview(token,subscriptionId),api.draft(token,subscriptionId)])
       if(!mounted.current)return
@@ -189,7 +193,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
       await onRefresh(overview)
       if(!mounted.current)return
       setModel({overview,draft});setStale(false);setNotice('deliveryRefreshed')
-    } catch {if(mounted.current){setError('dynamicProgram.deliveryRefreshError')}}
+    } catch(e) {if(mounted.current){setError('dynamicProgram.deliveryRefreshError');setDiagnostic(deliveryIssue('programAction',e))}}
     finally {lock.current=false;if(mounted.current)setBusy('');onEnd()}
   }
 
@@ -202,7 +206,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
 
   async function mutate(action: 'save' | 'publish') {
     if (lock.current || !model || !canWrite) return
-    if (action === 'publish' && (!canPublish || !window.confirm(t('dynamicProgram.confirmPublish', { services: publishable.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ') })))) return
+    if (action === 'publish' && (!canPublish || !window.confirm(t('dynamicProgram.confirmPublish', { services: selectedForPublish.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ') })))) return
     if (action === 'save') {
       if (assessmentMismatch) { setError('dynamicProgram.assessmentNeedsReview'); return }
       const found = validateEditableDraft(content, allowed)
@@ -211,7 +215,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
     }
     mutationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if(!onBegin()) return
-    lock.current = true; setBusy(action); setError(''); setNotice(''); setServerIssues([])
+    lock.current = true; setBusy(action); setError(''); setDiagnostic(undefined); setNotice(''); setServerIssues([])
     try {
       let confirmedDraft = model.draft
       if (action === 'save') {
@@ -223,11 +227,11 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
         setModel(old => old ? { ...old, draft: saved, overview: { ...old.overview, draft: { exists: true, draft_version: saved.draft_version, updated_at: saved.updated_at, has_unpublished_changes: true } } } : old)
         setNotice('saved')
       } else {
-        const published = await api.publish(token, subscriptionId, model.overview.delivery.program_revision, version, { kinds: publishable, assessment_revision: model.draft.assessment_revision })
+        const published = await api.publish(token, subscriptionId, model.overview.delivery.program_revision, version, { kinds: selectedForPublish, assessment_revision: model.draft.assessment_revision })
         if (!mounted.current) return
         setNotice('published')
         setModel(old => old ? { ...old, overview: { ...old.overview, delivery: { ...old.overview.delivery, program_revision: published.program_revision, source: 'DYNAMIC',
-          services: [...old.overview.delivery.services.filter(d => !published.kinds.some(kind => kind === d.service)), ...published.kinds.map(service => ({ service, source: 'DYNAMIC' as const, program_revision: published.program_revision, published_at: published.published_at }))] }, draft: { ...old.overview.draft, has_unpublished_changes: false } } } : old)
+          services: [...old.overview.delivery.services.filter(d => !published.kinds.some(kind => kind === d.service)), ...published.kinds.map(service => ({ service, source: 'DYNAMIC' as const, program_revision: published.program_revision, published_at: published.published_at }))] }, draft: { ...old.overview.draft, unpublished_kinds: old.overview.draft.unpublished_kinds?.filter(kind=>!published.kinds.includes(kind)), has_unpublished_changes: old.overview.draft.unpublished_kinds?.some(kind=>!published.kinds.includes(kind)) ?? false } } } : old)
       }
       // A committed write must never be reported as failed solely because refetch failed.
       try {
@@ -235,12 +239,12 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
         if (!mounted.current) return
         setModel(old => old ? { ...old, overview } : old)
         if (!draftMatchesOverview(confirmedDraft, overview)) { setStale(true); setError('dynamicProgram.conflict') }
-      } catch (e) { if (mounted.current) { setStale(true); setError(dynamicError(e, 'loadError')) } }
+      } catch (e) { if (mounted.current) { setStale(true); setError(dynamicError(e, 'loadError')); setDiagnostic(deliveryIssue('programAction',e)) } }
     } catch (e) { if (mounted.current) fail(e, action === 'save' ? 'saveError' : 'publishError') }
     finally { lock.current = false; if (mounted.current) setBusy(''); onEnd() }
   }
 
-  if (!model) return <section className="cw-card vg-stack">{error ? <div className="vg-line vg-error" role="alert">{t(error)}<Button variant="outline" disabled={externalBusy||!!busy} loading={busy==='reload'} onAction={reload}>{t('dynamicProgram.retry')}</Button></div> : <ProgramLoading><Skeleton className="h-12 rounded-xl"/><Skeleton className="h-44 rounded-2xl"/></ProgramLoading>}</section>
+  if (!model) return <section className="cw-card vg-stack">{error ? <div className="vg-line vg-error" role="alert">{t(error)}{diagnostic && <DeliveryIssues issues={[diagnostic]} includeSummary={false}/>}<Button variant="outline" disabled={externalBusy||!!busy} loading={busy==='reload'} onAction={reload}>{t('dynamicProgram.retry')}</Button></div> : <ProgramLoading><Skeleton className="h-12 rounded-xl"/><Skeleton className="h-44 rounded-2xl"/></ProgramLoading>}</section>
   const overview = model.overview
   const assessmentChanged = assessment !== (overview.assessment.available ? overview.assessment.revision : null)
   const n = (value: number) => programNumber(value, fa)
@@ -283,10 +287,10 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
           const delivery = overview.delivery.services.find(d => d.service === kind)
           return <div key={kind} className={delivery || publishable.includes(kind) ? 'is-ready' : ''}><span aria-hidden="true">{delivery || publishable.includes(kind) ? '✓' : '○'}</span><div><b>{t('dynamicProgram.' + kind)}</b><small>{delivery ? t('dynamicProgram.current') + ' · ' + t('dynamicProgram.' + delivery.source) + ' · ' + t('dynamicProgram.revision', { number: n(delivery.program_revision) }) : publishable.includes(kind) ? t('dynamicProgram.draft') : t('dynamicProgram.emptySection')}</small></div></div>
         })}</div>
-        {fileDraftKinds.length>0 && <div className="vg-inset vg-stack dp-unknown"><p>{t('dynamicProgram.fileDraftPresent',{services:fileDraftKinds.map(kind=>t('dynamicProgram.'+kind)).join(fa?'، ':', ')})}</p>{conflicting.length>0 && <p>{t('dynamicProgram.fileDraftConflict',{services:conflicting.map(kind=>t('dynamicProgram.'+kind)).join(fa?'، ':', ')})}</p>}{fileDraftKinds.map(kind=><Button key={kind} variant="outline" size="sm" disabled={!canEdit} onClick={()=>clearStructuredSection(kind)}>{t('dynamicProgram.removeStructuredService',{service:t('dynamicProgram.'+kind)})}</Button>)}</div>}
+        {fileDraftKinds.length>0 && <div className="vg-inset vg-stack dp-unknown"><p>{t('dynamicProgram.fileDraftPresent',{services:fileDraftKinds.map(kind=>t('dynamicProgram.'+kind)).join(fa?'، ':', ')})}</p>{fileDraftKinds.map(kind=><Button key={kind} variant="outline" size="sm" disabled={!canEdit} onClick={()=>clearStructuredSection(kind)}>{t('dynamicProgram.removeStructuredService',{service:t('dynamicProgram.'+kind)})}</Button>)}</div>}
         {(deliveryMismatch || !deliveryReady) && <div className="vg-inset vg-stack dp-unknown" role="alert"><p>{t(revisionMismatch?'dynamicProgram.deliveryChanged':'dynamicProgram.deliveryUnverified')}</p><Button variant="outline" loading={busy==='delivery'} disabled={!!busy||externalBusy||stale} onAction={refreshDelivery}>{t('dynamicProgram.refreshDelivery')}</Button></div>}
         {(!editable || overview.subscription_status !== 'ACTIVE') && <p>{t('dynamicProgram.readOnly')}</p>}
-        {(error || issues.length > 0) && <div ref={errorSummary} tabIndex={-1} className="vg-error vg-stack dp-error-summary" role="alert"><p>{t(error || 'dynamicProgram.validation')}</p>{['dynamicProgram.assessmentConflict','dynamicProgram.assessmentRefreshError'].includes(error) && <Button variant="outline" loading={busy === 'assessment'} disabled={!!busy||externalBusy} onAction={refreshAssessment}>{t('dynamicProgram.refreshAssessment')}</Button>}{issues.length > 0 && <ul className="dp-issue-list">{issues.map(issue => <li key={issue.path + ':' + issue.code}>
+        {(error || issues.length > 0) && <div ref={errorSummary} tabIndex={-1} className="vg-error vg-stack dp-error-summary" role="alert"><p>{t(error || 'dynamicProgram.validation')}</p>{error && diagnostic && <DeliveryIssues issues={[diagnostic]} includeSummary={false}/>}{['dynamicProgram.assessmentConflict','dynamicProgram.assessmentRefreshError'].includes(error) && <Button variant="outline" loading={busy === 'assessment'} disabled={!!busy||externalBusy} onAction={refreshAssessment}>{t('dynamicProgram.refreshAssessment')}</Button>}{issues.length > 0 && <ul className="dp-issue-list">{issues.map(issue => <li key={issue.path + ':' + issue.code}>
           <button type="button" className="dp-issue-link" onClick={() => jumpToIssue(issue.path)} disabled={!!busy||externalBusy}>
             {issueLocation(issue.path, content).map(part => t('dynamicProgram.' + part.key, { number: part.number == null ? undefined : n(part.number) })).join(' · ')}: {t('dynamicProgram.' + issue.code, { defaultValue: t('dynamicProgram.unknownIssue') })}
           </button>

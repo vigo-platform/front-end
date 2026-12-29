@@ -10,7 +10,8 @@ import { subscriptionFilesService } from '../storage/services/subscription-files
 import PrivateFileAction from '../storage/components/PrivateFileAction'
 import { phaseDescription, subscriptionPath, type SubscriptionPhase } from '../purchases/utils/subscription-workflow'
 import { dynamicProgramService } from './service'
-import { dynamicError } from './errors'
+import { deliveryIssue, type DeliveryIssue } from './errors'
+import DeliveryIssues from './DeliveryIssues'
 import { currentDelivery } from './model'
 import { PublishedSectionDisclosure } from './SnapshotView'
 import type { AthleteDelivery } from './types'
@@ -26,7 +27,7 @@ export default function AthleteProgramActions({ token, subscriptionId, revision,
   const serviceLabelId = useId()
   const [attempt, retry] = useState(0)
   const scope = JSON.stringify([token, subscriptionId, revision, attempt])
-  const [state, setState] = useState<{ scope: string; deliveries?: AthleteDelivery[]; revision?: number; error?: string }>()
+  const [state, setState] = useState<{ scope: string; deliveries?: AthleteDelivery[]; revision?: number; error?: DeliveryIssue }>()
   useEffect(() => {
     const controller = new AbortController()
     dynamicProgramService.athlete(token, subscriptionId, controller.signal).then(result => {
@@ -34,13 +35,13 @@ export default function AthleteProgramActions({ token, subscriptionId, revision,
     }).catch(error => {
       if (controller.signal.aborted) return
       if (error instanceof ApiError && error.code === 'PROGRAM_NOT_ASSIGNED') setState({ scope, deliveries: [], revision: 0 })
-      else setState({ scope, error: dynamicError(error, 'loadError') })
+      else setState({ scope, error: deliveryIssue('athlete',error) })
     })
     return () => controller.abort()
   }, [token, subscriptionId, scope])
 
   if (!state || state.scope !== scope) return <ProgramLoading className="w-full"><Skeleton className={detailed ? 'h-24 rounded-2xl' : 'h-10 rounded-xl'}/></ProgramLoading>
-  if (state.error) return <div className="rounded-xl bg-danger-surface p-3 text-sm text-danger-fg flex flex-wrap items-center justify-between gap-2" role="alert">{t(state.error)}<Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
+  if (state.error) return <div className="rounded-xl bg-danger-surface p-3 text-sm text-danger-fg flex flex-wrap items-center justify-between gap-2" role="alert"><DeliveryIssues issues={[state.error]}/><Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
   const deliveries = state.deliveries ?? []
   const revisionChanged=revision != null && state.revision != null && revision !== state.revision
   const revisionNotice=revisionChanged && <p role="status" className="rounded-xl bg-surface-muted p-3 text-xs leading-5 text-fg-secondary">{t('dynamicProgram.athleteRevisionChanged')}</p>

@@ -2,18 +2,10 @@
 # Run only against a fresh loopback Vite server and synthetic API responses.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-flag="${1:-true}"
-case "$flag" in
-  true) legacy=0 ;;
-  false) legacy=1 ;;
-  *) echo "Usage: $0 [true|false]" >&2; exit 2 ;;
-esac
-export VITE_DYNAMIC_PROGRAM_ENABLED="$flag"
 # If mock interception ever misses a request, it must not reach a real API.
 export VITE_API_BASE_URL=http://127.0.0.1:1
 export VIGO_SMOKE_BASE_URL=http://127.0.0.1:5187
-export VIGO_SMOKE_LEGACY="$legacy"
-# Refuse to attach to an existing server (possibly built with a different flag).
+# Refuse to attach to an existing server.
 python - <<'PY'
 import socket
 with socket.socket() as sock:
@@ -42,4 +34,9 @@ for attempt in $(seq 1 60); do
   sleep 1
 done
 if [ "$ready" != true ]; then echo "Local Vite server did not start" >&2; exit 1; fi
-python tests/e2e/dynamic-program-smoke.py
+case "${1:-all}" in
+  dynamic) python tests/e2e/dynamic-program-smoke.py ;;
+  finance) python tests/e2e/coach-finance-smoke.py ;;
+  all) python tests/e2e/dynamic-program-smoke.py; python tests/e2e/coach-finance-smoke.py ;;
+  *) echo "Use dynamic, finance or all" >&2; exit 2 ;;
+esac

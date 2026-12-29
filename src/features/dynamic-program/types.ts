@@ -28,7 +28,7 @@ export interface ProgramOverview {
   subscription_id: number; allowed_kinds: ProgramKind[]; subscription_status: string
   assessment: { available: boolean; revision: number | null; submitted_at: string | null }
   delivery: { status: 'WAITING_FOR_PROGRAM' | 'DELIVERED'; source: ProgramSource | null; program_revision: number; services: ServiceDelivery[]; published_at: string | null }
-  draft: { exists: boolean; draft_version: number; updated_at: string | null; has_unpublished_changes: boolean }
+  draft: { exists: boolean; draft_version: number; updated_at: string | null; has_unpublished_changes: boolean; unpublished_kinds?: ProgramKind[] }
 }
 export interface DraftView { subscription_id: number; draft_version: number; updated_at: string | null; allowed_kinds: ProgramKind[]; assessment_revision: number | null; content: DraftDocument | null }
 export interface DraftSaved extends DraftView { summary: DraftSummary }

@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright, expect
-import os,re,copy,sys
+import os,re,copy
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 BASE = os.environ.get('VIGO_SMOKE_BASE_URL', 'http://127.0.0.1:5187').rstrip('/')
@@ -61,7 +61,7 @@ def mock(route):
         ok({'subscription_id':22,'program_revision':state['revision'],'delivery_status':delivery_status(),'program_assigned_at':timestamp if delivery_status()=='DELIVERED' else None,'files':[{'service':f['service'],'file_id':f['file_id']} for f in state['catalog'] if f['file_status']=='CURRENT']})
     elif path==base+'/program':
         if state.get('overview_failure'):fail('INTERNAL_ERROR',500);return
-        ok({'subscription_id':22,'allowed_kinds':state.get('overview_allowed_override',allowed),'subscription_status':'ACTIVE','assessment':{'available':True,'revision':state['assessment_revision'],'submitted_at':timestamp},'delivery':{'status':delivery_status(),'source':state['latest_source'],'program_revision':state['revision'],'services':deliveries(),'published_at':timestamp if state['deliveries'] else None},'draft':{'exists':state['version']>0,'draft_version':state['version'],'has_unpublished_changes':state['unpublished'],'updated_at':timestamp}})
+        ok({'subscription_id':22,'allowed_kinds':state.get('overview_allowed_override',allowed),'subscription_status':'ACTIVE','assessment':{'available':True,'revision':state['assessment_revision'],'submitted_at':timestamp},'delivery':{'status':delivery_status(),'source':state['latest_source'],'program_revision':state['revision'],'services':deliveries(),'published_at':timestamp if state['deliveries'] else None},'draft':{'exists':state['version']>0,'draft_version':state['version'],'has_unpublished_changes':state['unpublished'],'updated_at':timestamp,**({'unpublished_kinds':state['unpublished_kinds']} if 'unpublished_kinds' in state else {})}})
     elif path==base+'/program/draft':
         if method=='GET':
             if state.get('draft_failure'):fail('INTERNAL_ERROR',500);return
@@ -86,14 +86,20 @@ def mock(route):
             ok({**draft(),'summary':{kind:summary[kind] if state['content'][kind] else None for kind in summary}})
     elif path==base+'/program/publish':
         if state.get('publish_conflict'):fail('PROGRAM_REVISION_CONFLICT',409,{'program_revision':state['revision']+1});return
-        assert req.post_data_json=={'expected_revision':state['revision'],'draft_version':state['version']}
+        assert req.post_data_json['expected_revision']==state['revision'] and req.post_data_json['draft_version']==state['version']
+        assert set(req.post_data_json)=={'expected_revision','draft_version','kinds'}
         content=state['content']
         kinds=[kind for kind,present in [
             ('WORKOUT', any(not d['is_rest_day'] and d['exercises'] for d in (content['workout'] or {}).get('days',[]))),
             ('NUTRITION', any(m['items'] for d in (content['nutrition'] or {}).get('days',[]) for m in d['meals'])),
             ('SUPPLEMENT', bool((content['supplement'] or {}).get('items',[])))] if present]
-        assert kinds
+        selected=req.post_data_json['kinds']
+        assert selected and len(selected)==len(set(selected)) and set(selected)<=set(kinds)
+        kinds=selected
         state['revision']+=1;state['published']=True;state['unpublished']=False;state['latest_source']='DYNAMIC'
+        if 'unpublished_kinds' in state:
+            state['unpublished_kinds']=[k for k in state['unpublished_kinds'] if k not in kinds]
+            state['unpublished']=bool(state['unpublished_kinds'])
         for kind in kinds:
             state['deliveries'][kind]={'service':kind,'source':'DYNAMIC','program_revision':state['revision'],'published_at':timestamp}
             for f in state['catalog']:
@@ -150,22 +156,6 @@ with sync_playwright() as p:
         elif path.hostname in ('localhost','127.0.0.1','::1'):route.continue_()
         else:route.abort()
     page.route('**/*',route_all)
-    if os.environ.get('VIGO_SMOKE_LEGACY')=='1':
-        state['catalog']=[{'file_id':'nutrition-draft','service':'NUTRITION','file_status':'DRAFT','original_filename':'nutrition.pdf','size_bytes':1024,'uploaded_at':timestamp,'program_revision':None}]
-        page.goto(HARNESS)
-        expect(page.get_by_role('button',name='Publish revision 1',exact=True)).to_be_enabled()
-        expect(page.get_by_role('button',name='Build program',exact=True)).to_have_count(0)
-        page.get_by_role('button',name='Publish revision 1',exact=True).click()
-        page.get_by_text('Program published.',exact=True).wait_for()
-        assert not any(m=='GET' and path.endswith('/program') for m,path,_ in calls)
-        page.goto(HARNESS+'?athlete')
-        expect(page.get_by_role('button',name='Get file',exact=True)).to_have_count(1)
-        expect(page.get_by_role('button',name='View program',exact=True)).to_have_count(0)
-        assert not any(m=='GET' and path.endswith('/program') for m,path,_ in calls)
-        assert not errors, errors
-        print('PASS: flag disabled: coach file publication and athlete private file actions use legacy routes only.')
-        browser.close();sys.exit(0)
-
     page.goto(HARNESS+'?away')
     page.get_by_role('button',name='Open mock program').click()
     def choose_method(service,method):
@@ -196,8 +186,28 @@ with sync_playwright() as p:
     search.press('Escape')
     expect(catalog_trigger).to_be_focused()
     catalog_trigger.click()
-    page.get_by_label('Category',exact=True).select_option('STRENGTH')
-    page.get_by_label('Equipment',exact=True).select_option('GYM')
+    category=page.get_by_role('button',name='Category',exact=True)
+    category.press('ArrowDown')
+    category_menu=page.get_by_role('listbox',name='Category',exact=True)
+    expect(category_menu.get_by_role('option',name='All',exact=True)).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(category_menu).to_have_count(0)
+    expect(category).to_be_focused()
+    expect(page.get_by_role('searchbox')).to_be_visible()
+    category.press('ArrowDown')
+    page.keyboard.press('Tab')
+    expect(page.get_by_role('button',name='Equipment',exact=True)).to_be_focused()
+    expect(category_menu).to_have_count(0)
+    category.press('ArrowDown')
+    page.keyboard.press('ArrowDown')
+    page.keyboard.press('Enter')
+    expect(category).to_have_text('Strength')
+    equipment=page.get_by_role('button',name='Equipment',exact=True)
+    equipment.click()
+    expect(page.get_by_role('listbox',name='Equipment')).to_be_visible()
+    page.get_by_role('option',name='Gym',exact=True).click()
+    expect(equipment).to_have_text('Gym')
+    assert page.locator('.dp-editor select').count()==0
     page.get_by_role('searchbox').fill('test search')
     expect(page.get_by_text('Search result 100',exact=True)).to_be_visible()
     page.get_by_role('button',name='Next page',exact=True).click()
@@ -230,7 +240,18 @@ with sync_playwright() as p:
     expect(page.get_by_role('textbox',name='Meal title',exact=True).nth(1)).to_be_focused()
     first=page.locator('article[data-issue-path="nutrition.days[0].meals[0]"]')
     second=page.locator('article[data-issue-path="nutrition.days[0].meals[1]"]')
+    # All editor choices share the same themed menu (including optional time).
+    first.get_by_role('button',name='Meal type',exact=True).click()
+    page.get_by_role('option',name='Lunch',exact=True).click()
+    expect(first.get_by_role('button',name='Meal type',exact=True)).to_have_text('Lunch')
+    first.get_by_role('button',name='Meal hour',exact=True).click()
+    page.get_by_role('option',name='12',exact=True).click()
+    first.get_by_role('button',name='Minute',exact=True).click()
+    page.get_by_role('option',name='30',exact=True).click()
+    expect(first.get_by_role('button',name='Minute',exact=True)).to_have_text('30')
     first.get_by_role('button',name=re.compile('Add food')).click()
+    first.get_by_role('button',name='Category',exact=True).click()
+    page.get_by_role('option',name='Protein',exact=True).click()
     first.get_by_role('button',name='Move down',exact=True).click()
     expect(second.get_by_role('searchbox')).to_be_visible()
     expect(first.get_by_role('searchbox')).to_have_count(0)
@@ -242,6 +263,9 @@ with sync_playwright() as p:
     page.get_by_role('button',name=re.compile('Add supplement')).click()
     page.get_by_role('button',name='Add custom item',exact=True).click()
     page.get_by_role('textbox',name='Name',exact=True).fill('Coach-entered item')
+    page.get_by_role('button',name='Frequency',exact=True).click()
+    page.get_by_role('option',name='Weekly',exact=True).click()
+    expect(page.get_by_role('button',name='Frequency',exact=True)).to_have_text('Weekly')
     page.get_by_role('button',name='Save draft',exact=True).click()
     expect(page.get_by_role('spinbutton',name='Amount',exact=True)).to_be_focused()
     page.get_by_role('spinbutton',name='Amount',exact=True).fill('1')
@@ -345,10 +369,10 @@ with sync_playwright() as p:
     expect(page.get_by_text('The delivery revision changed after a file publication.',exact=False)).to_be_visible()
     page.get_by_role('button',name='Refresh delivery without discarding edits',exact=True).click()
     expect(page.get_by_text('Delivery refreshed. Your local edits are unchanged.',exact=True)).to_be_visible()
-    expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
+    expect(page.get_by_text('Nutrition still has content in the structured draft',exact=False)).to_be_visible()
     state['dismiss_confirmation']=True
     page.get_by_role('button',name='Remove Nutrition from structured draft',exact=True).click()
-    expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
+    expect(page.get_by_text('Nutrition still has content in the structured draft',exact=False)).to_be_visible()
     state['dismiss_confirmation']=False
     choose_method('Nutrition plan','Build program')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_enabled()
@@ -367,6 +391,18 @@ with sync_playwright() as p:
     page.get_by_role('spinbutton',name='ست',exact=True).wait_for()
     no_overflow(page)
     screenshot(page,'coach-mobile.png')
+    # The catalog menu is portalled above the animated disclosure and fixed
+    # workspace scroller; it remains entirely inside the narrow RTL viewport.
+    page.get_by_role('button',name='افزودن حرکت',exact=False).first.click()
+    page.get_by_role('button',name='دسته‌بندی',exact=True).first.click()
+    themed_menu=page.get_by_role('listbox',name='دسته‌بندی',exact=True)
+    expect(themed_menu).to_be_visible()
+    assert themed_menu.evaluate('(el) => {const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1}')
+    screenshot(page,'coach-filter-mobile.png')
+    page.keyboard.press('Escape')
+    expect(themed_menu).to_have_count(0)
+    expect(page.get_by_role('searchbox').first).to_be_visible()
+    page.keyboard.press('Escape')
     for locale, tabs, fields in [
         ('?fa&dark',['تمرین','تغذیه','مکمل'],['ست','مقدار','دوز']),
         ('',['Workout','Nutrition','Supplements'],['Sets','Amount','Dose'])
@@ -429,7 +465,16 @@ with sync_playwright() as p:
     page.goto(HARNESS)
     expect(page.get_by_text('Structured delivery could not be loaded.',exact=False)).to_be_visible()
     expect(page.get_by_text('Athlete’s personal program',exact=True)).to_be_visible()
+    alert=page.get_by_role('alert').filter(has_text='Structured delivery could not be loaded.')
+    expect(alert.get_by_text('Program overview',exact=True)).to_be_visible()
+    expect(alert.get_by_text('INTERNAL_ERROR',exact=True)).to_be_visible()
+    for service in ['Training program','Nutrition plan','Supplement plan']:
+        group=page.get_by_role('group',name=service+' · Delivery method')
+        expect(group.get_by_role('button',name='Build program',exact=True)).to_be_disabled()
+        expect(group.get_by_role('button',name='Upload files',exact=True)).to_be_enabled()
     state['overview_failure']=False
+    alert.get_by_role('button',name='Try again').click()
+    expect(page.get_by_role('group',name='Training program · Delivery method').get_by_role('button',name='Build program',exact=True)).to_be_enabled()
     # The save is committed by the mock server but the response is malformed:
     # distinguish uncertainty from rejection, preserve the edit and block retries.
     state['uncertain_save_response']=True
@@ -517,9 +562,41 @@ with sync_playwright() as p:
     page.goto(HARNESS)
     unavailable=page.get_by_role('alert').filter(has_text='Structured delivery could not be loaded.')
     expect(unavailable).to_be_visible()
+    expect(unavailable.get_by_text('Program draft',exact=True)).to_be_visible()
+    expect(unavailable.get_by_text('INTERNAL_ERROR',exact=True)).to_be_visible()
     state['draft_failure']=False
     unavailable.get_by_role('button',name='Try again').click()
     expect(page.get_by_role('button',name='Workout',exact=True)).to_be_visible()
+    # Current Bruno 61/67: each selected kind is independently published,
+    # while other saved content remains unpublished, without another PUT.
+    state.clear();state.update(initial_state())
+    state.update(content=copy.deepcopy(all_content),version=1,saved_assessment=1,unpublished=True,unpublished_kinds=allowed.copy())
+    page.goto(HARNESS)
+    choose_method('Nutrition plan','Upload files')
+    choose_method('Supplement plan','Upload files')
+    publish=page.get_by_role('button',name='Publish saved draft',exact=True)
+    publish.click()
+    expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+    assert state['unpublished_kinds']==['NUTRITION','SUPPLEMENT']
+    assert state['deliveries']['WORKOUT']['program_revision']==1
+    assert state['content']==all_content
+    expect(publish).to_be_disabled()
+    choose_method('Nutrition plan','Build program')
+    expect(publish).to_be_enabled()
+    publish.click()
+    expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+    assert state['unpublished_kinds']==['SUPPLEMENT']
+    assert state['deliveries']['WORKOUT']['program_revision']==1
+    assert state['deliveries']['NUTRITION']['program_revision']==2
+    assert state['content']==all_content
+    expect(publish).to_be_disabled()
+    choose_method('Supplement plan','Build program')
+    publish.click()
+    expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+    assert state['unpublished_kinds']==[]
+    assert [state['deliveries'][kind]['program_revision'] for kind in allowed]==[1,2,3]
+    assert state['content']==all_content
+    expect(publish).to_be_disabled()
     assert not errors, errors
-    print('PASS: coach all editors, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace, keyboard accessibility and uncertain committed write recovery. API calls:',len(calls))
+    print('PASS: coach all editors, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace, keyboard accessibility and uncertain committed write recovery, explicit per-kind publication with retained unpublished sections. API calls:',len(calls))
     browser.close()

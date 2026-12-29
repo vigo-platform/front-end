@@ -23,6 +23,7 @@ import {
   parseDateInput,
   toPersianDigits,
 } from '../../utils/date'
+import FilterSelect from './FilterSelect'
 import './jalali-date-picker.css'
 
 const GREGORIAN_MONTHS = [
@@ -241,6 +242,10 @@ export default function JalaliDatePicker({
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (rootRef.current?.contains(target) || popoverRef.current?.contains(target)) return
+      // The themed month/year/time menus are portalled outside the calendar
+      // surface. Clicking their options is still part of this picker.
+      const owner = target instanceof Element ? target.closest<HTMLElement>('[data-vigo-filter-owner]')?.dataset.vigoFilterOwner : undefined
+      if (owner && popoverRef.current?.contains(document.getElementById(owner))) return
       closePicker()
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -325,26 +330,12 @@ export default function JalaliDatePicker({
           <ChevronIcon direction={prevDirection} />
         </button>
         <div className="jdp-selectors">
-          <select
-            className="jdp-select jdp-select--month"
-            aria-label={copy.month}
-            value={viewParts.month}
-            onChange={event => setVisibleMonth(Number(event.target.value), viewParts.year)}
-          >
-            {monthNames.map((name, index) => (
-              <option key={name} value={index + 1}>{name}</option>
-            ))}
-          </select>
-          <select
-            className="jdp-select jdp-select--year"
-            aria-label={copy.year}
-            value={viewParts.year}
-            onChange={event => setVisibleMonth(viewParts.month, Number(event.target.value))}
-          >
-            {years.map(year => (
-              <option key={year} value={year}>{formatNumber(year)}</option>
-            ))}
-          </select>
+          <FilterSelect compact className="jdp-select--month" label={copy.month} value={String(viewParts.month)}
+            onChange={value => setVisibleMonth(Number(value), viewParts.year)}
+            options={monthNames.map((label, index) => ({ value: String(index + 1), label }))}/>
+          <FilterSelect compact className="jdp-select--year" label={copy.year} value={String(viewParts.year)}
+            onChange={value => setVisibleMonth(viewParts.month, Number(value))}
+            options={years.map(year => ({ value: String(year), label: formatNumber(year) }))}/>
         </div>
         <button type="button" className="jdp-nav-btn" onClick={() => moveMonth(1)} aria-label={copy.nextMonth}>
           <ChevronIcon direction={nextDirection} />
@@ -395,31 +386,17 @@ export default function JalaliDatePicker({
           </span>
           <span className="jdp-time-title">{copy.chooseTime}</span>
           <div className="jdp-time-controls">
-            <label className="jdp-time-field">
+            <div className="jdp-time-field">
               <span>{copy.hour}</span>
-              <select
-                value={hours}
-                onChange={event => updateTime(Number(event.target.value), minutes)}
-                aria-label={copy.hour}
-              >
-                {Array.from({ length: 24 }, (_, index) => (
-                  <option key={index} value={index}>{formatNumber(pad2(index))}</option>
-                ))}
-              </select>
-            </label>
+              <FilterSelect compact label={copy.hour} value={String(hours)} onChange={value => updateTime(Number(value), minutes)}
+                options={Array.from({ length: 24 }, (_, index) => ({ value: String(index), label: formatNumber(pad2(index)) }))}/>
+            </div>
             <span className="jdp-time-sep" aria-hidden="true">:</span>
-            <label className="jdp-time-field">
+            <div className="jdp-time-field">
               <span>{copy.minute}</span>
-              <select
-                value={minutes}
-                onChange={event => updateTime(hours, Number(event.target.value))}
-                aria-label={copy.minute}
-              >
-                {Array.from({ length: 60 }, (_, index) => (
-                  <option key={index} value={index}>{formatNumber(pad2(index))}</option>
-                ))}
-              </select>
-            </label>
+              <FilterSelect compact label={copy.minute} value={String(minutes)} onChange={value => updateTime(hours, Number(value))}
+                options={Array.from({ length: 60 }, (_, index) => ({ value: String(index), label: formatNumber(pad2(index)) }))}/>
+            </div>
           </div>
         </div>
       )}
@@ -453,6 +430,7 @@ export default function JalaliDatePicker({
         type="button"
         disabled={disabled}
         aria-label={ariaLabel}
+        title={displayValue}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-invalid={invalid || undefined}

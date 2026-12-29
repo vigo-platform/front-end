@@ -158,9 +158,7 @@
 .jdp-soft-btn:focus-visible,
 .jdp-primary-btn:focus-visible,
 .jdp-link-btn:focus-visible,
-.jdp-day:focus-visible,
-.jdp-select:focus-visible,
-.jdp-time-field select:focus-visible {
+.jdp-day:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
@@ -174,42 +172,8 @@
   gap: 5px;
 }
 
-.jdp-select {
-  min-width: 0;
-  height: 34px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  padding: 0 22px 0 8px;
-  color: var(--foreground);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--foreground-muted) 50%), linear-gradient(135deg, var(--foreground-muted) 50%, transparent 50%);
-  background-position: calc(100% - 12px) 15px, calc(100% - 8px) 15px;
-  background-size: 4px 4px, 4px 4px;
-  background-repeat: no-repeat;
-}
-
-.jdp-popover.is-rtl .jdp-select {
-  padding: 0 8px 0 22px;
-  background-position: 12px 15px, 8px 15px;
-}
-
-.jdp-select:hover {
-  border-color: color-mix(in srgb, var(--brand) 38%, var(--border-default));
-  background-color: color-mix(in srgb, var(--surface) 82%, transparent);
-}
-
-.jdp-select--month {
-  max-width: 112px;
-}
-
-.jdp-select--year {
-  max-width: 86px;
-}
+.jdp-select--month { flex: 1 1 112px; max-width: 122px; }
+.jdp-select--year { flex: 0 1 86px; max-width: 86px; }
 
 .jdp-weekdays {
   display: grid;
@@ -339,27 +303,14 @@
   gap: 2px;
 }
 
-.jdp-time-field span {
+.jdp-time-field > span {
   color: var(--foreground-muted);
   font-size: 8px;
   font-weight: 700;
   text-align: center;
 }
 
-.jdp-time-field select {
-  height: 36px;
-  min-width: 54px;
-  border: 1px solid var(--border-default);
-  border-radius: 9px;
-  background: var(--surface);
-  padding: 0 4px;
-  color: var(--foreground);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 750;
-  text-align: center;
-  cursor: pointer;
-}
+.jdp-time-field { min-width: 56px; }
 
 .jdp-time-sep {
   margin-top: 10px;
@@ -437,7 +388,6 @@
 }
 .jdp-primary-btn:disabled { opacity: .5; cursor: not-allowed; }
 .jdp-popover { box-sizing: border-box; }
-.jdp-select:focus-visible { background-color: var(--surface-subtle); }
 .jdp-trigger .jdp-value { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 420px) {
