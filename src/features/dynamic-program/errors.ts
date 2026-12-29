@@ -34,8 +34,10 @@ export type DeliveryIssue = {
 }
 
 export class DeliveryReadError extends Error {
-  constructor(public readonly issues: DeliveryIssue[]) {
+  readonly issues: DeliveryIssue[]
+  constructor(issues: DeliveryIssue[]) {
     super('Structured delivery could not be verified')
+    this.issues = issues
   }
 }
 
