@@ -1,7 +1,9 @@
+import { canManageCatalogItem, validCatalogWriteResult, catalogFields, type CatalogWrite } from './catalog-model'
+import { invalidateCatalog } from './catalog-revision'
 import { ApiError, apiRequest } from '../../shared/api/client'
 import { sameProgramKinds, supplementUnits } from './model'
 import { catalogItem, distinctKinds, draftDocument, draftSummary, integer, latestDeliveryMatches, revisionItem, serviceDeliveries, snapshot, sourceCheck } from './response-validation'
-import type { AthleteProgram, CatalogKind, CatalogPage, DraftSaved, DraftView, ProgramOverview, ProgramKind, PublishResult, RevisionDetail, RevisionList, SaveDraftRequest } from './types'
+import type { AthleteProgram, CatalogItem, CatalogKind, CatalogPage, DraftSaved, DraftView, ProgramOverview, ProgramKind, PublishResult, RevisionDetail, RevisionList, SaveDraftRequest } from './types'
 
 const coachPath = (id: number) => `/api/v1/coaches/me/subscriptions/${encodeURIComponent(id)}/program`
 const auth = (token: string, signal?: AbortSignal) => ({ cache: 'no-store' as const, headers: { Authorization: `Bearer ${token}` }, signal })
@@ -15,7 +17,50 @@ function subscription<T extends { subscription_id: number }>(data: T, id: number
   if (data.subscription_id !== id) invalid()
   return data
 }
+const catalogPath = (kind: CatalogKind, id?: number) => '/api/v1/program-catalog/' + kind + (id === undefined ? '' : '/' + encodeURIComponent(id))
+function ownCatalogId(item: CatalogItem) {
+  if (!canManageCatalogItem(item) || !integer(item.id, 1)) throw new ApiError(null, 'FORBIDDEN', 403, null)
+  return item.id
+}
+function catalogBody(kind: CatalogKind, body: CatalogWrite) {
+  if (!Object.keys(body).length || new TextEncoder().encode(JSON.stringify(body)).length > 8192 || Object.keys(body).some(key => !catalogFields[kind].some(field => field.key === key)))
+    throw new ApiError(null, 'VALIDATION_FAILED', 400, null)
+  return body
+}
+async function catalogMutation<T>(kind: CatalogKind, action: () => Promise<T>) {
+  try {
+    const data = await action()
+    invalidateCatalog(kind)
+    return data
+  } catch (error) {
+    // A stale row or an uncertain write must invalidate every mounted picker.
+    if (!(error instanceof ApiError) || error.status >= 500 || error.status === 404 || error.code === 'INVALID_PROGRAM_RESPONSE') invalidateCatalog(kind)
+    throw error
+  }
+}
+async function writeCatalog(token: string, kind: CatalogKind, method: 'POST' | 'PATCH', body: CatalogWrite, id?: number) {
+  catalogBody(kind, body)
+  return catalogMutation(kind, async () => {
+    const response = await apiRequest<CatalogItem>(catalogPath(kind, id), { ...auth(token), method, body })
+    const data = response?.data
+    if (!response?.success || !data || !catalogItem(data) || !validCatalogWriteResult(kind, data) || (id !== undefined && data.id !== id)) invalid()
+    return data
+  })
+}
 export const dynamicProgramService = {
+  createCatalogItem(token: string, kind: CatalogKind, body: CatalogWrite) {
+    return writeCatalog(token, kind, 'POST', body)
+  },
+  updateCatalogItem(token: string, kind: CatalogKind, item: CatalogItem, body: CatalogWrite) {
+    return writeCatalog(token, kind, 'PATCH', body, ownCatalogId(item))
+  },
+  deleteCatalogItem(token: string, kind: CatalogKind, item: CatalogItem) {
+    const id = ownCatalogId(item)
+    return catalogMutation(kind, async () => {
+      const response = await apiRequest<null>(catalogPath(kind, id), { ...auth(token), method: 'DELETE' })
+      if (!response?.success || response.data !== null) invalid()
+    })
+  },
   async overview(token: string, id: number, signal?: AbortSignal) {
     const data = subscription(await read<ProgramOverview>(coachPath(id), token, signal), id)
     if (!distinctKinds(data.allowed_kinds) || !data.delivery || !integer(data.delivery.program_revision) ||
@@ -62,8 +107,8 @@ export const dynamicProgramService = {
           data.content != null || !Array.isArray(data.kinds) || data.kinds.length !== 0)) invalid()
     return data
   },
-  async catalog(token: string, kind: CatalogKind, page: number, filters: { q: string; category: string; equipment_level?: string }, signal?: AbortSignal) {
-    const query = new URLSearchParams({ page: String(page), size: '20' })
+  async catalog(token: string, kind: CatalogKind, page: number, filters: { q: string; category: string; equipment_level?: string }, signal?: AbortSignal, size = 20) {
+    const query = new URLSearchParams({ page: String(page), size: String(size) })
     if (filters.q.trim()) query.set('q', filters.q.trim())
     if (filters.category) query.set('category', filters.category)
     if (kind === 'exercises' && filters.equipment_level) query.set('equipment_level', filters.equipment_level)

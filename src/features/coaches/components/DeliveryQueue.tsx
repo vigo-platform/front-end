@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { CoachSubscription } from '../types/coach.types'
-import { coachProgramAction, coachSubscriptionState, coachDisplayStatus, coachStatusTone, isPendingProgram, isProgramDelivered } from '../utils/subscription-access'
+import { coachProgramAction, coachSubscriptionState, coachDisplayStatus, coachStatusTone, isPendingProgram, isProgramDelivered, isLiveSubscription } from '../utils/subscription-access'
 import CoachStatus from './CoachStatus'
 import { isPersianLanguage } from '../../../shared/utils/language'
 import { dateText } from '../../athlete-management/utils'
@@ -17,7 +17,7 @@ export default function DeliveryQueue({ items, disabled, onSelect }: { items: Co
   const setParam=(key:string,value:string)=>setParams(old=>{const next=new URLSearchParams(old);if(value&&(key!=='status'||value!=='all'))next.set(key,value);else next.delete(key);return next},{replace:true,preventScrollReset:true})
   const pending = items.filter(isPendingProgram)
   const ready = pending.filter(s => s.can_send_program)
-  const delivered = items.filter(isProgramDelivered)
+  const delivered = items.filter(s=>isLiveSubscription(s)&&isProgramDelivered(s))
   const closed=items.filter(s=>['EXPIRED','CANCELLED'].includes(coachSubscriptionState(s)))
   const shown = (filter === 'pending' ? pending : filter === 'delivered' ? delivered : filter==='closed'?closed:items)
     .filter(s => `${s.athlete_display_name} ${s.plan_title} ${s.subscription_id}`.toLowerCase().includes(search.trim().toLowerCase()))
@@ -35,7 +35,7 @@ export default function DeliveryQueue({ items, disabled, onSelect }: { items: Co
           return <button type="button" key={s.subscription_id} disabled={disabled} onClick={()=>onSelect(s.subscription_id)} className="vg-program-row" data-status-tone={coachStatusTone(status)}>
             <span className="vg-athlete-avatar">{s.athlete_display_name?.[0]??'–'}</span>
             <span className="vg-program-person"><strong>{s.athlete_display_name}</strong><small>{s.plan_title} · <bdi>#{s.subscription_id}</bdi></small></span>
-            <span className="vg-program-state"><CoachStatus status={status}/>{s.program_revision>0&&<small>{t('coachUi.deliveryQueue.v')}{s.program_revision.toLocaleString(locale)}</small>}</span>
+            <span className="vg-program-state"><CoachStatus status={status} endReason={s.end_reason}/>{s.program_revision>0&&<small>{t('coachUi.deliveryQueue.v')}{s.program_revision.toLocaleString(locale)}</small>}</span>
             <span className="vg-program-date"><small>{t('coachUi.deliveryQueue.subscriptionEnds')}</small><strong>{dateText(s.ends_at,locale)}</strong></span>
             <span className="vg-program-open">{coachProgramAction(s,t)}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={fa?'m14 7-5 5 5 5':'m10 7 5 5-5 5'}/></svg></span>
           </button>

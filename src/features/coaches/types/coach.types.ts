@@ -1,3 +1,5 @@
+import type { BasicInfo, BasicInfoStatus, BasicInfoResponder } from '../../basic-info/model'
+import type { SubscriptionEndReason } from '../../../shared/utils/subscription-end'
 export interface CoachProfileRequest {
   display_name: string
   headline?: string
@@ -268,6 +270,10 @@ export interface CoachApplicationSummary {
 export type CoachProgramDeliveryStatus = 'WAITING_FOR_PROGRAM' | 'DELIVERED'
 
 export interface CoachSubscription {
+  basic_info_status?: BasicInfoStatus
+  basic_info_responder?: BasicInfoResponder | null
+  previewBasicInfo?: BasicInfo
+
   subscription_id: number
   athlete_id: number | null
   roster_athlete_id: number | null
@@ -292,6 +298,10 @@ export interface CoachSubscription {
   subscription_status: string
   starts_at: string
   ends_at: string
+  scheduled_ends_at?: string | null
+  ended_at?: string | null
+  end_reason?: SubscriptionEndReason | null
+  can_end?: boolean
   delivery_status: CoachProgramDeliveryStatus
   program_revision: number
   program_assigned_at: string | null

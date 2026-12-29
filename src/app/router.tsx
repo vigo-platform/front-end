@@ -148,6 +148,7 @@ function AppRouter() {
           <Route path="plans/new" element={<></>} />
           <Route path="athletes" element={<></>} />
           <Route path="finance" element={<></>} />
+          <Route path="catalog" element={<></>} />
           <Route path="subscriptions" element={<></>} />
           <Route path="subscriptions/:subscriptionId/assessment" element={
             <Suspense fallback={<div className="flex min-h-48 items-center justify-center"><Spinner size="lg" /></div>}>

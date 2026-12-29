@@ -7,6 +7,7 @@ import { formatDateValue, toEnglishDigits } from '../../../shared/utils/date'
 import { ApiError } from '../../../shared/api/client'
 import { useAuth } from '../../auth/context/auth-context'
 import { purchaseService } from '../../purchases/services/purchase.service'
+import { isPastSubscription, phaseDescription, phaseLabel, subscriptionPhase } from '../../purchases/utils/subscription-workflow'
 import type { Subscription } from '../../purchases/types/purchase.types'
 import { assessmentService } from '../services/assessment.service'
 import type { AssessmentAnswerValue, AssessmentForm, AssessmentQuestion, SaveAssessmentRequest } from '../types/assessment.types'
@@ -81,30 +82,24 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
 
     try {
       let targetId = Number(rawSubscriptionId)
-      if (mode === 'athlete' && !rawSubscriptionId) {
-        if (!/^\d+$/.test(orderId)) {
+      if (mode === 'athlete') {
+        const rawId = rawSubscriptionId || orderId
+        const numericId = Number(rawId)
+        if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(numericId)) {
           setNotFound(true)
           return
         }
-
-        let found: Subscription | undefined
-        let page = 0
-        let totalPages = 1
-        while (page < totalPages) {
-          const result = await purchaseService.listSubscriptions(accessToken, true, page, 20)
-          found = result.content.find(item => item.orderId === Number(orderId))
-          totalPages = Math.max(1, result.totalPages)
-          if (found) break
-          page += 1
-        }
-
+        const found = await purchaseService.findSubscription(accessToken, rawSubscriptionId ? 'subscriptionId' : 'orderId', numericId)
         if (activeRequest.current !== requestId) return
         if (!found) {
-          setPendingActivation(true)
+          if (rawSubscriptionId) setNotFound(true)
+          else setPendingActivation(true)
           return
         }
         setSubscription(found)
         targetId = found.subscriptionId
+        // A direct or bookmarked assessment URL must respect the same lifecycle as the subscription detail.
+        if (isPastSubscription(subscriptionPhase(found))) return
       } else if (!Number.isSafeInteger(targetId) || targetId <= 0) {
         setNotFound(true)
         return
@@ -168,7 +163,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
   }
 
   async function sendRequest(payload: SaveAssessmentRequest) {
-    if (!accessToken || !subscriptionId || busy) return
+    if (!accessToken || !subscriptionId || busy || (subscription && isPastSubscription(subscriptionPhase(subscription)))) return
     setPendingAction(payload.action)
     setError('')
     setNotice('')
@@ -257,6 +252,7 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
     })
   }
 
+  const closedPhase = mode === 'athlete' && subscription && isPastSubscription(subscriptionPhase(subscription)) ? subscriptionPhase(subscription) : null
   const title = t('assessment.title')
   const content = (
     <div className={`mx-auto w-full space-y-6 ${mode === 'coach' ? 'max-w-4xl' : ''}`}>
@@ -275,10 +271,17 @@ export default function AssessmentPage({ mode }: { mode: Mode }) {
         </div>
       </header>
 
+      {mode==='athlete' && subscription && subscriptionPhase(subscription)==='basicInfo' && <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning-border bg-warning-surface p-4"><p className="text-sm text-warning-fg">{t('basicInfo.phaseDescription')}</p><Link className="font-bold text-sm text-brand hover:underline" to={'/athlete/subscriptions/'+subscription.subscriptionId+'#basic-info'}>{t('basicInfo.open')}</Link></section>}
       {loading ? (
         <section className="flex min-h-48 items-center justify-center rounded-3xl border border-border-default bg-surface p-8">
           <Spinner size="lg" />
           <span className="ms-3 text-sm text-fg-muted">{mode === 'coach' ? t('assessment.loadingCoach') : t('assessment.loading')}</span>
+        </section>
+      ) : closedPhase && subscription ? (
+        <section className="space-y-3 rounded-3xl border border-border-default bg-surface p-6 sm:p-8">
+          <h2 className="text-xl font-bold text-fg">{phaseLabel(closedPhase,t,subscription.endReason)}</h2>
+          <p className="text-sm leading-7 text-fg-secondary">{phaseDescription(closedPhase,t,subscription.endReason)}</p>
+          <Link to={'/athlete/subscriptions/' + subscription.subscriptionId} className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-bold text-on-brand">{t('athleteDashboard.subscriptionDetails')}</Link>
         </section>
       ) : pendingActivation ? (
         <section className="space-y-4 rounded-3xl border border-warning-border bg-warning-surface p-6 sm:p-8">

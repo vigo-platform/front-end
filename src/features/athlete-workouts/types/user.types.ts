@@ -12,6 +12,7 @@ export interface UserProfile {
   gender?: Gender | null
   role: UserRole
   status: UserStatus
+  twoFactorEnabled?: boolean
   created_at: string
   updated_at?: string
 }

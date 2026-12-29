@@ -93,5 +93,6 @@ export function revisionItem(value: unknown) {
 }
 export function catalogItem(value: unknown) {
   return record(value) && integer(value.id, 1) && (value.owner === 'GLOBAL' || value.owner === 'OWN') && nonemptyText(value.category) && named(value) &&
-    fields(value, { equipment_level: optionalText, muscle_group: optionalText, serving_label: optionalText, serving_grams: optionalNumber, kcal: optionalNumber, protein_g: optionalNumber, carb_g: optionalNumber, fat_g: optionalNumber, default_unit: optionalText, default_note: optionalText })
+    (value.scope === undefined || (value.scope === 'COACH' && value.owner === 'OWN') || (value.scope === 'GLOBAL' && value.owner === 'GLOBAL')) &&
+    fields(value, { equipment_level: optionalText, muscle_group: optionalText, description: optionalText, serving_label: optionalText, serving_grams: optionalNumber, kcal: optionalNumber, protein_g: optionalNumber, carb_g: optionalNumber, fat_g: optionalNumber, fiber_g: optionalNumber, default_unit: optionalText, default_note: optionalText })
 }

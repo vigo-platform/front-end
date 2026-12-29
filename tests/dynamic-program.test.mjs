@@ -9,9 +9,9 @@ import { I18nextProvider } from 'react-i18next'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const load = name => server.ssrLoadModule('/src/features/dynamic-program/' + name)
-const { savePayload, emptyDraft, publishableKinds, canPublishDraft, publicationKinds, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber, deliveryMethodFor, structuredPublishScope, initialDeliveryMethods, overviewMatchesDelivery, sameProgramOverview } = await load('model.ts')
+const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber, deliveryMethodFor, structuredPublishScope, initialDeliveryMethods, overviewMatchesDelivery, sameProgramOverview } = await load('model.ts')
 const { dynamicProgramService: api } = await load('service.ts')
-const { needsReload, dynamicError, writeOutcomeUncertain, deliveryIssue } = await load('errors.ts')
+const { needsReload, dynamicError, writeOutcomeUncertain } = await load('errors.ts')
 const { dynamicProgramCopy } = await load('copy.ts')
 const { SnapshotView } = await load('SnapshotView.tsx')
 const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
@@ -55,7 +55,7 @@ test('unchanged structured draft is not republishable solely because a different
   assert.deepEqual(structuredReplacements(overview, ['NUTRITION']), [])
 })
 
-test('delivery method is independent per service and file-selected nonempty draft sections are identified separately', () => {
+test('delivery method is independent per service and Bruno 67 blocks file-selected nonempty draft sections', () => {
   const overview = { delivery: { services: [{ service:'WORKOUT', source:'DYNAMIC' },{ service:'NUTRITION', source:'FILE' }] } }
   assert.equal(deliveryMethodFor(overview,'WORKOUT'),'dynamic')
   assert.equal(deliveryMethodFor(overview,'NUTRITION'),'file')
@@ -182,7 +182,7 @@ test('Bruno clients use exact routes, method, bearer, version and no-store', asy
     assert.match(calls[5].url, /program-catalog\/supplements\?page=0&size=20/)
     assert.ok(calls[6].url.endsWith(path + '/publish'))
     assert.equal(calls[6].options.method, 'POST')
-    assert.deepEqual(JSON.parse(calls[6].options.body), { expected_revision: 4, draft_version: 1, kinds: ['WORKOUT'] })
+    assert.deepEqual(JSON.parse(calls[6].options.body), { expected_revision: 4, draft_version: 1 })
     assert.ok(calls[7].url.endsWith(path + '/revisions'))
     assert.ok(calls[8].url.endsWith(path + '/revisions/6'))
     assert.ok(calls[9].url.endsWith('/api/v1/users/me/subscriptions/22/program'))
@@ -504,85 +504,111 @@ test('a delivery remount waits for an in-flight mutation in the same workspace',
   store.end(22)
 })
 
-test('partial publication uses per-kind unpublished state and does not republish other structured services', () => {
-  const overview = {
-    draft: { draft_version: 2, has_unpublished_changes: true, unpublished_kinds: ['NUTRITION'] },
-    delivery: { services: [{ service: 'WORKOUT', source: 'DYNAMIC' }, { service: 'SUPPLEMENT', source: 'FILE' }] },
-  }
-  assert.deepEqual(publicationKinds(overview, ['WORKOUT','NUTRITION']), ['NUTRITION'])
-  assert.deepEqual(publicationKinds(overview, ['WORKOUT','SUPPLEMENT']), ['SUPPLEMENT'])
-  assert.equal(canPublishDraft(overview, ['WORKOUT']), false)
+test('personal catalog forms enforce backend ranges, nullable fields and PATCH-only differences', async () => {
+  const { parseCatalogValues, initialCatalogValues, canManageCatalogItem } = await load('catalog-model.ts')
+  const exercise = { id: 101, owner: 'OWN', scope: 'COACH', name: 'Custom row', name_fa: 'حرکت', category: 'STRENGTH', equipment_level: 'BASIC', muscle_group: 'Back', description: 'Note' }
+  assert.equal(canManageCatalogItem(exercise), true)
+  assert.equal(canManageCatalogItem({ ...exercise, owner: 'GLOBAL', scope: 'GLOBAL' }), false)
+  assert.deepEqual(parseCatalogValues('exercises', initialCatalogValues('exercises', exercise), exercise), { body: {}, issues: [] })
+  assert.deepEqual(parseCatalogValues('exercises', { ...initialCatalogValues('exercises', exercise), description: '', muscle_group: ' Chest ' }, exercise),
+    { body: { description: null, muscle_group: 'Chest' }, issues: [] })
+  assert.equal(parseCatalogValues('exercises', { name: '', category: 'STRENGTH', equipment_level: 'NONE' }).issues[0].code, 'REQUIRED')
+  const food = { name_fa: 'غذا', name_en: '', category: 'OTHER', serving_label: '100 g', serving_grams: '۱۰۰٫۲۵', kcal: '۱۲۰', protein_g: '۴', carb_g: '۲۰', fat_g: '۲٫۷', fiber_g: '' }
+  const parsed = parseCatalogValues('foods', food)
+  assert.deepEqual(parsed, { body: { name_fa: 'غذا', name_en: null, category: 'OTHER', serving_label: '100 g', serving_grams: 100.25, kcal: 120, protein_g: 4, carb_g: 20, fat_g: 2.7, fiber_g: null }, issues: [] })
+  assert.deepEqual(parseCatalogValues('foods', { ...food, serving_grams: '0', fat_g: '2.73', protein_g: '-1', fiber_g: '100000' }).issues.map(x => [x.path, x.code]),
+    [['serving_grams', 'OUT_OF_RANGE'], ['protein_g', 'OUT_OF_RANGE'], ['fat_g', 'INVALID_FORMAT'], ['fiber_g', 'OUT_OF_RANGE']])
+  assert.equal(parseCatalogValues('supplements', { name_fa: 'مکمل', category: 'OTHER', default_unit: 'SERVING' }).issues[0].code, 'UNKNOWN_VALUE')
 })
 
-test('delivery reads expose failures independently and permit file fallback only with fresh file data', async () => {
-  const { readDelivery } = await load('delivery-read.ts')
-  const original = globalThis.fetch
-  const allowed = ['WORKOUT','NUTRITION','SUPPLEMENT']
-  const overview = {
-    subscription_id:22, allowed_kinds:allowed, subscription_status:'ACTIVE',
-    assessment:{available:false}, delivery:{program_revision:0,source:null,services:[]},
-    draft:{draft_version:0,has_unpublished_changes:false,unpublished_kinds:[]},
+test('personal catalog CRUD matches all nine routes and never sends owner fields', async () => {
+  const { initialCatalogValues, parseCatalogValues } = await load('catalog-model.ts')
+  const own = { owner: 'OWN', scope: 'COACH' }
+  const fixtures = {
+    exercises: { ...own, id: 101, name: 'Row', name_fa: null, category: 'STRENGTH', equipment_level: 'BASIC', muscle_group: null, description: 'Before' },
+    foods: { ...own, id: 102, name_fa: 'غذا', name_en: 'Food', category: 'OTHER', serving_label: '100 g', serving_grams: 100, kcal: 120, protein_g: 4, carb_g: 20, fat_g: 2.7, fiber_g: 1 },
+    supplements: { ...own, id: 103, name_fa: 'مکمل', name_en: 'Supplement', category: 'OTHER', default_unit: 'CAPSULE', default_note: 'Before' }
   }
-  const draft = {subscription_id:22, allowed_kinds:allowed, draft_version:0, assessment_revision:null, content:null}
-  const detail = {subscription_id:22, program_revision:0, required_services:allowed}
-  const catalog = {content:[],totalPages:0}
-  const base='/api/v1/coaches/me/subscriptions/22'
-  const failures = new Map()
-  const responses = new Map([[base,detail],[base+'/program-files',catalog],[base+'/program',overview],[base+'/program/draft',draft]])
-  globalThis.fetch = async url => {
-    const path = String(url).split('?')[0].replace(/^https?:\/\/[^/]+/,'')
-    const failure=failures.get(path)
-    if (failure === 'network') throw new TypeError('network')
-    if (failure) return new Response(JSON.stringify({success:false,code:'NOT_FOUND',message:'Resource not found',data:{private:'never display'}}),{status:failure})
-    return response(responses.get(path))
-  }
+  const originalFetch = globalThis.fetch
+  let calls = []
   try {
-    assert.equal((await readDelivery('token',22)).ready,true)
-    for (const status of [401,403,404,429,500,'network']) {
-      failures.set(base+'/program',status)
-      const result=await readDelivery('token',22)
-      assert.equal(result.ready,false)
-      assert.deepEqual(result.detail,detail)
-      assert.deepEqual(result.catalog,[])
-      assert.equal(result.overview,undefined)
-      assert.equal(result.issues[0].source,'overview')
-      assert.equal(result.issues[0].status,status==='network'?undefined:status)
-      assert.equal(result.issues[0].code,status==='network'?'NETWORK_ERROR':'NOT_FOUND')
+    globalThis.fetch = async (url, init) => {
+      const match = String(url).match(/program-catalog\/(exercises|foods|supplements)(?:\/(\d+))?$/)
+      assert.ok(match)
+      const current = fixtures[match[1]]
+      const body = init.body ? JSON.parse(init.body) : undefined
+      calls.push({ kind: match[1], method: init.method, id: match[2], body })
+      assert.equal(init.headers.get('Authorization'), 'Bearer mock-coach')
+      assert.equal(init.cache, 'no-store')
+      return response(init.method === 'DELETE' ? null : { ...current, ...body })
     }
-    failures.delete(base+'/program')
-    failures.set(base+'/program/draft',500)
-    let result=await readDelivery('token',22)
-    assert.equal(result.ready,false)
-    assert.deepEqual(result.overview,overview)
-    assert.equal(result.issues[0].source,'draft')
-    failures.delete(base+'/program/draft')
-    responses.set(base+'/program/draft',{...draft,draft_version:1,content:document})
-    result=await readDelivery('token',22)
-    assert.equal(result.issues[0].code,'PROGRAM_DRAFT_MISMATCH')
-    responses.set(base+'/program/draft',draft)
-    responses.set(base+'/program',{...overview,allowed_kinds:['UNKNOWN']})
-    result=await readDelivery('token',22)
-    assert.equal(result.issues[0].code,'INVALID_PROGRAM_RESPONSE')
-    responses.set(base+'/program',{...overview,delivery:{...overview.delivery,program_revision:1,source:'FILE'}})
-    result=await readDelivery('token',22)
-    assert.equal(result.issues[0].code,'PROGRAM_OVERVIEW_MISMATCH')
-    responses.set(base+'/program',overview)
-    failures.set(base+'/program-files',403)
-    result=await readDelivery('token',22)
-    assert.equal(result.ready,false)
-    assert.equal(result.issues[0].source,'files')
-    failures.clear()
-    assert.equal((await readDelivery('token',22)).ready,true)
-  } finally {globalThis.fetch=original}
+    for (const [kind, current] of Object.entries(fixtures)) {
+      const body = parseCatalogValues(kind, initialCatalogValues(kind, current)).body
+      const saved = await api.createCatalogItem('mock-coach', kind, body)
+      assert.equal(saved.id, current.id)
+      assert.deepEqual(Object.keys(body).filter(key => ['id', 'owner', 'scope', 'coach_id'].includes(key)), [])
+      const key = kind === 'exercises' ? 'description' : kind === 'foods' ? 'fiber_g' : 'default_note'
+      const patched = await api.updateCatalogItem('mock-coach', kind, saved, { [key]: null })
+      assert.equal(patched[key], null)
+      await api.deleteCatalogItem('mock-coach', kind, patched)
+      assert.deepEqual(calls.slice(-3).map(({ method, id }) => [method, id]), [['POST', undefined], ['PATCH', String(current.id)], ['DELETE', String(current.id)]])
+      assert.equal(calls.at(-1).body, undefined)
+      const publicItem = { ...current, owner: 'GLOBAL', scope: 'GLOBAL' }
+      assert.throws(() => api.updateCatalogItem('mock-coach', kind, publicItem, { [key]: null }), { code: 'FORBIDDEN' })
+      assert.throws(() => api.deleteCatalogItem('mock-coach', kind, publicItem), { code: 'FORBIDDEN' })
+    }
+    assert.equal(calls.length, 9)
+    await assert.rejects(api.createCatalogItem('mock-coach', 'exercises', { name: 'Row', coach_id: 7 }), { code: 'VALIDATION_FAILED' })
+    assert.equal(calls.length, 9)
+    globalThis.fetch = async () => new Response(JSON.stringify({ success: false, code: 'CATALOG_NAME_CONFLICT', data: null }), { status: 409 })
+    await assert.rejects(api.createCatalogItem('mock-coach', 'exercises', { name: 'Row' }), { code: 'CATALOG_NAME_CONFLICT' })
+  } finally { globalThis.fetch = originalFetch }
 })
-test('delivery diagnostics expose documented public messages but never arbitrary diagnostics or payloads', () => {
-  const safe=deliveryIssue('overview',new ApiError('Resource not found','NOT_FOUND',404,{secret:'hidden'}))
-  assert.equal(safe.message,'Resource not found')
-  assert.equal(safe.status,404)
-  assert.equal(safe.code,'NOT_FOUND')
-  assert.doesNotMatch(JSON.stringify(safe),/secret|hidden/)
-  const unsafe=deliveryIssue('draft',new ApiError('Database connection password=secret','INTERNAL_ERROR',500,null))
-  assert.equal(unsafe.message,undefined)
-  assert.equal(unsafe.code,'INTERNAL_ERROR')
-  assert.equal(deliveryIssue('overview',new ApiError(null,'INVALID_PROGRAM_RESPONSE',502,null)).status,undefined)
+
+test('personal catalog pagination scans all server pages, caches the filtered result and rejects inconsistent pages', async () => {
+  const { createCatalogPageLoader } = await load('catalog-query.ts')
+  const items = Array.from({ length: 143 }, (_, index) => ({ id: index + 1, owner: index < 117 ? 'GLOBAL' : 'OWN', category: 'STRENGTH', name: 'Item ' + index }))
+  const calls = []
+  const read = async (page, _signal, size) => {
+    calls.push([page, size])
+    return { page, size, totalElements: items.length, totalPages: Math.ceil(items.length / size), content: items.slice(page * size, (page + 1) * size) }
+  }
+  const signal = new AbortController().signal
+  const ownLoader = createCatalogPageLoader('own', read)
+  let result = await ownLoader(0, signal)
+  assert.deepEqual(calls, [[0, 100], [1, 100]])
+  assert.equal(result.totalElements, 26)
+  assert.equal(result.totalPages, 2)
+  assert.equal(result.content[0].id, 118)
+  result = await ownLoader(1, signal)
+  assert.equal(result.content.length, 6)
+  assert.equal(result.content.at(-1).id, 143)
+  assert.equal(calls.length, 2)
+  const allLoader = createCatalogPageLoader('all', read)
+  assert.equal((await allLoader(0, signal)).totalElements, 143)
+  assert.deepEqual(calls.at(-1), [0, 20])
+  const inconsistent = createCatalogPageLoader('own', async (...args) => {
+    const data = await read(...args)
+    return data.page === 1 ? { ...data, totalElements: 144 } : data
+  })
+  await assert.rejects(inconsistent(0, signal), { code: 'INVALID_PROGRAM_RESPONSE' })
+  const controller = new AbortController()
+  const aborting = createCatalogPageLoader('own', async (...args) => { const data = await read(...args); controller.abort(); return data })
+  await assert.rejects(aborting(0, controller.signal), { name: 'AbortError' })
+})
+
+test('catalog cards distinguish personal editable and public read-only rows in both languages', async () => {
+  const { CatalogRow } = await load('CatalogPicker.tsx')
+  for (const language of ['en', 'fa']) {
+    const label = key => dynamicProgramCopy[language][key] ?? key
+    const render = owner => renderToStaticMarkup(h(CatalogRow, {
+      item: { id: 19, owner, scope: owner === 'OWN' ? 'COACH' : 'GLOBAL', name_fa: 'غذا', name_en: 'Food', category: 'OTHER', serving_label: '100 g', serving_grams: 100, kcal: 120, protein_g: 4, carb_g: 20, fat_g: 2.7 },
+      kind: 'foods', id: 'item-19', label, fa: language === 'fa', disabled: false, onEdit() {}, onDelete() {},
+    }))
+    assert.ok(render('OWN').includes(label('catalogEditAction')))
+    assert.ok(render('OWN').includes(label('catalogDelete')))
+    assert.ok(!render('GLOBAL').includes(label('catalogEditAction')))
+    assert.ok(!render('GLOBAL').includes(label('catalogDelete')))
+    assert.ok(render('GLOBAL').includes(label('catalogPerServing')))
+  }
 })

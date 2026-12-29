@@ -17,6 +17,9 @@ const { default: Assessment } = await server.ssrLoadModule('/src/features/assess
 const { AuthContext } = await server.ssrLoadModule('/src/features/auth/context/auth-context.ts')
 const { ThemeContext } = await server.ssrLoadModule('/src/shared/theme/ThemeContext.ts')
 const { planService } = await server.ssrLoadModule('/src/features/coaches/services/plan.service.ts')
+const { coachSubscriptionService } = await server.ssrLoadModule('/src/features/coaches/services/subscription.service.ts')
+const { programErrorKey } = await server.ssrLoadModule('/src/features/coaches/utils/program.ts')
+const { default: SubscriptionsPage } = await server.ssrLoadModule('/src/features/coaches/components/SubscriptionsPage.tsx')
 const { default: i18n } = await server.ssrLoadModule('/src/i18n.ts')
 await i18n.changeLanguage('fa')
 
@@ -167,6 +170,43 @@ test('global subscription cards expose a single accessible history action, while
   assert.match(global,/class="vg-sub-action is-primary"/)
   const scoped=render('/coach/subscriptions?athleteId=125')
   assert.doesNotMatch(scoped,/data-history-link="true"|vg-sub-history-trigger/)
+})
+
+test('subscription delete accepts empty 204, uses the subscription ID and forwards server conflicts',async t=>{
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:204}))
+  assert.equal(await coachSubscriptionService.remove('coach-token',301),undefined)
+  const [url,options]=fetchMock.mock.calls[0].arguments
+  assert.ok(url.endsWith('/api/v1/coaches/me/subscriptions/301'))
+  assert.equal(options.method,'DELETE')
+  assert.equal(options.body,undefined)
+  assert.equal(options.cache,'no-store')
+  assert.equal(options.headers.get('Authorization'),'Bearer coach-token')
+  assert.equal(options.headers.has('Content-Type'),false)
+  await coachSubscriptionService.remove('coach-token',301)
+  fetchMock.mock.mockImplementation(async()=>new Response(JSON.stringify({code:'SUBSCRIPTION_PAYMENT_PENDING'}),{status:409}))
+  await assert.rejects(coachSubscriptionService.remove('coach-token',301),error=>error.status===409&&programErrorKey(error)==='coachUi.program.SUBSCRIPTION_PAYMENT_PENDING')
+  fetchMock.mock.mockImplementation(async()=>new Response(JSON.stringify({code:'NOT_FOUND'}),{status:404}))
+  await assert.rejects(coachSubscriptionService.remove('coach-token',301),{status:404})
+  fetchMock.mock.mockImplementation(async()=>new Response(JSON.stringify({code:'SUBSCRIPTION_OVERLAP'}),{status:409}))
+  await assert.rejects(coachSubscriptionService.enroll('coach-token',56,{planId:12,assessmentRequired:false,idempotencyKey:crypto.randomUUID(),basicInfo:{ageYears:28,heightCm:178.5,weightKg:75.2}}),error=>error.status===409&&programErrorKey(error)==='coachUi.program.SUBSCRIPTION_OVERLAP')
+})
+
+test('delete action is available for purchased, assigned and closed subscriptions, but not pending payments',()=>{
+  const current={roster_athlete_id:2,athlete_id:4,athlete_display_name:'Test',plan_id:12,plan_title:'Plan',subscription_status:'ACTIVE',workflow_status:'WAITING_FOR_PROGRAM',starts_at:'2020-01-01',ends_at:'2099-01-01',program_revision:0,required_services:[]}
+  const items=[
+    {...current,subscription_id:1,source:'SITE_PURCHASE'},
+    {...current,subscription_id:2,source:'COACH_ASSIGNED'},
+    {...current,subscription_id:3,source:'COACH_ASSIGNED',subscription_status:'CANCELLED'},
+    {...current,subscription_id:4,source:'SITE_PURCHASE',subscription_status:'PENDING_PAYMENT'},
+  ]
+  const markup=renderToStaticMarkup(h(I18nextProvider,{i18n},
+    h(AuthContext.Provider,{value:{accessToken:'test',isPreview:true}},h(MemoryRouter,null,
+      h(SubscriptionsPage,{items,plans:[],api:{},onSelect(){},onChange(){},onDelete(){},go(){}})))))
+  const buttons=markup.match(/<button[^>]*class="vg-sub-action is-delete"[^>]*>/g)
+  assert.equal(buttons.length,4)
+  assert.equal(buttons.filter(button=>button.includes('disabled=""')).length,1)
+  assert.match(markup,/حذف اشتراک/)
+  assert.match(markup,/تا تعیین تکلیف پرداخت/)
 })
 
 test('program directory never opens a subscription automatically and detail occupies its own view with a safe back destination',()=>{

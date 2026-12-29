@@ -1,3 +1,6 @@
+import type { BasicInfo, BasicInfoStatus, BasicInfoResponder } from '../../basic-info/model'
+import type { SubscriptionEndReason } from '../../../shared/utils/subscription-end'
+
 export type OrderStatus = 'CREATED' | 'PROCESSING' | 'SETTLED' | 'CANCELLED'
 export type SubscriptionActivationStatus = 'PENDING' | 'ACTIVATED' | null
 
@@ -30,6 +33,10 @@ export interface OrderPage {
 }
 
 export interface Subscription {
+  basicInfoStatus?: BasicInfoStatus
+  basicInfoResponder?: BasicInfoResponder | null
+  previewBasicInfo?: BasicInfo
+
   assessmentStatus?: string
   deliveryStatus?: string
   workflowStatus?: string
@@ -51,6 +58,9 @@ export interface Subscription {
   planArchived: boolean
   startsAt: string | null
   endsAt: string | null
+  scheduledEndsAt?: string | null
+  endedAt?: string | null
+  endReason?: SubscriptionEndReason | null
   createdAt: string
 }
 

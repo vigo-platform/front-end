@@ -39,7 +39,7 @@ export interface RevisionItem { revision: number; source: ProgramSource; publish
 export interface RevisionList { subscription_id: number; current_revision: number; items: RevisionItem[] }
 export interface RevisionDetail extends RevisionItem { content: ProgramSnapshot | null }
 export interface CatalogItem {
-  id: number; owner: 'GLOBAL' | 'OWN'; category: string; name?: string | null; name_fa?: string | null; name_en?: string | null
+  id: number; owner: 'GLOBAL' | 'OWN'; scope?: 'GLOBAL' | 'COACH'; category: string; name?: string | null; name_fa?: string | null; name_en?: string | null
   muscle_group?: string | null; equipment_level?: string; description?: string | null
   serving_label?: string; serving_grams?: number; kcal?: number; protein_g?: number; carb_g?: number; fat_g?: number; fiber_g?: number | null
   default_unit?: string; default_note?: string | null

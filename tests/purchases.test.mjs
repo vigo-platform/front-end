@@ -106,9 +106,10 @@ test('subscription lookup is athlete-scoped and searches later active and past p
 test('create purchase sends the exact idempotency key and bearer header; uses the returned ID', async () => {
   answer = success({ orderId: 4 })
   const { key } = getPurchaseIntent('9', 2)
-  assert.deepEqual(await purchaseService.createPurchase('token', 2, key), { orderId: 4 })
+  const basicInfo={ageYears:28,heightCm:178.5,weightKg:75.2}
+  assert.deepEqual(await purchaseService.createPurchase('token', 2, key, basicInfo), { orderId: 4 })
   assert.deepEqual(calls, [{ url: '/api/v1/users/me/plans/2/purchase', options: {
-    headers: { Authorization: 'Bearer token' }, cache: 'no-store', method: 'POST', body: { idempotencyKey: key },
+    headers: { Authorization: 'Bearer token' }, cache: 'no-store', method: 'POST', body: { idempotencyKey: key, basicInfo },
   } }])
 })
 
@@ -178,7 +179,7 @@ test('subscriptions use content (not items) and active filter', async () => {
 test('unexpected successful responses never create a checkout with invalid data', async () => {
   for (const malformed of [null, { success: false, data: null }, success({ orderId: 0 }), success({ orderId: '4' })]) {
     answer = malformed
-    await assert.rejects(purchaseService.createPurchase('token', 2, 'key'))
+    await assert.rejects(purchaseService.createPurchase('token', 2, 'key', {ageYears:28,heightCm:178.5,weightKg:75.2}))
   }
   answer = success({ ...created, orderId: 12 })
   await assert.rejects(purchaseService.getOrder('token', 4))

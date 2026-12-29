@@ -1,3 +1,4 @@
+import { validBasicInfo, type BasicInfo } from '../../basic-info/model.ts'
 import { ApiError, apiRequest } from '../../../shared/api/client'
 import type {
   CoachSubscription,
@@ -9,6 +10,7 @@ import type { ServiceFile } from '../../storage/services/subscription-files.serv
 export interface Enrollment {
   planId: number
   assessmentRequired: boolean
+  basicInfo?: BasicInfo
   idempotencyKey: string
   durationDays?: number
   amount?: number
@@ -72,6 +74,8 @@ export const coachSubscriptionService = {
       `${base}/athletes/${rosterId}/programs/latest`, auth(token))).data
   },
   async enroll(token: string, rosterId: number, body: Enrollment) {
+    if (body.assessmentRequired && body.basicInfo !== undefined) throw new ApiError(null,'BASIC_INFO_ATHLETE_ONLY',400,null)
+    if (!body.assessmentRequired && !validBasicInfo(body.basicInfo)) throw new ApiError(null,'BASIC_INFO_REQUIRED',400,null)
     const response = await apiRequest<CoachSubscription>(`${base}/athletes/${rosterId}/subscriptions`, {
       ...auth(token), method: 'POST', body,
     })
@@ -83,5 +87,27 @@ export const coachSubscriptionService = {
     return (await apiRequest<CoachSubscription>(`${base}/subscriptions/${id}${body ? '' : '/cancel'}`, {
       ...auth(token), method: 'PATCH', body: body ?? undefined,
     })).data
+  },
+  async end(token: string, id: number) {
+    const response = await apiRequest<CoachSubscription>(`${base}/subscriptions/${encodeURIComponent(String(id))}/end`, {
+      ...auth(token), method: 'PATCH',
+    })
+    const term = response?.data
+    // An idempotent retry may report natural expiry if the term expired first.
+    if (!response?.success || term?.subscription_id !== id || term.subscription_status !== 'EXPIRED' ||
+        term.workflow_status !== 'EXPIRED' || term.can_end !== false ||
+        term.can_send_program !== false || term.can_publish !== false ||
+        !['COACH_ENDED', 'NATURAL_EXPIRY'].includes(term.end_reason ?? '') ||
+        !term.ended_at || !Number.isFinite(Date.parse(term.ended_at)) ||
+        !term.scheduled_ends_at || !Number.isFinite(Date.parse(term.scheduled_ends_at)) ||
+        !Number.isFinite(Date.parse(term.ends_at)))
+      throw new ApiError(null, 'INVALID_SUBSCRIPTION_RESPONSE', 502, null)
+    return term
+  },
+  async remove(token: string, id: number): Promise<void> {
+    // DELETE returns 204 with no JSON envelope. Do not dereference response.data.
+    await apiRequest<null>(`${base}/subscriptions/${encodeURIComponent(String(id))}`, {
+      ...auth(token), method: 'DELETE',
+    })
   },
 }

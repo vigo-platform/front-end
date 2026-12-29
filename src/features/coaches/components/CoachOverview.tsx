@@ -16,7 +16,7 @@ export default function CoachOverview({name, items, open, roster, go}: {
   const queue = items.filter(s=>!isProgramDelivered(s))
   const locale = fa?'fa-IR':'en-US'
   return <Overview role="coach" sample={{
-    statistics:{totalAthletes:12,connectedAthletes:5,activeSubscriptions:items.length,pendingPrograms:queue.length,deliveredPrograms:items.length-queue.length,expiringSubscriptions:1},
+    statistics:{totalAthletes:12,connectedAthletes:5,activeSubscriptions:items.length,pendingPrograms:queue.length,waitingForBasicInfo:queue.filter(p=>p.basic_info_status==='REQUIRED').length,deliveredPrograms:items.length-queue.length,expiringSubscriptions:1},
     actionRequired:{lastFivePendingPrograms:queue.map(p=>({subscriptionId:p.subscription_id,athleteDisplayName:p.athlete_display_name,planTitle:p.plan_title,missingServices:p.missing_services,workflowStatus:p.workflow_status,canPublish:p.can_publish,endsAt:p.ends_at}))},
     recentActivity:{lastFiveAthletes:items.map(p=>({athleteId:p.roster_athlete_id!,displayName:p.athlete_display_name,userId:p.athlete_id,createdAt:p.starts_at}))},
   }}>{({statistics:s,actionRequired:a,recentActivity:r})=>{
@@ -27,6 +27,7 @@ export default function CoachOverview({name, items, open, roster, go}: {
         actions={<><button onClick={()=>a.lastFivePendingPrograms.length ? open(a.lastFivePendingPrograms[0].subscriptionId) : go('athletes')}>{a.lastFivePendingPrograms.length ? t('coachUi.coachOverview.continueDelivery') : t('coachUi.coachOverview.manageAthletes')}</button>
           <button onClick={()=>go('create-plan')}>{t('coachUi.coachOverview.createPlan')}</button></>}
         metrics={[[t('coachUi.coachOverview.athletes'),s.totalAthletes],[t('coachUi.coachOverview.linkedAccounts'),s.connectedAthletes],[t('coachUi.coachOverview.activeTerms'),s.activeSubscriptions],[t('coachUi.coachOverview.pending'),s.pendingPrograms],[t('coachUi.coachOverview.delivered2'),s.deliveredPrograms],[t('coachUi.coachOverview.expiringIn7Days'),s.expiringSubscriptions]]}/>
+      {typeof s.waitingForBasicInfo==='number'&&<section className="vg-panel mb-5 flex flex-wrap items-center justify-between gap-4"><div><h2>{t('basicInfo.dashboard')}</h2><p className="mt-1 text-sm text-fg-muted">{t('basicInfo.blocked')}</p></div><div className="flex items-center gap-4"><strong className="text-2xl font-extrabold tabular-nums text-fg">{s.waitingForBasicInfo.toLocaleString(locale)}</strong><button className="cw-btn cw-btn-secondary" onClick={()=>go('subscriptions')}>{t('coachUi.coachOverview.allSubscriptions')}</button></div></section>}
       <div className="vg-columns">
         <section className="vg-panel"><header><h2>{t('coachUi.coachOverview.deliveryQueue')}</h2><button onClick={()=>go('subscriptions')}>{t('coachUi.coachOverview.allSubscriptions')}</button></header>
           {a.lastFivePendingPrograms.map(p=><button type="button" className="vg-row" key={p.subscriptionId} onClick={()=>open(p.subscriptionId)}>

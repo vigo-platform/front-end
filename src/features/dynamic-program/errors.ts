@@ -16,7 +16,7 @@ export function dynamicError(error: unknown, fallback: string) {
 }
 export function needsReload(error: unknown) {
   return error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404 ||
-    ['PROGRAM_DRAFT_CONFLICT', 'PROGRAM_DRAFT_CHANGED', 'PROGRAM_REVISION_CONFLICT', 'ASSESSMENT_REVISION_MISMATCH', 'PROGRAM_KIND_NOT_IN_PLAN', 'SUBSCRIPTION_NOT_ACTIVE', 'PROGRAM_DRAFT_NOT_FOUND'].includes(error.code))
+    ['PROGRAM_DRAFT_CONFLICT', 'PROGRAM_DRAFT_CHANGED', 'PROGRAM_REVISION_CONFLICT', 'ASSESSMENT_REVISION_MISMATCH', 'PROGRAM_KIND_NOT_IN_PLAN', 'SUBSCRIPTION_NOT_ACTIVE', 'PROGRAM_DRAFT_NOT_FOUND', 'BASIC_INFO_REQUIRED'].includes(error.code))
 }
 
 /** A failed/invalid response does not prove that the server rejected the write.

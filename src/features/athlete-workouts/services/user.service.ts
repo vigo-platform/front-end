@@ -6,6 +6,7 @@ type RawUserProfile = Record<string, unknown>
 export function normalizeUserProfile(data: unknown): UserProfile {
   const raw = (data && typeof data === 'object' ? data : {}) as RawUserProfile
   const value = (snake: string, camel: string) => raw[snake] ?? raw[camel]
+  const twoFactorEnabled = value('two_factor_enabled', 'twoFactorEnabled')
 
   return {
     user_id: String(value('user_id', 'userId') ?? ''),
@@ -19,6 +20,7 @@ export function normalizeUserProfile(data: unknown): UserProfile {
     gender: raw.gender as UserProfile['gender'],
     role: (raw.role ?? 'ATHLETE') as UserRole,
     status: (raw.status ?? 'ACTIVE') as UserStatus,
+    twoFactorEnabled: typeof twoFactorEnabled === 'boolean' ? twoFactorEnabled : undefined,
     created_at: String(value('created_at', 'createdAt') ?? ''),
     updated_at: value('updated_at', 'updatedAt') == null
       ? undefined
@@ -50,6 +52,7 @@ export const userService = {
       try {
         const response = await apiRequest<unknown>('/api/v1/users/me', {
           method: 'GET',
+          cache: 'no-store',
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         return normalizeUserProfile(response.data)
@@ -59,6 +62,17 @@ export const userService = {
         await new Promise(resolve => setTimeout(resolve, 2000))
       }
     }
+  },
+
+  async setTwoFactorEnabled(accessToken: string, enabled: boolean): Promise<boolean> {
+    const response = await apiRequest<{ twoFactorEnabled: boolean }>(
+      `/api/v1/users/me/2fa/${enabled ? 'enable' : 'disable'}`,
+      { method: 'PUT', headers: { Authorization: `Bearer ${accessToken}` } },
+    )
+    if (response?.success !== true || typeof response.data?.twoFactorEnabled !== 'boolean') {
+      throw new ApiError(null, 'INVALID_2FA_RESPONSE', 200, null)
+    }
+    return response.data.twoFactorEnabled
   },
 
   async updateMe(accessToken: string, data: UpdateProfileRequest): Promise<UserProfile> {

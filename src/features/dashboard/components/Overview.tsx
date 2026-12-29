@@ -5,17 +5,18 @@ import { DashboardStatsSkeleton } from '../../../shared/components/feedback'
 import { useAuth } from '../../auth/context/auth-context'
 import { VigoTrack } from '../../../shared/components/ui/VigoTrace'
 import { isPersianLanguage } from '../../../shared/utils/language'
+import type { Subscription } from '../../purchases/types/purchase.types'
 import './overview.css'
 
 export interface CoachSummary {
-  statistics: {totalAthletes: number; connectedAthletes: number; activeSubscriptions: number; pendingPrograms: number; deliveredPrograms: number; expiringSubscriptions: number}
+  statistics: {totalAthletes: number; connectedAthletes: number; activeSubscriptions: number; pendingPrograms: number; waitingForBasicInfo?: number; deliveredPrograms: number; expiringSubscriptions: number}
   actionRequired: {lastFivePendingPrograms: Array<{subscriptionId: number; athleteDisplayName: string; planTitle: string; missingServices: string[]; workflowStatus: string; canPublish: boolean; endsAt: string}>}
   recentActivity: {lastFiveAthletes: Array<{athleteId: number; displayName: string; userId: number | null; createdAt: string}>}
 }
 export interface AthleteSummary {
   statistics: {activeSubscriptions: number; expiringSubscriptions: number}
-  actionRequired: {pendingAssessments: number; pendingPrograms: number}
-  recentActivity: {lastFivePrograms: Array<{subscriptionId: number; coachDisplayName: string; planId: number; planTitle: string; programRevision: number; programAssignedAt: string; endsAt: string; publishedServices: string[]; sharedFileAvailable: boolean}>}
+  actionRequired: {pendingAssessments: number; pendingBasicInfo?: number; pendingPrograms: number}
+  recentActivity: {lastFivePrograms: Array<{subscriptionId: number; coachDisplayName: string; planId: number; planTitle: string; programRevision: number; programAssignedAt: string; endsAt: string; publishedServices: string[]; sharedFileAvailable: boolean} & Partial<Pick<Subscription, 'status' | 'workflowStatus' | 'endedAt' | 'endReason' | 'startsAt'>>>}
 }
 export interface AdminSummary {
   statistics: {totalUsers: number; totalAthletes: number; totalCoaches: number; suspendedUsers: number; activeSubscriptions: number; activePlans: number; newUsersLast7Days: number}

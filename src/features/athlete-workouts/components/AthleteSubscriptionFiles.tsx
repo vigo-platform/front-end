@@ -6,6 +6,7 @@ import { formatDateValue } from '../../../shared/utils/date'
 import { Link } from 'react-router-dom'
 import SubscriptionFileActions from '../../purchases/components/SubscriptionFileActions'
 import { useAuth } from '../../auth/context/auth-context'
+import SubscriptionValidity from '../../purchases/components/SubscriptionValidity'
 import { SubscriptionStatus } from '../../purchases/components/SubscriptionCard'
 import { subscriptionPath, subscriptionRoot } from '../../purchases/utils/subscription-workflow'
 import type { Subscription } from '../../purchases/types/purchase.types'
@@ -42,6 +43,7 @@ export default function AthleteSubscriptionFiles({ subscriptions, page, totalPag
           
         </div>
         <SubscriptionStatus subscription={sub}/>
+        <SubscriptionValidity subscription={sub}/>
         {sub.endsAt && <p className="text-xs text-fg-muted">{t('athleteSubscriptions.validUntil')} {formatDateValue(sub.endsAt, fa, { dateStyle: 'medium' })}</p>}
         <SubscriptionFileActions subscription={sub} detailed showAssessment={false}/>
         <Link to={subscriptionPath(sub.subscriptionId, isPreview)} className="inline-flex text-sm font-bold text-brand hover:underline">{t('athleteSubscriptions.detailsAndStatus')} <span aria-hidden="true">{fa ? '←' : '→'}</span></Link>

@@ -1,5 +1,8 @@
 /** Public, localized error codes. Never infer account state from a generic 401. */
 const errorKeys: Readonly<Record<string, string>> = {
+  BASIC_INFO_REQUIRED: 'basicInfo.errors.BASIC_INFO_REQUIRED',
+  BASIC_INFO_ATHLETE_ONLY: 'basicInfo.errors.BASIC_INFO_ATHLETE_ONLY',
+  SUBSCRIPTION_CLOSED: 'basicInfo.errors.SUBSCRIPTION_CLOSED',
   INVALID_OTP: 'errors.invalidOtp',
   INVALID_CREDENTIALS: 'errors.invalidCredentials',
   SESSION_EXPIRED: 'errors.sessionExpired',
@@ -23,6 +26,7 @@ const errorKeys: Readonly<Record<string, string>> = {
   OTP_DELIVERY_UNAVAILABLE: 'errors.otpDeliveryUnavailable',
   AUTH_SERVICE_UNAVAILABLE: 'errors.authUnavailable',
   ACCESS_DENIED: 'errors.forbidden',
+  VERIFIED_EMAIL_REQUIRED: 'errors.verifiedEmailRequired',
   INVALID_INVITATION: 'errors.invalidInvitation',
 }
 

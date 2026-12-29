@@ -2,10 +2,11 @@ import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import type { TFunction } from 'i18next'
 import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AthleteWorkspaceShell from '../../../shared/components/layout/AthleteWorkspaceShell'
 import { useAuth } from '../../auth/context/auth-context'
+import AccountSecuritySettings from '../../auth/components/AccountSecuritySettings'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { userService } from '../services/user.service'
 import { notificationService, type AthleteNotification } from '../services/notification.service'
@@ -61,8 +62,7 @@ function makePreviewNotifications(t: TFunction): AthleteNotification[] {
 }
 
 export default function AthleteDashboardPage({ isPreview = false }: Props) {
-  const { accessToken, user, updateUser, signOut } = useAuth()
-  const navigate = useNavigate()
+  const { accessToken, user, updateUser } = useAuth()
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const location = useLocation()
@@ -94,12 +94,12 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
 
     try {
       const [currentUser, notificationPage, unread] = await Promise.allSettled([
-        userService.getMe(accessToken),
+        section === 'settings' ? Promise.resolve(null) : userService.getMe(accessToken),
         notificationService.list(accessToken, 0, 20),
         notificationService.unreadCount(accessToken),
       ])
 
-      if (currentUser.status === 'fulfilled') {
+      if (currentUser.status === 'fulfilled' && currentUser.value) {
         setProfile(currentUser.value)
         if (typeof updateUser === 'function') updateUser(currentUser.value)
       }
@@ -159,11 +159,6 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
     }
   }
 
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/login', { replace: true })
-  }
-
   const saveProfile = async (data: UpdateProfileRequest) => {
     setError(null)
     if (isPreview) {
@@ -197,13 +192,10 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   })) : notifications
 
   return (
-    <AthleteWorkspaceShell active={section}>
+    <AthleteWorkspaceShell active={section} unread={unreadCount}>
       <div className="mx-auto w-full max-w-[1536px] space-y-5">
         {section !== 'overview' && <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-1 text-sm font-semibold text-brand">
-              {t('athleteDashboard.workspaceKicker')}
-            </p>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {section === 'files'
                   ? t('athleteDashboard.myFiles')
@@ -232,6 +224,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           </div>
         ) : section === 'settings' ? (
           <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+            <AccountSecuritySettings preview={isPreview} />
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('athleteDashboard.languageDirection')}</h2>
               <p className="mt-1 text-xs text-fg-muted">{t('athleteDashboard.languageDirectionHint')}</p>
@@ -261,8 +254,6 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             key={`${profile?.user_id ?? ''}:${profile?.updated_at ?? ''}`}
             profile={profile}
             onSave={saveProfile}
-            onLogout={handleSignOut}
-            isPreview={isPreview}
             busy={profileSaving}
           />
         )}

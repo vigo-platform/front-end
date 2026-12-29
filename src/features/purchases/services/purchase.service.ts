@@ -1,3 +1,4 @@
+import { validBasicInfo, type BasicInfo } from '../../basic-info/model.ts'
 import { ApiError, apiRequest } from '../../../shared/api/client'
 import type { ApiResponse } from '../../../shared/api/types'
 import type { OrderDetails, OrderPage, Subscription, SubscriptionPage } from '../types/purchase.types'
@@ -30,10 +31,11 @@ function validateOrder(order: OrderDetails, orderId?: string | number) {
 }
 
 export const purchaseService = {
-  async createPurchase(accessToken: string, planId: number, idempotencyKey: string) {
+  async createPurchase(accessToken: string, planId: number, idempotencyKey: string, basicInfo: BasicInfo) {
+    if (!validBasicInfo(basicInfo)) throw new ApiError(null,'BASIC_INFO_REQUIRED',400,null)
     const result = data(await apiRequest<{ orderId: number }>(
       `/api/v1/users/me/plans/${encodeURIComponent(String(planId))}/purchase`,
-      { ...auth(accessToken), method: 'POST', body: { idempotencyKey } },
+      { ...auth(accessToken), method: 'POST', body: { idempotencyKey, basicInfo } },
     ))
     if (!positiveId(result.orderId)) invalidResponse()
     return result

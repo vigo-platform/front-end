@@ -10,8 +10,6 @@ import type { UserProfile, UpdateProfileRequest, Gender, UserRole, UserStatus } 
 type Props = {
   profile: UserProfile | null
   onSave: (data: UpdateProfileRequest) => Promise<void>
-  onLogout: () => Promise<void>
-  isPreview: boolean
   busy: boolean
 }
 
@@ -67,7 +65,7 @@ function Field({
 const inputClass =
   'h-12 w-full rounded-2xl border border-border-default bg-surface px-4 text-sm text-fg shadow-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-[var(--focus-ring)]'
 
-export default function AthleteProfilePanel({ profile, onSave, onLogout, isPreview, busy }: Props) {
+export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
   const { t, i18n } = useTranslation()
   const persian = isPersianLanguage(i18n)
   const [editing, setEditing] = useState(false)
@@ -125,24 +123,16 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
   ]
 
   return (
-    <section className="overflow-visible rounded-[28px] border border-border-default bg-surface p-5 shadow-sm sm:p-7 lg:p-8">
+    <section className="overflow-visible rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-brand">
-            {t('athleteProfilePanel.accountInformation')}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-            {t('athleteProfilePanel.title')}
-          </h1>
-          <p className="mt-2 text-sm text-fg-muted">
-            {t('athleteProfilePanel.subtitle')}
-          </p>
+          <h2 className="text-lg font-bold text-fg">{t('athleteProfilePanel.accountInformation')}</h2>
         </div>
         {!editing && (
           <button
             type="button"
             onClick={startEditing}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover"
           >
             <span aria-hidden="true">✎</span>
             {t('athleteProfilePanel.editProfile')}
@@ -236,14 +226,14 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
                 setFieldErrors({})
               }}
               disabled={busy}
-              className="h-11 rounded-full border border-border-default px-5 text-sm font-semibold text-fg-secondary hover:bg-surface-muted disabled:opacity-50"
+              className="h-11 rounded-xl border border-border-default px-5 text-sm font-semibold text-fg-secondary hover:bg-surface-muted disabled:opacity-50"
             >
               {t('storage.cancel')}
             </button>
             <LoadingButton
               type="submit"
               loading={busy}
-              className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-11 rounded-xl bg-brand px-6 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('storage.save')}
             </LoadingButton>
@@ -251,7 +241,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
         </form>
       ) : (
         <>
-          <div className="mb-7 flex flex-wrap items-center gap-4 rounded-3xl bg-surface-muted p-4 sm:p-5">
+          <div className="mb-7 flex flex-wrap items-center gap-4 rounded-2xl border border-success-border bg-success-surface p-4 sm:p-5">
             <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface text-xl font-bold text-brand">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
@@ -268,7 +258,7 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
             {[
               [t('athleteProfilePanel.phoneNumber'), profile?.phone || '—'],
               [t('athleteProfilePanel.dateOfBirth'), formatBirthDate(profile?.birth_date, persian)],
@@ -278,39 +268,12 @@ export default function AthleteProfilePanel({ profile, onSave, onLogout, isPrevi
               [t('athleteProfilePanel.accountCreated'), formatDate(profile?.created_at, persian)],
               [t('athleteProfilePanel.lastUpdated'), formatDate(profile?.updated_at, persian)],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-2xl border border-border-default bg-surface p-4">
+              <div key={label} className="min-w-0 border-b border-border-default py-4">
                 <dt className="text-xs font-medium text-fg-muted">{label}</dt>
                 <dd className="mt-2 break-words text-sm font-semibold leading-7 text-fg">{value}</dd>
               </div>
             ))}
-          </div>
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border-default pt-5">
-            <p className="text-xs text-fg-muted">
-              {t('athleteProfilePanel.editHint')}
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {!isPreview && (
-                <button
-                  type="button"
-                  onClick={() => void onLogout()}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-danger-border px-4 text-sm font-semibold text-danger-fg transition hover:bg-danger-surface"
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M10 17l5-5-5-5M15 12H3" />
-                    <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-                  </svg>
-                  {t('common.signOut')}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={startEditing}
-                className="h-10 shrink-0 rounded-full border border-border-default px-4 text-sm font-semibold hover:bg-surface-muted"
-              >
-                {t('storage.edit')}
-              </button>
-            </div>
-          </div>
+          </dl>
         </>
       )}
     </section>

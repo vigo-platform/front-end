@@ -4,15 +4,17 @@ import { useAuth } from '../../auth/context/auth-context'
 import { formatDateValue } from '../../../shared/utils/date'
 import { isPersianLanguage } from '../../../shared/utils/language'
 import { programLabel } from '../../coaches/utils/program'
+import PlanIcon from '../../coaches/components/plans/PlanIcon'
 import type { Subscription } from '../types/purchase.types'
-import { isCurrentSubscription, phaseDescription, phaseLabel, phaseTone, subscriptionPath, subscriptionPhase, subscriptionSource } from '../utils/subscription-workflow'
+import { isCurrentSubscription, isPastSubscription, phaseDescription, phaseLabel, phaseTone, subscriptionPath, subscriptionPhase, subscriptionSource } from '../utils/subscription-workflow'
+import SubscriptionValidity from './SubscriptionValidity'
 
 export function SubscriptionStatus({ subscription }: { subscription: Subscription }) {
   const { t } = useTranslation()
   const phase = subscriptionPhase(subscription)
   return <div className="flex flex-wrap items-center gap-2">
     {isCurrentSubscription(phase) && <span className="inline-flex items-center gap-1.5 rounded-full bg-success-surface px-2.5 py-1 text-xs font-bold text-success-fg"><span className="size-1.5 rounded-full bg-current"/>{t('athleteSubscriptions.active')}</span>}
-    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${phaseTone(phase)}`}>{phaseLabel(phase, t)}</span>
+    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${phaseTone(phase)}`}>{phaseLabel(phase, t, subscription.endReason)}</span>
   </div>
 }
 
@@ -21,13 +23,24 @@ export default function SubscriptionCard({ subscription: sub }: { subscription: 
   const { isPreview } = useAuth()
   const fa = isPersianLanguage(i18n)
   const phase = subscriptionPhase(sub)
-  const date = (value: string | null) => formatDateValue(value, fa, { dateStyle: 'medium' })
+  const closed = isPastSubscription(phase)
+  const date = (value?: string | null) => formatDateValue(value, fa, { dateStyle: 'medium' })
+  const dateTime = (value?: string | null) => formatDateValue(value, fa, { dateStyle: 'medium', timeStyle: 'short' })
   const services = sub.requiredServices ?? sub.publishedServices ?? []
-  return <Link to={subscriptionPath(sub.subscriptionId, isPreview)} className="group flex min-w-0 flex-col gap-4 rounded-2xl border border-border-default bg-surface-subtle p-5 transition hover:-translate-y-0.5 hover:border-brand/50 hover:bg-surface hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:p-6">
+  return <Link to={subscriptionPath(sub.subscriptionId, isPreview)} className="athlete-sub-card group" data-phase={phase}>
+    <div className="athlete-sub-card-head">
+      <span className="athlete-sub-icon"><PlanIcon name={closed ? 'archive' : 'stack'} size={22}/></span>
+      <div className="min-w-0 flex-1"><h3 dir="auto" className="break-words text-lg font-extrabold text-fg">{sub.planTitle}</h3><p className="mt-1 text-xs text-fg-muted">{t('athleteSubscriptions.subscription')} <bdi>#{sub.subscriptionId}</bdi> · {subscriptionSource(sub, t)}</p></div>
+    </div>
     <SubscriptionStatus subscription={sub}/>
-    <div><h3 dir="auto" className="break-words text-lg font-extrabold text-fg">{sub.planTitle}</h3><p className="mt-1 text-xs text-fg-muted">{t('athleteSubscriptions.subscription')} <bdi>#{sub.subscriptionId}</bdi> · {subscriptionSource(sub, t)}</p></div>
-    <p className="text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t)}</p>
-    {!!services.length && <div className="flex flex-wrap gap-1.5">{[...new Set(services)].map(service => <span key={service} className="rounded-lg border border-border-default bg-surface px-2.5 py-1 text-xs text-fg-secondary">{programLabel(service,t)}</span>)}</div>}
-    <div className="mt-auto flex flex-wrap items-end justify-between gap-3 border-t border-border-default pt-4"><div><p className="text-xs text-fg-muted">{t('athleteSubscriptions.validityPeriod')}</p><p className="mt-1 text-xs font-semibold text-fg">{date(sub.startsAt)} – {date(sub.endsAt)}</p></div><span className="flex items-center gap-2 text-sm font-bold text-brand group-hover:underline">{t('athleteDashboard.subscriptionDetails')} <span aria-hidden="true">{fa ? '←' : '→'}</span></span></div>
+    <p className="text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t, sub.endReason)}</p>
+    {!!services.length && <div className="flex flex-wrap gap-1.5">{[...new Set(services)].map(service => <span key={service} className="rounded-lg bg-surface-muted px-2.5 py-1 text-xs text-fg-secondary">{programLabel(service,t)}</span>)}</div>}
+    <SubscriptionValidity subscription={sub}/>
+    <div className="athlete-sub-dates">
+      <div><span>{t('athleteSubscriptions.starts')}</span><b>{date(sub.startsAt)}</b></div>
+      <div><span>{t(phase === 'expired' ? 'athleteSubscriptions.actualEnd' : 'athleteSubscriptions.detailValidUntil')}</span><b>{phase === 'expired' ? dateTime(sub.endedAt ?? sub.endsAt) : date(sub.endsAt)}</b></div>
+      {phase === 'expired' && sub.scheduledEndsAt && <div className="col-span-2"><span>{t('athleteSubscriptions.scheduledEnd')}</span><b>{dateTime(sub.scheduledEndsAt)}</b></div>}
+    </div>
+    <div className="athlete-sub-card-footer"><span>{t(phase==='basicInfo'?'basicInfo.open':'athleteDashboard.subscriptionDetails')}</span><span className={fa ? 'rotate-180' : ''}><PlanIcon name="arrow" size={18}/></span></div>
   </Link>
 }

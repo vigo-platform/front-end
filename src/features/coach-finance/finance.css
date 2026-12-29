@@ -79,3 +79,8 @@
 .cf-picker-list button:disabled{opacity:.5;cursor:not-allowed}
 .cf-picker-list button[aria-selected=true]{background:color-mix(in srgb,var(--brand) 12%,var(--surface));}
 @media(max-width:600px){.cf-filter-select{min-width:0}.cf-date-picker .jdp-trigger{padding-inline:9px}}
+
+/* The unified history distinguishes source and settlement, and the fourth chart series is explicit. */
+.cf-series-3{background:var(--danger-foreground)}
+.cf-classification{margin-block-start:.35rem}
+.cf-row-plan{display:block;color:var(--foreground-secondary);margin-block-start:.25rem}

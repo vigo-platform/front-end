@@ -1,72 +1,81 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import Button from '../../shared/components/ui/Button'
 import Pagination from '../../shared/pagination/Pagination'
-import PaginatedContent from '../../shared/pagination/PaginatedContent'
-import { usePaginatedQuery } from '../../shared/pagination/usePaginatedQuery'
-import type { Athlete, AthleteApi } from '../athlete-management/api'
+import { pageRange } from '../../shared/pagination/paged-query'
+import type { Athlete } from '../athlete-management/api'
 import type { FinanceApi } from './service'
 import { useFinanceRead } from './useFinanceRead'
 import { athleteName } from './roster'
-import { FinanceErrorGroup, FinanceFilter, Money, Panel, State, Totals, Trends } from './FinanceUi'
+import { Money, Panel, State, Totals, Trends } from './FinanceUi'
 import { useFinanceCopy } from './copy'
 import { financeDate } from './format'
-import { manualKeys, onlineKeys } from './types'
-import type { Granularity, ManualFilters, ManualGroup, OnlineFilters, OnlineGroup, Page, Receipt, ReceiptStatus } from './types'
+import { summaryKeys, trendKeys } from './types'
+import type { AthleteGroup, FinanceFilters, Page, Payment, Receipt } from './types'
 
-function PagedTable<T>({ load, revision, headers, render, section }: { section: string; load: (page: number, signal: AbortSignal) => Promise<Page<T>>; revision?: number; headers: string[]; render: (row: T) => ReactNode }) {
-  const pager = usePaginatedQuery(load, { revision })
-  return <><PaginatedContent page={pager.page} pendingPage={pager.pendingPage} hasData={!!pager.data}>
-    <State section={section} loading={pager.loading && !pager.data} error={pager.error} retry={pager.retry} empty={pager.data?.items.length === 0}>
-      {pager.data && <div className="cf-table-scroll"><table><thead><tr>{headers.map((header,i) => <th scope="col" key={i}>{header}</th>)}</tr></thead><tbody>{pager.data.items.map(render)}</tbody></table></div>}
-    </State>
-  </PaginatedContent><Pagination page={pager.page} totalPages={pager.totalPages} pendingPage={pager.pendingPage} range={pager.range} onPageChange={p => void pager.goTo(p)}/></>
-}
-function RosterName({ id, name, roster, selected }: { id: number; name?: string; roster: AthleteApi; selected: Athlete | null }) {
+function ReportTable<T>({ page, headers, render, disabled, pendingPage, onPageChange }: { page: Page<T>; headers: string[]; render: (row: T) => ReactNode; disabled: boolean; pendingPage: number | null; onPageChange: (page: number) => void }) {
   const { tr } = useFinanceCopy()
-  const resolvedName = name || (selected?.id === id ? athleteName(selected) : '')
-  if (resolvedName) return <bdi>{resolvedName}</bdi>
-  if (selected?.id === id) return <bdi>{tr('rosterId', { id })}</bdi>
-  return <ResolveRosterName id={id} roster={roster}/>
+  return <>
+    {!page.items.length ? <p className="cf-state" role="status">{tr('empty')}</p> : <div className="cf-table-scroll"><table><thead><tr>{headers.map((header,i)=><th scope="col" key={i}>{header}</th>)}</tr></thead><tbody>{page.items.map(render)}</tbody></table></div>}
+    <Pagination page={page.page} totalPages={page.totalPages} pendingPage={pendingPage} disabled={disabled} range={pageRange(page)} onPageChange={onPageChange}/>
+  </>
 }
-function ResolveRosterName({ id, roster }: { id: number; roster: AthleteApi }) {
+function identityKey(row: Payment | AthleteGroup) {
+  return row.coachAthleteId===null ? `account:${row.athleteId}` : `roster:${row.coachAthleteId}`
+}
+function PersonName({ row, selected }: { row: Payment | AthleteGroup; selected: Athlete | null }) {
   const { tr } = useFinanceCopy()
-  const load = useCallback((signal: AbortSignal) => roster.athlete(id,signal), [roster,id])
+  const fallback = row.coachAthleteId!==null ? tr('rosterId',{id:row.coachAthleteId}) : tr('athleteId',{id:row.athleteId})
+  const selectedName = selected && (row.coachAthleteId===selected.id || (row.coachAthleteId===null && row.athleteId!==null && row.athleteId===selected.userId)) ? athleteName(selected) : ''
+  return <bdi>{row.athleteName || selectedName || fallback}</bdi>
+}
+function PaymentRow({ row, selected, disabled, onReverse }: { row: Payment; selected: Athlete | null; disabled: boolean; onReverse: (receipt: Receipt) => void }) {
+  const { tr, language } = useFinanceCopy()
+  return <tr>
+    <td><PersonName row={row} selected={selected}/>{row.source==='VIGO'&&<small className="cf-row-plan" dir="auto">{row.plan.title}</small>}</td>
+    <td><span className="cf-badge">{tr(row.source)}</span></td>
+    <td><Money value={row.amount}/></td>
+    <td>{tr(row.method)}</td>
+    <td>{financeDate(row.paidAt,language,true)}</td>
+    <td><span className={'cf-badge '+(row.status==='REVERSED'?'cf-void':'cf-valid')}>{tr(row.status)}</span>
+      {row.source==='VIGO'&&<div className="cf-classification"><span className={'cf-badge '+(row.settlementKind==='TEST'?'cf-test':row.settlementKind==='REAL'?'cf-valid':'')}>{tr(row.settlementKind)}</span></div>}</td>
+    <td><details><summary>{tr('details')}</summary><p>{tr('id')}: <bdi>{row.id}</bdi></p>
+      {row.source==='MANUAL' ? <>
+        <p>{tr('createdAt')}: {financeDate(row.createdAt,language,true)}</p>
+        {row.note&&<p dir="auto">{row.note}</p>}
+        {row.reversedAt&&<p>{tr('voidedAt')}: {financeDate(row.reversedAt,language,true)}</p>}
+        {row.reversalReason&&<p dir="auto">{row.reversalReason}</p>}
+      </> : <><p>{tr('plan')}: <bdi>{row.plan.title}</bdi></p><p>{tr('activation')}: {row.subscriptionActivationStatus?tr(row.subscriptionActivationStatus):'—'}</p></>}
+    </details>
+      {row.source==='MANUAL'&&row.status==='RECORDED'&&<Button variant="danger" size="sm" disabled={disabled} onClick={()=>onReverse(row)}>{tr('reverse')}</Button>}
+    </td>
+  </tr>
+}
+/** Mounted per effective filter/revision; pagination alone may retain the prior snapshot while loading. */
+export function FinanceReportPanel({ api, filters, selected, onReverse }: { api: FinanceApi; filters: FinanceFilters; selected: Athlete | null; onReverse: (receipt: Receipt) => void }) {
+  const { tr, language } = useFinanceCopy()
+  const [pages,setPages] = useState({page:0,athletePage:0})
+  const load = useCallback((signal:AbortSignal)=>api.report({...filters,...pages,size:20,athleteSize:20},signal),[api,filters,pages])
   const result = useFinanceRead(load)
-  return <bdi>{result.data ? athleteName(result.data) || tr('rosterId',{id}) : tr('rosterId',{id})}</bdi>
-}
-export function ManualPanel({ api, roster, filters, granularity, selected, revision, onReverse }: { api: FinanceApi; roster: AthleteApi; filters: ManualFilters; granularity: Granularity; selected: Athlete | null; revision: number; onReverse: (receipt: Receipt) => void }) {
-  const { tr, language } = useFinanceCopy()
-  const [status,setStatus] = useState<ReceiptStatus | ''>('')
-  const summaryLoad = useCallback((signal: AbortSignal) => api.manualSummary(filters,signal),[api,filters])
-  const seriesLoad = useCallback((signal: AbortSignal) => api.manualSeries(filters,granularity,signal),[api,filters,granularity])
-  const listLoad = useCallback((page: number, signal: AbortSignal) => api.manualList(filters,status || undefined,page,signal),[api,filters,status])
-  const groupsLoad = useCallback((page: number, signal: AbortSignal) => api.manualGroups(filters,page,signal),[api,filters])
-  const summary = useFinanceRead(summaryLoad,revision)
-  const series = useFinanceRead(seriesLoad,revision)
-  const name = (row: Receipt | ManualGroup) => <RosterName id={row.coachAthleteId} name={row.athleteName} roster={roster} selected={selected}/>
-  return <FinanceErrorGroup source="manual">
-    <Panel title={tr('summary')}><State section="summary" {...summary}>{summary.data && <Totals values={summary.data} keys={manualKeys}/>}</State></Panel>
-    <Panel title={tr('history')} action={<FinanceFilter label={tr('status')} value={status} onChange={value => setStatus(value as ReceiptStatus | '')} options={[{value:'',label:tr('allStatuses')},{value:'RECORDED',label:tr('RECORDED')},{value:'REVERSED',label:tr('REVERSED')}]}/>}>
-      <p className="cf-muted">{tr('listFilterHint')}</p>
-      <PagedTable section="history" load={listLoad} revision={revision} headers={['athlete','amount','method','paidAt','status','details'].map(trKey=>tr(trKey))} render={row => <tr key={row.id}><td>{name(row)}</td><td><Money value={row.amount}/></td><td>{tr(row.method)}</td><td>{financeDate(row.paidAt,language,true)}</td><td><span className={'cf-badge '+(row.status === 'REVERSED' ? 'cf-void' : 'cf-valid')}>{tr(row.status)}</span></td><td><details><summary>{tr('details')}</summary><p>{tr('id')}: {row.id}</p><p>{tr('createdAt')}: {financeDate(row.createdAt,language,true)}</p>{row.note && <p dir="auto">{row.note}</p>}{row.reversedAt && <p>{tr('voidedAt')}: {financeDate(row.reversedAt,language,true)}</p>}{row.reversalReason && <p dir="auto">{row.reversalReason}</p>}</details>{row.status === 'RECORDED' && <Button variant="danger" size="sm" onClick={()=>onReverse(row)}>{tr('reverse')}</Button>}</td></tr>}/>
-    </Panel>
-    <Panel title={tr('report')}><State section="report" {...series} empty={series.data?.buckets.length === 0}>{series.data && <Trends buckets={series.data.buckets} keys={manualKeys}/>}</State></Panel>
-    <Panel title={tr('byAthlete')}><PagedTable section="byAthlete" load={groupsLoad} revision={revision} headers={['athlete',...manualKeys,'count'].map(k=>tr(k))} render={row=><tr key={row.coachAthleteId}><td>{name(row)}</td>{manualKeys.map(k=><td key={k}><Money value={row[k]}/></td>)}<td>{new Intl.NumberFormat(language).format(row.count)}</td></tr>}/></Panel>
-  </FinanceErrorGroup>
-}
-export function OnlinePanel({ api, filters, granularity, selected }: { api: FinanceApi; filters: OnlineFilters; granularity: Granularity; selected: Athlete | null }) {
-  const { tr, language } = useFinanceCopy()
-  const summaryLoad = useCallback((signal: AbortSignal) => api.onlineSummary(filters,signal),[api,filters])
-  const seriesLoad = useCallback((signal: AbortSignal) => api.onlineSeries(filters,granularity,signal),[api,filters,granularity])
-  const listLoad = useCallback((page: number, signal: AbortSignal) => api.onlineList(filters,page,signal),[api,filters])
-  const groupsLoad = useCallback((page: number, signal: AbortSignal) => api.onlineGroups(filters,page,signal),[api,filters])
-  const summary = useFinanceRead(summaryLoad)
-  const series = useFinanceRead(seriesLoad)
-  const name = (row: OnlineGroup | { athleteId: number; athleteName?: string }) => <bdi>{row.athleteName || (selected?.userId === row.athleteId ? athleteName(selected) : '') || tr('athleteId',{id:row.athleteId})}</bdi>
-  return <FinanceErrorGroup source="online">
-    <Panel title={tr('summary')}><State section="summary" {...summary}>{summary.data && <Totals values={summary.data} keys={onlineKeys}/>}</State></Panel>
-    <Panel title={tr('history')}><PagedTable section="history" load={listLoad} headers={['athlete','plan','amount','settledAt','classification','activation'].map(k=>tr(k))} render={row=><tr key={row.orderId}><td>{name(row)}</td><td dir="auto">{row.plan?.title ?? '—'}</td><td><Money value={row.plan?.amount}/></td><td>{financeDate(row.settledAt,language,true)}</td><td><span className={'cf-badge '+(row.settlementKind === 'REAL' ? 'cf-valid' : row.settlementKind === 'TEST' ? 'cf-test' : '')}>{tr(row.settlementKind)}</span></td><td>{row.subscriptionActivationStatus ? tr(row.subscriptionActivationStatus) : '—'}</td></tr>}/></Panel>
-    <Panel title={tr('report')}><State section="report" {...series} empty={series.data?.buckets.length === 0}>{series.data && <Trends buckets={series.data.buckets} keys={onlineKeys}/>}</State></Panel>
-    <Panel title={tr('byAthlete')}><PagedTable section="byAthlete" load={groupsLoad} headers={['athlete',...onlineKeys,'count'].map(k=>tr(k))} render={row=><tr key={row.athleteId}><td>{name(row)}</td>{onlineKeys.map(k=><td key={k}><Money value={row[k]}/></td>)}<td>{new Intl.NumberFormat(language).format(row.count)}</td></tr>}/></Panel>
-  </FinanceErrorGroup>
+  const report = result.data ?? (result.loading ? result.previousData : undefined)
+  const keys = summaryKeys(filters.source)
+  const trends = trendKeys(filters.source)
+  return <div className="cf-source" aria-busy={result.loading}>
+    {!report ? <State loading={result.loading} error={result.error} retry={result.retry}/> : <>
+      {result.loading&&<p className="cf-muted" role="status">{tr('loading')}</p>}
+      <Panel title={tr('summary')}><Totals values={report.summary} keys={keys}/><p className="cf-muted">{tr('totalsHint')}</p></Panel>
+      <Panel title={tr('history')}>
+        <ReportTable page={report.payments} disabled={result.loading} pendingPage={result.loading&&pages.page!==report.payments.page?pages.page:null}
+          onPageChange={page=>setPages({page,athletePage:report.byAthlete.page})}
+          headers={['athlete','source','amount','method','paidAt','status','details'].map(trKey=>tr(trKey))}
+          render={row=><PaymentRow key={`${row.source}:${row.id}`} row={row} selected={selected} disabled={result.loading} onReverse={onReverse}/>}/>
+      </Panel>
+      <Panel title={tr('report')}><State empty={!report.series.buckets.length}><Trends buckets={report.series.buckets} keys={trends}/></State></Panel>
+      <Panel title={tr('byAthlete')}>
+        <ReportTable page={report.byAthlete} disabled={result.loading} pendingPage={result.loading&&pages.athletePage!==report.byAthlete.page?pages.athletePage:null}
+          onPageChange={athletePage=>setPages({page:report.payments.page,athletePage})}
+          headers={['athlete',...keys,'count'].map(key=>tr(key))}
+          render={row=><tr key={identityKey(row)}><td><PersonName row={row} selected={selected}/></td>{keys.map(key=><td key={key}><Money value={row[key]}/></td>)}<td>{new Intl.NumberFormat(language).format(row.count)}</td></tr>}/>
+      </Panel>
+    </>}
+  </div>
 }

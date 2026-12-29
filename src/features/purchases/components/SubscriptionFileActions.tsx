@@ -26,6 +26,7 @@ export default function SubscriptionFileActions({ subscription: sub, detailed = 
     request={() => subscriptionFilesService.getProgramDownload(accessToken!, sub.subscriptionId, service)} />
   const sharedDownload = <PrivateFileAction label={detailed ? t('athleteSubscriptions.getDocument') : t('athleteSubscriptions.sharedGuide')} preview={isPreview}
     request={() => subscriptionFilesService.getPlanDownload(accessToken!, sub.planId)} />
+  const basicLink = phase === 'basicInfo' && showAssessment && <Link to={subscriptionPath(sub.subscriptionId,isPreview)+'#basic-info'} className="inline-flex rounded-xl bg-brand px-4 py-3 text-xs font-bold text-on-brand">{t('basicInfo.open')}</Link>
   const assessmentLink = assessment && <Link to={subscriptionPath(sub.subscriptionId) + '/assessment'} className="inline-flex rounded-xl bg-brand px-4 py-3 text-xs font-bold text-on-brand">{t('athleteSubscriptions.completeAssessment')}</Link>
   // Bruno 70 is authoritative for each service, not the subscription's latest revision source.
   if (!isPreview && accessToken && ['preparing', 'delivered'].includes(phase)) {
@@ -33,7 +34,7 @@ export default function SubscriptionFileActions({ subscription: sub, detailed = 
     return detailed ? <div className="space-y-4">{programs}{shared && <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-default p-4"><div><h3 className="font-bold text-fg">{t('athleteSubscriptions.sharedGuide')}</h3><p className="mt-1 text-xs text-fg-muted">{t('athleteSubscriptions.sharedGuideHint')}</p></div>{sharedDownload}</article>}</div> : <div className="flex flex-wrap items-center gap-2">{programs}{shared && sharedDownload}</div>
   }
   if (detailed) return <div className="space-y-4">
-    {!services.length && <div className="rounded-2xl bg-surface-muted p-4 text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t)} {assessmentLink}</div>}
+    {!services.length && <div className="rounded-2xl bg-surface-muted p-4 text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t, sub.endReason)} {assessmentLink} {basicLink}</div>}
     <div className="grid gap-3 sm:grid-cols-2">
       {requiredServices.map(service => {
         const available = services.includes(service) || (service === 'PROGRAM' && services.includes(undefined))
@@ -46,8 +47,8 @@ export default function SubscriptionFileActions({ subscription: sub, detailed = 
     {shared && <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-default p-4"><div><h3 className="font-bold text-fg">{t('athleteSubscriptions.sharedGuide')}</h3><p className="mt-1 text-xs text-fg-muted">{t('athleteSubscriptions.sharedGuideHint')}</p></div>{sharedDownload}</article>}
   </div>
   return <div className="flex flex-wrap items-center gap-2">
-    {assessmentLink}
-    {!services.length && !assessment && <span className="text-xs leading-5 text-fg-muted">{phaseDescription(phase, t)}</span>}
+    {assessmentLink}{basicLink}
+    {!services.length && !assessment && <span className="text-xs leading-5 text-fg-muted">{phaseDescription(phase, t, sub.endReason)}</span>}
     {services.map(service => <div key={service ?? 'single'}>{download(service)}</div>)}
     {shared && sharedDownload}
   </div>

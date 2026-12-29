@@ -140,11 +140,11 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
 
       <section className="rounded-3xl border border-border-default bg-surface p-4 sm:p-6">
         {!isOrders && (
-          <div className="flex flex-wrap gap-2 border-b border-border-default pb-4">
-            <button type="button" aria-pressed={subscriptionTab === 'active'} onClick={() => changeSubscriptionTab('active')} className={`rounded-full px-4 py-2.5 text-sm font-bold transition ${subscriptionTab === 'active' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
+          <div className="athlete-tabs">
+            <button type="button" aria-pressed={subscriptionTab === 'active'} onClick={() => changeSubscriptionTab('active')} >
               {t('purchaseHistory.activeSubscriptions')}
             </button>
-            <button type="button" aria-pressed={subscriptionTab === 'past'} onClick={() => changeSubscriptionTab('past')} className={`rounded-full px-4 py-2.5 text-sm font-bold transition ${subscriptionTab === 'past' ? 'bg-brand text-on-brand' : 'bg-surface-muted text-fg-secondary hover:text-fg'}`}>
+            <button type="button" aria-pressed={subscriptionTab === 'past'} onClick={() => changeSubscriptionTab('past')} >
               {t('purchaseHistory.pastSubscriptions')}
             </button>
           </div>

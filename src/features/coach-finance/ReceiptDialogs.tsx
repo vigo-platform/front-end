@@ -55,6 +55,7 @@ export function AddReceiptDialog({ api, roster, initial, close, saved }: { api: 
     await command.run({ coachAthleteId: athlete.id, amount: rial, currency: 'IRR' as const, method, paidAt: date, ...(note.trim() ? { note: note.trim() } : {}) }, api.create)
   }
   return <Modal title={tr('add')} closeDisabled={command.busy || command.uncertain} close={() => { if (!command.inFlight.current && !command.uncertain) close() }}><form className="cf-dialog-form" onSubmit={submit}>
+    <p className="cf-muted">{tr('manualOnlyHint')}</p>
     <AthletePicker api={roster} selected={athlete} onSelect={setAthlete} activeOnly disabled={locked}/>
     <Field label={tr('amount')}><input dir="ltr" inputMode="decimal" value={amount} maxLength={24} onChange={e => setAmount(e.target.value)} required disabled={locked}/></Field>
     <FinanceFilter label={tr('method')} value={method} onChange={value => setMethod(value as PaymentMethod)} options={paymentMethods.map(m => ({ value: m, label: tr(m) }))} disabled={locked}/>

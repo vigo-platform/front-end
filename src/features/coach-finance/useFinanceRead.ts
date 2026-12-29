@@ -13,5 +13,5 @@ export function useFinanceRead<T>(load: (signal: AbortSignal) => Promise<T>, rev
     return () => controller.abort()
   }, [load, revision, attempt])
   const result = state?.load === load && state.revision === revision && state.attempt === attempt ? state : undefined
-  return { data: result?.data, error: result?.error, loading: !result, retry: () => retry(v => v + 1) }
+  return { data: result?.data, previousData: state?.data, error: result?.error, loading: !result, retry: () => retry(v => v + 1) }
 }

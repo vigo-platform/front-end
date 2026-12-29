@@ -1,6 +1,20 @@
 // Coach workflow and editor UI; keep the two locale trees in sync.
 export const coachUiResources = {
   "fa": {
+    "subscriptions": {
+      "end": "پایان برنامه",
+      "endDownloadNotice": "لینک‌های دانلودی که پیش از پایان صادر شده‌اند، ممکن است تا حداکثر ۱۰ دقیقه معتبر بمانند.",
+      "endConfirm": "با تأیید شما، اعتبار برنامه همین حالا پایان می‌یابد و دسترسی ورزشکار و امکان انتشار و ویرایش برنامه متوقف می‌شود. سوابق و اطلاعات خرید حفظ می‌شوند و وجهی بازگردانده نمی‌شود. ورزشکار می‌تواند همین پلن را دوباره دریافت یا خریداری کند.",
+      "endSuccess": "برنامه با موفقیت پایان یافت و در تاریخچه باقی ماند.",
+      "coachEnded": "پایان‌یافته پیش از موعد توسط مربی",
+      "scheduledEnd": "پایان اولیه",
+      "actualEnd": "پایان واقعی",
+      "endDirty": "برای پایان برنامه، ابتدا تغییرات ذخیره‌نشده را تعیین تکلیف کنید.",
+      "delete": "حذف اشتراک",
+      "deleteConfirm": "این اشتراک از سوابق شما و ورزشکار حذف می‌شود و دسترسی ورزشکار به برنامه‌ها و فرم ارزیابی آن قطع خواهد شد. اطلاعات خرید و فایل‌ها حفظ می‌شوند؛ حذف اشتراک باعث حذف پلن از فروشگاه یا بازگشت وجه نمی‌شود. ورزشکار می‌تواند همین پلن را دوباره بخرد یا دریافت کند.",
+      "deleted": "اشتراک با موفقیت حذف شد.",
+      "deletePaymentPending": "تا تعیین تکلیف پرداخت، حذف این اشتراک امکان‌پذیر نیست."
+    },
     "planEditor": {
       "irr": "ریال",
       "select": "انتخاب کنید",
@@ -141,6 +155,9 @@ export const coachUiResources = {
       "INACTIVE": "غیرفعال",
       "SCHEDULED": "شروع در آینده",
       "WAITING_FOR_ASSESSMENT": "منتظر ارزیابی ورزشکار",
+      "WAITING_FOR_BASIC_INFO": "در انتظار اطلاعات پایه",
+      "BASIC_INFO_REQUIRED": "ثبت اطلاعات پایه الزامی است.",
+      "BASIC_INFO_ATHLETE_ONLY": "فقط ورزشکار می‌تواند اطلاعات پایه را ثبت کند.",
       "ASSESSMENT_SCOPE_UNAVAILABLE": "ارزیابی در دسترس نیست؛ با پشتیبانی تماس بگیرید",
       "WAITING_FOR_PROGRAM": "در انتظار برنامه",
       "PROGRAM_DRAFT": "پیش‌نویس",
@@ -160,7 +177,9 @@ export const coachUiResources = {
       "PLAN_INACTIVE": "این پلن فعال نیست. پلن دیگری انتخاب کنید.",
       "ASSIGNMENT_KEY_REUSED": "درخواست قبلی با اطلاعات متفاوتی ثبت شده است. وضعیت اشتراک را بررسی کنید.",
       "PLAN_STRUCTURE_LOCKED": "این پلن مشترک دارد. فقط اطلاعات پایه و قیمت قابل تغییرند.",
-      "SUBSCRIPTION_OVERLAP": "این بازه با اشتراک دیگری هم‌پوشانی دارد.",
+      "SUBSCRIPTION_OVERLAP": "ورزشکار اشتراک فعال یا هم‌پوشان همین پلن را دارد. پلن یا تاریخ شروع را بررسی کنید.",
+      "SUBSCRIPTION_PAYMENT_PENDING": "تا تعیین تکلیف پرداخت، حذف این اشتراک امکان‌پذیر نیست.",
+      "SUBSCRIPTION_DELETED": "اشتراک قبلی حذف شده است. برای تخصیص مجدد دوباره تلاش کنید.",
       "PLAN_FILE_REQUIRED": "سرور هنوز فایل مشترک را برای انتشار الزامی می‌داند. وضعیت پلن را بررسی کنید.",
       "ASSESSMENT_REQUIRED": "منتظر ثبت نهایی ارزیابی ورزشکار بمانید.",
       "PROGRAM_UPLOAD_UNAVAILABLE": "بارگذاری فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.",
@@ -181,6 +200,20 @@ export const coachUiResources = {
     }
   },
   "en": {
+    "subscriptions": {
+      "end": "End program",
+      "endDownloadNotice": "Download links issued before ending may remain valid for up to 10 minutes.",
+      "endConfirm": "The program will end immediately. Athlete access, publishing and editing will stop. History and purchase records will be retained and no refund will be issued. The athlete can purchase or receive this plan again.",
+      "endSuccess": "The program has ended and remains in history.",
+      "coachEnded": "Ended early by coach",
+      "scheduledEnd": "Original end date",
+      "actualEnd": "Actual end date",
+      "endDirty": "Resolve unsaved changes before ending the program.",
+      "delete": "Delete subscription",
+      "deleteConfirm": "This subscription will be removed from your and the athlete’s history. The athlete will lose access to its programs and assessment. Purchase records and files are retained; deleting the subscription does not remove the plan from the marketplace or refund payment. The athlete can purchase or receive this plan again.",
+      "deleted": "Subscription deleted successfully.",
+      "deletePaymentPending": "This subscription cannot be deleted while payment is pending."
+    },
     "planEditor": {
       "irr": "IRR",
       "select": "Select",
@@ -321,6 +354,9 @@ export const coachUiResources = {
       "INACTIVE": "Inactive",
       "SCHEDULED": "Scheduled",
       "WAITING_FOR_ASSESSMENT": "Awaiting assessment",
+      "WAITING_FOR_BASIC_INFO": "Awaiting basic information",
+      "BASIC_INFO_REQUIRED": "Basic information is required.",
+      "BASIC_INFO_ATHLETE_ONLY": "Only the athlete may submit basic information.",
       "ASSESSMENT_SCOPE_UNAVAILABLE": "Assessment unavailable. Contact support.",
       "WAITING_FOR_PROGRAM": "Awaiting program",
       "PROGRAM_DRAFT": "Draft",
@@ -340,7 +376,9 @@ export const coachUiResources = {
       "PLAN_INACTIVE": "This plan is inactive. Choose another plan.",
       "ASSIGNMENT_KEY_REUSED": "The previous request used different data. Check the subscription state.",
       "PLAN_STRUCTURE_LOCKED": "This plan has subscribers. Only basic details and price can change.",
-      "SUBSCRIPTION_OVERLAP": "This period overlaps another subscription.",
+      "SUBSCRIPTION_OVERLAP": "This athlete already has an active or overlapping subscription to this plan. Check the plan or start date.",
+      "SUBSCRIPTION_PAYMENT_PENDING": "This subscription cannot be deleted while payment is pending.",
+      "SUBSCRIPTION_DELETED": "The previous subscription was deleted. Try assigning the plan again.",
       "PLAN_FILE_REQUIRED": "The server still requires a shared file for publishing. Check the plan status.",
       "ASSESSMENT_REQUIRED": "Wait for the athlete to submit their assessment.",
       "PROGRAM_UPLOAD_UNAVAILABLE": "Uploads are unavailable. Try later.",

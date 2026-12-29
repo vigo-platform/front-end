@@ -11,7 +11,7 @@ import { formatMoneyInput, editMoneyInput, moneyDigits, parseMoneyInput, planDis
 import { isCompleteBundle, selectProgramBundle, isPublishableBundle, programServicesState } from '../src/features/coaches/utils/program-bundle.ts'
 import { programFileTitle, programFilename } from '../src/features/coaches/utils/program-file.ts'
 import { mergePlanRecommendations, applyPlanRecommendation, canRecommendPlan, removePlanRecommendation } from '../src/features/coaches/utils/plan-recommendation.ts'
-import { isPendingProgram, coachSubscriptionState, coachProgramAction, coachStatusTone, coachDisplayStatus, isProgramDelivered } from '../src/features/coaches/utils/subscription-access.ts'
+import { isPendingProgram, coachSubscriptionState, coachProgramAction, coachStatusTone, coachDisplayStatus, isProgramDelivered, hasAssignmentOverlap } from '../src/features/coaches/utils/subscription-access.ts'
 import { gregorianToJalali, jalaliToGregorian, jalaliMonthLength, addCalendarMonths, calendarParts } from '../src/shared/utils/calendar.ts'
 
 test('money input groups immediately, accepts Persian digits, and preserves integer API values', () => {
@@ -166,6 +166,28 @@ test('subscription lifecycle remains distinct from the latest program and prepar
   assert.equal(coachProgramAction({...active,program_revision:2},fa),'مشاهده برنامه')
   assert.equal(coachProgramAction({...active,program_revision:2},en),'View program')
   assert.equal(coachProgramAction({...active,can_send_program:false},fa),'وضعیت برنامه')
+})
+
+test('preview assignment mirrors same-plan active and overlapping subscription rules',()=>{
+  const day=86400000
+  const now=Date.parse('2026-12-29T12:00:00Z')
+  const dates=(start,end)=>({starts_at:new Date(now+start*day).toISOString(),ends_at:new Date(now+end*day).toISOString()})
+  const current={subscription_id:7,roster_athlete_id:2,athlete_id:4,plan_id:12,subscription_status:'ACTIVE',...dates(-2,3)}
+  const conflicts=(items,start=0,end=30)=>hasAssignmentOverlap(items,2,4,12,now+start*day,now+end*day,now)
+  for(const source of ['SITE_PURCHASE','COACH_ASSIGNED']){
+    assert.ok(conflicts([{...current,source}]))
+    assert.ok(conflicts([{...current,source}],5,35),'active subscription blocks even a future non-overlapping assignment')
+  }
+  assert.ok(conflicts([{...current,roster_athlete_id:null}]),'linked account purchases also count')
+  assert.ok(conflicts([{...current,...dates(5,15)}]))
+  assert.equal(conflicts([{...current,...dates(30,40)}]),false,'adjacent periods are not overlapping')
+  assert.equal(conflicts([{...current,...dates(-30,-1)}]),false)
+  for(const subscription_status of ['EXPIRED','CANCELLED','PENDING_PAYMENT'])
+    assert.equal(conflicts([{...current,subscription_status}]),false)
+  assert.equal(conflicts([{...current,plan_id:13}]),false)
+  assert.equal(conflicts([{...current,roster_athlete_id:3,athlete_id:5}]),false)
+  assert.equal(hasAssignmentOverlap([{...current,roster_athlete_id:3,athlete_id:null}],2,null,12,now,now+day,now),false)
+  assert.equal(conflicts([]),false,'a deleted term is absent from the list')
 })
 
 test('Jalali date conversion and month transitions preserve the correct day', () => {

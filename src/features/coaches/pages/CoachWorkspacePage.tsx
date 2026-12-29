@@ -13,6 +13,7 @@ import { apiRequest } from '../../../shared/api/client'
 import { userService } from '../../athlete-workouts/services/user.service'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { useAuth } from '../../auth/context/auth-context'
+import AccountSecuritySettings from '../../auth/components/AccountSecuritySettings'
 import { useTheme } from '../../../shared/theme/useTheme'
 import { previewCoach, previewCoachProfile } from '../../auth/data/dashboard-preview'
 import { coachService } from '../services/coach.service'
@@ -35,32 +36,37 @@ import CoachAthleteManager, { type View as AthleteView } from '../../athlete-man
 import { createAthleteApi } from '../../athlete-management/api'
 import { makeDemoApi } from '../../athlete-management/demo'
 const CoachFinancePage = lazy(() => import('../../coach-finance/CoachFinancePage'))
+const CoachCatalogPage = lazy(() => import('../../dynamic-program/CoachCatalogPage'))
+import { dynamicProgramEnabled } from '../../dynamic-program/config'
+import { financeEnabled } from '../../coach-finance/config'
 import './coach-workspace.css'
 
-type Page = 'finance' | 'athletes' | 'dashboard' | 'profile' | 'plans' | 'create-plan' | 'subscriptions' | 'assessment' | 'delivery' | 'files' | 'notifications' | 'settings'
+type Page = 'catalog' | 'finance' | 'athletes' | 'dashboard' | 'profile' | 'plans' | 'create-plan' | 'subscriptions' | 'assessment' | 'delivery' | 'files' | 'notifications' | 'settings'
 type UserProfile = { userId?: number; displayName?: string; email?: string; phone?: string; birthDate?: string; gender?: string; avatarUrl?: string; role?: string; status?: string }
-const pagePaths: Record<Page, string> = { finance: '/coach/finance', athletes: '/coach/athletes', dashboard: '/coach', profile: '/coach/profile', plans: '/coach/plans', 'create-plan': '/coach/plans/new', assessment: '/coach/subscriptions', subscriptions: '/coach/subscriptions', delivery: '/coach/delivery', files: '/coach/files', notifications: '/coach/notifications', settings: '/coach/settings' }
+const pagePaths: Record<Page, string> = { catalog: '/coach/catalog', finance: '/coach/finance', athletes: '/coach/athletes', dashboard: '/coach', profile: '/coach/profile', plans: '/coach/plans', 'create-plan': '/coach/plans/new', assessment: '/coach/subscriptions', subscriptions: '/coach/subscriptions', delivery: '/coach/delivery', files: '/coach/files', notifications: '/coach/notifications', settings: '/coach/settings' }
 const previewPlans: ManagedCoachPlan[] = [
   { planId: 10, coachId: 123, title: 'فیتنس حرفه‌ای', summary: 'برنامه کامل تمرین و تغذیه', description: 'مناسب ورزشکارانی که به‌دنبال تغییر جدی و پایدار هستند.', price: 1500000, compareAtPrice: null, currency: 'IRR', durationDays: 30, firstDeliveryDays: 3, includes: ['WORKOUT', 'NUTRITION', 'CHAT_SUPPORT'], features: [], featureIds: [], fieldValues: [], status: 'ACTIVE', isActive: true, isArchived: false, isRecommended: true, createdAt: '2026-01-10', updatedAt: '2026-01-10' },
   { planId: 11, coachId: 123, title: 'شروع قدرتمند', summary: 'مسیر اصولی برای شروع تمرین', description: 'برنامه تمرینی شخصی‌سازی شده همراه با پشتیبانی.', price: 890000, compareAtPrice: null, currency: 'IRR', durationDays: 30, firstDeliveryDays: 2, includes: ['WORKOUT', 'CHAT_SUPPORT'], features: [], featureIds: [], fieldValues: [], status: 'ACTIVE', isActive: true, isArchived: false, isRecommended: false, createdAt: '2026-01-12', updatedAt: '2026-01-12' },
   { planId: 12, coachId: 123, title: 'تغذیه و فرم‌دهی', summary: 'تغذیه هدفمند و اصلاح ترکیب بدنی', description: 'پلن غذایی متناسب با هدف و شرایط ورزشکار.', price: 1200000, compareAtPrice: null, currency: 'IRR', durationDays: 45, firstDeliveryDays: 4, includes: ['NUTRITION', 'SUPPLEMENT'], features: [], featureIds: [], fieldValues: [], status: 'ARCHIVED', isActive: true, isArchived: true, isRecommended: false, createdAt: '2025-12-01', updatedAt: '2025-12-20' },
 ]
 const demoDefaults = {
-  source:'COACH_ASSIGNED' as const, assessment_status:'NOT_REQUIRED', account_linked:true,can_send_program:true,can_publish:false,
+  source:'COACH_ASSIGNED' as const, basic_info_status:'COMPLETED' as const,basic_info_responder:'COACH' as const,previewBasicInfo:{ageYears:28,heightCm:178.5,weightKg:75.2},assessment_status:'NOT_REQUIRED', account_linked:true,can_send_program:true,can_publish:false,can_end:true,
   shared_file_available:true,required_services:['WORKOUT'],published_services:['WORKOUT'],missing_services:[],draft_services:[],workflow_status:'DELIVERED'
 }
 const previewSubs: CoachSubscription[] = [
   { ...demoDefaults, roster_athlete_id: 125, required_services:['WORKOUT','NUTRITION'],missing_services:['WORKOUT','NUTRITION'],published_services:[],shared_file_available:false,workflow_status:'WAITING_FOR_PROGRAM', subscription_id: 101, athlete_id: 501, athlete_display_name: 'سارا احمدی', plan_id: 10, plan_title: 'فیتنس حرفه‌ای', subscription_status: 'ACTIVE', starts_at: new Date(Date.now()-1*86400000).toISOString(), ends_at: new Date(Date.now()+18*86400000).toISOString(), delivery_status: 'WAITING_FOR_PROGRAM', program_revision: 0, program_assigned_at: null },
   { ...demoDefaults, roster_athlete_id: 127, subscription_id: 102, athlete_id: 502, athlete_display_name: 'مهسا کریمی', plan_id: 11, plan_title: 'شروع قدرتمند', subscription_status: 'ACTIVE', starts_at: new Date(Date.now()-2*86400000).toISOString(), ends_at: new Date(Date.now()+3*86400000).toISOString(), delivery_status: 'DELIVERED', program_revision: 2, program_assigned_at: '2026-11-26' },
   { ...demoDefaults, roster_athlete_id: 128, subscription_id: 103, athlete_id: 503, athlete_display_name: 'امیرحسین نوری', plan_id: 11, plan_title: 'شروع قدرتمند', subscription_status: 'ACTIVE', starts_at: new Date(Date.now()-3*86400000).toISOString(), ends_at: new Date(Date.now()+52*86400000).toISOString(), delivery_status: 'DELIVERED', program_revision: 1, program_assigned_at: '2026-11-21' },
+  { ...demoDefaults, roster_athlete_id:125, subscription_id:104, athlete_id:501, athlete_display_name:'سارا احمدی', plan_id:10, plan_title:'فیتنس حرفه‌ای', subscription_status:'EXPIRED', workflow_status:'EXPIRED', can_send_program:false, can_end:false, starts_at:new Date(Date.now()-65*86400000).toISOString(), ends_at:new Date(Date.now()-35*86400000).toISOString(), delivery_status:'DELIVERED', program_revision:1, program_assigned_at:null, previewBasicInfo:{ageYears:28,heightCm:178.5,weightKg:82} },
+  { ...demoDefaults, roster_athlete_id:125, subscription_id:105, athlete_id:501, athlete_display_name:'سارا احمدی', plan_id:10, plan_title:'فیتنس حرفه‌ای', subscription_status:'EXPIRED', workflow_status:'EXPIRED', can_send_program:false, can_end:false, starts_at:new Date(Date.now()-34*86400000).toISOString(), ends_at:new Date(Date.now()-4*86400000).toISOString(), delivery_status:'DELIVERED', program_revision:1, program_assigned_at:null, previewBasicInfo:{ageYears:28,heightCm:178.5,weightKg:79.5} },
 ]
 const previewNotes: NotificationItem[] = [
   { id: '1', title: 'اشتراک جدید', body: 'سارا احمدی پلن فیتنس حرفه‌ای را خریداری کرد.', created_at: '2026-12-04T10:00:00Z', read_at: null },
   { id: '2', title: 'برنامه تحویل داده شد', body: 'نسخه دوم برنامه مهسا کریمی با موفقیت ثبت شد.', created_at: '2026-12-03T08:30:00Z', read_at: '2026-12-03T09:00:00Z' },
   { id: '3', title: 'اشتراک جدید', body: 'نسترن محمدی به پلن شروع قدرتمند پیوست.', created_at: '2026-12-02T15:20:00Z', read_at: null },
 ]
-const pageNames: Record<Page, string> = { finance: 'coachFinance.title', athletes: 'athleteManagement:athletes', dashboard: 'coachWorkspace.pageNames.dashboard', profile: 'coachWorkspace.pageNames.profile', plans: 'coachWorkspace.pageNames.plans', 'create-plan': 'coachWorkspace.pageNames.createPlan', assessment: 'assessment.title', subscriptions: 'coachWorkspace.pageNames.subscriptions', delivery: 'coachWorkspace.pageNames.delivery', files: 'coachWorkspace.pageNames.files', notifications: 'coachWorkspace.pageNames.notifications', settings: 'coachWorkspace.pageNames.settings' }
-const descriptions: Record<Page, string> = { finance: 'coachFinance.description', athletes: 'athleteManagement:subtitle', dashboard: 'coachWorkspace.descriptions.dashboard', profile: 'coachWorkspace.descriptions.profile', plans: 'coachWorkspace.descriptions.plans', 'create-plan': 'coachWorkspace.descriptions.createPlan', assessment: 'assessment.coachOnly', subscriptions: 'coachWorkspace.descriptions.subscriptions', delivery: 'coachWorkspace.descriptions.delivery', files: 'coachWorkspace.descriptions.files', notifications: 'coachWorkspace.descriptions.notifications', settings: 'coachWorkspace.descriptions.settings' }
+const pageNames: Record<Page, string> = { catalog: 'dynamicProgram.catalogTitle', finance: 'coachFinance.title', athletes: 'athleteManagement:athletes', dashboard: 'coachWorkspace.pageNames.dashboard', profile: 'coachWorkspace.pageNames.profile', plans: 'coachWorkspace.pageNames.plans', 'create-plan': 'coachWorkspace.pageNames.createPlan', assessment: 'assessment.title', subscriptions: 'coachWorkspace.pageNames.subscriptions', delivery: 'coachWorkspace.pageNames.delivery', files: 'coachWorkspace.pageNames.files', notifications: 'coachWorkspace.pageNames.notifications', settings: 'coachWorkspace.pageNames.settings' }
+const descriptions: Record<Page, string> = { catalog: 'dynamicProgram.catalogDescription', finance: 'coachFinance.description', athletes: 'athleteManagement:subtitle', dashboard: 'coachWorkspace.descriptions.dashboard', profile: 'coachWorkspace.descriptions.profile', plans: 'coachWorkspace.descriptions.plans', 'create-plan': 'coachWorkspace.descriptions.createPlan', assessment: 'assessment.coachOnly', subscriptions: 'coachWorkspace.descriptions.subscriptions', delivery: 'coachWorkspace.descriptions.delivery', files: 'coachWorkspace.descriptions.files', notifications: 'coachWorkspace.descriptions.notifications', settings: 'coachWorkspace.descriptions.settings' }
 const iconPaths: Record<string, ReactNode> = {
   finance: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/></>,
   back: <path d="m14 7-5 5 5 5M9 12h11"/>,
@@ -101,7 +107,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const navigate = useNavigate()
   const preview = Boolean(isPreview || previewContext)
   const page = pageFromPath(location.pathname)
-  const showFinance = !preview
+  const showFinance = financeEnabled && !preview
+  const showCatalog = dynamicProgramEnabled && !preview
   const [demoAthletes] = useState(makeDemoApi)
   const athleteApi = useMemo(() => preview ? demoAthletes : createAthleteApi(apiRequest, accessToken ?? undefined), [preview, demoAthletes, accessToken])
   const athleteQuery = new URLSearchParams(location.search).get('view')
@@ -138,6 +145,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   } : {})
   const [plans, setPlans] = useState<ManagedCoachPlan[]>(preview ? previewPlans : [])
   const [subscriptions, setSubscriptions] = useState<CoachSubscription[]>(preview ? previewSubs : [])
+  // A read already in flight must not reintroduce a subscription deleted in this workspace.
+  const deletedSubscriptions = useRef(new Set<number>())
   const [previewSharedFiles, setPreviewSharedFiles] = useState<Record<number, boolean>>({10:false,11:true,12:false})
   const [previewCatalogs, setPreviewCatalogs] = useState<Record<number, CatalogFile[]>>({})
   const [notifications, setNotifications] = useState<NotificationItem[]>(preview ? previewNotes : [])
@@ -213,7 +222,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       if (!alive) return
       if (results[0].status === 'fulfilled' && results[0].value) setProfile(results[0].value)
       if (needsPlans && results[1].status === 'fulfilled') setPlans(results[1].value)
-      if (needsTerms && results[2].status === 'fulfilled') setSubscriptions(results[2].value)
+      if (needsTerms && results[2].status === 'fulfilled') setSubscriptions(results[2].value.filter(s=>!deletedSubscriptions.current.has(s.subscription_id)))
       if (results[3].status === 'fulfilled') setNotifications(results[3].value.items ?? [])
       if (results[4].status === 'fulfilled') setUnread(results[4].value.unread_count ?? 0)
       if (results[5].status === 'fulfilled' && results[5].value) {
@@ -253,7 +262,15 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   }
   const closeDelivery = () => {if(canLeaveDelivery()){setDeliveryDirty(false);setNotice('');navigate(deliveryReturnTo,{replace:true})}}
   const openRoster = (id: number) => go('subscriptions','?athleteId='+id)
-  const updateTerm = useCallback((term:CoachSubscription) => setSubscriptions(old=>[term,...old.filter(s=>s.subscription_id!==term.subscription_id)]), [])
+  const updateTerm = useCallback((term:CoachSubscription) => {
+    if(!deletedSubscriptions.current.has(term.subscription_id)) setSubscriptions(old=>[term,...old.filter(s=>s.subscription_id!==term.subscription_id)])
+  }, [])
+  const removeTerm = (id:number) => {
+    deletedSubscriptions.current.add(id)
+    setSubscriptions(old=>old.filter(s=>s.subscription_id!==id))
+    draftRecovery.discardDelivery(id)
+    setPreviewCatalogs(old=>Object.fromEntries(Object.entries(old).filter(([key])=>Number(key)!==id)))
+  }
   const updatePreviewSharedFile = (planId:number, attached:boolean) => {
     if (!preview) return // Production status is always reloaded from subscription detail.
     setPreviewSharedFiles(old=>({...old,[planId]:attached}))
@@ -335,6 +352,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           <Nav active={page === 'athletes'} icon="users" label={t('athleteManagement:athletes')} onClick={() => go('athletes')}/>
           <Nav active={page === 'plans' || page === 'create-plan'} icon="plans" label={t('coachWorkspace.pageNames.plans')} onClick={() => go('plans')}/>
           <Nav active={page === 'subscriptions' || page === 'assessment'} icon="file" label={t('coachWorkspace.pageNames.subscriptions')} onClick={() => go('subscriptions')}/>
+          {showCatalog && <Nav active={page === 'catalog'} icon="plans" label={t('dynamicProgram.catalogTitle')} onClick={() => go('catalog')}/>}
           {showFinance && <Nav active={page === 'finance'} icon="finance" label={t('coachFinance.title')} onClick={() => go('finance')}/>}
           <Nav active={page === 'delivery'} icon="upload" label={t('coachWorkspace.pageNames.delivery')} onClick={() => go('delivery')}/>
           <Nav active={page === 'files'} icon="folder" label={t('coachWorkspace.pageNames.files')} onClick={() => go('files')}/>
@@ -357,7 +375,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           {page !== 'dashboard' && page !== 'athletes' && page !== 'assessment' && !(page==='subscriptions'&&rosterId) && !isProgramDetail && <div className="cw-page-heading"><div><p>{t('coachWorkspace.copy.coach_workspace')}</p><h1>{page==='create-plan' && editId ? t('coachWorkspace.copy.edit_plan') : t(pageNames[page])}</h1><span>{t(descriptions[page])}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { go('create-plan') }}>{t('coachWorkspace.copy.create_a_new_plan')}</Button>}</div>}
           {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(t('coachWorkspace.copy.backSubscriptions')):deliveryReturnTo.startsWith(`${basePath}/files`)?(t('coachWorkspace.copy.backFiles')):deliveryReturnTo===basePath?(t('coachWorkspace.copy.backDashboard')):(t('coachWorkspace.copy.backPrograms'))}</button><div><h1>{selected?.program_revision ? t('coachWorkspace.copy.latestProgram') : t('coachWorkspace.copy.athleteProgram')}</h1>{selected&&<p>{selected.athlete_display_name} · {selected.plan_title}</p>}</div></div>}
           {page !== 'assessment' && error && <p className="cw-alert" role="alert">{getUserErrorMessage(error.cause, t, error.key)}</p>}{page !== 'assessment' && notice && <button className="cw-notice" onClick={() => setNotice('')}>{t(notice)} ×</button>}
-          {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onOpenFinance={showFinance ? id => go('finance','?athleteId='+id) : undefined} onViewChange={view => navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`, { replace: true })}/> : page === 'finance' ? (showFinance ? <Suspense fallback={<DashboardStatsSkeleton count={4}/> }><CoachFinancePage key={accessToken ?? ''} token={accessToken ?? ''} roster={athleteApi} rosterId={Number.isSafeInteger(financeRosterId) && financeRosterId > 0 ? financeRosterId : undefined} back={() => go('athletes')}/></Suspense> : <p>{t('coachFinance.unavailable')}</p>) : loading ? <DashboardStatsSkeleton count={4}/> : <>
+          {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onOpenFinance={showFinance ? id => go('finance','?athleteId='+id) : undefined} onViewChange={view => navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`, { replace: true })}/> : page === 'catalog' ? (showCatalog && accessToken ? <Suspense fallback={<DashboardStatsSkeleton count={4}/>}><CoachCatalogPage key={accessToken} token={accessToken}/></Suspense> : <p>{t('dynamicProgram.catalogFeatureUnavailable')}</p>) : page === 'finance' ? (showFinance ? <Suspense fallback={<DashboardStatsSkeleton count={4}/> }><CoachFinancePage key={accessToken ?? ''} token={accessToken ?? ''} roster={athleteApi} rosterId={Number.isSafeInteger(financeRosterId) && financeRosterId > 0 ? financeRosterId : undefined} back={() => go('athletes')}/></Suspense> : <p>{t('coachFinance.unavailable')}</p>) : loading ? <DashboardStatsSkeleton count={4}/> : <>
             {page === 'dashboard' && <CoachOverview name={firstName} items={activeSubs} go={go} open={openDelivery} roster={openRoster}/>}
             {page === 'profile' && <ProfilePage key={`${account.displayName ?? ''}:${profile?.headline ?? ''}:${profile?.bio ?? ''}:${account.birthDate ?? ''}:${account.gender ?? ''}`} profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); if (nextAccount && user && typeof updateUser === 'function') { updateUser({ ...user, display_name: nextAccount.displayName ?? user.display_name, birth_date: nextAccount.birthDate || null, gender: (nextAccount.gender as 'MALE' | 'FEMALE' | 'OTHER' | null | undefined) ?? user.gender, avatar_url: nextAccount.avatarUrl ?? user.avatar_url }) } setNotice('coachWorkspace.copy.profile_saved') }}/>}
             {page === 'plans' && <PlansPage onGuide={id=>go('files','?planId='+id)} archived={archived} plans={plans} onTabChange={next => { if (next !== archived) go('plans', next ? '?view=archived' : '') }} onArchive={archivePlan} onRecommend={chooseRecommendation} onRemoveRecommendation={removeRecommendation} onReloadRecommendations={reloadPlanRecommendations} onEdit={p => { go('create-plan','?edit='+p.planId) }} go={go}/>}
@@ -365,13 +383,13 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
               <PlanEditor key={editId} token={accessToken ?? ''} preview={preview} initial={editingPlan} previewSharedFile={previewSharedFiles[editId] ?? false} onSharedFileChange={updatePreviewSharedFile}
                 onSave={plan=>{setPlans(old=>[{...plan,isRecommended:plan.isRecommended ?? old.find(p=>p.planId===plan.planId)?.isRecommended ?? (preview?false:undefined)},...old.filter(p=>p.planId!==plan.planId)]); go('plans'); setNotice('coachWorkspace.copy.plan_saved_successfully')}}
                 onCancel={()=>go('plans')}/>)}
-            {page === 'subscriptions' && <SubscriptionsPage key={rosterId} rosterId={rosterId} api={athleteApi} plans={activePlans} items={subscriptions} previewSharedFiles={previewSharedFiles} onSelect={openDelivery} onChange={updateTerm} go={go}/>}
+            {page === 'subscriptions' && <SubscriptionsPage key={rosterId} rosterId={rosterId} api={athleteApi} plans={activePlans} items={subscriptions} previewSharedFiles={previewSharedFiles} onSelect={openDelivery} onChange={updateTerm} onDelete={removeTerm} go={go}/>}
             {page === 'delivery' && (isProgramDetail ? <div key={selectedSubscription} className="vg-program-detail-page vg-page-enter">
  {selected ? <CoachProgramDelivery key={JSON.stringify([accessToken,selected.subscription_id])} item={selected} token={accessToken ?? ''} preview={preview} draftRecovery={draftRecovery} previewCatalog={previewCatalogs[selected.subscription_id]} onPreviewCatalogChange={(id,catalog)=>setPreviewCatalogs(old=>({...old,[id]:catalog}))} onBusyChange={setDeliveryBusy} onDirtyChange={setDeliveryDirty} onChange={updateTerm}/> : <Card className="cw-empty"><h2>{t('coachWorkspace.copy.programNotFound')}</h2><p>{t('coachWorkspace.copy.selectedSubscriptionUnavailable')}</p><Button onClick={closeDelivery}>{t('coachWorkspace.copy.back')}</Button></Card>}
             </div> : <DeliveryQueue items={subscriptions} disabled={deliveryBusy} onSelect={openDelivery}/>)}
             {page === 'files' && <CoachFileHub key={params.get('planId')} initialPlanId={Number(params.get('planId'))} items={activeSubs} plans={plans} profile={profile} token={accessToken} preview={preview} previewSharedFiles={previewSharedFiles} onSharedFileChange={updatePreviewSharedFile} onSelect={openDelivery} onProfileChange={setProfile}/>}
             {page === 'notifications' && <NotificationsPage items={notifications} onRead={markRead} onAllRead={markAllRead}/>}
-            {page === 'settings' && <SettingsPage/>}
+            {page === 'settings' && <SettingsPage preview={preview}/>}
           </>}
           <footer className="cw-footer"><span>{t('coachWorkspace.copy.workspaceFooter')}</span></footer>
         </main>
@@ -384,6 +402,7 @@ function pageFromPath(path: string): Page {
   path = path.replace(/\/+$/, '')
   if (/\/subscriptions\/[^/]+\/assessment$/.test(path)) return 'assessment'
   if (path.endsWith('/athletes')) return 'athletes'
+  if (path.endsWith('/catalog')) return 'catalog'
   if (path.endsWith('/finance')) return 'finance'
   if (path.endsWith('/profile')) return 'profile'
   if (path.endsWith('/plans/new')) return 'create-plan'
@@ -793,11 +812,12 @@ function NotificationsPage({ items, onRead, onAllRead }: { items: NotificationIt
   const visible = items.filter(i => filter === 'all' || !i.read_at)
   return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onAction={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name="bell"/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onAction={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}<p className="cw-hint">{t('coachWorkspace.copy.in_app_notifications_must_be_enabled_by_the_backend_in_the_target_environment')}</p></Card>
 }
-function SettingsPage() {
+function SettingsPage({ preview }: { preview: boolean }) {
   const { t } = useTranslation()
   const { resolvedTheme: theme, setTheme } = useTheme()
   return (
           <section className="grid w-full grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+            <AccountSecuritySettings preview={preview} />
             <div className="flex h-full min-w-0 flex-col rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
               <h2 className="text-base font-bold text-fg">{t('coachWorkspace.copy.language_and_direction')}</h2>
               <p className="mt-1 text-xs text-fg-muted">{t('coachWorkspace.copy.the_interface_direction_changes_with_the_selected_language')}</p>

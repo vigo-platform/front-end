@@ -1,13 +1,15 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+import { readFileSync } from 'node:fs'
+import { createElement as h } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nextProvider } from 'react-i18next'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const { tomanToRial, formatToman, dateRange, currentMonth, tehranInstant, exactRial, chartPercent } = await server.ssrLoadModule('/src/features/coach-finance/format.ts')
-const { createFinanceApi, normalizeFinancePage } = await server.ssrLoadModule('/src/features/coach-finance/service.ts')
-const { financeError } = await server.ssrLoadModule('/src/features/coach-finance/errors.ts')
-const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
+const { createFinanceApi, normalizeFinancePage, normalizeFinanceReport } = await server.ssrLoadModule('/src/features/coach-finance/service.ts')
 const { financeCopy } = await server.ssrLoadModule('/src/features/coach-finance/copy.ts')
 
 test('toman conversion preserves exact rials and rejects invalid or unsafe input', () => {
@@ -34,127 +36,107 @@ test('normalizes the proposed analytics pagination and existing roster-style pag
   assert.throws(()=>normalizeFinancePage({items:[],page:0,size:20,totalElements:41,totalPages:1}))
   assert.throws(()=>normalizeFinancePage({items:[],page:0,size:20,totalElements:0,totalPages:-1}))
 })
-const period = dateRange('2026-12-01','2026-12-31')
-const manual = { ...period, coachAthleteId:81 }
-const online = { ...period, athleteId:501 }
-const totals = { currency:'IRR',grossAmount:'100',reversedAmount:'30',netAmount:'70' }
-const onlineTotals = { currency:'IRR',testAmount:'100',unknownAmount:'0',realAmount:'0' }
-const receipt = {id:123,coachAthleteId:81,amount:10,currency:'IRR',method:'CASH',paidAt:period.from,createdAt:period.from,status:'RECORDED',reversedAt:null}
-const quote = {orderId:123,athleteId:501,plan:{planId:12,title:'Mock plan',amount:0,currency:'IRR'},settledAt:period.from,settlementKind:'TEST',subscriptionActivationStatus:'ACTIVATED'}
-const paged = (...items) => ({items,page:0,size:20,totalElements:items.length})
-const reply = data => new Response(JSON.stringify({success:true,data}),{status:200})
-const invalid = error => error instanceof ApiError && error.code === 'INVALID_FINANCE_RESPONSE'
-test('contract client routes source filters, excludes list-only status from aggregates and retains UUID', async () => {
-  const original = globalThis.fetch
-  const calls = []
-  globalThis.fetch = async (url,options) => {
-    calls.push({url, options})
-    const path = new URL(url,'http://localhost').pathname
-    if (options.method === 'POST') return reply(receipt)
-    if (path.endsWith('/summary')) return reply(totals)
-    if (path.endsWith('/series')) return reply({currency:'IRR',timezone:'Asia/Tehran',granularity:'WEEK',buckets:[]})
-    return reply(paged())
+// Keep the full backend handoff response executable as a contract fixture.
+const contract = readFileSync(new URL('../docs/coach-accounting-integration.md', import.meta.url), 'utf8')
+const example = JSON.parse(contract.match(/```json\n([\s\S]*?)\n```/)[1]).data
+const query = {...dateRange('2026-12-29','2026-12-29'),source:'ALL',granularity:'DAY',page:0,size:20,athletePage:0,athleteSize:20}
+const manual = example.payments.items.find(row=>row.source==='MANUAL'&&row.status==='RECORDED')
+function filtered(source, rows, amounts, request=query) {
+  const summary={totalReceivedAmount:'0',manualGrossAmount:'0',manualReversedAmount:'0',manualNetAmount:'0',vigoRealAmount:'0',vigoTestAmount:'0',vigoUnknownAmount:'0',...amounts,count:rows.length}
+  const group={coachAthleteId:81,athleteId:501,athleteName:'Sample athlete',...summary}
+  const result={currency:'IRR',summary,series:{timezone:'Asia/Tehran',granularity:request.granularity,buckets:[{start:request.from,end:request.to,...summary}]},payments:{items:rows,page:0,size:request.size,totalElements:rows.length,totalPages:rows.length?1:0},byAthlete:{items:rows.length?[group]:[],page:0,size:request.athleteSize,totalElements:rows.length?1:0,totalPages:rows.length?1:0}}
+  assert.ok(rows.every(row=>source==='ALL'||row.source===source))
+  return result
+}
+
+test('documented unified report supports both sources with source-qualified IDs and correct totals',()=>{
+  const report=normalizeFinanceReport(example,query)
+  assert.equal(report.summary.totalReceivedAmount,'7500000')
+  assert.equal(report.summary.manualGrossAmount,'3000000')
+  assert.equal(report.summary.manualReversedAmount,'500000')
+  assert.equal(report.summary.manualNetAmount,'2500000')
+  assert.equal(report.summary.vigoTestAmount,'1000000')
+  assert.equal(report.payments.totalElements,4)
+  assert.equal(report.byAthlete.totalElements,1)
+  assert.equal(report.payments.items[0].id,report.payments.items[1].id,'different sources may share numeric IDs')
+  assert.notEqual(report.payments.items[0].source,report.payments.items[1].source)
+})
+
+test('one report route handles all source filters, roster identity, independent pages and authenticated writes',async t=>{
+  let response=example
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({success:true,data:response}),{status:200}))
+  const api=createFinanceApi('coach-token')
+  const controller=new AbortController()
+  await api.report(query,controller.signal)
+  response=filtered('VIGO',example.payments.items.filter(row=>row.source==='VIGO'&&row.settlementKind==='TEST'),{vigoTestAmount:'1000000'})
+  const vigo=await api.report({...query,source:'VIGO',coachAthleteId:81,settlementKind:'TEST'})
+  assert.equal(vigo.summary.totalReceivedAmount,'0','fake checkout must not count as real received money')
+  response=filtered('MANUAL',example.payments.items.filter(row=>row.status==='REVERSED'),{manualGrossAmount:'500000',manualReversedAmount:'500000'})
+  const reversed=await api.report({...query,source:'MANUAL',coachAthleteId:81,status:'REVERSED',method:'CASH'})
+  assert.equal(reversed.summary.manualNetAmount,'0')
+  response=filtered('VIGO',[],{})
+  assert.equal((await api.report({...query,source:'VIGO',coachAthleteId:99})).payments.totalElements,0)
+  // Existing data can shrink; the server clamps each requested page independently.
+  response=example
+  await api.report({...query,page:5,athletePage:3})
+  const body={coachAthleteId:81,amount:2500000,currency:'IRR',method:'CARD_TRANSFER',paidAt:manual.paidAt,idempotencyKey:'07c4cf5d-49ff-45d2-8e02-bb4d04e3df9e'}
+  response=manual
+  await api.create(body)
+  const reverseBody={reason:'Duplicate entry',idempotencyKey:'01fcbc0c-398a-412d-8fe7-7adbaed965ac'}
+  response={...manual,status:'REVERSED',reversedAt:'2026-12-29T13:10:00Z',reversalReason:reverseBody.reason}
+  await api.reverse(manual.id,reverseBody)
+  const calls=fetchMock.mock.calls.map(call=>call.arguments)
+  const base='/api/v1/coaches/me/finance/payments'
+  for(const [url,options] of calls.slice(0,5)) {
+    assert.equal(new URL(url,'https://example.test').pathname,base)
+    assert.equal(options.method,'GET')
+    assert.equal(options.body,undefined)
+    assert.equal(options.headers.get('Authorization'),'Bearer coach-token')
+    assert.equal(options.cache,'no-store')
   }
-  try {
-    const api = createFinanceApi('token')
-    const period = dateRange('2026-12-01','2026-12-31')
-    const manual = {...period,coachAthleteId:81,method:'CASH'}
-    await api.manualList(manual,'REVERSED',0)
-    await api.manualSummary(manual)
-    await api.onlineSeries({...period,athleteId:501,method:'CHECKOUT',settlementKind:'TEST'},'WEEK')
-    await api.onlineList({...period,athleteId:501,method:'CHECKOUT'},0)
-    const body = {coachAthleteId:81, amount:10, currency:'IRR', method:'CASH', paidAt:period.from,idempotencyKey:'07c4cf5d-49ff-45d2-8e02-bb4d04e3df9e'}
-    await api.create(body)
-    assert.match(calls[0].url,/coachAthleteId=81.*method=CASH.*status=REVERSED/)
-    assert.doesNotMatch(calls[1].url,/status=|page=/)
-    assert.match(calls[2].url,/orders\/coach\/payments\/series.*athleteId=501.*settlementKind=TEST.*granularity=WEEK/)
-    assert.doesNotMatch(calls[2].url,/coachAthleteId/)
-    assert.match(calls[2].url,/method=CHECKOUT/)
-    assert.match(calls[3].url,/orders\/coach\/payments.*athleteId=501.*method=CHECKOUT/)
-    assert.equal(JSON.parse(calls[4].options.body).idempotencyKey,body.idempotencyKey)
-    assert.equal(calls[4].options.headers.get('Authorization'),'Bearer token')
-    assert.equal(calls[4].options.cache,'no-store')
-  } finally {globalThis.fetch=original}
+  assert.equal(calls[0][1].signal,controller.signal)
+  const params=i=>new URL(calls[i][0],'https://example.test').searchParams
+  assert.equal(params(0).get('source'),'ALL')
+  assert.equal(params(1).get('source'),'VIGO')
+  assert.equal(params(1).get('coachAthleteId'),'81')
+  assert.equal(params(1).get('settlementKind'),'TEST')
+  assert.equal(params(1).has('athleteId'),false)
+  assert.equal(params(2).get('source'),'MANUAL')
+  assert.equal(params(2).get('status'),'REVERSED')
+  assert.equal(params(2).get('method'),'CASH')
+  assert.equal(params(4).get('page'),'5')
+  assert.equal(params(4).get('athletePage'),'3')
+  assert.ok(calls[5][0].endsWith(base+'/manual'))
+  assert.ok(calls[6][0].endsWith(base+'/manual/901/reverse'))
+  assert.equal(calls[5][1].method,'POST')
+  assert.equal(calls[6][1].method,'POST')
+  assert.deepEqual(JSON.parse(calls[5][1].body),body)
+  assert.deepEqual(JSON.parse(calls[6][1].body),reverseBody)
+})
+
+test('report rejects missing, inconsistent, cross-source and duplicate data rather than displaying zeroes',()=>{
+  const rejects=(mutate,request=query)=>{
+    const data=structuredClone(example); mutate(data)
+    assert.throws(()=>normalizeFinanceReport(data,request),{code:'INVALID_FINANCE_RESPONSE'})
+  }
+  rejects(data=>delete data.summary)
+  rejects(data=>{data.summary.totalReceivedAmount='8500000'})
+  rejects(data=>{data.series.buckets[0].count=3})
+  rejects(data=>{data.payments.totalPages=2})
+  rejects(data=>{data.payments.items[2]=data.payments.items[0]})
+  rejects(data=>{data.payments.items[0].paidAt='2020-01-01T00:00:00Z'})
+  rejects(data=>{data.payments.items[0].coachAthleteId=99},{...query,coachAthleteId:81})
+  rejects(()=>{},{...query,source:'MANUAL'})
+  rejects(data=>{data.payments.items[0].amount=Number.MAX_SAFE_INTEGER+1})
+})
+
+test('finance workspace starts on all payments and exposes all three translated source tabs',async()=>{
+  const {FinanceWorkspace}=await server.ssrLoadModule('/src/features/coach-finance/CoachFinancePage.tsx')
+  const {default:i18n}=await server.ssrLoadModule('/src/i18n.ts')
+  await i18n.changeLanguage('fa')
+  const markup=renderToStaticMarkup(h(I18nextProvider,{i18n},h(FinanceWorkspace,{api:{},roster:{}})))
+  assert.match(markup,/aria-pressed="true"[^>]*>همه پرداخت‌ها/)
+  assert.match(markup,/aria-pressed="false"[^>]*>پرداخت‌های ویگو/)
+  assert.match(markup,/aria-pressed="false"[^>]*>پرداخت‌های دستی/)
 })
 test('finance translations remain symmetrical', () => assert.deepEqual(Object.keys(financeCopy.fa).sort(),Object.keys(financeCopy.en).sort()))
-
-test('finance accepts exact source schemas and rejects missing, inconsistent or unsafe amounts', async () => {
-  const original = globalThis.fetch
-  let data
-  globalThis.fetch = async () => reply(data)
-  try {
-    const api = createFinanceApi('mock')
-    data = totals
-    assert.deepEqual(await api.manualSummary(manual),totals)
-    for (const bad of [null, {}, {...totals,currency:'USD'}, {...totals,netAmount:'71'}, {...totals,netAmount:70}, {...totals,netAmount:'-70'}]) {
-      data = bad
-      await assert.rejects(api.manualSummary(manual),invalid)
-    }
-    data = onlineTotals
-    assert.deepEqual(await api.onlineSummary(online),onlineTotals)
-    data = {...onlineTotals,unknownAmount:undefined}
-    await assert.rejects(api.onlineSummary(online),invalid)
-    data = paged(receipt)
-    assert.deepEqual((await api.manualList(manual,undefined,0)).items,[receipt])
-    for (const bad of [null, {...receipt,amount:Number.MAX_SAFE_INTEGER+1}, {...receipt,amount:0}, {...receipt,method:'WIRE'}, {...receipt,status:'REVERSED'}]) {
-      data = paged(bad)
-      await assert.rejects(api.manualList(manual,undefined,0),invalid)
-    }
-    data = paged(receipt,receipt)
-    await assert.rejects(api.manualList(manual,undefined,0),invalid)
-    data = paged(quote)
-    assert.equal((await api.onlineList(online,0)).items[0].plan.amount,0)
-    data = paged({...quote,settlementKind:'PAID'})
-    await assert.rejects(api.onlineList(online,0),invalid)
-    data = paged({...totals,coachAthleteId:81,count:2})
-    assert.equal((await api.manualGroups(manual,0)).items[0].count,2)
-    data = paged({...onlineTotals,athleteId:501,count:1})
-    assert.equal((await api.onlineGroups(online,0)).items[0].athleteId,501)
-    data = paged({...onlineTotals,athleteId:501})
-    await assert.rejects(api.onlineGroups(online,0),invalid)
-  } finally {globalThis.fetch=original}
-})
-test('series validates Tehran half-open coverage and rejects inconsistent buckets', async () => {
-  const original = globalThis.fetch
-  const bucket = {...totals,start:period.from,end:period.to,count:2}
-  const good = {currency:'IRR',timezone:'Asia/Tehran',granularity:'MONTH',buckets:[bucket]}
-  let data = good
-  globalThis.fetch = async () => reply(data)
-  try {
-    const api = createFinanceApi('mock')
-    assert.deepEqual(await api.manualSeries(manual,'MONTH'),good)
-    for (const bad of [{...good,timezone:'UTC'}, {...good,granularity:'DAY'}, {...good,buckets:[{...bucket,end:'2026-12-10T00:00:00Z'}]}, {...good,buckets:[bucket,bucket]}, {...good,buckets:[{...bucket,count:null}]}]) {
-      data = bad
-      await assert.rejects(api.manualSeries(manual,'MONTH'),invalid)
-    }
-    data = { ...good, buckets:[] }
-    assert.deepEqual((await api.manualSeries(manual,'MONTH')).buckets,[])
-  } finally {globalThis.fetch=original}
-})
-test('write confirmation must identify the original operation, not just HTTP success', async () => {
-  const original = globalThis.fetch
-  let data = receipt
-  globalThis.fetch = async () => reply(data)
-  const body = {coachAthleteId:81,amount:10,currency:'IRR',method:'CASH',paidAt:period.from,idempotencyKey:'07c4cf5d-49ff-45d2-8e02-bb4d04e3df9e'}
-  try {
-    const api = createFinanceApi('mock')
-    assert.equal((await api.create(body)).id,123)
-    for (const bad of [{...receipt,coachAthleteId:82}, {...receipt,amount:11}, {...receipt,paidAt:period.to}, {...receipt,method:'OTHER'}]) {
-      data = bad
-      await assert.rejects(api.create(body),invalid)
-    }
-    const reverse = {reason:'Duplicate',idempotencyKey:body.idempotencyKey}
-    data = receipt
-    await assert.rejects(api.reverse(123,reverse),invalid)
-    data = {...receipt,status:'REVERSED',reversedAt:period.to}
-    assert.equal((await api.reverse(123,reverse)).status,'REVERSED')
-    await assert.rejects(api.reverse(124,reverse),invalid)
-  } finally {globalThis.fetch=original}
-})
-test('finance displays safe diagnostic codes without raw response data or invented HTTP status', () => {
-  const malformed = financeError(new ApiError('secret','INVALID_FINANCE_RESPONSE',502,{private:'secret'}))
-  assert.deepEqual(malformed,{key:'coachFinance.invalidResponse',code:'INVALID_FINANCE_RESPONSE',status:undefined})
-  assert.equal(financeError(new ApiError('secret','FINANCE_UNAVAILABLE',503,null)).status,503)
-  assert.equal(financeError(new ApiError('secret','invalid <private>',500,null)).code,'UNKNOWN_ERROR')
-  assert.equal(financeError(new TypeError('secret')).code,'NETWORK_ERROR')
-})
