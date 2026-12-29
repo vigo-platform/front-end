@@ -89,8 +89,8 @@ test('both purchased and assigned subscriptions expose end only with permission;
     {...active,subscription_id:303,can_end:false}, {...active,subscription_id:304,can_end:undefined},
     {...finished,subscription_id:305}, {...natural,subscription_id:306}]
   const markup=render(SubscriptionsPage,{items,plans:[],api:{},onSelect(){},onChange(){},onDelete(){},go(){}})
-  assert.equal((markup.match(/class="vg-sub-action is-end"/g)??[]).length,2)
-  assert.equal((markup.match(/class="vg-sub-action is-delete"/g)??[]).length,6)
+  assert.equal((markup.match(/class="vg-sub-menu-action is-end"/g)??[]).length,2)
+  assert.equal((markup.match(/class="vg-sub-menu-action is-delete"/g)??[]).length,6)
   assert.match(markup,/Ended early by coach/)
   assert.match(markup,/Expired/)
   assert.match(markup,/Original end date/)
