@@ -12,12 +12,11 @@ import { FinanceReportPanel } from './SourcePanels'
 import { granularities, paymentMethods, settlementKinds, sources, type FinanceFilters, type Granularity, type PaymentMethod, type PaymentStatus, type Receipt, type SettlementKind, type Source } from './types'
 import { useFinanceRead } from './useFinanceRead'
 import './finance.css'
-import { financeEnabled } from './config'
 
 export default function CoachFinancePage({ token, roster, rosterId, back }: { token: string; roster: AthleteApi; rosterId?: number; back: () => void }) {
   const api = useMemo(() => createFinanceApi(token), [token])
   const { tr } = useFinanceCopy()
-  if (!financeEnabled || !token) return <p role="status">{tr('unavailable')}</p>
+  if (!token) return <p role="status">{tr('unavailable')}</p>
   return rosterId ? <AthleteFinance key={rosterId} api={api} roster={roster} rosterId={rosterId} back={back}/> : <FinanceWorkspace api={api} roster={roster}/>
 }
 function AthleteFinance({ api, roster, rosterId, back }: { api: FinanceApi; roster: AthleteApi; rosterId: number; back: () => void }) {

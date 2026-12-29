@@ -92,7 +92,7 @@ export function WorkoutEditor({ token, section, onChange, disabled }: EditorProp
   const days = section?.days ?? []
   const setDays = (value: WorkoutDay[]) => onChange({ days: sortDays(value) })
   const number = nextDay(days)
-  return <div className="vg-stack">
+  return <div className="dp-day-columns dp-editor-days">
     {days.map((day, di) => {
       const path = `workout.days[${di}]`
       const update = (patch: Partial<WorkoutDay>) => setDays(replace(days, di, { ...day, ...patch }))
@@ -126,8 +126,8 @@ export function WorkoutEditor({ token, section, onChange, disabled }: EditorProp
         </>}
       </section>
     })}
-    {!days.length && <p className="vg-inset">{t('dynamicProgram.emptySection')}</p>}
-    <Button data-row-add variant="outline" disabled={disabled || number === undefined} onClick={event => {
+    {!days.length && <p className="vg-inset dp-days-full">{t('dynamicProgram.emptySection')}</p>}
+    <Button className="dp-days-full dp-add-day" data-row-add variant="outline" disabled={disabled || number === undefined} onClick={event => {
       if (number === undefined) return
       const next = sortDays([...days, { day_number: number, title: t('dynamicProgram.day', { number: programNumber(number, fa) }), is_rest_day: false, exercises: [] }])
       setDays(next)
@@ -170,7 +170,7 @@ export function NutritionEditor({ token, section, onChange, disabled }: EditorPr
   const days = section?.days ?? []
   const setDays = (value: NutritionDay[]) => onChange({ days: sortDays(value) })
   const number = nextDay(days)
-  return <div className="vg-stack">
+  return <div className="dp-day-columns dp-editor-days">
     {days.map((day, di) => {
       const path = `nutrition.days[${di}]`
       const update = (patch: Partial<NutritionDay>) => setDays(replace(days, di, { ...day, ...patch }))
@@ -186,8 +186,8 @@ export function NutritionEditor({ token, section, onChange, disabled }: EditorPr
         }}>+ {t('dynamicProgram.addMeal')}</Button>
       </section>
     })}
-    {!days.length && <p className="vg-inset">{t('dynamicProgram.emptySection')}</p>}
-    <Button data-row-add variant="outline" disabled={disabled || number === undefined} onClick={event => {
+    {!days.length && <p className="vg-inset dp-days-full">{t('dynamicProgram.emptySection')}</p>}
+    <Button className="dp-days-full dp-add-day" data-row-add variant="outline" disabled={disabled || number === undefined} onClick={event => {
       if (number === undefined) return
       const next = sortDays([...days, { day_number: number, title: t('dynamicProgram.day', { number: programNumber(number, fa) }), meals: [] }])
       setDays(next)

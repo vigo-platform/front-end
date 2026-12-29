@@ -19,15 +19,17 @@ import type { Transfer } from '../../../shared/api/upload'
 import AnimatedDisclosure from './AnimatedDisclosure'
 import CoachStatus from './CoachStatus'
 import EndSubscriptionDialog, { SubscriptionEndDates } from './EndSubscriptionDialog'
-import { dynamicProgramEnabled } from '../../dynamic-program/config'
 import { dynamicProgramService } from '../../dynamic-program/service'
 import { deliveryMethodFor, draftMatchesOverview, initialDeliveryMethods, kinds, overviewMatchesDelivery, sameProgramOverview, structuredReplacements, type DeliveryMethod } from '../../dynamic-program/model'
 import { recoveryMatches, type DraftRecoveryStore } from '../../dynamic-program/draft-recovery'
 import type { ProgramKind, ProgramOverview } from '../../dynamic-program/types'
 import CoachDynamicProgram from '../../dynamic-program/CoachDynamicProgram'
-import RevisionHistory from '../../dynamic-program/RevisionHistory'
+import RevisionHistory, { CurrentStructuredProgram } from '../../dynamic-program/RevisionHistory'
+import DeliveryIssues from '../../dynamic-program/DeliveryIssues'
+import { deliveryIssue, type DeliveryIssue } from '../../dynamic-program/errors'
 
 async function readDelivery(token:string,id:number,includeDraft=false) {
+  const issues: DeliveryIssue[] = []
   const detailRequest = subscriptions.detail(token,id)
   const [detail,catalog,overview,draft] = await Promise.all([detailRequest,files.catalog(token,id).catch(async e=>{
     // A closed subscription may reject catalog access; its lifecycle detail is still viewable.
@@ -35,9 +37,9 @@ async function readDelivery(token:string,id:number,includeDraft=false) {
     if ((coachDisplayStatus(detail)==='EXPIRED' && e instanceof ApiError && [403,404,409,410].includes(e.status)) || (requiresBasicInfo(detail.basic_info_status,detail.workflow_status) && e instanceof ApiError && e.code==='BASIC_INFO_REQUIRED')) return [] as CatalogFile[]
     throw e
   }),
-    dynamicProgramEnabled ? dynamicProgramService.overview(token,id).catch(()=>undefined) : undefined,
-    dynamicProgramEnabled && includeDraft ? dynamicProgramService.draft(token,id).catch(()=>undefined) : undefined])
-  return {detail,catalog,overview,draft}
+    dynamicProgramService.overview(token,id).catch(e=>{issues.push(deliveryIssue('overview',e));return undefined}),
+    includeDraft ? dynamicProgramService.draft(token,id).catch(e=>{issues.push(deliveryIssue('draft',e));return undefined}) : undefined])
+  return {detail,catalog,overview,draft,issues}
 }
 export default function CoachProgramDelivery({item,token,preview,previewCatalog,onPreviewCatalogChange,onBusyChange,onChange,onDirtyChange,draftRecovery}: {
   item:CoachSubscription; token:string; preview:boolean; previewCatalog?:CatalogFile[]; onPreviewCatalogChange?:(id:number,catalog:CatalogFile[])=>void; onBusyChange:(value:boolean)=>void; onChange:(term:CoachSubscription)=>void; onDirtyChange?:(value:boolean)=>void; draftRecovery?:DraftRecoveryStore
@@ -60,6 +62,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const [retry,refresh] = useState(0)
   const [stale,setStale] = useState(false)
   const [structuredReady,setStructuredReady] = useState(false)
+  const [readIssues,setReadIssues] = useState<DeliveryIssue[]>([])
   const [refreshing,setRefreshing] = useState(!preview)
   const [transfers,setTransfers] = useState<Record<string,Transfer>>({})
   const [activeUpload,setActiveUpload] = useState('')
@@ -69,7 +72,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const [editorStarted,setEditorStarted] = useState(false)
   const [dynamicBusy,setDynamicBusy] = useState(false)
   const [dynamicDirty,setDynamicDirty] = useState(false)
-  const showDynamic = dynamicProgramEnabled && !preview
+  const showDynamic = !preview
   const dynamicDirtyRef=useRef(false)
   const changeDirty = (value:boolean) => {dynamicDirtyRef.current=value;setDynamicDirty(value);onDirtyChange?.(value||Object.values(localRef.current).some(Boolean))}
   function updateLocal(code:string,file:File|null) {
@@ -100,6 +103,10 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     const overview=value.overview
     const consistent=!!overview && overviewMatchesDelivery(overview,id,value.detail.program_revision) &&
       (!expected || sameProgramOverview(overview,expected))
+    const issues = [...value.issues]
+    if (overview && !consistent) issues.push({source:'overview',key:'dynamicProgram.deliveryMismatch',code:'PROGRAM_OVERVIEW_MISMATCH'})
+    if (overview && value.draft && !draftMatchesOverview(value.draft,overview)) issues.push({source:'draft',key:'dynamicProgram.draftMismatch',code:'PROGRAM_DRAFT_MISMATCH'})
+    setReadIssues(issues)
     setModel(old=>({detail:value.detail,catalog:value.catalog,overview:consistent?overview:old?.overview}))
     onChange(value.detail);setStale(false)
     return consistent
@@ -298,8 +305,9 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     </section>
     {(s.basic_info_status==='COMPLETED'||basicPending)&&<BasicInfoPanel key={id} id={id} role="COACH" token={token} preview={preview} status={s.basic_info_status??'REQUIRED'} responder={s.basic_info_responder} previewInfo={s.previewBasicInfo} closed={closed||s.subscription_status==='PENDING_PAYMENT'} disabled={!!busy||endBusy||dynamicBusy||refreshing||deliveryDirty} onSaved={basicSaved} onBusyChange={value=>{setBasicBusy(value);onBusyChange(value)}}/>}
     {basicPending&&<div className="bi-message" role="status">{t('basicInfo.blocked')}<button className="cw-btn cw-btn-secondary" type="button" disabled={basicBusy||refreshing||!!busy} onClick={retryDelivery}>{t('athleteSubscriptions.refreshStatus')}</button></div>}
-    {showDynamic && !basicPending && live && !overviewCurrent && <div className="cw-card vg-stack vg-inset" role="alert"><p>{t('dynamicProgram.structuredUnavailable')}</p><button type="button" className="cw-btn cw-btn-secondary" disabled={!!busy||dynamicBusy||refreshing} onClick={retryDelivery}>{t('dynamicProgram.retry')}</button></div>}
+    {showDynamic && !basicPending && live && !overviewCurrent && <div className="cw-card vg-stack vg-inset" role="alert"><p>{t('dynamicProgram.structuredUnavailable')}</p>{readIssues.length>0&&<DeliveryIssues issues={readIssues}/>}<button type="button" className="cw-btn cw-btn-secondary" disabled={!!busy||dynamicBusy||refreshing} onClick={retryDelivery}>{t('dynamicProgram.retry')}</button></div>}
     {basicPending&&error&&alert}
+    {!basicPending&&showDynamic&&overviewCurrent&&model.overview&&<CurrentStructuredProgram token={token} subscriptionId={id} deliveries={model.overview.delivery.services}/>}
     {!basicPending&&<><div className="cw-create-layout vg-page-enter">
       <div className="vg-stack">
         <div className="vg-line"><div><h2>{t('coachWorkspace.copy.deliveryCopy016')}</h2><p>{t(showDynamic?'dynamicProgram.deliveryIntro':'coachWorkspace.copy.deliveryCopy017')}</p></div><span className="vg-status">{services.length.toLocaleString(fa?'fa':'en')} {t('coachWorkspace.copy.deliveryCopy018')}</span></div>

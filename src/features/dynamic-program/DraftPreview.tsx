@@ -26,11 +26,11 @@ export default function DraftPreview({ content, allowed, unsaved = false }: { co
         summary: { training_days: workout.days.filter(day => !day.is_rest_day).length, rest_days: workout.days.filter(day => day.is_rest_day).length, total_exercises: exercises.length, total_sets: exercises.reduce((sum, ex) => sum + (ex.sets ?? 0), 0) },
       }}/></div> : null}
       {nutrition?.days.length ? <div className="vg-stack"><h3 className="font-bold">{t('dynamicProgram.NUTRITION')}</h3>
-        {nutrition.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack"><h3>{t('dynamicProgram.day', { number: programNumber(day.day_number, fa) })} · <bdi>{day.title}</bdi></h3>{day.notes && <p dir="auto" className="dp-notes">{day.notes}</p>}
+        <div className="dp-day-columns dp-reader-days">{nutrition.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack"><h3>{t('dynamicProgram.day', { number: programNumber(day.day_number, fa) })} · <bdi>{day.title}</bdi></h3>{day.notes && <p dir="auto" className="dp-notes">{day.notes}</p>}
           {day.meals.map(meal => <article key={meal.position} className="dp-reader-item vg-stack"><div className="vg-line"><b dir="auto">{meal.title}</b><small>{t('dynamicProgram.' + meal.meal_type)} {meal.time_hint && <bdi>{meal.time_hint}</bdi>}</small></div>{meal.notes && <p className="dp-notes" dir="auto">{meal.notes}</p>}
             {meal.items.map(item => <div key={item.position} className="dp-reader-food"><div className="vg-line"><b dir="auto">{item.name}</b><small>{item.amount == null ? '—' : programNumber(item.amount, fa)} {t('dynamicProgram.' + item.unit)}</small></div>{item.note && <p className="dp-notes" dir="auto">{item.note}</p>}</div>)}
           </article>)}
-        </section>)}
+        </section>)}</div>
       </div> : null}
       {supplement?.items.length ? <div className="vg-stack"><h3 className="font-bold">{t('dynamicProgram.SUPPLEMENT')}</h3><SnapshotSupplementView section={{ items: supplement.items.map(item => ({ ...item, supplement: null })), summary: { count: supplement.items.length } }}/></div> : null}
     </div></AnimatedDisclosure>

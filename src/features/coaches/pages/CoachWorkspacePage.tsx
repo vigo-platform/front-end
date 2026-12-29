@@ -37,8 +37,6 @@ import { createAthleteApi } from '../../athlete-management/api'
 import { makeDemoApi } from '../../athlete-management/demo'
 const CoachFinancePage = lazy(() => import('../../coach-finance/CoachFinancePage'))
 const CoachCatalogPage = lazy(() => import('../../dynamic-program/CoachCatalogPage'))
-import { dynamicProgramEnabled } from '../../dynamic-program/config'
-import { financeEnabled } from '../../coach-finance/config'
 import './coach-workspace.css'
 
 type Page = 'catalog' | 'finance' | 'athletes' | 'dashboard' | 'profile' | 'plans' | 'create-plan' | 'subscriptions' | 'assessment' | 'delivery' | 'files' | 'notifications' | 'settings'
@@ -107,8 +105,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const navigate = useNavigate()
   const preview = Boolean(isPreview || previewContext)
   const page = pageFromPath(location.pathname)
-  const showFinance = financeEnabled && !preview
-  const showCatalog = dynamicProgramEnabled && !preview
+  const showFinance = !preview
+  const showCatalog = !preview
   const [demoAthletes] = useState(makeDemoApi)
   const athleteApi = useMemo(() => preview ? demoAthletes : createAthleteApi(apiRequest, accessToken ?? undefined), [preview, demoAthletes, accessToken])
   const athleteQuery = new URLSearchParams(location.search).get('view')

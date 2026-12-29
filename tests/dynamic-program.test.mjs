@@ -182,7 +182,7 @@ test('Bruno clients use exact routes, method, bearer, version and no-store', asy
     assert.match(calls[5].url, /program-catalog\/supplements\?page=0&size=20/)
     assert.ok(calls[6].url.endsWith(path + '/publish'))
     assert.equal(calls[6].options.method, 'POST')
-    assert.deepEqual(JSON.parse(calls[6].options.body), { expected_revision: 4, draft_version: 1 })
+    assert.deepEqual(JSON.parse(calls[6].options.body), { expected_revision: 4, draft_version: 1, kinds: ['WORKOUT'] })
     assert.ok(calls[7].url.endsWith(path + '/revisions'))
     assert.ok(calls[8].url.endsWith(path + '/revisions/6'))
     assert.ok(calls[9].url.endsWith('/api/v1/users/me/subscriptions/22/program'))

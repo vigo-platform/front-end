@@ -1,8 +1,6 @@
-import { useId, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isPersianLanguage } from '../../shared/utils/language'
-import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
-import { Button } from '../../shared/components/ui'
 import { catalogName, programNumber } from './model'
 import type { DraftSummary, Macros, ProgramSnapshot, SnapshotNutrition, SnapshotSection, SnapshotSupplement, SnapshotWorkout } from './types'
 import '../coaches/components/programs.css'
@@ -36,15 +34,27 @@ export function SnapshotWorkoutView({ section }: { section: SnapshotWorkout }) {
   const fa = isPersianLanguage(i18n)
   return <div className="dp-reader vg-stack">
     <StatGrid stats={ [['trainingDays', section.summary.training_days], ['restDays', section.summary.rest_days], ['exercises', section.summary.total_exercises], ['totalSets', section.summary.total_sets]] }/>
-    {section.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack">
+    <div className="dp-day-columns dp-reader-days">{section.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack">
       <div className="vg-line"><h3>{t('dynamicProgram.day', { number: programNumber(day.day_number, fa) })} · <bdi>{day.title}</bdi></h3>{day.is_rest_day && <span className="vg-status">{t('dynamicProgram.restDay')}</span>}</div>
       <Notes>{day.notes}</Notes>
-      {day.exercises.map(ex => <article className="dp-reader-item" key={ex.position}>
-        <b dir="auto">{ex.exercise ? catalogName(ex.exercise, fa) : ex.name}</b>
-        <StatGrid stats={ [['sets', ex.sets], ...(ex.reps_min != null ? [['reps', ex.reps_max != null ? programNumber(ex.reps_min, fa) + '–' + programNumber(ex.reps_max, fa) : ex.reps_min] as [string, string | number]] : []), ...(ex.duration_seconds != null ? [['duration', ex.duration_seconds] as [string, number]] : []), ['rest', ex.rest_seconds], ...(ex.tempo ? [['tempo', ex.tempo] as [string, string]] : []), ...(ex.rpe != null ? [['rpe', ex.rpe] as [string, number]] : [])] }/>
-        <Notes>{ex.notes}</Notes>
-      </article>)}
-    </section>)}
+      {day.exercises.map(ex => {
+        const details: { label: string; value: string | number }[] = [
+          ...(ex.sets != null ? [{ label: 'sets', value: programNumber(ex.sets, fa) }] : []),
+          ...(ex.reps_min != null ? [{ label: 'reps', value: ex.reps_max != null ? `${programNumber(ex.reps_min, fa)}–${programNumber(ex.reps_max, fa)}` : programNumber(ex.reps_min, fa) }] : []),
+          ...(ex.duration_seconds != null ? [{ label: 'duration', value: programNumber(ex.duration_seconds, fa) }] : []),
+          ...(ex.rest_seconds != null ? [{ label: 'rest', value: programNumber(ex.rest_seconds, fa) }] : []),
+          ...(ex.tempo ? [{ label: 'tempo', value: ex.tempo }] : []),
+          ...(ex.rpe != null ? [{ label: 'rpe', value: programNumber(ex.rpe, fa) }] : []),
+        ]
+        return <article className="dp-reader-item dp-exercise-reader" key={ex.position}>
+          <div className="dp-exercise-heading">
+            <b dir="auto">{ex.exercise ? catalogName(ex.exercise, fa) : ex.name}</b>
+            {!!details.length && <dl className="dp-exercise-meta">{details.map(({ label, value }) => <div key={label}><dt>{t('dynamicProgram.' + label)}</dt><dd>{label === 'tempo' ? <bdi dir="ltr">{value}</bdi> : value}</dd></div>)}</dl>}
+          </div>
+          <Notes>{ex.notes}</Notes>
+        </article>
+      })}
+    </section>)}</div>
   </div>
 }
 export function SnapshotNutritionView({ section }: { section: SnapshotNutrition }) {
@@ -52,7 +62,7 @@ export function SnapshotNutritionView({ section }: { section: SnapshotNutrition 
   const fa = isPersianLanguage(i18n)
   return <div className="dp-reader vg-stack">
     <StatGrid stats={ [['days', section.summary.days], ['meals', section.summary.meals]] }/><UnknownMacros count={section.summary.unknown_items}/>
-    {section.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack">
+    <div className="dp-day-columns dp-reader-days">{section.days.map(day => <section key={day.day_number} className="dp-reader-day vg-stack">
       <h3>{t('dynamicProgram.day', { number: programNumber(day.day_number, fa) })} · <bdi>{day.title}</bdi></h3><Notes>{day.notes}</Notes>
       <div><small>{t('dynamicProgram.knownTotals')}</small><MacroGrid macros={day.totals}/><UnknownMacros count={day.totals.unknown_items}/></div>
       {day.meals.map(meal => <article className="dp-reader-item vg-stack" key={meal.position}>
@@ -64,7 +74,7 @@ export function SnapshotNutritionView({ section }: { section: SnapshotNutrition 
         </div>)}
         <small>{t('dynamicProgram.knownTotals')}</small><MacroGrid macros={meal.totals}/><UnknownMacros count={meal.totals.unknown_items}/>
       </article>)}
-    </section>)}
+    </section>)}</div>
   </div>
 }
 export function SnapshotSupplementView({ section }: { section: SnapshotSupplement }) {
@@ -94,11 +104,5 @@ export function SnapshotView({ snapshot }: { snapshot: ProgramSnapshot }) {
   </div>
 }
 export function PublishedSectionDisclosure({ kind, section, descriptionId }: { kind: string; section: SnapshotSection; descriptionId?: string }) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  return <div className="min-w-0 w-full">
-    <Button variant="outline" aria-expanded={open} aria-controls={id} aria-describedby={descriptionId} onClick={() => setOpen(v => !v)}>{t(open ? 'dynamicProgram.hide' : 'dynamicProgram.show')}</Button>
-    <AnimatedDisclosure open={open} id={id}><div className="mt-4"><SnapshotSectionView kind={kind} section={section}/></div></AnimatedDisclosure>
-  </div>
+  return <div className="min-w-0 w-full" aria-describedby={descriptionId}><SnapshotSectionView kind={kind} section={section}/></div>
 }

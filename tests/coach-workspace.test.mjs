@@ -163,13 +163,15 @@ test('athlete history starts compact and assignment is collapsed; published subs
   assert.doesNotMatch(history,/برنامه اختصاصی ورزشکار/)
 })
 
-test('global subscription cards expose a single accessible history action, while scoped history cards do not link to themselves',()=>{
+test('subscription cards open programs and history is in the actions menu only for global cards',()=>{
   const global=render('/coach/subscriptions')
-  assert.match(global,/data-history-link="true"/)
-  assert.match(global,/class="vg-sub-action vg-sub-history-trigger"[^>]*aria-label="سوابق شاگرد: سارا احمدی"/)
+  assert.match(global,/data-program-link="true"/)
+  assert.match(global,/vg-sub-action vg-sub-more[^>]*aria-expanded="false"/)
+  assert.match(global,/class="vg-sub-menu-action vg-sub-history-trigger"[^>]*aria-label="سوابق شاگرد: سارا احمدی"/)
   assert.match(global,/class="vg-sub-action is-primary"/)
   const scoped=render('/coach/subscriptions?athleteId=125')
-  assert.doesNotMatch(scoped,/data-history-link="true"|vg-sub-history-trigger/)
+  assert.match(scoped,/data-program-link="true"/)
+  assert.doesNotMatch(scoped,/vg-sub-history-trigger/)
 })
 
 test('subscription delete accepts empty 204, uses the subscription ID and forwards server conflicts',async t=>{
@@ -202,7 +204,7 @@ test('delete action is available for purchased, assigned and closed subscription
   const markup=renderToStaticMarkup(h(I18nextProvider,{i18n},
     h(AuthContext.Provider,{value:{accessToken:'test',isPreview:true}},h(MemoryRouter,null,
       h(SubscriptionsPage,{items,plans:[],api:{},onSelect(){},onChange(){},onDelete(){},go(){}})))))
-  const buttons=markup.match(/<button[^>]*class="vg-sub-action is-delete"[^>]*>/g)
+  const buttons=markup.match(/<button[^>]*class="vg-sub-menu-action is-delete"[^>]*>/g)
   assert.equal(buttons.length,4)
   assert.equal(buttons.filter(button=>button.includes('disabled=""')).length,1)
   assert.match(markup,/حذف اشتراک/)

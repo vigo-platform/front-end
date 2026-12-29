@@ -253,15 +253,39 @@
 .vg-program-detail-page .vg-delivery{margin-top:0}
 .vg-back-link:focus-visible,.vg-sub-action:focus-visible,.vg-disclosure-trigger:focus-visible,.vg-program-row:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .vg-sub-action:disabled,.vg-program-row:disabled,.vg-back-link:disabled{opacity:.6;cursor:not-allowed}
-/* Stretch the existing history action over the card without nesting buttons.
-   Keep independent program/assessment/edit actions and the editor above it. */
-.vg-subscription-card[data-history-link=true]{position:relative;cursor:pointer;isolation:isolate}
-.cw-canvas .vg-subscription-card[data-history-link=true] .vg-sub-history-trigger{position:static;cursor:pointer}
-.vg-sub-history-trigger:not(:disabled)::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
-.vg-subscription-card[data-history-link=true] .vg-sub-card-actions>:not(.vg-sub-history-trigger),.vg-subscription-card[data-history-link=true]>.vg-disclosure{position:relative;z-index:2;cursor:auto}
-.vg-subscription-card[data-history-link=true] .vg-sub-card-actions>:not(.vg-sub-history-trigger):not(:disabled){cursor:pointer}
-.vg-subscription-card[data-history-link=true]:hover .vg-sub-card-person h3{color:var(--brand)}
-.vg-subscription-card[data-history-link=true]:has(.vg-sub-history-trigger:focus-visible){outline:2px solid var(--brand);outline-offset:3px}
+/* Card content stays inert; only visible actions respond to a click. */
+.vg-subscription-card .vg-sub-card-actions .is-primary{cursor:pointer}
+.vg-subscription-card .vg-sub-card-actions .is-primary:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.vg-sub-more-anchor{flex:none}
+.cw-canvas .vg-sub-action.vg-sub-more{width:36px;padding:0;min-height:36px}
+.vg-sub-action.vg-sub-more svg{width:20px;height:20px}
+.vg-sub-action.vg-sub-more svg{transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.vg-sub-action.vg-sub-more[aria-expanded=true] svg{transform:rotate(90deg)}
+.vg-sub-more-menu{position:fixed;z-index:1500;display:grid;gap:4px;overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--border-default);border-radius:14px;background:var(--surface);color:var(--foreground);box-shadow:0 18px 42px color-mix(in srgb,var(--foreground) 16%,transparent),0 3px 9px color-mix(in srgb,var(--foreground) 7%,transparent);animation:vg-sub-menu-enter .48s cubic-bezier(.18,.85,.25,1) both;transform-origin:top center;backface-visibility:hidden}
+.vg-sub-more-menu[hidden]{display:none}
+@keyframes vg-sub-menu-enter{
+  0%{opacity:0;transform:perspective(850px) rotateX(-76deg) scaleX(.22) scaleY(.12) translateY(-8px);box-shadow:0 2px 6px color-mix(in srgb,var(--foreground) 4%,transparent)}
+  38%{opacity:.94;transform:perspective(850px) rotateX(11deg) scaleX(1.035) scaleY(.92) translateY(3px)}
+  67%{opacity:1;transform:perspective(850px) rotateX(-4deg) scaleX(.995) scaleY(1.015) translateY(-1px)}
+  100%{opacity:1;transform:perspective(850px) rotateX(0) scale(1) translateY(0);box-shadow:0 18px 42px color-mix(in srgb,var(--foreground) 16%,transparent),0 3px 9px color-mix(in srgb,var(--foreground) 7%,transparent)}
+}
+@keyframes vg-sub-menu-enter-above{
+  0%{opacity:0;transform:perspective(850px) rotateX(76deg) scaleX(.22) scaleY(.12) translateY(8px);box-shadow:0 2px 6px color-mix(in srgb,var(--foreground) 4%,transparent)}
+  38%{opacity:.94;transform:perspective(850px) rotateX(-11deg) scaleX(1.035) scaleY(.92) translateY(-3px)}
+  67%{opacity:1;transform:perspective(850px) rotateX(4deg) scaleX(.995) scaleY(1.015) translateY(1px)}
+  100%{opacity:1;transform:perspective(850px) rotateX(0) scale(1) translateY(0);box-shadow:0 18px 42px color-mix(in srgb,var(--foreground) 16%,transparent),0 3px 9px color-mix(in srgb,var(--foreground) 7%,transparent)}
+}
+.vg-sub-more-menu[data-placement=above]{animation-name:vg-sub-menu-enter-above}
+.vg-sub-menu-action{display:flex;align-items:center;gap:9px;min-height:42px;width:100%;padding:8px 11px;text-align:start;border-radius:9px;font-size:12px;font-weight:680;color:var(--foreground);background:transparent;transition:background .16s ease,color .16s ease,transform .16s ease}
+.vg-sub-menu-action svg{flex:none}
+.vg-sub-menu-action:hover:not(:disabled),.vg-sub-menu-action:focus-visible{background:var(--surface-subtle);transform:translateX(2px)}
+[dir=rtl] .vg-sub-menu-action:hover:not(:disabled),[dir=rtl] .vg-sub-menu-action:focus-visible{transform:translateX(-2px)}
+.vg-sub-menu-action.is-end{color:var(--warning-foreground)}
+.vg-sub-menu-action.is-delete{color:var(--danger-foreground)}
+.vg-sub-menu-action.is-delete:hover:not(:disabled){background:var(--danger-surface)}
+.vg-sub-menu-action:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){.cw-canvas .vg-sub-action.vg-sub-more{min-height:44px;width:44px}.vg-sub-menu-action{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.vg-sub-more-menu,.vg-sub-menu-action,.vg-sub-action.vg-sub-more svg{animation:none;transition:none}}
 @media(max-width:850px){.vg-program-row{grid-template-columns:42px minmax(0,1fr) minmax(88px,.7fr) minmax(90px,.65fr)}.vg-program-date{display:none}}
 @media(max-width:600px){
   .cw-canvas .vg-roster-overview,.cw-canvas .vg-latest-program,.cw-canvas .vg-subscription-history,.cw-canvas .vg-program-directory{padding:12px}
