@@ -163,7 +163,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const [deliveryDirty, setDeliveryDirty] = useState(false)
   const canLeaveDelivery = () => {
     if (deliveryBusy || deliveryDirty && !window.confirm(t('dynamicProgram.leave'))) return false
-    if (deliveryDirty) draftRecovery.discard(selectedSubscription)
+    if (deliveryDirty) draftRecovery.discardDelivery(selectedSubscription)
     return true
   }
   useEffect(()=>{

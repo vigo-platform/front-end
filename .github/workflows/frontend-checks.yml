@@ -19,6 +19,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+        env:
+          VITE_DYNAMIC_PROGRAM_ENABLED: 'false'
 
   dynamic-program-browser:
     runs-on: ubuntu-latest
@@ -45,3 +47,8 @@ jobs:
         env:
           VITE_DYNAMIC_PROGRAM_ENABLED: ${{ matrix.enabled }}
         run: npm run build
+      - name: Test enabled feature
+        if: matrix.enabled == 'true'
+        env:
+          VITE_DYNAMIC_PROGRAM_ENABLED: 'true'
+        run: npm test

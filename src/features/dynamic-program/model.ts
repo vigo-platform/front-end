@@ -6,6 +6,26 @@ export type DeliveryMethod = 'file' | 'dynamic'
 export function deliveryMethodFor(overview:ProgramOverview | undefined,service:string):DeliveryMethod {
   return overview?.delivery.services.find(row=>row.service===service)?.source==='DYNAMIC' ? 'dynamic' : 'file'
 }
+/** A published source takes precedence over an older structured draft. Only an
+ * undelivered service defaults to Build when a structured section exists. */
+export function initialDeliveryMethods(overview: ProgramOverview, content: DraftDocument | null | undefined): Partial<Record<ProgramKind, DeliveryMethod>> {
+  return Object.fromEntries(overview.allowed_kinds.map(kind => {
+    const current = overview.delivery.services.find(row => row.service === kind)
+    return [kind, current ? deliveryMethodFor(overview, kind) : content?.[sectionKey[kind]] != null ? 'dynamic' : 'file']
+  }))
+}
+export function overviewMatchesDelivery(overview: ProgramOverview | undefined, subscriptionId: number, revision: number) {
+  return !!overview && overview.subscription_id === subscriptionId && overview.delivery.program_revision === revision
+}
+/** Both panels must observe the same server revision, draft and assessment before writing. */
+export function sameProgramOverview(a: ProgramOverview, b: ProgramOverview) {
+  return overviewMatchesDelivery(a, b.subscription_id, b.delivery.program_revision) &&
+    a.delivery.status === b.delivery.status && a.delivery.services.length === b.delivery.services.length &&
+    a.delivery.services.every(row=>b.delivery.services.some(other=>other.service===row.service && other.source===row.source && other.program_revision===row.program_revision)) &&
+    a.draft.draft_version === b.draft.draft_version && a.draft.has_unpublished_changes === b.draft.has_unpublished_changes &&
+    a.subscription_status === b.subscription_status && sameProgramKinds(a.allowed_kinds,b.allowed_kinds) &&
+    a.assessment.available === b.assessment.available && a.assessment.revision === b.assessment.revision
+}
 export const emptyDraft = (): DraftDocument => ({ workout: null, nutrition: null, supplement: null })
 export const mealTypes = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'PRE_WORKOUT', 'POST_WORKOUT']
 export const foodUnits = ['SERVING', 'GRAM']

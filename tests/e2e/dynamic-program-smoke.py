@@ -5,7 +5,9 @@ from urllib.parse import parse_qs, urlparse
 BASE = os.environ.get('VIGO_SMOKE_BASE_URL', 'http://127.0.0.1:5187').rstrip('/')
 assert urlparse(BASE).hostname in ('localhost','127.0.0.1','::1'), 'Smoke test requires a local Vite server'
 HARNESS = BASE + '/tests/e2e/dynamic-program.html'
-state={'version':0,'revision':0,'content':None,'published':False,'conflict':False,'catalog':[], 'file_replaced':False, 'malformed':False,'assessment_revision':1,'saved_assessment':None,'catalog_invalid':False}
+def initial_state():
+    return {'version':0,'revision':0,'content':None,'published':False,'conflict':False,'catalog':[], 'file_replaced':False, 'malformed':False,'assessment_revision':1,'saved_assessment':None,'catalog_invalid':False,'deliveries':{},'unpublished':False,'latest_source':None}
+state=initial_state()
 dialogs=[]
 artifact_dir = os.environ.get('VIGO_SMOKE_SCREENSHOTS')
 def no_overflow(page):
@@ -31,43 +33,72 @@ def mock(route):
     def fail(code,status,data=None):route.fulfill(status=status,json={'success':False,'code':code,'data':data})
     def draft():return {'subscription_id':22,'draft_version':state['version'],'allowed_kinds':allowed,'assessment_revision':state['saved_assessment'],'updated_at':timestamp,'content':state['content']}
     def deliveries():
-        return [{'service':k,'source':'FILE' if k=='NUTRITION' and state['file_replaced'] else 'DYNAMIC','program_revision':2 if k=='NUTRITION' and state['file_replaced'] else 1,'published_at':timestamp} for k in allowed] if state['published'] else []
+        return list(state['deliveries'].values())
+    def delivery_status():
+        return 'DELIVERED' if all(k in state['deliveries'] for k in allowed) else 'WAITING_FOR_PROGRAM'
     if path==base:
-        ok({'subscription_id':22,'plan_id':12,'athlete_display_name':'Test Athlete','plan_title':'Combined plan','starts_at':'2020-01-01','ends_at':'2099-01-01','subscription_status':'ACTIVE','assessment_status':'SUBMITTED','account_linked':True,'program_revision':state['revision'],'delivery_status':'DELIVERED' if state['published'] else 'WAITING_FOR_PROGRAM','workflow_status':'DELIVERED' if state['published'] else 'WAITING_FOR_PROGRAM','can_send_program':True,'can_publish':any(f['file_status']=='DRAFT' for f in state['catalog']),'shared_file_available':False,'required_services':allowed,'published_services':allowed if state['published'] else []})
+        ok({'subscription_id':22,'plan_id':12,'athlete_display_name':'Test Athlete','plan_title':'Combined plan','starts_at':'2020-01-01','ends_at':'2099-01-01','subscription_status':'ACTIVE','assessment_status':'SUBMITTED','account_linked':True,'program_revision':state['revision'],'delivery_status':delivery_status(),'workflow_status':delivery_status(),'can_send_program':True,'can_publish':any(f['file_status']=='DRAFT' for f in state['catalog']),'shared_file_available':False,'required_services':allowed,'published_services':list(state['deliveries'])})
+    elif path==base+'/program-files' and method=='POST':
+        service=req.headers.get('x-program-service')
+        assert service in allowed and 'multipart/form-data' in req.headers.get('content-type','')
+        assert b'filename="nutrition.pdf"' in req.post_data_buffer
+        file_id=f'{service.lower()}-upload-{len(state["catalog"])+1}'
+        state['catalog'].append({'file_id':file_id,'service':service,'file_status':'DRAFT','original_filename':'nutrition.pdf','size_bytes':16,'uploaded_at':timestamp,'program_revision':None})
+        ok({'file_id':file_id,'service':service},201)
     elif path==base+'/program-files':ok({'content':state['catalog'],'totalPages':1 if state['catalog'] else 0})
     elif path==base+'/program' and method=='PUT':
-        assert req.post_data_json=={'expected_revision':state['revision'],'files':[{'service':'NUTRITION','file_id':'nutrition-draft'}]}
+        body=req.post_data_json
+        assert body['expected_revision']==state['revision'] and body['files']
         state['revision']+=1
-        state['file_replaced']=True
-        state['catalog'][0].update(file_status='CURRENT', program_revision=state['revision'])
-        ok({'subscription_id':22,'program_revision':state['revision'],'delivery_status':'DELIVERED','program_assigned_at':timestamp,'files':[{'service':'NUTRITION','file_id':'nutrition-draft'}]})
+        state['file_replaced']=True;state['latest_source']='FILE'
+        for item in body['files']:
+            service=item['service']
+            picked=next(f for f in state['catalog'] if f['file_id']==item['file_id'] and f['service']==service and f['file_status']=='DRAFT')
+            for f in state['catalog']:
+                if f['service']==service and f['file_status']=='CURRENT':f['file_status']='SUPERSEDED'
+            picked.update(file_status='CURRENT', program_revision=state['revision'])
+            state['deliveries'][service]={'service':service,'source':'FILE','program_revision':state['revision'],'published_at':timestamp}
+        ok({'subscription_id':22,'program_revision':state['revision'],'delivery_status':delivery_status(),'program_assigned_at':timestamp if delivery_status()=='DELIVERED' else None,'files':[{'service':f['service'],'file_id':f['file_id']} for f in state['catalog'] if f['file_status']=='CURRENT']})
     elif path==base+'/program':
         if state.get('overview_failure'):fail('INTERNAL_ERROR',500);return
-        ok({'subscription_id':22,'allowed_kinds':state.get('overview_allowed_override',allowed),'subscription_status':'ACTIVE','assessment':{'available':True,'revision':state['assessment_revision'],'submitted_at':timestamp},'delivery':{'status':'DELIVERED' if state['published'] else 'WAITING_FOR_PROGRAM','source':'FILE' if state['file_replaced'] else 'DYNAMIC' if state['published'] else None,'program_revision':state['revision'],'services':deliveries(),'published_at':timestamp if state['published'] else None},'draft':{'exists':state['version']>0,'draft_version':state['version'],'has_unpublished_changes':state['version']>0 and not state['published'],'updated_at':timestamp}})
+        ok({'subscription_id':22,'allowed_kinds':state.get('overview_allowed_override',allowed),'subscription_status':'ACTIVE','assessment':{'available':True,'revision':state['assessment_revision'],'submitted_at':timestamp},'delivery':{'status':delivery_status(),'source':state['latest_source'],'program_revision':state['revision'],'services':deliveries(),'published_at':timestamp if state['deliveries'] else None},'draft':{'exists':state['version']>0,'draft_version':state['version'],'has_unpublished_changes':state['unpublished'],'updated_at':timestamp}})
     elif path==base+'/program/draft':
-        if method=='GET':ok(draft())
+        if method=='GET':
+            if state.get('draft_failure'):fail('INTERNAL_ERROR',500);return
+            ok(draft())
         else:
             body=req.post_data_json
             if state['conflict']:fail('PROGRAM_DRAFT_CONFLICT',409,{'draft_version':state['version']+1});return
             assert body['draft_version']==state['version']
             if body.get('assessment_revision')!=state['assessment_revision']:fail('ASSESSMENT_REVISION_MISMATCH',409);return
-            if state['catalog_invalid'] and body['content']['workout']['days'][0]['exercises'][0]['exercise_id']==1:
+            if state['catalog_invalid'] and body['content']['workout'] and body['content']['workout']['days'][0]['exercises'][0]['exercise_id']==1:
                 fail('VALIDATION_FAILED',400,{'issues':[{'path':'workout.days[0].exercises[0].exercise_id','code':'CATALOG_ITEM_NOT_FOUND'}]});return
             state['saved_assessment']=body.get('assessment_revision')
-            state['version']+=1
+            state['version']+=1;state['unpublished']=True
+            if state.pop('fail_overview_after_save',False):state['overview_failure']=True
             if state.pop('change_allowed_on_save',False):state['overview_allowed_override']=['WORKOUT','NUTRITION']
             state['content']=copy.deepcopy(body['content'])
-            for day in state['content']['workout']['days']:
+            for day in (state['content']['workout'] or {}).get('days',[]):
                 for ex in day['exercises']:
                     if ex['exercise_id']:ex['name']='Catalog squat'
             if state.pop('uncertain_save_response',False):
                 ok({**draft(),'summary':None});return
-            ok({**draft(),'summary':summary})
+            ok({**draft(),'summary':{kind:summary[kind] if state['content'][kind] else None for kind in summary}})
     elif path==base+'/program/publish':
         if state.get('publish_conflict'):fail('PROGRAM_REVISION_CONFLICT',409,{'program_revision':state['revision']+1});return
         assert req.post_data_json=={'expected_revision':state['revision'],'draft_version':state['version']}
-        state['revision']+=1;state['published']=True;state['file_replaced']=False
-        ok({'subscription_id':22,'program_revision':state['revision'],'source':'DYNAMIC','kinds':allowed,'published_at':timestamp,'assessment_revision':state['saved_assessment']},201)
+        content=state['content']
+        kinds=[kind for kind,present in [
+            ('WORKOUT', any(not d['is_rest_day'] and d['exercises'] for d in (content['workout'] or {}).get('days',[]))),
+            ('NUTRITION', any(m['items'] for d in (content['nutrition'] or {}).get('days',[]) for m in d['meals'])),
+            ('SUPPLEMENT', bool((content['supplement'] or {}).get('items',[])))] if present]
+        assert kinds
+        state['revision']+=1;state['published']=True;state['unpublished']=False;state['latest_source']='DYNAMIC'
+        for kind in kinds:
+            state['deliveries'][kind]={'service':kind,'source':'DYNAMIC','program_revision':state['revision'],'published_at':timestamp}
+            for f in state['catalog']:
+                if f['service']==kind and f['file_status']=='CURRENT':f['file_status']='SUPERSEDED'
+        ok({'subscription_id':22,'program_revision':state['revision'],'source':'DYNAMIC','kinds':kinds,'published_at':timestamp,'assessment_revision':state['saved_assessment']},201)
     elif path==base+'/program/revisions':
         ok({'subscription_id':22,'current_revision':state['revision'],'items':[{'revision':1,'source':'DYNAMIC','published_at':timestamp,'kinds':['WORKOUT'],'files':[]}] if state['published'] else []})
     elif path==base+'/program/revisions/1':
@@ -85,7 +116,18 @@ def mock(route):
         ok({'content':[],'page':0,'size':20,'totalElements':0})
     elif path=='/api/v1/users/me/subscriptions/23/program':
         fail('PROGRAM_NOT_ASSIGNED',404)
+    elif path=='/api/v1/users/me/subscriptions/22/program/download-url':
+        service=parse_qs(urlparse(req.url).query).get('service',[None])[0]
+        assert service=='NUTRITION'
+        delivery=state['deliveries'][service]
+        assert delivery['source']=='FILE'
+        ok({'subscription_id':22,'service':service,'program_revision':delivery['program_revision'],'url':BASE+'/mock-private-nutrition.pdf','expires_at':'2099-01-01T00:00:00Z'})
     elif path=='/api/v1/users/me/subscriptions/22/program':
+        if state.get('athlete_from_state'):
+            sections={'WORKOUT':workout,'NUTRITION':nutrition,'SUPPLEMENT':supplement}
+            latest=[d['service'] for d in deliveries() if d['program_revision']==state['revision']]
+            structured=[k for k in latest if state['deliveries'][k]['source']=='DYNAMIC']
+            ok({'subscription_id':22,'program_revision':state['revision'],'source':state['latest_source'],'kinds':structured,'content':{'schema':1,'kinds':structured,**{k.lower():sections[k] for k in structured}} if structured else None,'deliveries':[dict(d,content=sections[d['service']] if d['source']=='DYNAMIC' else None) for d in deliveries()]});return
         if state['malformed']:
             ok({'subscription_id':22,'program_revision':2,'source':'FILE','kinds':[],'content':None,'deliveries':[{'service':'WORKOUT','source':'DYNAMIC','program_revision':1,'content':{'days':[None]}}]});return
         if state.get('athlete_all_dynamic'):
@@ -330,13 +372,14 @@ with sync_playwright() as p:
         ('',['Workout','Nutrition','Supplements'],['Sets','Amount','Dose'])
     ]:
         page.goto(HARNESS+locale)
+        page.get_by_role('group',name=('برنامه تغذیه' if locale else 'Nutrition plan')+' · '+('روش تحویل برنامه' if locale else 'Delivery method')).get_by_role('button',name=('ساخت برنامه' if locale else 'Build program'),exact=True).click()
         for width in [320,390,768,1280]:
             page.set_viewport_size({'width':width,'height':844})
             for tab,field in zip(tabs,fields):
                 page.get_by_role('button',name=tab,exact=True).click()
                 expect(page.get_by_role('spinbutton',name=field,exact=True)).to_be_visible()
                 no_overflow(page)
-                if width==390:
+                if width==390 and artifact_dir:
                     page.get_by_role('spinbutton',name=field,exact=True).scroll_into_view_if_needed()
                     screenshot(page,f'coach-{tab}-{"fa" if locale else "en"}-mobile.png')
     page.set_viewport_size({'width':390,'height':844})
@@ -408,6 +451,75 @@ with sync_playwright() as p:
     expect(field).to_have_value('7')
     expect(save).to_be_disabled()
     assert state['version']==old_version+1
+    # Fresh mixed delivery: select a real local file, navigate Back/Forward,
+    # upload it over multipart, publish the file and only then publish workout.
+    workout_only=copy.deepcopy(state['content']['workout'])
+    for file_first in [True,False]:
+        state.clear();state.update(initial_state())
+        if not file_first:
+            state.update(content={'workout':workout_only,'nutrition':None,'supplement':None},version=1,saved_assessment=1,unpublished=True)
+        page.goto(HARNESS+'?away')
+        page.get_by_role('button',name='Open mock program').click()
+        if not file_first:
+            page.get_by_role('button',name='Publish saved draft',exact=True).click()
+            expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+            assert list(state['deliveries'])==['WORKOUT']
+        picker=page.get_by_label('Choose file — Nutrition plan',exact=True)
+        picker.set_input_files({'name':'nutrition.pdf','mimeType':'application/pdf','buffer':b'%PDF-mock-contents'})
+        expect(page.get_by_text('nutrition.pdf',exact=True)).to_be_visible()
+        page.go_back()
+        expect(page.get_by_role('button',name='Open mock program')).to_be_visible()
+        page.go_forward()
+        expect(page.get_by_text('nutrition.pdf',exact=True)).to_be_visible()
+        page.get_by_role('button',name='Upload file',exact=True).click()
+        expect(page.get_by_role('button',name=f'Publish revision {state["revision"]+1}',exact=True)).to_be_enabled()
+        page.get_by_role('button',name=f'Publish revision {state["revision"]+1}',exact=True).click()
+        expect(page.get_by_text('Program published.',exact=True)).to_be_visible()
+        assert state['deliveries']['NUTRITION']['source']=='FILE'
+        if file_first:
+            assert list(state['deliveries'])==['NUTRITION']
+            choose_method('Training program','Build program')
+            page.get_by_role('button',name=re.compile('Add day')).click()
+            page.get_by_role('button',name=re.compile('Add exercise')).click()
+            page.get_by_role('button',name='Add',exact=True).click()
+            field=page.get_by_role('spinbutton',name='Sets',exact=True)
+            field.fill('8')
+            page.get_by_label('Reps (min)',exact=True).fill('8')
+            state['fail_overview_after_save']=True
+            page.get_by_role('button',name='Save draft',exact=True).click()
+            expect(page.get_by_text('Structured delivery could not be loaded.',exact=False)).to_be_visible()
+            expect(field).to_have_value('8')
+            expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
+            state['overview_failure']=False
+            page.get_by_role('button',name='Reload from server',exact=True).click()
+            expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_enabled()
+            page.get_by_role('button',name='Publish saved draft',exact=True).click()
+            expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+        assert {k:d['source'] for k,d in state['deliveries'].items()}=={'WORKOUT':'DYNAMIC','NUTRITION':'FILE'}
+        assert state['revision']==2
+        # The athlete reads the actual services resulting from the mock writes.
+        state['athlete_from_state']=True
+        page.goto(HARNESS+'?athlete')
+        expect(page.get_by_role('button',name='View program',exact=True)).to_have_count(1)
+        page.get_by_role('button',name='Get file',exact=True).click()
+        expect(page.get_by_role('link',name=re.compile('Open file'))).to_have_attribute('href',BASE+'/mock-private-nutrition.pdf')
+        assert any(method=='GET' and path.endswith('/download-url') for method,path,_ in calls)
+    state['assessment_revision']+=1
+    state['unpublished']=True
+    page.goto(HARNESS)
+    expect(page.get_by_text('Review and update the assessment link before saving or publishing.',exact=True)).to_be_visible()
+    expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
+    page.get_by_role('button',name='Use latest submitted assessment',exact=True).click()
+    page.get_by_role('button',name='Save draft',exact=True).click()
+    expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_enabled()
+    # A missing initial draft cannot initialize methods from unverified data.
+    state['draft_failure']=True
+    page.goto(HARNESS)
+    unavailable=page.get_by_role('alert').filter(has_text='Structured delivery could not be loaded.')
+    expect(unavailable).to_be_visible()
+    state['draft_failure']=False
+    unavailable.get_by_role('button',name='Try again').click()
+    expect(page.get_by_role('button',name='Workout',exact=True)).to_be_visible()
     assert not errors, errors
     print('PASS: coach all editors, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace, keyboard accessibility and uncertain committed write recovery. API calls:',len(calls))
     browser.close()

@@ -9,7 +9,7 @@ import { I18nextProvider } from 'react-i18next'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const load = name => server.ssrLoadModule('/src/features/dynamic-program/' + name)
-const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber, deliveryMethodFor, structuredPublishScope } = await load('model.ts')
+const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber, deliveryMethodFor, structuredPublishScope, initialDeliveryMethods, overviewMatchesDelivery, sameProgramOverview } = await load('model.ts')
 const { dynamicProgramService: api } = await load('service.ts')
 const { needsReload, dynamicError, writeOutcomeUncertain } = await load('errors.ts')
 const { dynamicProgramCopy } = await load('copy.ts')
@@ -70,6 +70,21 @@ test('delivery method is independent per service and Bruno 67 blocks file-select
   assert.deepEqual(partialScope.fileDraftKinds,['NUTRITION'])
   const cleared={...document,nutrition:null}
   assert.deepEqual(structuredPublishScope(cleared,['WORKOUT','NUTRITION','SUPPLEMENT'],{WORKOUT:'dynamic',NUTRITION:'file',SUPPLEMENT:'dynamic'}),{publishable:['WORKOUT','SUPPLEMENT'],conflicting:[],fileDraftKinds:[]})
+})
+
+test('method defaults prioritize each published source and use draft content only for undelivered services', () => {
+  const overview = { subscription_id:22, allowed_kinds:['WORKOUT','NUTRITION','SUPPLEMENT'], delivery:{program_revision:3,services:[{service:'WORKOUT',source:'DYNAMIC',program_revision:1},{service:'NUTRITION',source:'FILE',program_revision:3}]}}
+  assert.deepEqual(initialDeliveryMethods(overview,document),{WORKOUT:'dynamic',NUTRITION:'file',SUPPLEMENT:'dynamic'})
+  assert.deepEqual(initialDeliveryMethods(overview,null),{WORKOUT:'dynamic',NUTRITION:'file',SUPPLEMENT:'file'})
+  assert.equal(overviewMatchesDelivery(overview,22,3),true)
+  assert.equal(overviewMatchesDelivery(overview,22,2),false)
+  assert.equal(overviewMatchesDelivery(overview,23,3),false)
+  assert.equal(overviewMatchesDelivery(undefined,22,3),false)
+  const base={...overview,subscription_status:'ACTIVE',assessment:{available:true,revision:1},draft:{draft_version:2,has_unpublished_changes:true}}
+  assert.equal(sameProgramOverview(base,{...base,allowed_kinds:[...base.allowed_kinds].reverse(),delivery:{...base.delivery,services:[...base.delivery.services].reverse()}}),true)
+  assert.equal(sameProgramOverview(base,{...base,draft:{...base.draft,draft_version:3}}),false)
+  assert.equal(sameProgramOverview(base,{...base,assessment:{available:true,revision:2}}),false)
+  assert.equal(sameProgramOverview(base,{...base,delivery:{...base.delivery,services:[{service:'WORKOUT',source:'FILE',program_revision:1},base.delivery.services[1]]}}),false)
 })
 
 test('Bruno 63 strict whole draft request contains allowed kinds, ordered positions and no snapshot metadata', () => {
@@ -448,4 +463,43 @@ test('loading skeletons announce their operation in either language while remain
     assert.ok(html.includes(dynamicProgramCopy[language].loadingCatalog))
     assert.ok(html.includes('aria-hidden="true"'))
   }
+})
+
+test('unuploaded file selection recovery is memory-only and scoped to the subscription', async () => {
+  const { DraftRecoveryStore } = await load('draft-recovery.ts')
+  const store=new DraftRecoveryStore(true)
+  const file=new File(['mock'], 'nutrition.pdf', {type:'application/pdf'})
+  store.keepFiles(22,{NUTRITION:file})
+  assert.equal(store.getFiles(22).NUTRITION,file)
+  assert.equal(store.getFiles(23),undefined)
+  store.discard(22)
+  assert.equal(store.getFiles(22).NUTRITION,file)
+  store.discardDelivery(22)
+  assert.equal(store.getFiles(22),undefined)
+  store.keepFiles(22,{NUTRITION:file});store.keepFiles(22,{NUTRITION:null})
+  assert.equal(store.getFiles(22),undefined)
+  store.keepFiles(22,{NUTRITION:file});store.clear()
+  assert.equal(store.getFiles(22),undefined)
+  const disabled=new DraftRecoveryStore(false)
+  disabled.keepFiles(22,{NUTRITION:file})
+  assert.equal(disabled.getFiles(22),undefined)
+})
+
+test('a delivery remount waits for an in-flight mutation in the same workspace', async () => {
+  const { DraftRecoveryStore } = await load('draft-recovery.ts')
+  const store=new DraftRecoveryStore(true)
+  assert.equal(store.begin(22),true)
+  assert.equal(store.begin(22),false)
+  assert.equal(store.begin(23),true)
+  let settled=false
+  const waited=store.whenIdle(22).then(()=>{settled=true})
+  await Promise.resolve()
+  assert.equal(settled,false)
+  store.end(23)
+  assert.equal(settled,false)
+  store.end(22)
+  await waited
+  assert.equal(settled,true)
+  assert.equal(store.begin(22),true)
+  store.end(22)
 })

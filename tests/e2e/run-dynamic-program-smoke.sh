@@ -17,6 +17,7 @@ export VIGO_SMOKE_LEGACY="$legacy"
 python - <<'PY'
 import socket
 with socket.socket() as sock:
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("127.0.0.1", 5187))
 PY
 log="$(mktemp)"
