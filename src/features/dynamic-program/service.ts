@@ -22,6 +22,7 @@ export const dynamicProgramService = {
         !serviceDeliveries(data.delivery.services, data.delivery.program_revision, false) ||
         (data.delivery.program_revision > 0 ? !sourceCheck(data.delivery.source) : data.delivery.source != null) ||
         !data.draft || !integer(data.draft.draft_version) || typeof data.draft.has_unpublished_changes !== 'boolean' ||
+        (data.draft.unpublished_kinds !== undefined && (!distinctKinds(data.draft.unpublished_kinds) || data.draft.unpublished_kinds.some(kind => !data.allowed_kinds.includes(kind)) || data.draft.has_unpublished_changes !== (data.draft.unpublished_kinds.length > 0))) ||
         !data.assessment || typeof data.assessment.available !== 'boolean' || (data.assessment.available ? !integer(data.assessment.revision, 1) : data.assessment.revision != null)) invalid()
     return data
   },
@@ -39,7 +40,7 @@ export const dynamicProgramService = {
     return { ...subscription(result.data, id), assessment_revision: result.data.assessment_revision ?? null }
   },
   async publish(token: string, id: number, expected_revision: number, draft_version: number, expected: { kinds: ProgramKind[]; assessment_revision: number | null }) {
-    const result = await apiRequest<PublishResult>(coachPath(id) + '/publish', { ...auth(token), method: 'POST', body: { expected_revision, draft_version } })
+    const result = await apiRequest<PublishResult>(coachPath(id) + '/publish', { ...auth(token), method: 'POST', body: { expected_revision, draft_version, kinds: expected.kinds } })
     if (!result?.success || result.data?.source !== 'DYNAMIC' || result.data.program_revision !== expected_revision + 1 || !distinctKinds(result.data.kinds) || !result.data.kinds.length ||
         !sameProgramKinds(result.data.kinds, expected.kinds) || (result.data.assessment_revision ?? null) !== expected.assessment_revision) invalid()
     return subscription(result.data, id)

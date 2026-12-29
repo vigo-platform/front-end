@@ -1,13 +1,13 @@
 # Dynamic program delivery
 
-Contract source: `vigo-platform/user` main commit `59293824d99909c9252c23208757c507e2ed7b15`, `api-collection/service/Dynamic Program/61–77*.bru`. The DTO and document codec supply the exact response fields and enum/length constraints not enumerated in Bruno. No proposal-only endpoints are used.
+Contract source: `vigo-platform/user` main commit `aa673f7d8888b99844de5489be3dce7536a2f374`, `api-collection/service/Dynamic Program/61–77*.bru`. The DTO and document codec supply the exact response fields and enum/length constraints not enumerated in Bruno. No proposal-only endpoints are used.
 
 ## Enable and navigate
 
-- Backend must deploy its dynamic program migration/controller and enable `app.dynamic-program.enabled` (the `user` service reads `DYNAMIC_PROGRAM_ENABLED=true`). At the checked backend commit, `user/compose.yml` does not forward that environment variable into the service container, so setting it in a Compose `.env` file alone does not enable it. The backend/deployment owner must explicitly pass the variable into the test service environment or configure the equivalent Spring property. This frontend branch does not modify backend deployment.
-- Frontend defaults to enabled in development and production, including Docker and GitHub Actions builds. Set `VITE_DYNAMIC_PROGRAM_ENABLED=false` before running Vite or building an image if the backend feature is unavailable. Compose supports the flag and the publishing workflow accepts an optional repository Actions variable. Keep the frontend and backend flags coordinated.
+- Backend must deploy its dynamic program migration/controller and enable `app.dynamic-program.enabled` (the `user` service reads `DYNAMIC_PROGRAM_ENABLED=true`). The current User Compose configuration forwards the backend variable, defaulting to false. The backend/deployment owner must explicitly pass the variable into the test service environment or configure the equivalent Spring property. This frontend branch does not modify backend deployment.
+- The frontend is always enabled for real authenticated subscriptions. Deploy the corresponding backend and Gateway contracts first; frontend errors are visible rather than hiding the feature.
 - Coach: existing Program delivery queue → subscription → each service has an independent Build program / Upload files selector. Current delivery and populated structured draft sections initialize the corresponding method; switching methods retains local edits and selected files. Preview/demo remains on the existing file workflow; no authenticated writes in preview.
-- Bruno 67 has no per-kind publish selector: it publishes every nonempty section in the saved subscription-wide draft. The UI therefore blocks structured publication while a service selected for FILE still has publishable structured content, and offers an explicit local removal action (confirmed, then saved) instead of silently clearing or publishing that service. File-selected draft sections, including partial ones, remain visible for review/removal; method switching does not discard them. File assignment remains independently per service. The UI method choice is local; after reload the current published source takes precedence, with a saved structured section used as the default only for an undelivered service. Unuploaded files recovered within the same workspace remain in file mode. The backend does not persist a separate method-selection field. A file publication changes the shared revision while the structured editor stays mounted; writes are blocked until the coach explicitly refreshes delivery in both panels, which verifies the same draft version/entitlements and retains local edits. File mutations and structured mutations/reloads share a lock. A failed overview or draft read keeps prior selections and the last verified overview, but blocks structured writes until fresh, consistent data is obtained; the legacy file flow remains available when its own detail/catalog reads succeed, with a confirmation before publishing if delivery types cannot be verified.
+- Bruno 67 now accepts explicit selected kinds. The UI publishes only nonempty changed sections selected for Build (including restoration of a FILE delivery) and retains file-selected sections for later editing or removal. Overview 61 supplies per-kind unpublished state; unchanged structured sections are not republished. File-selected draft sections, including partial ones, remain visible for review/removal; method switching does not discard them. File assignment remains independently per service. The UI method choice is local; after reload the current published source takes precedence, with a saved structured section used as the default only for an undelivered service. Unuploaded files recovered within the same workspace remain in file mode. The backend does not persist a separate method-selection field. A file publication changes the shared revision while the structured editor stays mounted; writes are blocked until the coach explicitly refreshes delivery in both panels, which verifies the same draft version/entitlements and retains local edits. File mutations and structured mutations/reloads share a lock. A failed overview or draft read keeps prior selections and the last verified overview, displays its request-specific status and error code, and blocks structured writes until fresh, consistent data is obtained; the legacy file flow remains available when its own detail/catalog reads succeed, with a confirmation before publishing if delivery types cannot be verified.
 - Athlete: existing overview, files, and subscription details. A structured card links to subscription detail where it expands its immutable program. File cards use the existing private link flow. No additional navigation silo is required.
 
 ## Bruno mappings
@@ -16,7 +16,7 @@ Contract source: `vigo-platform/user` main commit `59293824d99909c9252c23208757c
 |---|---|
 | 61–63 | Overview, entitlements, draft read, whole-content PUT, optimistic draft version, optional submitted assessment revision, server validation and saved summary |
 | 64–66 | Exercise, food, supplement catalog with query, categories, exercise equipment, zero-based pagination and custom draft-only item |
-| 67 | Read-only saved-draft review, explicit publish, shared expected revision, confirmation of affected services, no Storage call |
+| 67 | Read-only saved-draft review, explicit selected kinds, shared expected revision, confirmation of affected services, no Storage call |
 | 68–69 | Combined immutable revision history; file revisions use existing coach file preview endpoint |
 | 70–71 | Athlete per-service `deliveries` dispatch (not top-level `source`), frozen section viewer, FILE signed links; refresh if a download loses the file source |
 | 72–74 | Strict payload whitelist; path-addressed issues; reload after stale draft/publish/assessment conflicts, no auto-overwrite |
@@ -30,7 +30,7 @@ The old local-only workout prototype routes were not modified; this subscription
 2. Run Bruno 72–77 against staging to confirm validation, stale conflict, and authorization. Attempt a concurrent publish/file assignment from another session before publishing; the frontend should require reload.
 3. Publish one structured service and a different file service in either order. The athlete must see both, with only the file showing a signed download. Confirm complete status only after all required services.
 4. Verify assessment link/revision, canceled/expired read-only behavior, Persian/English, light/dark, and mobile.
-5. The frontend flag is not an authorization boundary; the service enforces permissions. Do not set production flag until the backend endpoints are enabled.
+5. The service enforces permissions. Verify the backend endpoints before releasing the frontend.
 
 Local unit tests use API mocks and snapshot rendering, not real athlete data or live writes. A Chromium mock smoke test also exercised the three editors, save/publish, history, conflict/reload and mixed delivery in English and Persian mobile layouts.
 
@@ -46,7 +46,7 @@ To repeat locally, install the optional Python Playwright dependency and Chromiu
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-VITE_DYNAMIC_PROGRAM_ENABLED=true VITE_API_BASE_URL=http://127.0.0.1:5187 \
+VITE_API_BASE_URL=http://127.0.0.1:5187 \
   npm run dev -- --host 127.0.0.1 --port 5187 --strictPort
 # In another terminal:
 python tests/e2e/dynamic-program-smoke.py
@@ -62,13 +62,7 @@ Optional: `VIGO_SMOKE_CHROMIUM` specifies an installed Chromium executable; `VIG
 - A submitted assessment changing while a coach edits can be checked without discarding edits, provided the server draft version and allowed kinds have not changed. The coach must explicitly update or remove a known outdated assessment link before saving or publishing; no automatic save or relink occurs. An assessment link remains optional.
 - Explicit navigation and reload retain their confirmation guards. In addition, Back/Forward inside the authenticated coach workspace can recover unsaved edits after remount. The workspace holds these edits only in memory, scoped to the current access-token session and subscription; recovery requires matching server draft version and allowed kinds, and explicit coach action. For an incompatible newer draft, local edits can be reviewed where the kind is still entitled but cannot replace the server version. Confirmed discard clears the recovery, as do successful saves and sign-out. Unuploaded local file selections also mark the delivery dirty and are recovered on Back/Forward inside the same workspace; successful upload clears that selection, and explicit confirmed departure or sign-out discards it. If Back/Forward unmounts the component during a write, a remount in the same workspace waits for that request to settle before reading server state or enabling new writes. This is not persistent autosave: a full reload, workspace unmount, or login/token change clears recovery. The existing app uses BrowserRouter, so no global history interception or router migration was introduced.
 
-To exercise the legacy file path, restart the same local mock server with `VITE_DYNAMIC_PROGRAM_ENABLED=false`, then run:
-
-```sh
-VIGO_SMOKE_LEGACY=1 python tests/e2e/dynamic-program-smoke.py
-```
-
-This checks file publication and athlete private-file controls without making a structured-program request. The enabled smoke checks local validation, catalog replacement, reorder, assessment conflict, save and publish conflicts, confirmation cancellation, recovery on browser history and refusal of stale recovery, plus English/Persian and widths from 320 to 1360 CSS pixels. Both modes use mock API responses only. Mixed delivery also exercises real browser multipart upload, file-first and structured-first publication, the service-specific signed-link request, and read-after-write failure; the mock keeps per-service delivery versions instead of marking all services published at once.
+The smoke tests exercise both upload and structured delivery together, including file-first and structured-first publication, service-specific signed-link requests and read-after-write failures. The mock preserves per-service versions.
 
 ## Final frontend review
 
@@ -80,18 +74,12 @@ This checks file publication and athlete private-file controls without making a 
 
 ## Repeatable checks before review
 
-The pull-request workflow runs the Chromium smoke fixture and production builds
-with both `VITE_DYNAMIC_PROGRAM_ENABLED=true` and `false`. The normal lint,
-build and Node tests are retained. The wrapper starts a fresh local Vite
-process, makes the proxy target an unused loopback address, refuses an already
-occupied port and shuts Vite down after the test. No test account or real API
-is needed for CI.
+The pull-request workflow runs the Chromium smoke fixture, lint, production build and Node tests. The wrapper starts a fresh local Vite process, makes the proxy target an unused loopback address, refuses an already occupied port and shuts Vite down after the test. No test account or real API is needed for CI.
 
-Run either mode locally (after installing the Playwright dependency and browser):
+Run locally after installing Playwright and Chromium:
 
 ```sh
-bash tests/e2e/run-dynamic-program-smoke.sh true
-bash tests/e2e/run-dynamic-program-smoke.sh false
+bash tests/e2e/run-dynamic-program-smoke.sh
 ```
 
 ### Read-only integration against a dedicated test API

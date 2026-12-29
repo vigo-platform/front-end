@@ -23,6 +23,7 @@ export function sameProgramOverview(a: ProgramOverview, b: ProgramOverview) {
     a.delivery.status === b.delivery.status && a.delivery.services.length === b.delivery.services.length &&
     a.delivery.services.every(row=>b.delivery.services.some(other=>other.service===row.service && other.source===row.source && other.program_revision===row.program_revision)) &&
     a.draft.draft_version === b.draft.draft_version && a.draft.has_unpublished_changes === b.draft.has_unpublished_changes &&
+    (a.draft.unpublished_kinds === undefined || b.draft.unpublished_kinds === undefined ? a.draft.unpublished_kinds === b.draft.unpublished_kinds : sameProgramKinds(a.draft.unpublished_kinds,b.draft.unpublished_kinds)) &&
     a.subscription_status === b.subscription_status && sameProgramKinds(a.allowed_kinds,b.allowed_kinds) &&
     a.assessment.available === b.assessment.available && a.assessment.revision === b.assessment.revision
 }
@@ -94,13 +95,17 @@ export function savePayload(content: DraftDocument, allowed: ProgramKind[], vers
 export function publishableKinds(content: DraftDocument, allowed: ProgramKind[]) {
   return allowed.filter(kind => kind === 'WORKOUT' ? content.workout?.days.some(d => !d.is_rest_day && d.exercises.length) : kind === 'NUTRITION' ? content.nutrition?.days.some(d => d.meals.some(m => m.items.length)) : content.supplement?.items.length)
 }
-/** The top-level source describes only the latest revision, not every service. */
-export function canPublishDraft(overview: ProgramOverview, publishable: ProgramKind[]) {
-  return overview.draft.draft_version > 0 && publishable.length > 0 &&
-    (overview.draft.has_unpublished_changes || publishable.some(kind =>
-      overview.delivery.services.find(d => d.service === kind)?.source !== 'DYNAMIC'))
+/** Publish only changed selected kinds (or restore a selected FILE delivery).
+ * Older overviews omit the per-kind flags; preserve their coarse eligibility. */
+export function publicationKinds(overview: ProgramOverview, selected: ProgramKind[]) {
+  if (overview.draft.draft_version <= 0) return []
+  return selected.filter(kind => (overview.draft.unpublished_kinds?.includes(kind) ?? overview.draft.has_unpublished_changes) ||
+    overview.delivery.services.find(d => d.service === kind)?.source !== 'DYNAMIC')
 }
-/** Bruno 67 publishes every nonempty saved section; it has no kinds selector. */
+export function canPublishDraft(overview: ProgramOverview, publishable: ProgramKind[]) {
+  return publicationKinds(overview, publishable).length > 0
+}
+/** Bruno 67 accepts selected kinds; file-selected saved content is retained but excluded. */
 export function structuredPublishScope(content:DraftDocument,allowed:ProgramKind[],methods:Partial<Record<ProgramKind,DeliveryMethod>>) {
   const publishable=publishableKinds(content,allowed)
   const fileDraftKinds=allowed.filter(kind=>methods[kind]==='file' && content[sectionKey[kind]]!=null)

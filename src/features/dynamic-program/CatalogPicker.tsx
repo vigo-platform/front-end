@@ -9,7 +9,8 @@ import { usePaginatedQuery } from '../../shared/pagination/usePaginatedQuery'
 import { isPersianLanguage } from '../../shared/utils/language'
 import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
 import { dynamicProgramService } from './service'
-import { dynamicError } from './errors'
+import { deliveryIssue, dynamicError } from './errors'
+import DeliveryIssues from './DeliveryIssues'
 import { catalogName, programNumber } from './model'
 import { focusEditorPath } from './editor-focus'
 import type { CatalogItem, CatalogKind } from './types'
@@ -53,6 +54,7 @@ function CatalogSearch({ token, kind, disabled, pick, close }: { token: string; 
         </article>)}
       </div> : !error && <p role="status">{label('noResults')}</p>}
     </PaginatedContent>
+    {!!result.error && <DeliveryIssues issues={[deliveryIssue('catalog',result.error)]} includeSummary={false}/>}
     <Pagination page={result.page} totalPages={result.totalPages} range={result.range} pendingPage={result.pendingPage} onPageChange={result.goTo} error={error} onRetry={result.retry} disabled={disabled || waiting}/>
     <Button variant="secondary" disabled={disabled} onClick={() => pick(null)}>{label('custom')}</Button>
   </div>

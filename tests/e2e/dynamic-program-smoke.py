@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright, expect
-import os,re,copy,sys
+import os,re,copy
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 BASE = os.environ.get('VIGO_SMOKE_BASE_URL', 'http://127.0.0.1:5187').rstrip('/')
@@ -86,13 +86,16 @@ def mock(route):
             ok({**draft(),'summary':{kind:summary[kind] if state['content'][kind] else None for kind in summary}})
     elif path==base+'/program/publish':
         if state.get('publish_conflict'):fail('PROGRAM_REVISION_CONFLICT',409,{'program_revision':state['revision']+1});return
-        assert req.post_data_json=={'expected_revision':state['revision'],'draft_version':state['version']}
+        assert req.post_data_json['expected_revision']==state['revision'] and req.post_data_json['draft_version']==state['version']
+        assert set(req.post_data_json)=={'expected_revision','draft_version','kinds'}
         content=state['content']
         kinds=[kind for kind,present in [
             ('WORKOUT', any(not d['is_rest_day'] and d['exercises'] for d in (content['workout'] or {}).get('days',[]))),
             ('NUTRITION', any(m['items'] for d in (content['nutrition'] or {}).get('days',[]) for m in d['meals'])),
             ('SUPPLEMENT', bool((content['supplement'] or {}).get('items',[])))] if present]
-        assert kinds
+        selected=req.post_data_json['kinds']
+        assert selected and len(selected)==len(set(selected)) and set(selected)<=set(kinds)
+        kinds=selected
         state['revision']+=1;state['published']=True;state['unpublished']=False;state['latest_source']='DYNAMIC'
         for kind in kinds:
             state['deliveries'][kind]={'service':kind,'source':'DYNAMIC','program_revision':state['revision'],'published_at':timestamp}
@@ -150,22 +153,6 @@ with sync_playwright() as p:
         elif path.hostname in ('localhost','127.0.0.1','::1'):route.continue_()
         else:route.abort()
     page.route('**/*',route_all)
-    if os.environ.get('VIGO_SMOKE_LEGACY')=='1':
-        state['catalog']=[{'file_id':'nutrition-draft','service':'NUTRITION','file_status':'DRAFT','original_filename':'nutrition.pdf','size_bytes':1024,'uploaded_at':timestamp,'program_revision':None}]
-        page.goto(HARNESS)
-        expect(page.get_by_role('button',name='Publish revision 1',exact=True)).to_be_enabled()
-        expect(page.get_by_role('button',name='Build program',exact=True)).to_have_count(0)
-        page.get_by_role('button',name='Publish revision 1',exact=True).click()
-        page.get_by_text('Program published.',exact=True).wait_for()
-        assert not any(m=='GET' and path.endswith('/program') for m,path,_ in calls)
-        page.goto(HARNESS+'?athlete')
-        expect(page.get_by_role('button',name='Get file',exact=True)).to_have_count(1)
-        expect(page.get_by_role('button',name='View program',exact=True)).to_have_count(0)
-        assert not any(m=='GET' and path.endswith('/program') for m,path,_ in calls)
-        assert not errors, errors
-        print('PASS: flag disabled: coach file publication and athlete private file actions use legacy routes only.')
-        browser.close();sys.exit(0)
-
     page.goto(HARNESS+'?away')
     page.get_by_role('button',name='Open mock program').click()
     def choose_method(service,method):
@@ -345,10 +332,10 @@ with sync_playwright() as p:
     expect(page.get_by_text('The delivery revision changed after a file publication.',exact=False)).to_be_visible()
     page.get_by_role('button',name='Refresh delivery without discarding edits',exact=True).click()
     expect(page.get_by_text('Delivery refreshed. Your local edits are unchanged.',exact=True)).to_be_visible()
-    expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
+    expect(page.get_by_text('Nutrition still has content in the structured draft',exact=False)).to_be_visible()
     state['dismiss_confirmation']=True
     page.get_by_role('button',name='Remove Nutrition from structured draft',exact=True).click()
-    expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
+    expect(page.get_by_text('Nutrition still has content in the structured draft',exact=False)).to_be_visible()
     state['dismiss_confirmation']=False
     choose_method('Nutrition plan','Build program')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_enabled()
@@ -429,7 +416,16 @@ with sync_playwright() as p:
     page.goto(HARNESS)
     expect(page.get_by_text('Structured delivery could not be loaded.',exact=False)).to_be_visible()
     expect(page.get_by_text('Athlete’s personal program',exact=True)).to_be_visible()
+    alert=page.get_by_role('alert').filter(has_text='Structured delivery could not be loaded.')
+    expect(alert.get_by_text('Program overview',exact=True)).to_be_visible()
+    expect(alert.get_by_text('INTERNAL_ERROR',exact=True)).to_be_visible()
+    for service in ['Training program','Nutrition plan','Supplement plan']:
+        group=page.get_by_role('group',name=service+' · Delivery method')
+        expect(group.get_by_role('button',name='Build program',exact=True)).to_be_disabled()
+        expect(group.get_by_role('button',name='Upload files',exact=True)).to_be_enabled()
     state['overview_failure']=False
+    alert.get_by_role('button',name='Try again').click()
+    expect(page.get_by_role('group',name='Training program · Delivery method').get_by_role('button',name='Build program',exact=True)).to_be_enabled()
     # The save is committed by the mock server but the response is malformed:
     # distinguish uncertainty from rejection, preserve the edit and block retries.
     state['uncertain_save_response']=True
@@ -517,6 +513,8 @@ with sync_playwright() as p:
     page.goto(HARNESS)
     unavailable=page.get_by_role('alert').filter(has_text='Structured delivery could not be loaded.')
     expect(unavailable).to_be_visible()
+    expect(unavailable.get_by_text('Program draft',exact=True)).to_be_visible()
+    expect(unavailable.get_by_text('INTERNAL_ERROR',exact=True)).to_be_visible()
     state['draft_failure']=False
     unavailable.get_by_role('button',name='Try again').click()
     expect(page.get_by_role('button',name='Workout',exact=True)).to_be_visible()

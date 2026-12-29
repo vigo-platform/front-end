@@ -54,17 +54,9 @@ The GitHub Actions workflow follows the Auth service release triggers:
 
 The workflow uses the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
 
-## Build-time feature flags
+## Core dashboard features
 
-Both `VITE_COACH_FINANCE_ENABLED` and `VITE_DYNAMIC_PROGRAM_ENABLED` default to `true` in production Docker builds. No GitHub Actions variables are required to enable them. The backend contracts must be deployed and verified; if a backend feature is unavailable, explicitly set the corresponding repository Actions variable (Settings → Secrets and variables → Actions → Variables) to `false` before triggering Docker Build & Push. The workflow summary lists the values supplied to the image build.
-
-For a local Docker build, both features are also enabled by default. Override either flag in the frontend repository's `.env` or in the shell if needed; for example, to disable both:
-
-```bash
-VITE_COACH_FINANCE_ENABLED=false VITE_DYNAMIC_PROGRAM_ENABLED=false docker compose -f compose.yml up -d --build
-```
-
-Both flags are compiled into the browser and SSR bundles by Vite. Setting them in `env_file` on a server that only pulls a prebuilt image, or restarting its container, does not enable them. Publish a new image and deploy that exact tag instead.
+Coach finance and dynamic program delivery are built into the authenticated frontend. They do not require build-time toggles. Deploy the corresponding backend contracts before releasing a new frontend image; API failures are shown in the dashboard. Preview remains isolated from authenticated APIs.
 
 ## SSR and SEO
 

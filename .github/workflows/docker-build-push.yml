@@ -20,8 +20,6 @@ permissions:
 env:
   REGISTRY_IMAGE: logtaha/vigo-front-end
   REGISTRY_NAME: Docker Hub
-  VITE_COACH_FINANCE_ENABLED: ${{ vars.VITE_COACH_FINANCE_ENABLED || 'true' }}
-  VITE_DYNAMIC_PROGRAM_ENABLED: ${{ vars.VITE_DYNAMIC_PROGRAM_ENABLED || 'true' }}
 
 jobs:
   build-and-push:
@@ -88,17 +86,6 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Validate frontend feature flags
-        shell: bash
-        run: |
-          set -euo pipefail
-          for flag in VITE_COACH_FINANCE_ENABLED VITE_DYNAMIC_PROGRAM_ENABLED; do
-            case "${!flag}" in
-              true|false) ;;
-              *) echo "::error::$flag must be true or false"; exit 1 ;;
-            esac
-          done
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -115,9 +102,6 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          build-args: |
-            VITE_COACH_FINANCE_ENABLED=${{ env.VITE_COACH_FINANCE_ENABLED }}
-            VITE_DYNAMIC_PROGRAM_ENABLED=${{ env.VITE_DYNAMIC_PROGRAM_ENABLED }}
           tags: ${{ steps.resolve_tag.outputs.docker_tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -185,10 +169,4 @@ jobs:
             echo "| Build and push | $STATUS |"
             echo "| Digest | \`$DIGEST\` |"
             echo
-            echo "## Frontend build-time feature flags"
-            echo
-            echo "| Feature flag | Value |"
-            echo "|---|---|"
-            echo "| VITE_COACH_FINANCE_ENABLED | \`$VITE_COACH_FINANCE_ENABLED\` |"
-            echo "| VITE_DYNAMIC_PROGRAM_ENABLED | \`$VITE_DYNAMIC_PROGRAM_ENABLED\` |"
           } >> "$GITHUB_STEP_SUMMARY"

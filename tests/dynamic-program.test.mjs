@@ -9,9 +9,9 @@ import { I18nextProvider } from 'react-i18next'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' })
 after(() => server.close())
 const load = name => server.ssrLoadModule('/src/features/dynamic-program/' + name)
-const { savePayload, emptyDraft, publishableKinds, canPublishDraft, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber, deliveryMethodFor, structuredPublishScope, initialDeliveryMethods, overviewMatchesDelivery, sameProgramOverview } = await load('model.ts')
+const { savePayload, emptyDraft, publishableKinds, canPublishDraft, publicationKinds, structuredReplacements, moveDay, currentDelivery, validationIssues, nextDay, draftMatchesOverview, programNumber, deliveryMethodFor, structuredPublishScope, initialDeliveryMethods, overviewMatchesDelivery, sameProgramOverview } = await load('model.ts')
 const { dynamicProgramService: api } = await load('service.ts')
-const { needsReload, dynamicError, writeOutcomeUncertain } = await load('errors.ts')
+const { needsReload, dynamicError, writeOutcomeUncertain, deliveryIssue } = await load('errors.ts')
 const { dynamicProgramCopy } = await load('copy.ts')
 const { SnapshotView } = await load('SnapshotView.tsx')
 const { ApiError } = await server.ssrLoadModule('/src/shared/api/client.ts')
@@ -55,7 +55,7 @@ test('unchanged structured draft is not republishable solely because a different
   assert.deepEqual(structuredReplacements(overview, ['NUTRITION']), [])
 })
 
-test('delivery method is independent per service and Bruno 67 blocks file-selected nonempty draft sections', () => {
+test('delivery method is independent per service and file-selected nonempty draft sections are identified separately', () => {
   const overview = { delivery: { services: [{ service:'WORKOUT', source:'DYNAMIC' },{ service:'NUTRITION', source:'FILE' }] } }
   assert.equal(deliveryMethodFor(overview,'WORKOUT'),'dynamic')
   assert.equal(deliveryMethodFor(overview,'NUTRITION'),'file')
@@ -182,7 +182,7 @@ test('Bruno clients use exact routes, method, bearer, version and no-store', asy
     assert.match(calls[5].url, /program-catalog\/supplements\?page=0&size=20/)
     assert.ok(calls[6].url.endsWith(path + '/publish'))
     assert.equal(calls[6].options.method, 'POST')
-    assert.deepEqual(JSON.parse(calls[6].options.body), { expected_revision: 4, draft_version: 1 })
+    assert.deepEqual(JSON.parse(calls[6].options.body), { expected_revision: 4, draft_version: 1, kinds: ['WORKOUT'] })
     assert.ok(calls[7].url.endsWith(path + '/revisions'))
     assert.ok(calls[8].url.endsWith(path + '/revisions/6'))
     assert.ok(calls[9].url.endsWith('/api/v1/users/me/subscriptions/22/program'))
@@ -502,4 +502,87 @@ test('a delivery remount waits for an in-flight mutation in the same workspace',
   assert.equal(settled,true)
   assert.equal(store.begin(22),true)
   store.end(22)
+})
+
+test('partial publication uses per-kind unpublished state and does not republish other structured services', () => {
+  const overview = {
+    draft: { draft_version: 2, has_unpublished_changes: true, unpublished_kinds: ['NUTRITION'] },
+    delivery: { services: [{ service: 'WORKOUT', source: 'DYNAMIC' }, { service: 'SUPPLEMENT', source: 'FILE' }] },
+  }
+  assert.deepEqual(publicationKinds(overview, ['WORKOUT','NUTRITION']), ['NUTRITION'])
+  assert.deepEqual(publicationKinds(overview, ['WORKOUT','SUPPLEMENT']), ['SUPPLEMENT'])
+  assert.equal(canPublishDraft(overview, ['WORKOUT']), false)
+})
+
+test('delivery reads expose failures independently and permit file fallback only with fresh file data', async () => {
+  const { readDelivery } = await load('delivery-read.ts')
+  const original = globalThis.fetch
+  const allowed = ['WORKOUT','NUTRITION','SUPPLEMENT']
+  const overview = {
+    subscription_id:22, allowed_kinds:allowed, subscription_status:'ACTIVE',
+    assessment:{available:false}, delivery:{program_revision:0,source:null,services:[]},
+    draft:{draft_version:0,has_unpublished_changes:false,unpublished_kinds:[]},
+  }
+  const draft = {subscription_id:22, allowed_kinds:allowed, draft_version:0, assessment_revision:null, content:null}
+  const detail = {subscription_id:22, program_revision:0, required_services:allowed}
+  const catalog = {content:[],totalPages:0}
+  const base='/api/v1/coaches/me/subscriptions/22'
+  const failures = new Map()
+  const responses = new Map([[base,detail],[base+'/program-files',catalog],[base+'/program',overview],[base+'/program/draft',draft]])
+  globalThis.fetch = async url => {
+    const path = String(url).split('?')[0].replace(/^https?:\/\/[^/]+/,'')
+    const failure=failures.get(path)
+    if (failure === 'network') throw new TypeError('network')
+    if (failure) return new Response(JSON.stringify({success:false,code:'NOT_FOUND',message:'Resource not found',data:{private:'never display'}}),{status:failure})
+    return response(responses.get(path))
+  }
+  try {
+    assert.equal((await readDelivery('token',22)).ready,true)
+    for (const status of [401,403,404,429,500,'network']) {
+      failures.set(base+'/program',status)
+      const result=await readDelivery('token',22)
+      assert.equal(result.ready,false)
+      assert.deepEqual(result.detail,detail)
+      assert.deepEqual(result.catalog,[])
+      assert.equal(result.overview,undefined)
+      assert.equal(result.issues[0].source,'overview')
+      assert.equal(result.issues[0].status,status==='network'?undefined:status)
+      assert.equal(result.issues[0].code,status==='network'?'NETWORK_ERROR':'NOT_FOUND')
+    }
+    failures.delete(base+'/program')
+    failures.set(base+'/program/draft',500)
+    let result=await readDelivery('token',22)
+    assert.equal(result.ready,false)
+    assert.deepEqual(result.overview,overview)
+    assert.equal(result.issues[0].source,'draft')
+    failures.delete(base+'/program/draft')
+    responses.set(base+'/program/draft',{...draft,draft_version:1,content:document})
+    result=await readDelivery('token',22)
+    assert.equal(result.issues[0].code,'PROGRAM_DRAFT_MISMATCH')
+    responses.set(base+'/program/draft',draft)
+    responses.set(base+'/program',{...overview,allowed_kinds:['UNKNOWN']})
+    result=await readDelivery('token',22)
+    assert.equal(result.issues[0].code,'INVALID_PROGRAM_RESPONSE')
+    responses.set(base+'/program',{...overview,delivery:{...overview.delivery,program_revision:1,source:'FILE'}})
+    result=await readDelivery('token',22)
+    assert.equal(result.issues[0].code,'PROGRAM_OVERVIEW_MISMATCH')
+    responses.set(base+'/program',overview)
+    failures.set(base+'/program-files',403)
+    result=await readDelivery('token',22)
+    assert.equal(result.ready,false)
+    assert.equal(result.issues[0].source,'files')
+    failures.clear()
+    assert.equal((await readDelivery('token',22)).ready,true)
+  } finally {globalThis.fetch=original}
+})
+test('delivery diagnostics expose documented public messages but never arbitrary diagnostics or payloads', () => {
+  const safe=deliveryIssue('overview',new ApiError('Resource not found','NOT_FOUND',404,{secret:'hidden'}))
+  assert.equal(safe.message,'Resource not found')
+  assert.equal(safe.status,404)
+  assert.equal(safe.code,'NOT_FOUND')
+  assert.doesNotMatch(JSON.stringify(safe),/secret|hidden/)
+  const unsafe=deliveryIssue('draft',new ApiError('Database connection password=secret','INTERNAL_ERROR',500,null))
+  assert.equal(unsafe.message,undefined)
+  assert.equal(unsafe.code,'INTERNAL_ERROR')
+  assert.equal(deliveryIssue('overview',new ApiError(null,'INVALID_PROGRAM_RESPONSE',502,null)).status,undefined)
 })

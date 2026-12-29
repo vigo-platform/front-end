@@ -9,7 +9,8 @@ import ProgramLoading from './ProgramLoading'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { formatDateValue } from '../../shared/utils/date'
 import { dynamicProgramService } from './service'
-import { dynamicError } from './errors'
+import { deliveryIssue, type DeliveryIssue } from './errors'
+import DeliveryIssues from './DeliveryIssues'
 import { SnapshotView } from './SnapshotView'
 import type { RevisionDetail, RevisionList } from './types'
 
@@ -18,16 +19,16 @@ function RevisionContent({ token, subscriptionId, revision, canDownload }: { tok
   const fileLabelId = useId()
   const [attempt, retry] = useState(0)
   const scope = JSON.stringify([token, subscriptionId, revision, attempt])
-  const [state, setState] = useState<{ scope: string; data?: RevisionDetail; error?: string }>()
+  const [state, setState] = useState<{ scope: string; data?: RevisionDetail; error?: DeliveryIssue }>()
   useEffect(() => {
     const controller = new AbortController()
     dynamicProgramService.revision(token, subscriptionId, revision, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ scope, data })
-    }).catch(error => { if (!controller.signal.aborted) setState({ scope, error: dynamicError(error, 'loadError') }) })
+    }).catch(error => { if (!controller.signal.aborted) setState({ scope, error: deliveryIssue('history',error) }) })
     return () => controller.abort()
   }, [token, subscriptionId, revision, scope])
   if (!state || state.scope !== scope) return <ProgramLoading label="loadingRevision"><Skeleton className="h-24 rounded-xl"/></ProgramLoading>
-  if (state.error) return <div className="vg-error vg-line" role="alert">{t(state.error)}<Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
+  if (state.error) return <div className="vg-error vg-line" role="alert"><DeliveryIssues issues={[state.error]}/><Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
   const data = state.data!
   return data.source === 'DYNAMIC' && data.content ? <SnapshotView snapshot={data.content}/> : <div className="vg-stack">{data.files.map((file, index) => <div className="vg-line" key={file.service + ':' + file.file_id}><b id={fileLabelId + '-' + index}>{t('dynamicProgram.' + file.service, { defaultValue: t('dynamicProgram.PROGRAM') })}</b>{canDownload && <PrivateFileAction descriptionId={fileLabelId + '-' + index} label={t('dynamicProgram.download')} request={()=>subscriptionFilesService.preview(token, subscriptionId, file.file_id)}/>}</div>)}</div>
 }
@@ -36,17 +37,17 @@ function HistoryContent({ token, subscriptionId, revision, canDownload }: { toke
   const fa = isPersianLanguage(i18n)
   const [attempt, retry] = useState(0)
   const scope = JSON.stringify([token, subscriptionId, revision, attempt])
-  const [state, setState] = useState<{ scope: string; data?: RevisionList; error?: string }>()
+  const [state, setState] = useState<{ scope: string; data?: RevisionList; error?: DeliveryIssue }>()
   const [selected, setSelected] = useState<number>()
   const id = useId()
   useEffect(() => {
     const controller = new AbortController()
     dynamicProgramService.revisions(token, subscriptionId, controller.signal).then(data => { if (!controller.signal.aborted) setState({ scope, data }) })
-      .catch(error => { if (!controller.signal.aborted) setState({ scope, error: dynamicError(error, 'loadError') }) })
+      .catch(error => { if (!controller.signal.aborted) setState({ scope, error: deliveryIssue('history',error) }) })
     return () => controller.abort()
   }, [token, subscriptionId, revision, scope])
   if (!state || state.scope !== scope) return <ProgramLoading label="loadingHistory"><Skeleton className="h-20 rounded-xl"/></ProgramLoading>
-  if (state.error) return <div className="vg-error vg-line" role="alert">{t(state.error)}<Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
+  if (state.error) return <div className="vg-error vg-line" role="alert"><DeliveryIssues issues={[state.error]}/><Button size="sm" variant="outline" onClick={() => retry(n => n + 1)}>{t('dynamicProgram.retry')}</Button></div>
   return <div className="vg-stack">{state.data?.items.length ? state.data.items.map(item => <article key={item.revision} className="vg-inset vg-stack">
     <div className="vg-line"><div><b id={id + '-revision-' + item.revision}>{t('dynamicProgram.revision', { number: item.revision.toLocaleString(fa ? 'fa-IR' : 'en-US') })} · {t('dynamicProgram.' + item.source)}</b><p>{formatDateValue(item.published_at, fa, { dateStyle: 'medium', timeStyle: 'short' })} · {item.kinds.map(kind => t('dynamicProgram.' + kind, { defaultValue: t('dynamicProgram.PROGRAM') })).join(fa ? '، ' : ', ')}</p></div>
       <Button variant="outline" size="sm" aria-expanded={selected === item.revision} aria-controls={id + item.revision} aria-describedby={id + '-revision-' + item.revision} onClick={() => setSelected(value => value === item.revision ? undefined : item.revision)}>{t('dynamicProgram.viewRevision')}</Button></div>
