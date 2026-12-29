@@ -263,7 +263,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
         </section>
       </div>
     </div>
-    {showDynamic && editorStarted && <div id={'structured-program-editor-'+id} hidden={!dynamicKinds.length&&!model?.overview?.draft.exists&&!dynamicDirty}><CoachDynamicProgram recovery={draftRecovery} token={token} subscriptionId={id} editable={live&&s.can_send_program} methods={Object.fromEntries(allowed.map(kind=>[kind,methodFor(kind)]))} selectedKinds={dynamicKinds} activeKind={activeKind} onSelectKind={setActiveKind} onRequestKind={openStructuredKind} onBusyChange={value=>{setDynamicBusy(value);onBusyChange(value)}} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/></div>}
+    {showDynamic && editorStarted && <div id={'structured-program-editor-'+id} hidden={!dynamicKinds.length&&!model?.overview?.draft.exists&&!dynamicDirty}><CoachDynamicProgram recovery={draftRecovery} token={token} subscriptionId={id} deliveryRevision={s.program_revision} editable={live&&s.can_send_program} methods={Object.fromEntries(allowed.map(kind=>[kind,methodFor(kind)]))} selectedKinds={dynamicKinds} activeKind={activeKind} onSelectKind={setActiveKind} onRequestKind={openStructuredKind} onBusyChange={value=>{setDynamicBusy(value);onBusyChange(value)}} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/></div>}
     {showDynamic && <RevisionHistory token={token} subscriptionId={id} revision={s.program_revision} canDownload={live}/>}
   </div>
 }

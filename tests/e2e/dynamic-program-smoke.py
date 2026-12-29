@@ -300,6 +300,9 @@ with sync_playwright() as p:
     assert state['file_replaced']
     choose_method('Training program','Build program')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
+    expect(page.get_by_text('The delivery revision changed after a file publication.',exact=False)).to_be_visible()
+    page.get_by_role('button',name='Refresh delivery without discarding edits',exact=True).click()
+    expect(page.get_by_text('Delivery refreshed. Your local edits are unchanged.',exact=True)).to_be_visible()
     expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
     state['dismiss_confirmation']=True
     page.get_by_role('button',name='Remove Nutrition from structured draft',exact=True).click()
