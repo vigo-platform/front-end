@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import copy
 import os
 import uuid
+from pathlib import Path
 
 BASE = os.environ.get('VIGO_SMOKE_BASE_URL', 'http://127.0.0.1:5187').rstrip('/')
 assert urlparse(BASE).hostname in ('localhost','127.0.0.1','::1')
@@ -17,7 +18,7 @@ athletes = [
     dict(id=81, userId=501, firstName='Mock', lastName='Linked', archived=False, source='COACH_ADDED', status='CONNECTED', email=None, phoneNumber=None, createdAt='2020-01-01T00:00:00Z',description=None),
     dict(id=82, userId=None, firstName='Mock', lastName='Offline', archived=False, source='COACH_ADDED', status='MANUAL', email=None, phoneNumber=None, createdAt='2020-01-01T00:00:00Z',description=None),
 ]
-state = dict(receipts=[], writes={}, create_attempt=0, reverse_attempt=0, online_error=True, malformed_group=True)
+state = dict(manual_forbidden=True, receipts=[], writes={}, create_attempt=0, reverse_attempt=0, online_error=True, malformed_group=True)
 calls, crashes = [], []
 def page_data(items, schema='items'):
     return {schema:items, 'page':0, 'size':20 if schema=='items' else 8,'totalElements':len(items),'totalPages':int(bool(items))}
@@ -73,6 +74,7 @@ def mock(route):
     end=datetime.fromisoformat(query['to'][0])
     assert start < end
     if path.startswith(MANUAL):
+        if state['manual_forbidden']: return fail('FORBIDDEN',403)
         rows=[r for r in state['receipts'] if 'coachAthleteId' not in query or int(query['coachAthleteId'][0])==r['coachAthleteId']]
         money=amounts(rows)
         if path==MANUAL:
@@ -118,8 +120,42 @@ with sync_playwright() as p:
     page.route('**/*',mock)
     page.on('pageerror',lambda e:crashes.append(str(e)))
     page.goto(HARNESS)
+    # The user's exact all-four-requests 403 scenario: once per diagnostic,
+    # four affected sections, one retry, and no fabricated zero totals.
+    group=page.get_by_role('alert')
+    expect(group.get_by_text('FORBIDDEN',exact=True)).to_have_count(1)
+    expect(group.get_by_text('403',exact=True)).to_have_count(1)
+    affected=group.get_by_role('list',name='Affected sections')
+    expect(affected.get_by_role('listitem')).to_have_count(4)
+    expect(group.get_by_role('button',name='Try again')).to_have_count(1)
+    expect(page.get_by_role('img',name='Trend chart')).to_have_count(0)
+    before_retry=sum(method=='GET' and path.startswith(MANUAL) for method,path,_,_ in calls)
+    assert before_retry==4
+    if os.environ.get('VIGO_SMOKE_SCREENSHOTS'):
+        path=Path(os.environ['VIGO_SMOKE_SCREENSHOTS']); path.mkdir(parents=True,exist_ok=True)
+        page.screenshot(path=str(path/'finance-forbidden-desktop.png'))
+    state['manual_forbidden']=False
+    group.get_by_role('button',name='Try again').click()
+    expect(page.get_by_role('alert')).to_have_count(0)
     expect(page.get_by_text('Net recorded receipts',exact=True).first).to_be_visible()
     expect(page.get_by_role('img',name='Trend chart')).to_be_visible()
+    assert sum(method=='GET' and path.startswith(MANUAL) for method,path,_,_ in calls)==before_retry+4
+    # Choosing month/year within the shared calendar must not close it.
+    date=page.get_by_role('button',name='From date',exact=True)
+    date.click()
+    calendar=page.get_by_role('dialog',name='From date',exact=True)
+    month=calendar.get_by_role('button',name='Month',exact=True)
+    month.click()
+    page.get_by_role('listbox',name='Month',exact=True).get_by_role('option',selected=True).click()
+    expect(calendar).to_be_visible()
+    calendar.get_by_role('button',name='Year',exact=True).click()
+    expect(page.get_by_role('listbox',name='Year')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(calendar).to_be_visible()
+    expect(page.get_by_role('listbox',name='Year')).to_have_count(0)
+    page.keyboard.press('Escape')
+    expect(calendar).to_have_count(0)
+    assert page.locator('select').count()==0
     page.get_by_role('button',name='Vigo payments',exact=True).click()
     alert=page.get_by_role('alert')
     expect(alert).to_contain_text('FINANCE_NOT_AVAILABLE')
@@ -147,6 +183,20 @@ with sync_playwright() as p:
     dialog.get_by_role('combobox',name='Athlete').click()
     dialog.get_by_role('button',name='Mock Linked',exact=False).click()
     dialog.get_by_label('Amount (toman)').fill('12500.5')
+    # The dropdown lives in the native dialog's top layer, not behind it.
+    dialog.get_by_role('button',name='Payment method',exact=True).click()
+    dialog.get_by_role('option',name='Bank transfer',exact=True).click()
+    expect(dialog.get_by_role('button',name='Payment method',exact=True)).to_have_text('Bank transfer')
+    # Internal time selects also stay usable in this modal calendar.
+    dialog.get_by_role('button',name='Payment date / time (Tehran)',exact=True).click()
+    datetime_picker=dialog.get_by_role('dialog')
+    datetime_picker.get_by_role('button',name='Hour',exact=True).click()
+    dialog.get_by_role('listbox',name='Hour').get_by_role('option',selected=True).click()
+    expect(datetime_picker).to_be_visible()
+    datetime_picker.get_by_role('button',name='Minute',exact=True).click()
+    dialog.get_by_role('listbox',name='Minute').get_by_role('option',selected=True).click()
+    datetime_picker.get_by_role('button',name='Done').click()
+    expect(datetime_picker).to_have_count(0)
     dialog.get_by_role('button',name='Save payment').click()
     expect(dialog.get_by_text('INVALID_FINANCE_RESPONSE')).to_be_visible()
     expect(dialog.get_by_label('Amount (toman)')).to_be_disabled()
@@ -158,6 +208,7 @@ with sync_playwright() as p:
     expect(page.get_by_text('12,500.5 toman',exact=True).first).to_be_visible()
     expect(page.get_by_role('button',name='Void receipt')).to_be_visible()
     assert len(state['receipts'])==1 and state['create_attempt']==3
+    assert state['receipts'][0]['method']=='BANK_TRANSFER'
     page.get_by_role('button',name='Void receipt').click()
     dialog.get_by_label('Reason for voiding').fill('Duplicate entry')
     dialog.get_by_role('button',name='Void receipt').click()
@@ -185,7 +236,31 @@ with sync_playwright() as p:
         print('Fixture body:',page.locator('body').inner_text(), 'Errors:', crashes)
         raise
     expect(page.locator('html')).to_have_attribute('dir','rtl')
+    state['manual_forbidden']=True
+    page.reload()
+    expect(page.get_by_role('alert').get_by_role('list',name='بخش‌های درگیر').get_by_role('listitem')).to_have_count(4, timeout=15000)
+    expect(page.get_by_role('alert').get_by_text('FORBIDDEN',exact=True)).to_have_count(1)
+    if os.environ.get('VIGO_SMOKE_SCREENSHOTS'):
+        page.screenshot(path=str(Path(os.environ['VIGO_SMOKE_SCREENSHOTS'])/'finance-forbidden-dark-mobile.png'))
+    page.get_by_role('button',name='روش پرداخت',exact=True).click()
+    menu=page.get_by_role('listbox',name='روش پرداخت')
+    expect(menu).to_be_visible()
+    assert menu.evaluate('(el) => {const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1}')
+    if os.environ.get('VIGO_SMOKE_SCREENSHOTS'):
+        page.screenshot(path=str(Path(os.environ['VIGO_SMOKE_SCREENSHOTS'])/'finance-filter-dark-mobile.png'))
+    page.keyboard.press('Escape')
+    expect(menu).to_have_count(0)
+    assert page.locator('select').count()==0
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    # Keep the original management directory using the same tested selector.
+    page.set_viewport_size({'width':1360,'height':1000})
+    page.goto(HARNESS+'?directory')
+    filter_trigger=page.get_by_role('button',name='All sources',exact=True)
+    filter_trigger.click()
+    page.get_by_role('listbox',name='All sources').get_by_role('option',name='Coach added',exact=True).click()
+    expect(filter_trigger).to_have_text('Coach added')
+    expect(page.get_by_text('Mock Linked',exact=True)).to_be_visible()
+    assert any(q.get('source')==['COACH_ADDED'] for _,path,q,_ in calls if path==ROSTER)
     assert not crashes, crashes
     print('PASS: finance source independence, partial error/retry, malformed response, exact amounts, linked/unlinked athlete, classification, chart, idempotent create/reversal including uncertain replay, RTL dark mobile. API calls:',len(calls))
     browser.close()

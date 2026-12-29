@@ -25,6 +25,13 @@ neither the presence nor the response shapes of the deployed endpoints have
 been confirmed. No live requests were made. Deployment of these APIs is a
 release prerequisite.
 
+Finance uses the same themed `FilterSelect` as the coach roster and structured
+program editor. Identical read errors are grouped into a single warning card,
+listing every affected section and retaining all retry callbacks; differing
+status/code/message diagnostics remain distinct. The card does not convert
+unavailable data into zero or alter the authorization policy. Calendar
+month/year/hour/minute menus also use the shared select.
+
 Each source and section reports its own localized error, safe code and actual
 HTTP status where available. Malformed successful responses are displayed
 as `INVALID_FINANCE_RESPONSE` (client-side, no fabricated HTTP status);

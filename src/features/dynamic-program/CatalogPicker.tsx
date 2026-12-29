@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '../../shared/components/ui'
+import { Button, FilterSelect } from '../../shared/components/ui'
 import { Skeleton } from '../../shared/components/feedback'
 import ProgramLoading from './ProgramLoading'
 import Pagination from '../../shared/pagination/Pagination'
@@ -41,8 +41,8 @@ function CatalogSearch({ token, kind, disabled, pick, close }: { token: string; 
     <div className="vg-line"><h3 className="font-bold">{label('catalog')}</h3><Button size="sm" variant="ghost" onClick={close}>{label('close')}</Button></div>
     <div className="dp-fields">
       <div className="cw-field"><label htmlFor={catalogId + '-search'}>{label('search')}</label><input id={catalogId + '-search'} data-catalog-search type="search" dir="auto" maxLength={120} value={search} onChange={e => setSearch(e.target.value)} disabled={disabled}/></div>
-      <div className="cw-field"><label htmlFor={catalogId + '-category'}>{label('category')}</label><select id={catalogId + '-category'} value={category} onChange={e => setCategory(e.target.value)} disabled={disabled}><option value="">{label('all')}</option>{categories[kind].map(c => <option key={c} value={c}>{label(c === 'PRE_WORKOUT' ? 'PRE_WORKOUT_CATEGORY' : c)}</option>)}</select></div>
-      {kind === 'exercises' && <div className="cw-field"><label htmlFor={catalogId + '-equipment'}>{label('equipment')}</label><select id={catalogId + '-equipment'} value={equipmentLevel} onChange={e => setEquipment(e.target.value)} disabled={disabled}><option value="">{label('all')}</option>{equipment.map(c => <option key={c} value={c}>{label(c)}</option>)}</select></div>}
+      <div className="cw-field"><label htmlFor={catalogId + '-category'}>{label('category')}</label><FilterSelect id={catalogId + '-category'} label={label('category')} value={category} onChange={setCategory} disabled={disabled} options={[{ value: '', label: label('all') }, ...categories[kind].map(value => ({ value, label: label(value === 'PRE_WORKOUT' ? 'PRE_WORKOUT_CATEGORY' : value) }))]}/></div>
+      {kind === 'exercises' && <div className="cw-field"><label htmlFor={catalogId + '-equipment'}>{label('equipment')}</label><FilterSelect id={catalogId + '-equipment'} label={label('equipment')} value={equipmentLevel} onChange={setEquipment} disabled={disabled} options={[{ value: '', label: label('all') }, ...equipment.map(value => ({ value, label: label(value) }))]}/></div>}
     </div>
     <PaginatedContent page={result.page} pendingPage={result.pendingPage} hasData={!!result.data}>
       {!result.data && result.loading ? <ProgramLoading label="loadingCatalog" className="space-y-2">{[1, 2, 3].map(n => <Skeleton className="h-14 rounded-xl" key={n}/>)}</ProgramLoading> : result.data?.content.length ? <div className="dp-catalog-list">

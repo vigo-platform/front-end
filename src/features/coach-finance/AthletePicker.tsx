@@ -38,7 +38,7 @@ export default function AthletePicker({ api, selected, onSelect, activeOnly = fa
   const displayName = selected ? athleteName(selected) || tr('rosterId', { id: selected.id }) : ''
   return <div className="cf-picker" ref={root}>
     <span className="cf-label">{tr('athlete')}</span>
-    <div className="cf-picker-search">
+    <div className="cf-picker-search" data-selected={!!selected}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
       <input
         type="search"
