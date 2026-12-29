@@ -165,12 +165,12 @@ test('athlete history starts compact and assignment is collapsed; published subs
 
 test('subscription cards open programs and history is in the actions menu only for global cards',()=>{
   const global=render('/coach/subscriptions')
-  assert.match(global,/data-program-link="true"/)
+  assert.match(global,/<button[^>]*class="vg-sub-action is-primary"[^>]*>/)
   assert.match(global,/vg-sub-action vg-sub-more[^>]*aria-expanded="false"/)
   assert.match(global,/class="vg-sub-menu-action vg-sub-history-trigger"[^>]*aria-label="سوابق شاگرد: سارا احمدی"/)
-  assert.match(global,/class="vg-sub-action is-primary"/)
+  assert.match(global,/hidden="" class="vg-sub-more-menu"/)
   const scoped=render('/coach/subscriptions?athleteId=125')
-  assert.match(scoped,/data-program-link="true"/)
+  assert.match(scoped,/<button[^>]*class="vg-sub-action is-primary"[^>]*>/)
   assert.doesNotMatch(scoped,/vg-sub-history-trigger/)
 })
 

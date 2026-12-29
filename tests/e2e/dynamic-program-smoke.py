@@ -186,28 +186,19 @@ with sync_playwright() as p:
     search.press('Escape')
     expect(catalog_trigger).to_be_focused()
     catalog_trigger.click()
-    category=page.get_by_role('button',name='Category',exact=True)
-    category.press('ArrowDown')
-    category_menu=page.get_by_role('listbox',name='Category',exact=True)
-    expect(category_menu.get_by_role('option',name='All',exact=True)).to_be_focused()
-    page.keyboard.press('Escape')
-    expect(category_menu).to_have_count(0)
+    # Catalog filters use native selects; editor choices retain themed menus.
+    category=page.get_by_role('combobox',name='Category',exact=True)
+    equipment=page.get_by_role('combobox',name='Equipment',exact=True)
+    category.focus()
     expect(category).to_be_focused()
+    expect(category).to_have_value('')
+    category.select_option(label='Strength')
+    expect(category).to_have_value('STRENGTH')
+    category.press('Tab')
+    expect(equipment).to_be_focused()
+    equipment.select_option(label='Gym')
+    expect(equipment).to_have_value('GYM')
     expect(page.get_by_role('searchbox')).to_be_visible()
-    category.press('ArrowDown')
-    page.keyboard.press('Tab')
-    expect(page.get_by_role('button',name='Equipment',exact=True)).to_be_focused()
-    expect(category_menu).to_have_count(0)
-    category.press('ArrowDown')
-    page.keyboard.press('ArrowDown')
-    page.keyboard.press('Enter')
-    expect(category).to_have_text('Strength')
-    equipment=page.get_by_role('button',name='Equipment',exact=True)
-    equipment.click()
-    expect(page.get_by_role('listbox',name='Equipment')).to_be_visible()
-    page.get_by_role('option',name='Gym',exact=True).click()
-    expect(equipment).to_have_text('Gym')
-    assert page.locator('.dp-editor select').count()==0
     page.get_by_role('searchbox').fill('test search')
     expect(page.get_by_text('Search result 100',exact=True)).to_be_visible()
     page.get_by_role('button',name='Next page',exact=True).click()
@@ -220,7 +211,7 @@ with sync_playwright() as p:
     expect(sets).to_have_attribute('aria-invalid','true')
     expect(sets).to_be_focused()
     assert sets.get_attribute('aria-describedby')
-    expect(page.get_by_role('button',name='Workout',exact=True)).to_have_accessible_description('This service has fields that need review.')
+    expect(page.locator('[id^="structured-program-editor-"]').get_by_role('button',name='Workout',exact=True)).to_have_accessible_description('This service has fields that need review.')
     assert not any(m=='PUT' and path.endswith('/program/draft') for m,path,_ in calls)
     sets.fill('4')
     page.get_by_label('Reps (min)',exact=True).fill('8')
@@ -232,7 +223,7 @@ with sync_playwright() as p:
     choose_method('Training program','Build program')
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('4')
     choose_method('Nutrition plan','Build program')
-    page.get_by_role('button',name='Nutrition',exact=True).click()
+    page.locator('[id^="structured-program-editor-"]').get_by_role('button',name='Nutrition',exact=True).click()
     page.get_by_role('button',name=re.compile('Add day')).click()
     page.get_by_role('button',name=re.compile('Add meal')).click()
     expect(page.get_by_role('textbox',name='Meal title',exact=True)).to_be_focused()
@@ -250,8 +241,9 @@ with sync_playwright() as p:
     page.get_by_role('option',name='30',exact=True).click()
     expect(first.get_by_role('button',name='Minute',exact=True)).to_have_text('30')
     first.get_by_role('button',name=re.compile('Add food')).click()
-    first.get_by_role('button',name='Category',exact=True).click()
-    page.get_by_role('option',name='Protein',exact=True).click()
+    food_category=first.get_by_role('combobox',name='Category',exact=True)
+    food_category.select_option(label='Protein')
+    expect(food_category).to_have_value('PROTEIN')
     first.get_by_role('button',name='Move down',exact=True).click()
     expect(second.get_by_role('searchbox')).to_be_visible()
     expect(first.get_by_role('searchbox')).to_have_count(0)
@@ -259,7 +251,7 @@ with sync_playwright() as p:
     second.get_by_role('button',name='Move up',exact=True).first.click()
     page.get_by_role('textbox',name='Name',exact=True).fill('Custom food')
     choose_method('Supplement plan','Build program')
-    page.get_by_role('button',name='Supplements',exact=True).click()
+    page.locator('[id^="structured-program-editor-"]').get_by_role('button',name='Supplements',exact=True).click()
     page.get_by_role('button',name=re.compile('Add supplement')).click()
     page.get_by_role('button',name='Add custom item',exact=True).click()
     page.get_by_role('textbox',name='Name',exact=True).fill('Coach-entered item')
@@ -312,8 +304,12 @@ with sync_playwright() as p:
     expect(revision_button).to_have_accessible_description(re.compile('Revision 1'))
     revision_button.focus()
     revision_button.press('Enter')
-    page.get_by_text('Frozen squat',exact=True).wait_for()
-    page.get_by_role('button',name='Workout',exact=True).click()
+    expect(revision_button).to_have_attribute('aria-expanded','true')
+    revision_id=revision_button.get_attribute('aria-controls')
+    assert revision_id
+    revision_panel=page.locator(f'[id="{revision_id}"]')
+    expect(revision_panel.get_by_text('Frozen squat',exact=True)).to_be_visible()
+    page.locator('[id^="structured-program-editor-"]').get_by_role('button',name='Workout',exact=True).click()
     page.get_by_role('spinbutton',name='Sets',exact=True).fill('5')
     # A browser history POP within the coach workspace preserves edits in memory.
     page.go_back()
@@ -340,7 +336,7 @@ with sync_playwright() as p:
     state['dismiss_confirmation']=False
     page.get_by_role('button',name='Reload from server',exact=True).click()
     page.get_by_role('spinbutton',name='Sets',exact=True).wait_for()
-    assert page.get_by_role('spinbutton',name='Sets',exact=True).input_value()=='4'
+    expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('4')
     page.get_by_role('spinbutton',name='Sets',exact=True).fill('6')
     page.go_back()
     expect(page.get_by_role('button',name='Open mock program')).to_be_visible()
@@ -387,22 +383,24 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844})
     page.goto(HARNESS+'?fa&dark')
     page.get_by_text('برنامه ساختاریافته',exact=True).wait_for()
-    page.get_by_role('button',name='تمرین',exact=True).click()
+    page.locator('[id^="structured-program-editor-"]').get_by_role('button',name='تمرین',exact=True).click()
     page.get_by_role('spinbutton',name='ست',exact=True).wait_for()
     no_overflow(page)
     screenshot(page,'coach-mobile.png')
-    # The catalog menu is portalled above the animated disclosure and fixed
-    # workspace scroller; it remains entirely inside the narrow RTL viewport.
+    # Native catalog controls remain usable in the narrow RTL viewport.
     page.get_by_role('button',name='افزودن حرکت',exact=False).first.click()
-    page.get_by_role('button',name='دسته‌بندی',exact=True).first.click()
-    themed_menu=page.get_by_role('listbox',name='دسته‌بندی',exact=True)
-    expect(themed_menu).to_be_visible()
-    assert themed_menu.evaluate('(el) => {const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1}')
+    mobile_category=page.get_by_role('combobox',name='دسته‌بندی',exact=True).first
+    expect(mobile_category).to_be_visible()
+    mobile_category.scroll_into_view_if_needed()
+    assert mobile_category.evaluate('(el) => {const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1}')
+    no_overflow(page)
+    mobile_category.focus()
+    expect(mobile_category).to_be_focused()
+    mobile_category.press('Shift+Tab')
+    expect(page.get_by_role('searchbox').first).to_be_focused()
     screenshot(page,'coach-filter-mobile.png')
-    page.keyboard.press('Escape')
-    expect(themed_menu).to_have_count(0)
-    expect(page.get_by_role('searchbox').first).to_be_visible()
-    page.keyboard.press('Escape')
+    page.get_by_role('searchbox').first.press('Escape')
+    expect(page.get_by_role('searchbox').first).to_be_hidden()
     for locale, tabs, fields in [
         ('?fa&dark',['تمرین','تغذیه','مکمل'],['ست','مقدار','دوز']),
         ('',['Workout','Nutrition','Supplements'],['Sets','Amount','Dose'])
@@ -412,7 +410,7 @@ with sync_playwright() as p:
         for width in [320,390,768,1280]:
             page.set_viewport_size({'width':width,'height':844})
             for tab,field in zip(tabs,fields):
-                page.get_by_role('button',name=tab,exact=True).click()
+                page.locator('[id^="structured-program-editor-"]').get_by_role('button',name=tab,exact=True).click()
                 expect(page.get_by_role('spinbutton',name=field,exact=True)).to_be_visible()
                 no_overflow(page)
                 if width==390 and artifact_dir:
@@ -420,10 +418,10 @@ with sync_playwright() as p:
                     screenshot(page,f'coach-{tab}-{"fa" if locale else "en"}-mobile.png')
     page.set_viewport_size({'width':390,'height':844})
     page.goto(HARNESS+'?athlete&fa')
-    expect(page.get_by_role('button',name='مشاهده برنامه',exact=True)).to_have_accessible_description('تمرین')
-    expect(page.get_by_role('button',name='دریافت فایل',exact=True)).to_have_accessible_description('تغذیه')
-    page.get_by_role('button',name='مشاهده برنامه',exact=True).click()
-    page.get_by_text('اسکوات ثبت‌شده',exact=True).wait_for()
+    workout_card=page.get_by_role('article',name='تمرین',exact=True)
+    nutrition_card=page.get_by_role('article',name='تغذیه',exact=True)
+    expect(workout_card.get_by_text('اسکوات ثبت‌شده',exact=True)).to_be_visible()
+    expect(nutrition_card.get_by_role('button',name='دریافت فایل',exact=True)).to_have_accessible_description('تغذیه')
     assert page.get_by_role('button',name='دریافت فایل',exact=True).count()==1
     assert page.locator('input').count()==0
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -434,10 +432,11 @@ with sync_playwright() as p:
     # All three structured readers, independently from the mixed FILE case.
     state['athlete_all_dynamic']=True
     page.emulate_media(reduced_motion='reduce')
-    for locale,button in [('?athlete','View program'),('?athlete&fa&dark','مشاهده برنامه')]:
+    for locale,services in [('?athlete',['Workout','Nutrition','Supplements']),('?athlete&fa&dark',['تمرین','تغذیه','مکمل'])]:
         page.goto(HARNESS+locale)
-        for i in range(3):
-            page.get_by_role('button',name=button,exact=True).first.click()
+        for service in services:
+            card=page.get_by_role('article',name=service,exact=True)
+            expect(card.locator('.dp-reader')).to_be_visible()
         expect(page.get_by_text('Frozen custom food',exact=True)).to_be_visible()
         expect(page.get_by_text('Frozen custom item',exact=True)).to_be_visible()
         assert page.locator('input,textarea,select').count()==0
@@ -470,8 +469,8 @@ with sync_playwright() as p:
     expect(alert.get_by_text('INTERNAL_ERROR',exact=True)).to_be_visible()
     for service in ['Training program','Nutrition plan','Supplement plan']:
         group=page.get_by_role('group',name=service+' · Delivery method')
-        expect(group.get_by_role('button',name='Build program',exact=True)).to_be_disabled()
-        expect(group.get_by_role('button',name='Upload files',exact=True)).to_be_enabled()
+        expect(group.get_by_role('button',name='Build program',exact=True)).to_have_count(0)
+        expect(page.get_by_role('button',name='Choose file — '+service,exact=True)).to_be_enabled()
     state['overview_failure']=False
     alert.get_by_role('button',name='Try again').click()
     expect(page.get_by_role('group',name='Training program · Delivery method').get_by_role('button',name='Build program',exact=True)).to_be_enabled()
@@ -545,7 +544,8 @@ with sync_playwright() as p:
         # The athlete reads the actual services resulting from the mock writes.
         state['athlete_from_state']=True
         page.goto(HARNESS+'?athlete')
-        expect(page.get_by_role('button',name='View program',exact=True)).to_have_count(1)
+        workout_card=page.get_by_role('article',name='Workout',exact=True)
+        expect(workout_card.locator('.dp-reader')).to_be_visible()
         page.get_by_role('button',name='Get file',exact=True).click()
         expect(page.get_by_role('link',name=re.compile('Open file'))).to_have_attribute('href',BASE+'/mock-private-nutrition.pdf')
         assert any(method=='GET' and path.endswith('/download-url') for method,path,_ in calls)
@@ -566,7 +566,7 @@ with sync_playwright() as p:
     expect(unavailable.get_by_text('INTERNAL_ERROR',exact=True)).to_be_visible()
     state['draft_failure']=False
     unavailable.get_by_role('button',name='Try again').click()
-    expect(page.get_by_role('button',name='Workout',exact=True)).to_be_visible()
+    expect(page.locator('[id^="structured-program-editor-"]').get_by_role('button',name='Workout',exact=True)).to_be_visible()
     # Current Bruno 61/67: each selected kind is independently published,
     # while other saved content remains unpublished, without another PUT.
     state.clear();state.update(initial_state())

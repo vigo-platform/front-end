@@ -194,7 +194,7 @@ test('malformed coach URLs and failed detail fetches never publish indexable can
 })
 
 test('production uses SSR on the existing frontend port and no build-time API or browser', () => {
-  assert.equal(read('public/robots.txt'), buildRobotsTxt(SITE_URL))
+  assert.equal(read('public/robots.txt').replace(/\r\n/g, '\n'), buildRobotsTxt(SITE_URL))
   const docker = read('Dockerfile')
   assert.match(docker, /EXPOSE 8080/)
   assert.match(docker, /CMD \["node", "server\/index.mjs"\]/)

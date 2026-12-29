@@ -49,7 +49,7 @@ export function SnapshotWorkoutView({ section }: { section: SnapshotWorkout }) {
         return <article className="dp-reader-item dp-exercise-reader" key={ex.position}>
           <div className="dp-exercise-heading">
             <b dir="auto">{ex.exercise ? catalogName(ex.exercise, fa) : ex.name}</b>
-            {!!details.length && <dl className="dp-exercise-meta">{details.map(({ label, value }) => <div key={label}><dt>{t('dynamicProgram.' + label)}</dt><dd>{label === 'tempo' ? <bdi dir="ltr">{value}</bdi> : value}</dd></div>)}</dl>}
+            {!!details.length && <dl className="dp-exercise-meta">{details.map(({ label, value }) => <div key={label}><dt>{t('dynamicProgram.' + label)}</dt><dd>{(label === 'tempo' || label === 'reps') ? <bdi dir="ltr">{value}</bdi> : value}</dd></div>)}</dl>}
           </div>
           <Notes>{ex.notes}</Notes>
         </article>
