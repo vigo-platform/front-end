@@ -54,6 +54,18 @@ The GitHub Actions workflow follows the Auth service release triggers:
 
 The workflow uses the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
 
+## Build-time feature flags
+
+Both `VITE_COACH_FINANCE_ENABLED` and `VITE_DYNAMIC_PROGRAM_ENABLED` default to `true` in production Docker builds. No GitHub Actions variables are required to enable them. The backend contracts must be deployed and verified; if a backend feature is unavailable, explicitly set the corresponding repository Actions variable (Settings → Secrets and variables → Actions → Variables) to `false` before triggering Docker Build & Push. The workflow summary lists the values supplied to the image build.
+
+For a local Docker build, both features are also enabled by default. Override either flag in the frontend repository's `.env` or in the shell if needed; for example, to disable both:
+
+```bash
+VITE_COACH_FINANCE_ENABLED=false VITE_DYNAMIC_PROGRAM_ENABLED=false docker compose -f compose.yml up -d --build
+```
+
+Both flags are compiled into the browser and SSR bundles by Vite. Setting them in `env_file` on a server that only pulls a prebuilt image, or restarting its container, does not enable them. Publish a new image and deploy that exact tag instead.
+
 ## SSR and SEO
 
 No additional container, host Node installation, or database access is required. Public coach and plan HTML is generated on each request. The runtime sitemap has a 60-second default refresh interval. Missing public records return 404; temporary upstream outages return 503 without breaking the homepage or static assets.

@@ -4,7 +4,7 @@ Baseline: `coach-accounting-proposal-v0.3.html`, sections 05, 05A and 06. This i
 
 ## Enable and test
 
-- Set `VITE_COACH_FINANCE_ENABLED=true` when testing against a development gateway with the new routes. Unset enables it in Vite development only; `false` disables it. Production builds default off.
+- The frontend defaults to enabled in development and production. Set `VITE_COACH_FINANCE_ENABLED=false` if the finance backend contracts are not deployed. Docker and GitHub Actions builds also default to enabled; override the flag at build time or via an optional repository Actions variable. Setting it only in a deployed container does not change the compiled feature.
 - Sign in as a coach and open `/coach/finance`. The athlete detail dialog also links to `/coach/finance?athleteId=<roster-id>`.
 - Existing preview workspace is deliberately excluded from real financial requests.
 - `npm test` includes the finance contract, amount, period and translation tests. `npm run lint` and `npm run build:spa` are the normal frontend checks.
