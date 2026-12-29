@@ -89,7 +89,7 @@ export function createFinanceApi(accessToken: string) {
     },
     async create(body: CreateReceipt) {
       const row = await call<unknown>(MANUAL, 'POST', body)
-      if (!payment(row) || row.source !== 'MANUAL' || row.status !== 'RECORDED' || row.coachAthleteId !== body.coachAthleteId || exactRial(row.amount)!==BigInt(body.amount) || row.method!==body.method || Date.parse(row.paidAt)!==Date.parse(body.paidAt)) return invalid()
+      if (!payment(row) || row.source !== 'MANUAL' || row.coachAthleteId !== body.coachAthleteId || exactRial(row.amount)!==BigInt(body.amount) || row.method!==body.method || Date.parse(row.paidAt)!==Date.parse(body.paidAt)) return invalid()
       return row
     },
     async reverse(receiptId: number, body: ReverseReceipt) {
