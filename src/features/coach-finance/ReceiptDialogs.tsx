@@ -3,9 +3,8 @@ import { Modal } from '../athlete-management/ui'
 import type { Athlete, AthleteApi } from '../athlete-management/api'
 import Button from '../../shared/components/ui/Button'
 import { ApiError } from '../../shared/api/client'
-import { getUserErrorMessage } from '../../shared/api/user-error'
 import AthletePicker from './AthletePicker'
-import { Field, FinanceFilter, Money } from './FinanceUi'
+import { Field, FinanceErrorText, FinanceFilter, Money } from './FinanceUi'
 import { useFinanceCopy } from './copy'
 import { tehranInstant, tehranWallTime, tomanToRial } from './format'
 import { paymentMethods, type PaymentMethod, type Receipt } from './types'
@@ -14,11 +13,10 @@ import type { FinanceApi } from './service'
 
 /** One UUID per logical payload, preserved on retry of the same operation. */
 function useReceiptCommand(onSuccess: () => void) {
-  const { tr, t } = useFinanceCopy()
   const keys = useRef(new Map<string, string>())
   const inFlight = useRef(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>()
   const [uncertain, setUncertain] = useState(false)
   async function run<T extends object>(payload: T, send: (body: T & { idempotencyKey: string }) => Promise<unknown>) {
     if (inFlight.current) return
@@ -26,12 +24,12 @@ function useReceiptCommand(onSuccess: () => void) {
     const key = keys.current.get(signature) ?? crypto.randomUUID()
     keys.current.set(signature, key)
     inFlight.current = true
-    setBusy(true); setError('')
+    setBusy(true); setError(undefined)
     try { await send({ ...payload, idempotencyKey: key }); onSuccess() }
     catch (cause) {
       const knownRejected = cause instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(cause.status)
-      setUncertain(!knownRejected)
-      setError(cause instanceof ApiError && cause.status === 409 ? tr('conflict') : getUserErrorMessage(cause,t,'coachFinance.actionError'))
+      setUncertain(previous => previous || !knownRejected)
+      setError(cause)
     } finally { inFlight.current = false; setBusy(false) }
   }
   return { busy, error, uncertain, run, inFlight }
@@ -62,7 +60,7 @@ export function AddReceiptDialog({ api, roster, initial, close, saved }: { api: 
     <FinanceFilter label={tr('method')} value={method} onChange={value => setMethod(value as PaymentMethod)} options={paymentMethods.map(m => ({ value: m, label: tr(m) }))} disabled={locked}/>
     <Field label={tr('paidAt')}><JalaliDatePicker value={paidAt} onChange={setPaidAt} mode="datetime" ariaLabel={tr('paidAt')} className="cf-date-picker" disabled={locked}/></Field>
     <Field label={tr('note')}><textarea value={note} onChange={e => setNote(e.target.value)} maxLength={500} disabled={locked}/></Field>
-    {validation && <p className="cf-error" role="alert">{tr(validation)}</p>}{command.error && <p className="cf-error" role="alert">{command.error}</p>}{command.uncertain && <p role="status">{tr('actionError')}</p>}
+    {validation && <p className="cf-error" role="alert">{tr(validation)}</p>}{!!command.error && <div className="cf-error" role="alert"><FinanceErrorText error={command.error} operation="write"/></div>}{command.uncertain && <p role="status">{tr('actionError')}</p>}
     <div className="cf-actions"><Button type="submit" loading={command.busy}>{tr(command.uncertain ? 'retry' : 'save')}</Button><Button variant="outline" disabled={command.busy || command.uncertain} onClick={close}>{tr('cancel')}</Button></div>
   </form></Modal>
 }
@@ -81,7 +79,7 @@ export function ReverseReceiptDialog({ api, receipt, close, saved }: { api: Fina
   return <Modal title={tr('reverse')} closeDisabled={command.busy || command.uncertain} close={() => { if (!command.inFlight.current && !command.uncertain) close() }}><form className="cf-dialog-form" onSubmit={submit}>
     <p>{tr('reverseHint')}</p><strong><Money value={receipt.amount}/></strong>
     <Field label={tr('reason')}><textarea required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} disabled={command.busy || command.uncertain}/></Field>
-    {invalid && <p className="cf-error" role="alert">{tr('invalidReason')}</p>}{command.error && <p className="cf-error" role="alert">{command.error}</p>}{command.uncertain && <p>{tr('actionError')}</p>}
+    {invalid && <p className="cf-error" role="alert">{tr('invalidReason')}</p>}{!!command.error && <div className="cf-error" role="alert"><FinanceErrorText error={command.error} operation="write"/></div>}{command.uncertain && <p>{tr('actionError')}</p>}
     <div className="cf-actions"><Button type="submit" variant="danger" loading={command.busy}>{tr(command.uncertain ? 'retry' : 'confirmReverse')}</Button><Button variant="outline" disabled={command.busy || command.uncertain} onClick={close}>{tr('cancel')}</Button></div>
   </form></Modal>
 }

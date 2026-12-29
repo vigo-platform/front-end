@@ -1,5 +1,8 @@
 import { apiRequest, ApiError } from '../../shared/api/client'
-import type { CreateReceipt, Granularity, ManualFilters, ManualGroup, ManualMeasures, ManualSummary, OnlineFilters, OnlineGroup, OnlineMeasures, OnlinePayment, OnlineSummary, Page, Receipt, ReceiptStatus, ReverseReceipt, Series } from './types'
+import { exactRial } from './format'
+import { count, invalidFinanceResponse, manualGroup, manualSummary, object, onlineGroup, onlinePayment, onlineSummary, receipt, series, validated } from './response-validation'
+import { manualKeys, onlineKeys } from './types'
+import type { CreateReceipt, Granularity, ManualFilters, ManualMeasures, OnlineFilters, OnlineMeasures, Page, ReceiptStatus, ReverseReceipt } from './types'
 
 const MANUAL = '/api/v1/users/me/coach/manual-payments'
 const ONLINE = '/api/v1/orders/coach/payments'
@@ -11,32 +14,57 @@ export function financeQuery(params: Record<string, QueryValue>) {
 }
 type RawPage<T> = Omit<Page<T>, 'items' | 'totalPages'> & { items?: T[]; content?: T[]; totalPages?: number }
 export function normalizeFinancePage<T>(data: RawPage<T>): Page<T> {
+  if (!object(data)) invalidFinanceResponse()
   const items = data.items ?? data.content
-  if (!Array.isArray(items) || !Number.isSafeInteger(data.totalElements) || data.totalElements < 0 || !Number.isSafeInteger(data.size) || data.size < 1 || !Number.isSafeInteger(data.page) || data.page < 0 || items.length > data.size) throw new Error('Invalid finance page')
+  if (!Array.isArray(items) || !count(data.totalElements) || !count(data.size) || data.size < 1 || data.size > 100 ||
+      !count(data.page) || items.length > data.size || items.length > data.totalElements) invalidFinanceResponse()
   const totalPages = data.totalPages ?? Math.ceil(data.totalElements / data.size)
-  if (!Number.isSafeInteger(totalPages) || totalPages < 0 || totalPages < Math.ceil(data.totalElements / data.size)) throw new Error('Invalid finance page count')
+  if (!count(totalPages) || totalPages !== Math.ceil(data.totalElements / data.size)) invalidFinanceResponse()
   return { items, page: data.page, size: data.size, totalElements: data.totalElements, totalPages }
 }
 export function createFinanceApi(accessToken: string) {
-  async function call<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  async function call(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<unknown> {
     if (!accessToken) throw new ApiError(null, 'UNAUTHORIZED', 401, null)
-    const result = await apiRequest<T>(path, { method, body, signal, cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } })
-    if (!result?.success || result.data == null) throw new ApiError(null, result?.code ?? 'UNKNOWN_ERROR', 500, null)
+    const result = await apiRequest<unknown>(path, { method, body, signal, cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } })
+    if (result?.success !== true || result.data == null) invalidFinanceResponse()
     return result.data
   }
-  const read = <T>(path: string, query: Record<string, QueryValue>, signal?: AbortSignal) => call<T>(path + financeQuery(query), 'GET', undefined, signal)
-  const page = async <T>(path: string, query: Record<string, QueryValue>, signal?: AbortSignal) => normalizeFinancePage(await read<RawPage<T>>(path, query, signal))
+  const read = (path: string, query: Record<string, QueryValue>, signal?: AbortSignal) => call(path + financeQuery(query), 'GET', undefined, signal)
+  async function page<T>(path: string, query: Record<string, QueryValue>, check: (value: unknown) => value is T, identity: (row: T) => number, signal?: AbortSignal): Promise<Page<T>> {
+    const data = await read(path, query, signal)
+    if (!object(data) || (data.currency !== undefined && data.currency !== 'IRR')) invalidFinanceResponse()
+    const result = normalizeFinancePage(data as unknown as RawPage<unknown>)
+    const items = result.items.map(item => validated(item, check))
+    if (new Set(items.map(identity)).size !== items.length) invalidFinanceResponse()
+    return { ...result, items }
+  }
   return {
-    manualList: (filters: ManualFilters, status: ReceiptStatus | undefined, index: number, signal?: AbortSignal) => page<Receipt>(MANUAL, { ...filters, status, page: index, size: 20 }, signal),
-    create: (body: CreateReceipt) => call<Receipt>(MANUAL, 'POST', body),
-    reverse: (id: number, body: ReverseReceipt) => call<Receipt>(`${MANUAL}/${id}/reverse`, 'POST', body),
-    manualSummary: (filters: ManualFilters, signal?: AbortSignal) => read<ManualSummary>(MANUAL + '/summary', { ...filters }, signal),
-    manualSeries: (filters: ManualFilters, granularity: Granularity, signal?: AbortSignal) => read<Series<ManualMeasures>>(MANUAL + '/series', { ...filters, granularity }, signal),
-    manualGroups: (filters: ManualFilters, index: number, signal?: AbortSignal) => page<ManualGroup>(MANUAL + '/by-athlete', { ...filters, page: index, size: 20 }, signal),
-    onlineList: (filters: OnlineFilters, index: number, signal?: AbortSignal) => page<OnlinePayment>(ONLINE, { ...filters, page: index, size: 20 }, signal),
-    onlineSummary: (filters: OnlineFilters, signal?: AbortSignal) => read<OnlineSummary>(ONLINE + '/summary', { ...filters }, signal),
-    onlineSeries: (filters: OnlineFilters, granularity: Granularity, signal?: AbortSignal) => read<Series<OnlineMeasures>>(ONLINE + '/series', { ...filters, granularity }, signal),
-    onlineGroups: (filters: OnlineFilters, index: number, signal?: AbortSignal) => page<OnlineGroup>(ONLINE + '/by-athlete', { ...filters, page: index, size: 20 }, signal),
+    manualList: (filters: ManualFilters, status: ReceiptStatus | undefined, index: number, signal?: AbortSignal) => page(MANUAL, { ...filters, status, page: index, size: 20 }, receipt, r => r.id, signal),
+    create: async (body: CreateReceipt) => {
+      const row = validated(await call(MANUAL, 'POST', body), receipt)
+      if (row.coachAthleteId !== body.coachAthleteId || exactRial(row.amount) !== BigInt(body.amount) || row.method !== body.method || Date.parse(row.paidAt) !== Date.parse(body.paidAt)) invalidFinanceResponse()
+      return row
+    },
+    reverse: async (id: number, body: ReverseReceipt) => {
+      const row = validated(await call(`${MANUAL}/${id}/reverse`, 'POST', body), receipt)
+      if (row.id !== id || row.status !== 'REVERSED') invalidFinanceResponse()
+      return row
+    },
+    manualSummary: async (filters: ManualFilters, signal?: AbortSignal) => validated(await read(MANUAL + '/summary', { ...filters }, signal), manualSummary),
+    manualSeries: async (filters: ManualFilters, granularity: Granularity, signal?: AbortSignal) => {
+      const data = await read(MANUAL + '/series', { ...filters, granularity }, signal)
+      if (!series<ManualMeasures>(data, granularity, manualKeys, filters)) invalidFinanceResponse()
+      return data
+    },
+    manualGroups: (filters: ManualFilters, index: number, signal?: AbortSignal) => page(MANUAL + '/by-athlete', { ...filters, page: index, size: 20 }, manualGroup, r => r.coachAthleteId, signal),
+    onlineList: (filters: OnlineFilters, index: number, signal?: AbortSignal) => page(ONLINE, { ...filters, page: index, size: 20 }, onlinePayment, r => r.orderId, signal),
+    onlineSummary: async (filters: OnlineFilters, signal?: AbortSignal) => validated(await read(ONLINE + '/summary', { ...filters }, signal), onlineSummary),
+    onlineSeries: async (filters: OnlineFilters, granularity: Granularity, signal?: AbortSignal) => {
+      const data = await read(ONLINE + '/series', { ...filters, granularity }, signal)
+      if (!series<OnlineMeasures>(data, granularity, onlineKeys, filters)) invalidFinanceResponse()
+      return data
+    },
+    onlineGroups: (filters: OnlineFilters, index: number, signal?: AbortSignal) => page(ONLINE + '/by-athlete', { ...filters, page: index, size: 20 }, onlineGroup, r => r.athleteId, signal),
   }
 }
 export type FinanceApi = ReturnType<typeof createFinanceApi>

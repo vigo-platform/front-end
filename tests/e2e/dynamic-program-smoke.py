@@ -61,7 +61,7 @@ def mock(route):
         ok({'subscription_id':22,'program_revision':state['revision'],'delivery_status':delivery_status(),'program_assigned_at':timestamp if delivery_status()=='DELIVERED' else None,'files':[{'service':f['service'],'file_id':f['file_id']} for f in state['catalog'] if f['file_status']=='CURRENT']})
     elif path==base+'/program':
         if state.get('overview_failure'):fail('INTERNAL_ERROR',500);return
-        ok({'subscription_id':22,'allowed_kinds':state.get('overview_allowed_override',allowed),'subscription_status':'ACTIVE','assessment':{'available':True,'revision':state['assessment_revision'],'submitted_at':timestamp},'delivery':{'status':delivery_status(),'source':state['latest_source'],'program_revision':state['revision'],'services':deliveries(),'published_at':timestamp if state['deliveries'] else None},'draft':{'exists':state['version']>0,'draft_version':state['version'],'has_unpublished_changes':state['unpublished'],'updated_at':timestamp}})
+        ok({'subscription_id':22,'allowed_kinds':state.get('overview_allowed_override',allowed),'subscription_status':'ACTIVE','assessment':{'available':True,'revision':state['assessment_revision'],'submitted_at':timestamp},'delivery':{'status':delivery_status(),'source':state['latest_source'],'program_revision':state['revision'],'services':deliveries(),'published_at':timestamp if state['deliveries'] else None},'draft':{'exists':state['version']>0,'draft_version':state['version'],'has_unpublished_changes':state['unpublished'],'updated_at':timestamp,**({'unpublished_kinds':state['unpublished_kinds']} if 'unpublished_kinds' in state else {})}})
     elif path==base+'/program/draft':
         if method=='GET':
             if state.get('draft_failure'):fail('INTERNAL_ERROR',500);return
@@ -97,6 +97,9 @@ def mock(route):
         assert selected and len(selected)==len(set(selected)) and set(selected)<=set(kinds)
         kinds=selected
         state['revision']+=1;state['published']=True;state['unpublished']=False;state['latest_source']='DYNAMIC'
+        if 'unpublished_kinds' in state:
+            state['unpublished_kinds']=[k for k in state['unpublished_kinds'] if k not in kinds]
+            state['unpublished']=bool(state['unpublished_kinds'])
         for kind in kinds:
             state['deliveries'][kind]={'service':kind,'source':'DYNAMIC','program_revision':state['revision'],'published_at':timestamp}
             for f in state['catalog']:
@@ -518,6 +521,36 @@ with sync_playwright() as p:
     state['draft_failure']=False
     unavailable.get_by_role('button',name='Try again').click()
     expect(page.get_by_role('button',name='Workout',exact=True)).to_be_visible()
+    # Current Bruno 61/67: each selected kind is independently published,
+    # while other saved content remains unpublished, without another PUT.
+    state.clear();state.update(initial_state())
+    state.update(content=copy.deepcopy(all_content),version=1,saved_assessment=1,unpublished=True,unpublished_kinds=allowed.copy())
+    page.goto(HARNESS)
+    choose_method('Nutrition plan','Upload files')
+    choose_method('Supplement plan','Upload files')
+    publish=page.get_by_role('button',name='Publish saved draft',exact=True)
+    publish.click()
+    expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+    assert state['unpublished_kinds']==['NUTRITION','SUPPLEMENT']
+    assert state['deliveries']['WORKOUT']['program_revision']==1
+    assert state['content']==all_content
+    expect(publish).to_be_disabled()
+    choose_method('Nutrition plan','Build program')
+    expect(publish).to_be_enabled()
+    publish.click()
+    expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+    assert state['unpublished_kinds']==['SUPPLEMENT']
+    assert state['deliveries']['WORKOUT']['program_revision']==1
+    assert state['deliveries']['NUTRITION']['program_revision']==2
+    assert state['content']==all_content
+    expect(publish).to_be_disabled()
+    choose_method('Supplement plan','Build program')
+    publish.click()
+    expect(page.get_by_text('Program published',exact=True)).to_be_visible()
+    assert state['unpublished_kinds']==[]
+    assert [state['deliveries'][kind]['program_revision'] for kind in allowed]==[1,2,3]
+    assert state['content']==all_content
+    expect(publish).to_be_disabled()
     assert not errors, errors
-    print('PASS: coach all editors, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace, keyboard accessibility and uncertain committed write recovery. API calls:',len(calls))
+    print('PASS: coach all editors, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace, keyboard accessibility and uncertain committed write recovery, explicit per-kind publication with retained unpublished sections. API calls:',len(calls))
     browser.close()

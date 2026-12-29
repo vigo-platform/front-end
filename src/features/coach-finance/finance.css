@@ -84,3 +84,7 @@
 .cf-picker-list button:disabled{opacity:.5;cursor:not-allowed}
 .cf-picker-list button[aria-selected=true]{background:color-mix(in srgb,var(--brand) 12%,var(--surface));}
 @media(max-width:600px){.cf-filter-select{min-width:0}.cf-date-picker .jdp-trigger{padding-inline:9px}}
+
+.cf-error-list { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .75rem; }
+.cf-error-list li { min-width: 0; border-top: 1px solid var(--color-border-default); padding-top: .5rem; }
+.cf-error-detail { min-width: 0; overflow-wrap: anywhere; }

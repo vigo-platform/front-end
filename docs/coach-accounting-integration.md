@@ -11,7 +11,42 @@ Baseline: `coach-accounting-proposal-v0.3.html`, sections 05, 05A and 06. This i
 
 ## Scope
 
-Separate User manual receipts and Order simulated checkout history, matching filters, summaries, day/week/month series, athlete groups, record creation and single reversal with a reason. No real refund, subscription mutation, fees, payout, export, or combined revenue. Dates use Tehran time and Gregorian report month boundaries. Amount display is exact toman, including a tenth of a toman where necessary. Mutation retry keeps the original UUID in the dialog; uncertain responses lock the payload until retry or cancellation, with a history-check warning.
+Separate User manual receipts and Order simulated checkout history, matching filters, summaries, day/week/month series, athlete groups, record creation and single reversal with a reason. No real refund, subscription mutation, fees, payout, export, or combined revenue. Dates use Tehran time and Gregorian report month boundaries. Amount display is exact toman, including a tenth of a toman where necessary. Mutation retry keeps the original UUID in the dialog; uncertain responses lock the payload and disable dialog cancellation until a confirmed replay. A later rejected request does not prove that the first write failed. This protection is limited to the open dialog/session; it is not durable reconciliation after a page reload.
+
+## Verification status
+
+Checked source repositories (read-only): central `api-contracts` main
+`94199fb`, User main `aa673f7`, Order main `dbb400c`, Gateway main
+`5861512` and deployment development `2f4c07c`. The available User/Order
+Bruno collections and published OpenAPI did not include the ten proposed
+finance endpoints. No matching finance branch was visible. The frontend
+therefore deliberately uses the proposal as a **provisional** contract;
+neither the presence nor the response shapes of the deployed endpoints have
+been confirmed. No live requests were made. Deployment of these APIs is a
+release prerequisite.
+
+Each source and section reports its own localized error, safe code and actual
+HTTP status where available. Malformed successful responses are displayed
+as `INVALID_FINANCE_RESPONSE` (client-side, no fabricated HTTP status);
+missing or inconsistent amounts are not converted to zero. Decimal-string
+aggregates, row amounts, receipt identifiers, pagination, classification,
+and nonoverlapping series coverage are validated. Write responses also
+confirm the receipt identity and original requested fields. A malformed
+success remains uncertain and retry retains the same idempotency key.
+The provisional online row shape and all validation assumptions must be
+checked against the final backend contract.
+
+With Python Playwright, Chromium and the frontend dependencies installed:
+
+```sh
+bash tests/e2e/run-dynamic-program-smoke.sh finance
+```
+
+This runs the actual finance UI with synthetic User and Order responses:
+partial source failure/retry, exact displayed amounts, report filters,
+receipt create/reverse replay after malformed success, unlinked athlete,
+and mobile Persian dark layout. Neither this fixture nor the unit tests
+validate deployed authorization or financial record persistence.
 
 ## Integration checklist (pending real backend)
 

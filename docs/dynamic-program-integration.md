@@ -142,4 +142,18 @@ to check the runner itself, including malformed response and redirect rejection.
   download is implied by these checks.
 
 The Gateway catalog-prefix and deployment/feature-flag prerequisites are tracked
-in frontend PR #21. Gateway, User and deployment repositories remain unchanged.
+in frontend PR #21. Reviewed read-only Gateway main `5861512` (catalog and
+coach/user routing), deployment development `2f4c07c` (User example environment
+enables dynamic program), and central API contracts main `94199fb` (the
+published central spec still lacks the latest selective-publish fields).
+The frontend follows the current User Bruno 61/67 DTO instead.
+The deployment source is not proof of actual deployed configuration, image
+version or behavior. User Bruno 78–86 cover coach-managed catalog CRUD, which
+is outside this delivery UI repair; existing catalog lookup remains supported.
+Gateway, User and deployment repositories remain unchanged.
+
+The browser fixture tests Bruno 61/67 with explicit `unpublished_kinds`:
+publish workout, then nutrition, then supplement separately, keeping both
+other saved sections and their independently published revisions intact.
+All responses are synthetic. Run both mock suites (or pass `dynamic` /
+`finance`) using `tests/e2e/run-dynamic-program-smoke.sh`.

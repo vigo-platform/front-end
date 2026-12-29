@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { usePaginatedQuery } from '../../shared/pagination/usePaginatedQuery'
 import Pagination from '../../shared/pagination/Pagination'
 import type { Athlete, AthleteApi } from '../athlete-management/api'
@@ -12,6 +12,7 @@ export default function AthletePicker({ api, selected, onSelect, activeOnly = fa
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [archived, setArchived] = useState(false)
+  const optionsId = useId()
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search.trim()), 250)
@@ -44,7 +45,7 @@ export default function AthletePicker({ api, selected, onSelect, activeOnly = fa
         role="combobox"
         aria-label={tr('athlete')}
         aria-expanded={expanded}
-        aria-controls="cf-athlete-options"
+        aria-controls={expanded ? optionsId : undefined}
         placeholder={tr('allAthletes')}
         value={expanded ? search : displayName}
         disabled={disabled}
@@ -54,7 +55,7 @@ export default function AthletePicker({ api, selected, onSelect, activeOnly = fa
       {selected && <button type="button" className="cf-picker-clear" disabled={disabled} aria-label={tr('clearAthlete')} onClick={() => { onSelect(null); setSearch(''); setExpanded(false) }}>×</button>}
     </div>
     {selected?.archived && <small>{tr('selectedArchived')}</small>}
-    {expanded && !disabled && <div className="cf-picker-options" id="cf-athlete-options">
+    {expanded && !disabled && <div className="cf-picker-options" id={optionsId}>
       {!activeOnly && <label className="cf-check"><input type="checkbox" checked={archived} onChange={event => setArchived(event.target.checked)}/>{tr('archived')}</label>}
       <State loading={pager.loading && !pager.data} error={pager.error} retry={pager.retry}>
         {pager.data?.content.length === 0 && <p className="cf-muted">{tr('noAthletes')}</p>}

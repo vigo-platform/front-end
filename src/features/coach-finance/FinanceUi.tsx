@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import Button from '../../shared/components/ui/Button'
 import { Skeleton } from '../../shared/components/feedback'
 import { getUserErrorMessage } from '../../shared/api/user-error'
+import { financeError } from './errors'
 import { exactRial, formatToman, chartPercent, financeDate } from './format'
 import type { Amount, Bucket, ManualMeasures, OnlineMeasures } from './types'
 
@@ -18,36 +19,47 @@ export function Money({ value }: { value?: Amount }) {
 export function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return <section className="cf-panel"><div className="cf-panel-head"><h3>{title}</h3>{action}</div>{children}</section>
 }
-type FinanceLoadIssue = { error: unknown; retry?: () => unknown }
+export function FinanceErrorText({ error, operation = 'load' }: { error: unknown; operation?: 'load' | 'write' }) {
+  const { tr, t } = useFinanceCopy()
+  const issue = financeError(error, operation)
+  const message = issue.key === 'coachFinance.invalidResponse' || issue.key === 'coachFinance.conflict'
+    ? t(issue.key) : getUserErrorMessage(error, t, operation === 'write' ? 'coachFinance.actionError' : 'coachFinance.loadError')
+  return <div className="cf-error-detail"><p>{message}</p><small className="break-all">
+    {issue.status != null && <>{tr('httpStatus')}: <bdi>{issue.status}</bdi> · </>}
+    {tr('errorCode')}: <bdi>{issue.code}</bdi>
+  </small></div>
+}
+type FinanceLoadIssue = { error: unknown; section?: string; retry?: () => unknown }
 type FinanceErrorContextValue = { report: (id: string, issue: FinanceLoadIssue | null) => void }
 const FinanceErrorContext = createContext<FinanceErrorContextValue | null>(null)
 
-export function FinanceErrorGroup({ children, expected = 4 }: { children: ReactNode; expected?: number }) {
-  const { tr, t } = useFinanceCopy()
+export function FinanceErrorGroup({ children, source, expected = 4 }: { children: ReactNode; source: string; expected?: number }) {
+  const { tr } = useFinanceCopy()
   const [issues, setIssues] = useState<Record<string, FinanceLoadIssue>>({})
   const report = useCallback((id: string, issue: FinanceLoadIssue | null) => {
     setIssues(current => {
       if (!issue && !(id in current)) return current
-      if (issue && current[id]?.error === issue.error) return current
+      if (issue && current[id]?.error === issue.error && current[id]?.section === issue.section) return current
       const next = { ...current }
       if (issue) next[id] = issue
       else delete next[id]
       return next
     })
   }, [])
-  const entries = Object.values(issues)
+  const entries = Object.entries(issues)
   const context = useMemo(() => ({ report }), [report])
   return <FinanceErrorContext.Provider value={context}>
     {entries.length > 0 && <div className="cf-state cf-error-group" role="alert">
-      <p>{getUserErrorMessage(entries[0].error, t, 'coachFinance.loadError')}</p>
-      <Button variant="outline" size="sm" onClick={() => entries.forEach(issue => void issue.retry?.())}>{tr('retry')}</Button>
+      <h3>{tr(source)}</h3>
+      <ul className="cf-error-list">{entries.map(([id, issue]) => <li key={id}>{issue.section && <strong>{tr(issue.section)}</strong>}<FinanceErrorText error={issue.error}/></li>)}</ul>
+      <Button variant="outline" size="sm" onClick={() => entries.forEach(([,issue]) => void issue.retry?.())}>{tr('retry')}</Button>
     </div>}
     <div hidden={entries.length >= expected}>{children}</div>
   </FinanceErrorContext.Provider>
 }
 
-export function State({ loading, error, retry, empty, children }: { loading?: boolean; error?: unknown; retry?: () => unknown; empty?: boolean; children?: ReactNode }) {
-  const { tr, t } = useFinanceCopy()
+export function State({ loading, error, retry, empty, section, children }: { loading?: boolean; error?: unknown; retry?: () => unknown; empty?: boolean; section?: string; children?: ReactNode }) {
+  const { tr } = useFinanceCopy()
   const group = useContext(FinanceErrorContext)
   const id = useId()
   const retryRef = useRef(retry)
@@ -56,12 +68,12 @@ export function State({ loading, error, retry, empty, children }: { loading?: bo
   }, [retry])
   const report = group?.report
   useEffect(() => {
-    report?.(id, error ? { error, retry: () => retryRef.current?.() } : null)
+    report?.(id, error ? { error, section, retry: () => retryRef.current?.() } : null)
     return () => report?.(id, null)
-  }, [report, id, error])
+  }, [report, id, error, section])
   if (error) {
     if (group) return null
-    return <div className="cf-state" role="alert"><p>{getUserErrorMessage(error, t, 'coachFinance.loadError')}</p>{retry && <Button variant="outline" size="sm" onClick={() => void retry()}>{tr('retry')}</Button>}</div>
+    return <div className="cf-state" role="alert"><FinanceErrorText error={error}/>{retry && <Button variant="outline" size="sm" onClick={() => void retry()}>{tr('retry')}</Button>}</div>
   }
   if (loading) return <div className="cf-state" role="status" aria-label={tr('loading')}><Skeleton className="h-10 w-full"/><Skeleton className="h-10 w-full"/></div>
   if (empty) return <p className="cf-state" role="status">{tr('empty')}</p>
