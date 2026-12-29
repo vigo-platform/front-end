@@ -77,10 +77,6 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     return ()=>{mounted.current=false;onDirtyChange?.(false);onBusyChange(false)}
   },[onDirtyChange,onBusyChange])
   useEffect(()=>{
-    initialMethods.current=false;setMethods({});setActiveKind(undefined);setEditorStarted(false)
-    if(!preview)setModel(null)
-  },[id,token,preview])
-  useEffect(()=>{
     if (preview) return
     let alive = true
     readDelivery(token,id,true).then(({draft,...value})=>{if(alive){

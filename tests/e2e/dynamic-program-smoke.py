@@ -129,9 +129,9 @@ with sync_playwright() as p:
     def choose_method(service,method):
         page.get_by_role('group',name=service+' · Delivery method').get_by_role('button',name=method,exact=True).click()
     # Each service has its own method; switching never discards structured edits.
-    for service in ['Workout','Nutrition','Supplements']:
+    for service in ['Training program','Nutrition plan','Supplement plan']:
         expect(page.get_by_role('group',name=service+' · Delivery method')).to_be_visible()
-    choose_method('Workout','Build program')
+    choose_method('Training program','Build program')
     add_day=page.get_by_role('button',name=re.compile('Add day'))
     add_day.click()
     expect(page.get_by_role('textbox',name='Day title',exact=True)).to_be_focused()
@@ -175,11 +175,11 @@ with sync_playwright() as p:
     page.get_by_label('Reps (max)',exact=True).fill('12')
     page.get_by_label('Rest (sec)',exact=True).fill('90')
     screenshot(page,'coach-desktop.png')
-    choose_method('Workout','Upload files')
+    choose_method('Training program','Upload files')
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_count(0)
-    choose_method('Workout','Build program')
+    choose_method('Training program','Build program')
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('4')
-    choose_method('Nutrition','Build program')
+    choose_method('Nutrition plan','Build program')
     page.get_by_role('button',name='Nutrition',exact=True).click()
     page.get_by_role('button',name=re.compile('Add day')).click()
     page.get_by_role('button',name=re.compile('Add meal')).click()
@@ -195,7 +195,7 @@ with sync_playwright() as p:
     second.get_by_role('button',name='Add custom item',exact=True).click()
     second.get_by_role('button',name='Move up',exact=True).first.click()
     page.get_by_role('textbox',name='Name',exact=True).fill('Custom food')
-    choose_method('Supplements','Build program')
+    choose_method('Supplement plan','Build program')
     page.get_by_role('button',name='Supplements',exact=True).click()
     page.get_by_role('button',name=re.compile('Add supplement')).click()
     page.get_by_role('button',name='Add custom item',exact=True).click()
@@ -259,9 +259,9 @@ with sync_playwright() as p:
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('5')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
     # Switching a single service to file keeps unsaved structured edits in memory.
-    choose_method('Workout','Upload files')
+    choose_method('Training program','Upload files')
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_count(0)
-    choose_method('Workout','Build program')
+    choose_method('Training program','Build program')
     expect(page.get_by_role('spinbutton',name='Sets',exact=True)).to_have_value('5')
     state['conflict']=True
     page.get_by_role('button',name='Save draft',exact=True).click()
@@ -288,7 +288,7 @@ with sync_playwright() as p:
     # A saved file replaces only nutrition. Cancel must never send a PUT.
     state['catalog']=[{'file_id':'nutrition-draft','service':'NUTRITION','file_status':'DRAFT','original_filename':'nutrition.pdf','size_bytes':1024,'uploaded_at':timestamp,'program_revision':None}]
     page.reload()
-    choose_method('Nutrition','Upload files')
+    choose_method('Nutrition plan','Upload files')
     publish_file=page.get_by_role('button',name='Publish revision 2',exact=True)
     state['dismiss_confirmation']=True
     publish_file.click()
@@ -298,14 +298,14 @@ with sync_playwright() as p:
     publish_file.click()
     page.get_by_text('Program published.',exact=True).wait_for()
     assert state['file_replaced']
-    choose_method('Workout','Build program')
+    choose_method('Training program','Build program')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
     expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
     state['dismiss_confirmation']=True
     page.get_by_role('button',name='Remove Nutrition from structured draft',exact=True).click()
     expect(page.get_by_text('Nutrition still has publishable structured draft content.',exact=False)).to_be_visible()
     state['dismiss_confirmation']=False
-    choose_method('Nutrition','Build program')
+    choose_method('Nutrition plan','Build program')
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_enabled()
     # Independently model a saved, already-published workout-only draft with a
     # later unrelated nutrition file. This must not enable an identical publish.
