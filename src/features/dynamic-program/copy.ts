@@ -1,5 +1,9 @@
 export const dynamicProgramCopy = {
   en: {
+    dayNavigation: 'Program days', mealNavigation: 'Meals of this day', emptyDay: 'Not planned', emptyDayTitle: '{{day}} is not planned yet', editDay: 'Edit day', editExercise: 'Edit', editMeal: 'Edit meal', editFood: 'Edit', editSupplement: 'Edit',
+    addAndContinue: 'Add & continue', addToDraft: 'Add to draft', applyToDraft: 'Apply to draft', formDraftHint: 'Changes are added to your local draft. Use Save draft to save to the server.', discardFormConfirm: 'Discard the changes in this form?', changeItem: 'Change item', chooseItem: 'Choose an item', catalogSelection: 'Selected item', backToDetails: 'Back to details', formValidationHint: 'Check the highlighted fields before adding to the draft.',
+    copyDay: 'Copy day', copyToDay: 'Copy to an empty day', copyDayHint: 'Choose an empty day. All details and items will be copied without overwriting existing days.', copy: 'Copy to draft', restDayHint: 'No exercises are scheduled for a rest day.', emptyExerciseList: 'Add your first exercise to this day.', emptyMealList: 'Add a meal to start planning foods.', emptyFoodList: 'Add foods and portions for this meal.',
+
     dynamicModeHint: 'Write the plan in Vigo with editable days and items.', fileModeHint: 'Send a plan you have already prepared.', openBuilder: 'Open program builder', dropFileHint: 'Drop your file here or choose a file.',
     previousFileKept: 'Your previously selected file is still selected.', confirmRemoveDay: 'Remove this day and all its items from the draft?', confirmRemoveMeal: 'Remove this meal and all its food items from the draft?',
     dayCount_one: '{{number}} day', dayCount_other: '{{number}} days', supplementCount_one: '{{number}} supplement', supplementCount_other: '{{number}} supplements',
@@ -76,6 +80,10 @@ export const dynamicProgramCopy = {
     CREATINE: 'Creatine', VITAMIN: 'Vitamin', MINERAL: 'Mineral', OMEGA: 'Omega', AMINO_ACID: 'Amino acid', PRE_WORKOUT_CATEGORY: 'Pre-workout',
   },
   fa: {
+    dayNavigation: 'روزهای برنامه', mealNavigation: 'وعده‌های این روز', emptyDay: 'بدون برنامه', emptyDayTitle: '{{day}} هنوز برنامه‌ریزی نشده', editDay: 'ویرایش روز', editExercise: 'ویرایش', editMeal: 'ویرایش وعده', editFood: 'ویرایش', editSupplement: 'ویرایش',
+    addAndContinue: 'ثبت و افزودن بعدی', addToDraft: 'افزودن به پیش‌نویس', applyToDraft: 'ثبت تغییرات', formDraftHint: 'تغییرات به پیش‌نویس محلی اضافه می‌شوند. برای ثبت در سرور، پیش‌نویس را ذخیره کنید.', discardFormConfirm: 'تغییرات این فرم کنار گذاشته شوند؟', changeItem: 'تغییر آیتم', chooseItem: 'انتخاب آیتم', catalogSelection: 'آیتم انتخاب‌شده', backToDetails: 'بازگشت به جزئیات', formValidationHint: 'پیش از افزودن به پیش‌نویس، فیلدهای مشخص‌شده را بررسی کنید.',
+    copyDay: 'کپی روز', copyToDay: 'کپی به روز خالی', copyDayHint: 'یک روز خالی انتخاب کنید. تمام جزئیات و آیتم‌ها کپی می‌شوند و هیچ روز موجودی جایگزین نمی‌شود.', copy: 'کپی به پیش‌نویس', restDayHint: 'در روز استراحت حرکتی برنامه‌ریزی نمی‌شود.', emptyExerciseList: 'اولین حرکت این روز را اضافه کنید.', emptyMealList: 'برای برنامه‌ریزی غذاها ابتدا یک وعده اضافه کنید.', emptyFoodList: 'مواد غذایی و مقدار آن‌ها را برای این وعده اضافه کنید.',
+
     dynamicModeHint: 'برنامه را به‌صورت دستی با روزها و آیتم‌های قابل ویرایش در ویگو بسازید.', fileModeHint: 'فایل برنامه‌ای را که از قبل آماده کرده‌اید آپلود کنید.', openBuilder: 'ورود به ساخت برنامه', dropFileHint: 'فایل را اینجا رها کنید یا آن را انتخاب کنید.',
     previousFileKept: 'فایل قبلی شما همچنان انتخاب شده است.', confirmRemoveDay: 'این روز و تمام آیتم‌های آن از پیش‌نویس حذف شوند؟', confirmRemoveMeal: 'این وعده و تمام مواد غذایی آن از پیش‌نویس حذف شوند؟',
     dayCount_one: '{{number}} روز', dayCount_other: '{{number}} روز', supplementCount_one: '{{number}} مکمل', supplementCount_other: '{{number}} مکمل',

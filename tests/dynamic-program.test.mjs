@@ -612,3 +612,27 @@ test('catalog cards distinguish personal editable and public read-only rows in b
     assert.ok(render('GLOBAL').includes(label('catalogPerServing')))
   }
 })
+
+test('single-day builder resolves exact issue locations across sparse days and meals', async () => {
+  const { editorLocation, daySlots, validateEditorRow, copyDay } = await load('editor-navigation.ts')
+  const { identifyDraft, editorIdentity } = await load('editor-identity.ts')
+  const input = identifyDraft(structuredClone(document))
+  input.workout.days[0].day_number = 5
+  input.workout.days.push({day_number:2,title:'Earlier',is_rest_day:false,exercises:[]})
+  input.nutrition.days[0].day_number = 7
+  assert.deepEqual(daySlots,[1,2,3,4,5,6,7])
+  assert.deepEqual(editorLocation(input,'workout.days[1].exercises[0].sets'),{kind:'WORKOUT',row:'exercise',path:'workout.days[1].exercises[0]',fieldPath:'workout.days[1].exercises[0].sets',dayNumber:5,index:0})
+  assert.deepEqual(editorLocation(input,'nutrition.days[0].meals[0].items[1].amount'),{kind:'NUTRITION',row:'food',path:'nutrition.days[0].meals[0].items[1]',fieldPath:'nutrition.days[0].meals[0].items[1].amount',dayNumber:7,mealIndex:0,index:1})
+  assert.equal(editorLocation(input,'nutrition.days[0].meals[2].title'),undefined)
+  assert.equal(editorLocation(input,'supplement.items[0].dose').row,'supplement')
+  input.workout.days[0].exercises[0].sets = null
+  input.workout.days[0].exercises[1].sets = null
+  assert.deepEqual(validateEditorRow(input,'WORKOUT','workout.days[1].exercises[0]'),[{path:'workout.days[1].exercises[0].sets',code:'REQUIRED'}])
+  const copied=copyDay(input.workout.days,input.workout.days[0],3)
+  assert.deepEqual(copied.map(d=>d.day_number),[2,3,5])
+  assert.equal(copied[1].exercises[0][editorIdentity],undefined)
+  copied[1].exercises[0].sets=8
+  assert.equal(input.workout.days[0].exercises[0].sets,null)
+  assert.equal(copyDay(input.workout.days,input.workout.days[0],2),input.workout.days)
+  assert.equal(copyDay(input.workout.days,input.workout.days[0],8),input.workout.days)
+})

@@ -12,7 +12,7 @@ import { assessmentForDraft, publicationKinds, draftMatchesOverview, emptyDraft,
 import { IssueContext } from './issue-context'
 import { identifyDraft } from './editor-identity'
 import { issueKind, issueLocation, mergeIssues, reconcileServerIssues, validateEditableDraft } from './editor-validation'
-import { focusEditorPath } from './editor-focus'
+import { editorLocation, type EditorLocation } from './editor-navigation'
 import { recoveryMatches, type DraftRecoveryStore, type RecoverableDraft } from './draft-recovery'
 import { NutritionEditor, SupplementEditor, WorkoutEditor } from './Editors'
 import { DraftSummaryView } from './SnapshotView'
@@ -42,9 +42,11 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const [notice, setNotice] = useState('')
   const [serverIssues, setServerIssues] = useState<ProgramIssue[]>([])
   const [validated, setValidated] = useState(false)
-  const [focusRequest, setFocusRequest] = useState<{ path: string }>()
+  const [focusRequest, setFocusRequest] = useState<{ path: string; target?: EditorLocation }>()
   const focused = useRef<typeof focusRequest>(undefined)
-  const editor = useRef<HTMLFieldSetElement>(null)
+  const [workoutDay,setWorkoutDay] = useState<number>()
+  const [nutritionDay,setNutritionDay] = useState<number>()
+  const [mealIndex,setMealIndex] = useState(0)
   const errorSummary = useRef<HTMLDivElement>(null)
   const noticeRef = useRef<HTMLElement>(null)
   const mutationOpener = useRef<HTMLElement | null>(null)
@@ -86,14 +88,18 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   function jumpToIssue(path: string) {
     const kind = issueKind(path)
     if (kind && allowed.includes(kind)) onRequestKind(kind)
-    setFocusRequest({ path })
+    const target = editorLocation(content,path)
+    if(target?.kind==='WORKOUT' && target.dayNumber!=null) setWorkoutDay(target.dayNumber)
+    if(target?.kind==='NUTRITION' && target.dayNumber!=null) setNutritionDay(target.dayNumber)
+    if(target?.mealIndex!=null) setMealIndex(target.mealIndex)
+    setFocusRequest({ path,target })
   }
   useEffect(() => {
     if (!focusRequest || focused.current === focusRequest || busy) return
     focused.current = focusRequest
-    if (editor.current && focusEditorPath(editor.current, focusRequest.path)) return
+    if (focusRequest.target && canEdit && active === focusRequest.target.kind) return
     errorSummary.current?.focus()
-  }, [focusRequest, active, busy])
+  }, [focusRequest, active, busy, canEdit])
 
   // Loading buttons disable themselves during a mutation. If that takes focus
   // away, return it to the result message (never steal it from a new target).
@@ -146,7 +152,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
       if(dirty)recovery?.discard(subscriptionId)
       changeDirty(false);setModel({overview,draft});setContent(identifyDraft(draft.content??emptyDraft()))
       setAssessment(draft.draft_version===0?assessmentForDraft(overview,null):draft.assessment_revision)
-      setRecoveryCandidate(recovery?.get(subscriptionId));setSummary(undefined);setServerIssues([]);setValidated(false);setStale(false)
+      setRecoveryCandidate(recovery?.get(subscriptionId));setSummary(undefined);setServerIssues([]);setValidated(false);setStale(false);setFocusRequest(undefined)
     } catch(e) {if(mounted.current){setStale(true);setError(dynamicError(e,'loadError'));setDiagnostic(deliveryIssue('programAction',e))}}
     finally {lock.current=false;if(mounted.current)setBusy('');onEnd()}
   }
@@ -278,10 +284,10 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
       {!allowed.length ? <p className="vg-inset">{t('dynamicProgram.noKinds')}</p> : !visibleKinds.length ? <p className="vg-inset">{t('dynamicProgram.noStructuredSelection')}</p> : <>
         <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{visibleKinds.map(kind => <button key={kind} aria-label={t('dynamicProgram.' + kind)} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}><span><b>{t('dynamicProgram.' + kind)}</b><small>{tabCount(kind)}</small></span>{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
         {issues.length > 0 && <span id={tabErrorId} className="sr-only">{t('dynamicProgram.hasErrors')}</span>}
-        <IssueContext.Provider value={issues}><fieldset ref={editor} disabled={!canEdit} className="dp-fieldset" aria-label={active ? t('dynamicProgram.' + active) : undefined}>
-          {active === 'WORKOUT' && <WorkoutEditor token={token} section={content.workout} onChange={workout => update({ workout }, 'WORKOUT')} disabled={!canEdit}/>}
-          {active === 'NUTRITION' && <NutritionEditor token={token} section={content.nutrition} onChange={nutrition => update({ nutrition }, 'NUTRITION')} disabled={!canEdit}/>}
-          {active === 'SUPPLEMENT' && <SupplementEditor token={token} section={content.supplement} onChange={supplement => update({ supplement }, 'SUPPLEMENT')} disabled={!canEdit}/>}
+        <IssueContext.Provider value={issues}><fieldset className="dp-fieldset" aria-label={active ? t('dynamicProgram.' + active) : undefined}>
+          {active === 'WORKOUT' && <WorkoutEditor dayNumber={workoutDay ?? content.workout?.days[0]?.day_number ?? 1} onDayChange={setWorkoutDay} request={focusRequest?.target?.kind==='WORKOUT'?focusRequest.target:undefined} onDismissRequest={()=>setFocusRequest(undefined)} token={token} section={content.workout} onChange={workout => update({ workout }, 'WORKOUT')} disabled={!canEdit}/>}
+          {active === 'NUTRITION' && <NutritionEditor dayNumber={nutritionDay ?? content.nutrition?.days[0]?.day_number ?? 1} onDayChange={setNutritionDay} mealIndex={mealIndex} onMealChange={setMealIndex} request={focusRequest?.target?.kind==='NUTRITION'?focusRequest.target:undefined} onDismissRequest={()=>setFocusRequest(undefined)} token={token} section={content.nutrition} onChange={nutrition => update({ nutrition }, 'NUTRITION')} disabled={!canEdit}/>}
+          {active === 'SUPPLEMENT' && <SupplementEditor request={focusRequest?.target?.kind==='SUPPLEMENT'?focusRequest.target:undefined} onDismissRequest={()=>setFocusRequest(undefined)} token={token} section={content.supplement} onChange={supplement => update({ supplement }, 'SUPPLEMENT')} disabled={!canEdit}/>}
         </fieldset></IssueContext.Provider>
         {hasPreview && <DraftPreview content={content} allowed={visibleKinds} editing={dirty || version === 0}/>}
       </>}
