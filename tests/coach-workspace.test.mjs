@@ -163,14 +163,16 @@ test('athlete history starts compact and assignment is collapsed; published subs
   assert.doesNotMatch(history,/برنامه اختصاصی ورزشکار/)
 })
 
-test('subscription cards open programs and history is in the actions menu only for global cards',()=>{
+test('explicit program actions open subscriptions; history is in a collapsed menu only on global cards',()=>{
   const global=render('/coach/subscriptions')
-  assert.match(global,/data-program-link="true"/)
-  assert.match(global,/vg-sub-action vg-sub-more[^>]*aria-expanded="false"/)
+  assert.doesNotMatch(global,/data-program-link="true"/)
+  assert.match(global,/<button[^>]*class="vg-sub-action is-primary"[^>]*>/)
+  assert.match(global,/vg-sub-action vg-sub-more[^>]*aria-expanded="false" aria-controls="vg-sub-menu-\d+"/)
+  assert.match(global,/id="vg-sub-menu-\d+" hidden="" class="vg-sub-more-menu"/)
   assert.match(global,/class="vg-sub-menu-action vg-sub-history-trigger"[^>]*aria-label="سوابق شاگرد: سارا احمدی"/)
-  assert.match(global,/class="vg-sub-action is-primary"/)
   const scoped=render('/coach/subscriptions?athleteId=125')
-  assert.match(scoped,/data-program-link="true"/)
+  assert.doesNotMatch(scoped,/data-program-link="true"/)
+  assert.match(scoped,/<button[^>]*class="vg-sub-action is-primary"[^>]*>/)
   assert.doesNotMatch(scoped,/vg-sub-history-trigger/)
 })
 

@@ -49,6 +49,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const noticeRef = useRef<HTMLElement>(null)
   const mutationOpener = useRef<HTMLElement | null>(null)
   const tabErrorId = useId()
+  const publishHintId = useId()
   const [recoveryCandidate, setRecoveryCandidate] = useState<RecoverableDraft>()
   const mounted = useRef(false)
   const lock = useRef(false)
@@ -249,6 +250,13 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const assessmentChanged = assessment !== (overview.assessment.available ? overview.assessment.revision : null)
   const n = (value: number) => programNumber(value, fa)
   const draftStatus = busy === 'save' ? 'savingDraft' : busy === 'publish' ? 'publishingDraft' : dirty ? 'unsaved' : version ? (overview.draft.has_unpublished_changes ? 'unpublished' : 'saved') : 'noDraft'
+  // Describe the same service scope and readiness used by the existing publish guard.
+  // This is presentation only: no additional validation, mutation, or API request.
+  const publishHint = busy || externalBusy ? '' : issues.length ? t('dynamicProgram.resolveIssuesBeforePublish')
+    : assessmentMismatch ? t('dynamicProgram.publishAssessmentHint')
+    : dirty ? t('dynamicProgram.saveBeforePublish')
+    : canWrite && canPublish ? t('dynamicProgram.publishReadyServices', { services: selectedForPublish.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ') })
+    : canWrite && version > 0 && !selectedForPublish.length ? t('dynamicProgram.noPendingSelectedServices') : ''
   const hasPreview = visibleKinds.some(kind => kind === 'WORKOUT' ? !!content.workout?.days.length : kind === 'NUTRITION' ? !!content.nutrition?.days.length : !!content.supplement?.items.length)
   const tabCount = (kind: ProgramKind) => {
     const count = kind === 'WORKOUT' ? content.workout?.days.length ?? 0 : kind === 'NUTRITION' ? content.nutrition?.days.length ?? 0 : content.supplement?.items.length ?? 0
@@ -307,10 +315,10 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
       {summary && !dirty && <section className="cw-card"><DraftSummaryView summary={summary}/></section>}
     </aside>
     <div className="dp-draft-actions" role="group" aria-label={t('dynamicProgram.draftActions')}>
-      <div className="dp-draft-action-status" role="status"><b>{t('dynamicProgram.' + draftStatus)}</b>{dirty && <small>{t('dynamicProgram.saveBeforePublish')}</small>}</div>
+      <div className="dp-draft-action-status" role="status"><b>{t('dynamicProgram.' + draftStatus)}</b>{publishHint && <small id={publishHintId}>{publishHint}</small>}</div>
       <div className="dp-draft-action-buttons">
         <Button variant={dirty ? 'primary' : 'secondary'} disabled={!canWrite || !allowed.length || !dirty || assessmentMismatch} loading={busy === 'save'} onAction={() => mutate('save')}>{t('dynamicProgram.save')}</Button>
-        <Button variant={dirty ? 'secondary' : 'primary'} disabled={!canWrite || !canPublish} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>
+        <Button variant={dirty ? 'secondary' : 'primary'} aria-describedby={publishHint ? publishHintId : undefined} disabled={!canWrite || !canPublish} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>
       </div>
     </div>
   </div>

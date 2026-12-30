@@ -243,7 +243,7 @@
 .dp-editor .dp-draft-actions{grid-column:1/-1;position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0;padding:13px 15px;border:1px solid var(--border-strong);border-radius:14px;background:var(--surface);box-shadow:0 4px 18px color-mix(in srgb,var(--foreground) 7%,transparent)}
 .dp-draft-action-status{display:grid;gap:2px;min-width:0}
 .dp-draft-action-status b{font-size:13px;color:var(--foreground)}
-.dp-draft-action-status small{color:var(--foreground-muted);font-size:11px}
+.dp-draft-action-status small{overflow-wrap:anywhere;color:var(--foreground-muted);font-size:11px}
 .dp-draft-action-buttons{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
 .dp-draft-action-buttons>button{flex:1 1 auto}
 .dp-editor [data-issue-path]{scroll-margin-block:18px 120px}

@@ -250,6 +250,7 @@ with sync_playwright() as p:
     expect(sets).to_be_focused()
     assert sets.get_attribute('aria-describedby')
     expect(page.locator('.dp-editor .dp-editor-tabs').get_by_role('button',name='Workout',exact=True)).to_have_accessible_description('This service has fields that need review.')
+    expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_have_accessible_description('Review the highlighted fields before publishing.')
     assert not any(m=='PUT' and path.endswith('/program/draft') for m,path,_ in calls)
     sets.fill('4')
     page.get_by_label('Reps (min)',exact=True).fill('8')
@@ -275,6 +276,7 @@ with sync_playwright() as p:
     preview.click()
     expect(page.get_by_text('This is a preview of your unsaved edits',exact=False)).to_be_visible()
     expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_be_disabled()
+    expect(page.get_by_role('button',name='Publish saved draft',exact=True)).to_have_accessible_description('Save the draft before publishing.')
     preview.click()
     screenshot(page,'coach-desktop.png')
     choose_method('Training program','Upload files')
@@ -652,14 +654,17 @@ with sync_playwright() as p:
     choose_method('Nutrition plan','Upload files')
     choose_method('Supplement plan','Upload files')
     publish=page.get_by_role('button',name='Publish saved draft',exact=True)
+    expect(publish).to_have_accessible_description('Ready to publish: Workout')
     publish.click()
     expect(page.get_by_text('Program published',exact=True)).to_be_visible()
     assert state['unpublished_kinds']==['NUTRITION','SUPPLEMENT']
     assert state['deliveries']['WORKOUT']['program_revision']==1
     assert state['content']==all_content
     expect(publish).to_be_disabled()
+    expect(publish).to_have_accessible_description('No selected service has changes ready to publish.')
     choose_method('Nutrition plan','Build program')
     expect(publish).to_be_enabled()
+    expect(publish).to_have_accessible_description('Ready to publish: Nutrition')
     publish.click()
     expect(page.get_by_text('Program published',exact=True)).to_be_visible()
     assert state['unpublished_kinds']==['SUPPLEMENT']
@@ -668,6 +673,7 @@ with sync_playwright() as p:
     assert state['content']==all_content
     expect(publish).to_be_disabled()
     choose_method('Supplement plan','Build program')
+    expect(publish).to_have_accessible_description('Ready to publish: Supplements')
     publish.click()
     expect(page.get_by_text('Program published',exact=True)).to_be_visible()
     assert state['unpublished_kinds']==[]
