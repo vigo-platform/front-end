@@ -251,9 +251,8 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const draftStatus = busy === 'save' ? 'savingDraft' : busy === 'publish' ? 'publishingDraft' : dirty ? 'unsaved' : version ? (overview.draft.has_unpublished_changes ? 'unpublished' : 'saved') : 'noDraft'
   const hasPreview = visibleKinds.some(kind => kind === 'WORKOUT' ? !!content.workout?.days.length : kind === 'NUTRITION' ? !!content.nutrition?.days.length : !!content.supplement?.items.length)
   const tabCount = (kind: ProgramKind) => {
-    if (kind === 'WORKOUT') return { count: content.workout?.days.length ?? 0, label: 'days' }
-    if (kind === 'NUTRITION') return { count: content.nutrition?.days.length ?? 0, label: 'days' }
-    return { count: content.supplement?.items.length ?? 0, label: 'items' }
+    const count = kind === 'WORKOUT' ? content.workout?.days.length ?? 0 : kind === 'NUTRITION' ? content.nutrition?.days.length ?? 0 : content.supplement?.items.length ?? 0
+    return t(kind === 'SUPPLEMENT' ? 'dynamicProgram.supplementCount' : 'dynamicProgram.dayCount', { count, number: n(count) })
   }
   return <div className="cw-create-layout vg-page-enter dp-editor">
     <section className="cw-card vg-stack dp-editor-main">
@@ -269,7 +268,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
           <DraftPreview unsaved content={recoveryCandidate.content} allowed={allowed.filter(kind => recoveryCandidate.allowed.includes(kind))}/>}
       </div>}
       {!allowed.length ? <p className="vg-inset">{t('dynamicProgram.noKinds')}</p> : !visibleKinds.length ? <p className="vg-inset">{t('dynamicProgram.noStructuredSelection')}</p> : <>
-        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{visibleKinds.map(kind => <button key={kind} aria-label={t('dynamicProgram.' + kind)} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}><span><b>{t('dynamicProgram.' + kind)}</b><small>{n(tabCount(kind).count)} {t('dynamicProgram.' + tabCount(kind).label)}</small></span>{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
+        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{visibleKinds.map(kind => <button key={kind} aria-label={t('dynamicProgram.' + kind)} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}><span><b>{t('dynamicProgram.' + kind)}</b><small>{tabCount(kind)}</small></span>{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
         {issues.length > 0 && <span id={tabErrorId} className="sr-only">{t('dynamicProgram.hasErrors')}</span>}
         <IssueContext.Provider value={issues}><fieldset ref={editor} disabled={!canEdit} className="dp-fieldset" aria-label={active ? t('dynamicProgram.' + active) : undefined}>
           {active === 'WORKOUT' && <WorkoutEditor token={token} section={content.workout} onChange={workout => update({ workout }, 'WORKOUT')} disabled={!canEdit}/>}

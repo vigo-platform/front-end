@@ -2,6 +2,7 @@ export const dynamicProgramCopy = {
   en: {
     dynamicModeHint: 'Write the plan in Vigo with editable days and items.', fileModeHint: 'Send a plan you have already prepared.', openBuilder: 'Open program builder', dropFileHint: 'Drop your file here or choose a file.',
     previousFileKept: 'Your previously selected file is still selected.', confirmRemoveDay: 'Remove this day and all its items from the draft?', confirmRemoveMeal: 'Remove this meal and all its food items from the draft?',
+    dayCount_one: '{{number}} day', dayCount_other: '{{number}} days', supplementCount_one: '{{number}} supplement', supplementCount_other: '{{number}} supplements',
     dayDetails: 'Day details', needsReview: 'Needs review', exerciseCount_one: '{{number}} exercise', exerciseCount_other: '{{number}} exercises', mealCount_one: '{{number}} meal', mealCount_other: '{{number}} meals', foodCount_one: '{{number}} food item', foodCount_other: '{{number}} food items',
     extraExerciseDetails: 'Additional details (optional)', mealDetails: 'Meal details', doseDetails: 'Amount and unit', scheduleDetails: 'Consumption schedule',
     emptyWorkout: 'Start with a training day', emptyWorkoutHint: 'Add a day, then choose exercises from the library or enter your own.',
@@ -76,6 +77,7 @@ export const dynamicProgramCopy = {
   fa: {
     dynamicModeHint: 'برنامه را به‌صورت دستی با روزها و آیتم‌های قابل ویرایش در ویگو بسازید.', fileModeHint: 'فایل برنامه‌ای را که از قبل آماده کرده‌اید آپلود کنید.', openBuilder: 'ورود به ساخت برنامه', dropFileHint: 'فایل را اینجا رها کنید یا آن را انتخاب کنید.',
     previousFileKept: 'فایل قبلی شما همچنان انتخاب شده است.', confirmRemoveDay: 'این روز و تمام آیتم‌های آن از پیش‌نویس حذف شوند؟', confirmRemoveMeal: 'این وعده و تمام مواد غذایی آن از پیش‌نویس حذف شوند؟',
+    dayCount_one: '{{number}} روز', dayCount_other: '{{number}} روز', supplementCount_one: '{{number}} مکمل', supplementCount_other: '{{number}} مکمل',
     dayDetails: 'جزئیات روز', needsReview: 'نیاز به بررسی', exerciseCount_one: '{{number}} حرکت', exerciseCount_other: '{{number}} حرکت', mealCount_one: '{{number}} وعده', mealCount_other: '{{number}} وعده', foodCount_one: '{{number}} ماده غذایی', foodCount_other: '{{number}} ماده غذایی',
     extraExerciseDetails: 'جزئیات تکمیلی (اختیاری)', mealDetails: 'جزئیات وعده', doseDetails: 'مقدار و واحد', scheduleDetails: 'زمان‌بندی مصرف',
     emptyWorkout: 'از یک روز تمرینی شروع کنید', emptyWorkoutHint: 'روز تمرین را اضافه کنید و حرکت‌ها را از بانک مربی انتخاب کنید یا خودتان وارد کنید.',

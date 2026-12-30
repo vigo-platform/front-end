@@ -258,8 +258,11 @@
   .dp-day-panel>summary{padding:10px}
   .dp-day-error{max-width:70px}
   .dp-disclosure-content{padding:8px}
-  .dp-paired-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
+  .dp-main-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr));gap:8px}
+  .dp-paired-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .dp-editor .dp-draft-actions{bottom:4px;padding:10px;gap:8px}
-  .dp-draft-action-buttons{width:100%}
-  .dp-draft-action-buttons>button{min-height:42px}
+  .dp-draft-action-buttons{width:100%;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+  .dp-draft-action-buttons>button{min-height:42px;padding-inline:8px;font-size:12px;white-space:normal;line-height:1.55}
 }
+
+@media(max-width:360px){.dp-paired-fields{grid-template-columns:minmax(0,1fr)}}

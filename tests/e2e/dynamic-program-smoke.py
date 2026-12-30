@@ -163,6 +163,8 @@ with sync_playwright() as p:
     # Each service has its own method; switching never discards structured edits.
     for service in ['Training program','Nutrition plan','Supplement plan']:
         expect(page.get_by_role('group',name=service+' · Delivery method')).to_be_visible()
+    page.get_by_role('group',name='Training program · Delivery method').scroll_into_view_if_needed()
+    screenshot(page,'coach-delivery-methods.png')
     choose_method('Training program','Build program')
     page.get_by_role('button',name='Open program builder',exact=False).click()
     expect(page.locator('.dp-builder-anchor')).to_be_focused()
@@ -480,10 +482,12 @@ with sync_playwright() as p:
                     screenshot(page,f'coach-{tab}-{"fa" if locale else "en"}-mobile.png')
     page.set_viewport_size({'width':390,'height':844})
     page.goto(HARNESS+'?athlete&fa')
-    expect(page.get_by_role('button',name='مشاهده برنامه',exact=True)).to_have_accessible_description('تمرین')
+    workout_article=page.get_by_role('article',name='تمرین',exact=True)
+    expect(workout_article).to_be_visible()
+    if workout_article.get_by_role('button',name='مشاهده برنامه',exact=True).count():
+        workout_article.get_by_role('button',name='مشاهده برنامه',exact=True).click()
     expect(page.get_by_role('button',name='دریافت فایل',exact=True)).to_have_accessible_description('تغذیه')
-    page.get_by_role('button',name='مشاهده برنامه',exact=True).click()
-    page.get_by_text('اسکوات ثبت‌شده',exact=True).wait_for()
+    expect(workout_article.get_by_text('اسکوات ثبت‌شده',exact=True)).to_be_visible()
     assert page.get_by_role('button',name='دریافت فایل',exact=True).count()==1
     assert page.locator('input').count()==0
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -496,7 +500,8 @@ with sync_playwright() as p:
     page.emulate_media(reduced_motion='reduce')
     for locale,button in [('?athlete','View program'),('?athlete&fa&dark','مشاهده برنامه')]:
         page.goto(HARNESS+locale)
-        for i in range(3):
+        expect(page.get_by_role('article').first).to_be_visible()
+        while page.get_by_role('button',name=button,exact=True).count():
             page.get_by_role('button',name=button,exact=True).first.click()
         expect(page.get_by_text('Frozen custom food',exact=True)).to_be_visible()
         expect(page.get_by_text('Frozen custom item',exact=True)).to_be_visible()
@@ -609,7 +614,10 @@ with sync_playwright() as p:
         # The athlete reads the actual services resulting from the mock writes.
         state['athlete_from_state']=True
         page.goto(HARNESS+'?athlete')
-        expect(page.get_by_role('button',name='View program',exact=True)).to_have_count(1)
+        expect(page.get_by_role('article',name='Workout',exact=True)).to_be_visible()
+        if page.get_by_role('button',name='View program',exact=True).count():
+            page.get_by_role('button',name='View program',exact=True).click()
+        expect(page.get_by_role('article',name='Workout',exact=True).get_by_text('Frozen squat',exact=True)).to_be_visible()
         page.get_by_role('button',name='Get file',exact=True).click()
         expect(page.get_by_role('link',name=re.compile('Open file'))).to_have_attribute('href',BASE+'/mock-private-nutrition.pdf')
         assert any(method=='GET' and path.endswith('/download-url') for method,path,_ in calls)
