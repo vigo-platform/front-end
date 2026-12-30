@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { LoadingButton, Spinner } from '../../../shared/components/feedback'
 import JalaliDatePicker from '../../../shared/components/ui/JalaliDatePicker'
+import { FilterSelect } from '../../../shared/components/ui'
 import MoneyInput from '../../../shared/components/forms/MoneyInput'
 import { parseMoneyInput } from '../../../shared/utils/money'
 import { isPersianLanguage } from '../../../shared/utils/language'
@@ -146,9 +147,8 @@ function RosterTerms({rosterId,api,plans,go,onChange,onSelect,items,previewShare
     {athlete && !athlete.archived && (plan ? <form className="cw-card vg-enrollment-form" onSubmit={enroll}>
       <fieldset className="vg-stack" disabled={busy}>
         <div className="vg-enrollment-form-heading"><h2>{t('coachWorkspace.copy.subscriptionsCopy013')}</h2><p>{t('coachWorkspace.copy.subscriptionsCopy014')}</p></div>
-        <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy015')}<select value={planId} onChange={e=>{const next=plans.find(p=>p.planId===Number(e.target.value));if(next){setPlanId(next.planId);setAmount(String(next.price));setDays(String(next.durationDays));setCreated(undefined)}}}>
-          {plans.map(p=><option key={p.planId} value={p.planId}>{p.title}{p.privateOnly?t('coachWorkspace.copy.subscriptionsCopy016'):''}</option>)}
-        </select></label>
+        <div className="cw-field"><span>{t('coachWorkspace.copy.subscriptionsCopy015')}</span><FilterSelect label={t('coachWorkspace.copy.subscriptionsCopy015')} value={String(planId)} disabled={busy} onChange={value=>{const next=plans.find(p=>p.planId===Number(value));if(next){setPlanId(next.planId);setAmount(String(next.price));setDays(String(next.durationDays));setCreated(undefined)}}}
+          options={plans.map(p=>({value:String(p.planId),label:p.title+(p.privateOnly?t('coachWorkspace.copy.subscriptionsCopy016'):'')}))}/></div>
         <div className="vg-enrollment-plan"><div><strong>{plan.title}</strong><p>{plan.summary || plan.description}</p></div><div className="vg-service-chips">{plan.includes.map(code=><span key={code}>{programLabel(code,t)}</span>)}</div></div>
         <div className="cw-form-grid three" key={planId}>
           <div className="cw-field-wrap"><div className="cw-field"><span>{t('coachWorkspace.copy.subscriptionsCopy017')}</span><JalaliDatePicker value={start} onChange={setStart} mode="datetime" persian={fa} ariaLabel={t('coachWorkspace.copy.subscriptionsCopy018')} placeholder={t('coachWorkspace.copy.subscriptionsCopy019')}/></div></div>

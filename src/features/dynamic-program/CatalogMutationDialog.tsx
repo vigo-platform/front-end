@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '../../shared/components/ui'
+import { Button, FilterSelect } from '../../shared/components/ui'
 import { ApiError } from '../../shared/api/client'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { Modal } from '../athlete-management/ui'
@@ -109,19 +109,23 @@ export default function CatalogMutationDialog({ token, kind, action, close, onSa
           {section.fields.map(field => {
             const id = formId + '-' + field.key
             const fieldIssues = issues.filter(issue => issue.path === field.key)
-            const common = {
-              id, required: field.required, value: values[field.key] ?? '',
+            const update = (value: string) => {
+              setValues(old => ({ ...old, [field.key]: value }))
+              setIssues(old => old.filter(issue => issue.path !== field.key))
+              setError('')
+            }
+            const control = {
+              id, value: values[field.key] ?? '',
               'aria-invalid': fieldIssues.length > 0 || undefined,
               'aria-describedby': fieldIssues.length ? id + '-error' : undefined,
-              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-                setValues(old => ({ ...old, [field.key]: event.target.value }))
-                setIssues(old => old.filter(issue => issue.path !== field.key))
-                setError('')
-              }
+            }
+            const common = { ...control, required: field.required,
+              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(event.target.value)
             }
             return <div key={field.key} className={'cw-field dp-field' + (field.type === 'textarea' ? ' dp-catalog-full' : '')} data-invalid={fieldIssues.length > 0}>
               <label htmlFor={id}>{label(field.label)}{field.required && <span className="dp-required" aria-hidden="true"> *</span>}</label>
-              {field.type === 'choice' ? <select {...common}><option value="">{label('catalogSelect')}</option>{field.options.map(option => <option key={option} value={option}>{label(catalogCategoryLabel(option))}</option>)}</select>
+              {field.type === 'choice' ? <FilterSelect {...control} label={label(field.label)} disabled={busy || blocked} onChange={update}
+                options={[{ value: '', label: label('catalogSelect') }, ...field.options.map(value => ({ value, label: label(catalogCategoryLabel(value)) }))]}/>
                 : field.type === 'textarea' ? <textarea {...common} rows={3} dir="auto" maxLength={field.max}/>
                 : field.type === 'number' ? <input {...common} type="text" inputMode="decimal" dir="ltr" maxLength={24}/>
                 : <input {...common} type="text" dir="auto" maxLength={field.max}/>}

@@ -2,6 +2,7 @@ import { coachDisplayStatus } from '../utils/subscription-access'
 import CoachStatus from './CoachStatus'
 import SharedGuide from './SharedGuide'
 import { useState } from 'react'
+import { FilterSelect } from '../../../shared/components/ui'
 import { useTranslation } from 'react-i18next'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import { getUserErrorKey } from '../../../shared/api/user-error'
@@ -36,7 +37,7 @@ export default function CoachFileHub({ initialPlanId, items, plans, profile, tok
     <section className="cw-card vg-stack">
       <div><h2>{t('coachUi.coachFileHub.sharedPlanGuides')}</h2><p>{t('coachUi.coachFileHub.manageEachPlanSCommonGuideHere')}</p></div>
       {plan ? <>
-        <label className="cw-field"><span>{t('coachUi.coachFileHub.selectPlanToManageItsGuide')}</span><select disabled={busy} value={plan.planId} onChange={e=>setPlanId(Number(e.target.value))}>{plans.map(p=><option key={p.planId} value={p.planId}>{p.title}</option>)}</select></label>
+        <div className="cw-field"><span>{t('coachUi.coachFileHub.selectPlanToManageItsGuide')}</span><FilterSelect label={t('coachUi.coachFileHub.selectPlanToManageItsGuide')} disabled={busy} value={String(plan.planId)} onChange={value=>setPlanId(Number(value))} options={plans.map(p=>({value:String(p.planId),label:p.title}))}/></div>
         <SharedGuide key={plan.planId} token={token ?? ''} preview={preview} planId={plan.planId} attached={previewSharedFiles[plan.planId] ?? false} onBusy={setBusy} onChange={attached=>onSharedFileChange(plan.planId,attached)}/>
       </> : <p>{planId?t('coachUi.coachFileHub.planNotFound'):t('coachUi.coachFileHub.createAPlanFirst')}</p>}
     </section>

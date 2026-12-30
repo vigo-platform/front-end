@@ -109,8 +109,15 @@ def mock(route):
         ok({'subscription_id':22,'current_revision':state['revision'],'items':[{'revision':1,'source':'DYNAMIC','published_at':timestamp,'kinds':['WORKOUT'],'files':[]}] if state['published'] else []})
     elif path==base+'/program/revisions/1':
         ok({'revision':1,'source':'DYNAMIC','published_at':timestamp,'kinds':['WORKOUT'],'files':[],'content':{'schema':1,'kinds':['WORKOUT'],'workout':workout}})
+    elif path.endswith('program-catalog/exercises') and method=='POST':
+        body=req.post_data_json
+        assert body['name']=='Dropdown exercise' and body['category']=='STRENGTH' and body['equipment_level']=='GYM'
+        state['created_exercise']={'id':987,'owner':'OWN','scope':'COACH',**body}
+        ok(state['created_exercise'],201)
     elif path.endswith('program-catalog/exercises'):
         filters=parse_qs(urlparse(req.url).query)
+        if filters.get('q')==['Dropdown exercise'] and state.get('created_exercise'):
+            ok({'content':[state['created_exercise']],'page':0,'size':20,'totalElements':1});return
         if filters.get('q')==['test search']:
             assert filters.get('category')==['STRENGTH'] and filters.get('equipment_level')==['GYM']
             if filters.get('page')==['0']:
@@ -243,41 +250,29 @@ with sync_playwright() as p:
     search.press('Escape')
     expect(catalog_trigger).to_be_focused()
     catalog_trigger.click()
-    # The catalog dropdown audit is intentionally deferred. Verify the existing native
-    # filters, or the themed keyboard behavior if the catalog later adopts FilterSelect.
-    native_category=page.locator('select').filter(has=page.get_by_role('option',name='Strength',exact=True))
-    if native_category.count():
-        category=page.get_by_label('Category',exact=True)
-        category.select_option('STRENGTH')
-        expect(category).to_have_value('STRENGTH')
-        category.press('Tab')
-        equipment=page.get_by_label('Equipment',exact=True)
-        expect(equipment).to_be_focused()
-        equipment.select_option('GYM')
-        expect(equipment).to_have_value('GYM')
-    else:
-        category=page.get_by_role('button',name='Category',exact=True)
-        category.press('ArrowDown')
-        category_menu=page.get_by_role('listbox',name='Category',exact=True)
-        expect(category_menu.get_by_role('option',name='All',exact=True)).to_be_focused()
-        page.keyboard.press('Escape')
-        expect(category_menu).to_have_count(0)
-        expect(category).to_be_focused()
-        expect(page.get_by_role('searchbox')).to_be_visible()
-        category.press('ArrowDown')
-        page.keyboard.press('Tab')
-        expect(page.get_by_role('button',name='Equipment',exact=True)).to_be_focused()
-        expect(category_menu).to_have_count(0)
-        category.press('ArrowDown')
-        page.keyboard.press('ArrowDown')
-        page.keyboard.press('Enter')
-        expect(category).to_have_text('Strength')
-        equipment=page.get_by_role('button',name='Equipment',exact=True)
-        equipment.click()
-        expect(page.get_by_role('listbox',name='Equipment')).to_be_visible()
-        page.get_by_role('option',name='Gym',exact=True).click()
-        expect(equipment).to_have_text('Gym')
-        assert page.locator('.dp-editor select').count()==0
+    # The picker must use the shared themed menu, with keyboard and focus support.
+    category=page.get_by_role('button',name='Category',exact=True)
+    category.press('ArrowDown')
+    category_menu=page.get_by_role('listbox',name='Category',exact=True)
+    expect(category_menu.get_by_role('option',name='All',exact=True)).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(category_menu).to_have_count(0)
+    expect(category).to_be_focused()
+    expect(page.get_by_role('searchbox')).to_be_visible()
+    category.press('ArrowDown')
+    page.keyboard.press('Tab')
+    expect(page.get_by_role('button',name='Equipment',exact=True)).to_be_focused()
+    expect(category_menu).to_have_count(0)
+    category.press('ArrowDown')
+    page.keyboard.press('ArrowDown')
+    page.keyboard.press('Enter')
+    expect(category).to_have_text('Strength')
+    equipment=page.get_by_role('button',name='Equipment',exact=True)
+    equipment.click()
+    expect(page.get_by_role('listbox',name='Equipment')).to_be_visible()
+    page.get_by_role('option',name='Gym',exact=True).click()
+    expect(equipment).to_have_text('Gym')
+    assert page.locator('.dp-editor select').count()==0
     page.get_by_role('searchbox').fill('test search')
     expect(page.get_by_text('Search result 100',exact=True)).to_be_visible()
     page.get_by_role('button',name='Next page',exact=True).click()
@@ -365,11 +360,10 @@ with sync_playwright() as p:
     expect(page.locator('.dp-meal-tabs button')).to_have_count(2)
     page.locator('.dp-meal-tabs button').first.click()
     page.get_by_role('button',name=re.compile('Add food')).click()
-    if form().locator('select').count():
-        form().get_by_label('Category',exact=True).select_option('PROTEIN')
-    else:
-        form().get_by_role('button',name='Category',exact=True).click()
-        page.get_by_role('option',name='Protein',exact=True).click()
+    expect(form().locator('select')).to_have_count(0)
+    form().get_by_role('button',name='Category',exact=True).click()
+    page.get_by_role('option',name='Protein',exact=True).click()
+    expect(form().get_by_role('button',name='Category',exact=True)).to_have_text('Protein')
     form().get_by_role('button',name='Add custom item',exact=True).click()
     form().get_by_role('textbox',name='Name',exact=True).fill('Custom food')
     form().get_by_role('button',name='Add to draft',exact=True).click()
@@ -389,6 +383,10 @@ with sync_playwright() as p:
     page.locator('.dp-editor .dp-editor-tabs').get_by_role('button',name='Supplements',exact=True).click()
     expect(page.locator('.dp-day-tabs')).to_have_count(0)
     page.get_by_role('button',name=re.compile('Add supplement')).click()
+    expect(form().locator('select')).to_have_count(0)
+    form().get_by_role('button',name='Category',exact=True).click()
+    page.get_by_role('option',name='Creatine',exact=True).click()
+    expect(form().get_by_role('button',name='Category',exact=True)).to_have_text('Creatine')
     page.get_by_role('button',name='Add custom item',exact=True).click()
     page.get_by_role('textbox',name='Name',exact=True).fill('Coach-entered item')
     page.get_by_role('button',name='Frequency',exact=True).click()
@@ -547,20 +545,14 @@ with sync_playwright() as p:
     # The catalog menu is portalled above the animated disclosure and fixed
     # workspace scroller; it remains entirely inside the narrow RTL viewport.
     page.get_by_role('button',name='افزودن حرکت',exact=False).first.click()
-    if page.locator('.dp-catalog-filterbar select').count():
-        native=page.get_by_label('دسته‌بندی',exact=True).first
-        native.select_option('STRENGTH')
-        expect(native).to_have_value('STRENGTH')
-        no_overflow(page)
-        screenshot(page,'coach-filter-mobile.png')
-    else:
-        page.get_by_role('button',name='دسته‌بندی',exact=True).first.click()
-        themed_menu=page.get_by_role('listbox',name='دسته‌بندی',exact=True)
-        expect(themed_menu).to_be_visible()
-        assert themed_menu.evaluate('(el) => {const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1}')
-        screenshot(page,'coach-filter-mobile.png')
-        page.keyboard.press('Escape')
-        expect(themed_menu).to_have_count(0)
+    expect(page.locator('.dp-catalog-filterbar select')).to_have_count(0)
+    page.get_by_role('button',name='دسته‌بندی',exact=True).first.click()
+    themed_menu=page.get_by_role('listbox',name='دسته‌بندی',exact=True)
+    expect(themed_menu).to_be_visible()
+    assert themed_menu.evaluate('(el) => {const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1}')
+    screenshot(page,'coach-filter-mobile.png')
+    page.keyboard.press('Escape')
+    expect(themed_menu).to_have_count(0)
     expect(page.get_by_role('searchbox').first).to_be_visible()
     page.keyboard.press('Escape')
     for locale, tabs, fields in [
@@ -784,6 +776,77 @@ with sync_playwright() as p:
     assert [state['deliveries'][kind]['program_revision'] for kind in allowed]==[1,2,3]
     assert state['content']==all_content
     expect(publish).to_be_disabled()
+    # Standalone coach bank: all three category filters and every choice field
+    # use FilterSelect. Verify query values and a real mocked create payload.
+    page.set_viewport_size({'width':1280,'height':900})
+    page.goto(HARNESS+'?catalog')
+    bank=page.locator('.dp-catalog-page')
+    expect(bank).to_be_visible()
+    def choose_dropdown(scope, label, option):
+        trigger=scope.get_by_role('button',name=label,exact=True)
+        trigger.click()
+        menu=page.get_by_role('listbox',name=label,exact=True)
+        expect(menu).to_be_visible()
+        menu.get_by_role('option',name=option,exact=True).click()
+        expect(trigger).to_have_text(option)
+        expect(menu).to_have_count(0)
+    for tab,kind,category,code,new in [
+        ('Exercises','exercises','Strength','STRENGTH','New exercise'),
+        ('Foods','foods','Protein','PROTEIN','New food'),
+        ('Supplements','supplements','Creatine','CREATINE','New supplement')
+    ]:
+        bank.locator('.dp-catalog-tabs').get_by_role('button',name=tab,exact=True).click()
+        expect(bank.locator('select')).to_have_count(0)
+        with page.expect_request(lambda r: r.method=='GET' and urlparse(r.url).path.endswith('program-catalog/'+kind) and parse_qs(urlparse(r.url).query).get('category')==[code]):
+            choose_dropdown(bank,'Category',category)
+        if kind=='exercises':
+            with page.expect_request(lambda r: r.method=='GET' and urlparse(r.url).path.endswith('program-catalog/exercises') and parse_qs(urlparse(r.url).query).get('equipment_level')==['GYM']):
+                choose_dropdown(bank,'Equipment','Gym')
+        else:
+            expect(bank.get_by_role('button',name='Equipment',exact=True)).to_have_count(0)
+        bank.locator('.dp-catalog-toolbar').get_by_role('button',name=new,exact=True).click()
+        dialog=page.get_by_role('dialog',name=new,exact=True)
+        expect(dialog).to_be_visible()
+        expect(dialog.locator('select')).to_have_count(0)
+        if kind=='exercises':
+            dialog.get_by_role('textbox',name='Exercise name',exact=True).fill('Dropdown exercise')
+            dialog.get_by_role('button',name='Save item',exact=True).click()
+            missing_category=dialog.get_by_role('button',name='Category',exact=True)
+            expect(missing_category).to_have_attribute('aria-invalid','true')
+            expect(missing_category).to_be_focused()
+        choose_dropdown(dialog,'Category',category)
+        if kind=='exercises':
+            choose_dropdown(dialog,'Equipment','Gym')
+            with page.expect_request(lambda r: r.method=='POST' and urlparse(r.url).path.endswith('program-catalog/exercises')):
+                dialog.get_by_role('button',name='Save item',exact=True).click()
+            expect(dialog).to_have_count(0)
+            expect(bank.get_by_text('Item added to your library.',exact=True)).to_be_visible()
+            row=bank.locator('.dp-catalog-row').filter(has_text='Dropdown exercise')
+            expect(row).to_be_visible()
+            row.get_by_role('button',name='Edit',exact=True).click()
+            edit=page.get_by_role('dialog',name='Edit library item',exact=True)
+            expect(edit.get_by_role('button',name='Category',exact=True)).to_have_text('Strength')
+            expect(edit.get_by_role('button',name='Equipment',exact=True)).to_have_text('Gym')
+            choose_dropdown(edit,'Equipment','Basic')
+            edit.get_by_role('button',name='Cancel',exact=True).click()
+            expect(edit).to_have_count(0)
+        else:
+            if kind=='supplements':
+                choose_dropdown(dialog,'Default unit','Capsule')
+            dialog.get_by_role('button',name='Cancel',exact=True).click()
+            expect(dialog).to_have_count(0)
+    # The standalone bank is also usable in narrow Persian dark mode.
+    page.set_viewport_size({'width':320,'height':844})
+    page.goto(HARNESS+'?catalog&fa&dark')
+    bank=page.locator('.dp-catalog-page')
+    bank.get_by_role('button',name='دسته‌بندی',exact=True).click()
+    menu=page.get_by_role('listbox',name='دسته‌بندی',exact=True)
+    expect(menu).to_be_visible()
+    assert menu.evaluate('(el) => {const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+1}')
+    page.keyboard.press('Escape')
+    expect(menu).to_have_count(0)
+    expect(bank.get_by_role('button',name='دسته‌بندی',exact=True)).to_be_focused()
+    no_overflow(page)
     assert not errors, errors
     print('PASS: coach single-day editors, modal add/edit and add-and-continue, copy day, hidden-day issue focus, draft save, publish, history, local validation, catalog search/pagination/replacement, keyboard row focus, assessment refresh, unsaved recovery, entitlement/version conflict/reload; structured-to-file confirmation, athlete all structured and mixed deliveries, invalid response, subscription switch; RTL/LTR, dark/light, reduced motion and responsive workspace, keyboard accessibility and uncertain committed write recovery, explicit per-kind publication with retained unpublished sections. API calls:',len(calls))
     browser.close()

@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Badge, Button } from '../../shared/components/ui'
+import { Badge, Button, FilterSelect } from '../../shared/components/ui'
 import { Skeleton } from '../../shared/components/feedback'
 import ProgramLoading from './ProgramLoading'
 import Pagination from '../../shared/pagination/Pagination'
@@ -145,8 +145,8 @@ export function CatalogBrowser({ token, kind, disabled = false, pick, close }: {
     {notice && <p className="dp-catalog-notice" role="status"><PlanIcon name="check" size={18}/>{label(notice)}<button type="button" onClick={() => setNotice('')} aria-label={label('close')}><Icon name="close" size={17}/></button></p>}
     <div className="dp-catalog-filterbar">
       <div className="cw-field dp-catalog-search"><label htmlFor={catalogId + '-search'}>{label('search')}</label><div className="dp-catalog-search-control"><Icon name="search" size={19}/><input id={catalogId + '-search'} ref={searchRef} data-catalog-search type="search" dir="auto" maxLength={120} value={search} placeholder={label('catalogSearchPlaceholder')} onChange={e => setSearch(e.target.value)} disabled={locked}/></div></div>
-      <div className="cw-field"><label htmlFor={catalogId + '-category'}>{label('category')}</label><select id={catalogId + '-category'} value={category} onChange={e => setCategory(e.target.value)} disabled={locked}><option value="">{label('all')}</option>{catalogCategories[kind].map(c => <option key={c} value={c}>{label(catalogCategoryLabel(c))}</option>)}</select></div>
-      {kind === 'exercises' && <div className="cw-field"><label htmlFor={catalogId + '-equipment'}>{label('equipment')}</label><select id={catalogId + '-equipment'} value={equipmentLevel} onChange={e => setEquipment(e.target.value)} disabled={locked}><option value="">{label('all')}</option>{catalogEquipment.map(c => <option key={c} value={c}>{label(c)}</option>)}</select></div>}
+      <div className="cw-field"><label htmlFor={catalogId + '-category'}>{label('category')}</label><FilterSelect id={catalogId + '-category'} label={label('category')} value={category} onChange={setCategory} disabled={locked} options={[{ value: '', label: label('all') }, ...catalogCategories[kind].map(value => ({ value, label: label(catalogCategoryLabel(value)) }))]}/></div>
+      {kind === 'exercises' && <div className="cw-field"><label htmlFor={catalogId + '-equipment'}>{label('equipment')}</label><FilterSelect id={catalogId + '-equipment'} label={label('equipment')} value={equipmentLevel} onChange={setEquipment} disabled={locked} options={[{ value: '', label: label('all') }, ...catalogEquipment.map(value => ({ value, label: label(value) }))]}/></div>}
     </div>
     {filtersActive && <Button size="sm" variant="ghost" className="dp-catalog-clear" disabled={locked} onClick={clearFilters}><Icon name="close" size={15}/>{label('catalogClearFilters')}</Button>}
     <PaginatedContent page={result.page} pendingPage={result.pendingPage} hasData={!!result.data}>

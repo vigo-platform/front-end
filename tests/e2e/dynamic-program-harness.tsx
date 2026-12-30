@@ -11,6 +11,7 @@ import SubscriptionsPage from '../../src/features/coaches/components/Subscriptio
 import { createAthleteApi, type Athlete } from '../../src/features/athlete-management/api'
 import { previewEndSubscription } from '../../src/features/coaches/utils/subscription-access'
 import CoachProgramDelivery from '../../src/features/coaches/components/CoachProgramDelivery'
+import CoachCatalogPage from '../../src/features/dynamic-program/CoachCatalogPage'
 import SubscriptionFileActions from '../../src/features/purchases/components/SubscriptionFileActions'
 import type { CoachSubscription } from '../../src/features/coaches/types/coach.types'
 
@@ -79,7 +80,7 @@ export function Fixture() {
       <div className="cw-main">
         <div className="cw-topbar" aria-hidden="true"/>
         <div className="cw-content">
-          {params.has('subscriptions') ? <SubscriptionFixture/> : away ? <button type="button" onClick={()=>navigate(location.pathname)}>Open mock program</button>
+          {params.has('catalog') ? <CoachCatalogPage token="mock-coach"/> : params.has('subscriptions') ? <SubscriptionFixture/> : away ? <button type="button" onClick={()=>navigate(location.pathname)}>Open mock program</button>
             : <CoachProgramDelivery item={detail} token="mock-coach" preview={false} onBusyChange={setBusy} onDirtyChange={setDirty} onChange={setDetail} draftRecovery={recovery}/>}
           <span hidden data-fixture-busy={busy}/>
         </div>

@@ -8,6 +8,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LoadingButton, DashboardStatsSkeleton } from '../../../shared/components/feedback'
 import JalaliDatePicker from '../../../shared/components/ui/JalaliDatePicker'
+import { FilterSelect } from '../../../shared/components/ui'
 import { formatDateValue } from '../../../shared/utils/date'
 import { apiRequest } from '../../../shared/api/client'
 import { userService } from '../../athlete-workouts/services/user.service'
@@ -670,7 +671,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
             </div>
             {fieldErrors.birthDate && <small className="cw-field-error">{fieldErrors.birthDate}</small>}
           </div>
-          <label className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><select value={gender} onChange={event => setGender(event.target.value)}><option value="">{t('coachWorkspace.copy.notSet')}</option><option value="MALE">{t('coachWorkspace.copy.male')}</option><option value="FEMALE">{t('coachWorkspace.copy.female')}</option><option value="OTHER">{t('coachWorkspace.copy.other')}</option></select></label>
+          <div className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><FilterSelect label={t('coachWorkspace.copy.gender')} value={gender} onChange={setGender} options={[{value:'',label:t('coachWorkspace.copy.notSet')},{value:'MALE',label:t('coachWorkspace.copy.male')},{value:'FEMALE',label:t('coachWorkspace.copy.female')},{value:'OTHER',label:t('coachWorkspace.copy.other')}]}/></div>
           <Field label={t('coachWorkspace.copy.email')} value={account.email || ''} readOnly/>
           <Field label={t('coachWorkspace.copy.phone_number')} value={account.phone || ''} readOnly/>
           <label className="cw-field cw-full">
