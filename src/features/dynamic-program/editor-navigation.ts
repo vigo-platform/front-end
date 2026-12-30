@@ -3,6 +3,10 @@ import { sortDays } from './model'
 import { validateEditableDraft } from './editor-validation'
 
 export const daySlots = [1, 2, 3, 4, 5, 6, 7] as const
+/** Select a real day after deletion or draft reload without changing DTO numbering. */
+export function selectedDayNumber(days: {day_number:number}[], requested: number): number {
+  return days.some(day=>day.day_number===requested) ? requested : sortDays(days)[0]?.day_number ?? 1
+}
 export type EditorRowKind = 'workoutDay' | 'nutritionDay' | 'exercise' | 'meal' | 'food' | 'supplement'
 export type EditorLocation = {
   kind: ProgramKind; row: EditorRowKind; path: string; fieldPath: string

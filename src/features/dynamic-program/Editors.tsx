@@ -2,11 +2,11 @@ import { useContext, useEffect, useId, useRef, useState, type ReactNode } from '
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../shared/components/ui'
 import { isPersianLanguage } from '../../shared/utils/language'
-import { catalogName, foodUnits, frequencies, mealTypes, move, moveDay, ordered, programNumber, sortDays, remove, replace, supplementUnits, timings } from './model'
+import { catalogName, foodUnits, frequencies, mealTypes, move, moveDay, nextDay, ordered, programNumber, sortDays, remove, replace, supplementUnits, timings } from './model'
 import type { DraftDocument, WorkoutDay, WorkoutExercise, Meal, MealItem, NutritionDay, SupplementItem, ProgramKind } from './types'
 import { IssueContext } from './issue-context'
 import { editorKey } from './editor-identity'
-import { daySlots, copyDay, validateEditorRow, type EditorLocation, type EditorRowKind } from './editor-navigation'
+import { daySlots, copyDay, selectedDayNumber, validateEditorRow, type EditorLocation, type EditorRowKind } from './editor-navigation'
 import { Choice, MealTime, NumberField, TextField } from './EditorFields'
 import { EditorForm, ProgramDialog } from './EditorForm'
 
@@ -24,26 +24,32 @@ function useForm(request:EditorLocation|undefined,onDismiss:()=>void,disabled:bo
   const mode:Mode|undefined=request&&!disabled ? {row:request.row,index:request.row==='meal'?request.mealIndex:request.index,focusPath:request.fieldPath} : local
   return {mode,open:(next:Mode)=>{onDismiss();setLocal(next)},close:()=>{setLocal(undefined);onDismiss()}}
 }
-function DayNavigation<T extends WorkoutDay|NutritionDay>({days,selected,onSelect,kind}: {days:T[];selected:number;onSelect:(n:number)=>void;kind:'workout'|'nutrition'}) {
+function DayNavigation<T extends WorkoutDay|NutritionDay>({days,selected,onSelect,onAdd,disabled,kind}: {days:T[];selected:number;onSelect:(n:number)=>void;onAdd:()=>void;disabled:boolean;kind:'workout'|'nutrition'}) {
   const {label,n}=useLabels()
   const issues=useContext(IssueContext)
   const id=useId()
   const nav=useRef<HTMLDivElement>(null)
-  useEffect(()=>{nav.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})},[selected])
-  return <div className="dp-day-navigation"><div className="dp-navigation-heading"><b>{label('days')}</b><small><bdi dir="ltr">{n(days.length)} / {n(7)}</bdi></small></div>
+  const focusNew=useRef(false)
+  const canAdd=nextDay(days)!=null
+  useEffect(()=>{
+    const active=nav.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')
+    active?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+    if(focusNew.current){active?.focus({preventScroll:true});focusNew.current=false}
+  },[selected,days.length])
+  return <div className="dp-day-navigation"><div className="dp-navigation-heading"><b>{label('days')}</b><small><bdi dir="ltr">{n(days.length)} / {n(daySlots.length)}</bdi></small></div>
     <div ref={nav} className="dp-day-tabs" role="group" aria-label={label('dayNavigation')}>
-      {daySlots.map(num=>{
-        const i=days.findIndex(d=>d.day_number===num),day=days[i]
+      {days.map((day,i)=>{
+        const num=day.day_number
         const invalid=hasIssue(kind+'.days['+i+']',issues)
-        const subtitle=!day?label('emptyDay'):'exercises' in day?day.is_rest_day?label('restDay'):label('exerciseCount',{count:day.exercises.length,number:n(day.exercises.length)}):label('mealCount',{count:day.meals.length,number:n(day.meals.length)})
-        return <button key={num} type="button" aria-label={label('day',{number:n(num)})} aria-pressed={num===selected} aria-describedby={(invalid?id+' ':'')+id+'-'+num} data-day-number={num} data-filled={!!day} onClick={()=>onSelect(num)}><span>{label('day',{number:n(num)})}{invalid&&<span className="dp-review-dot" aria-hidden="true">!</span>}</span>{day?.title && day.title!==label('day',{number:n(num)})?<><b dir="auto">{day.title}</b><small id={id+'-'+num}>{subtitle}</small></>:<b id={id+'-'+num} dir="auto">{subtitle}</b>}</button>
+        const subtitle='exercises' in day?day.is_rest_day?label('restDay'):label('exerciseCount',{count:day.exercises.length,number:n(day.exercises.length)}):label('mealCount',{count:day.meals.length,number:n(day.meals.length)})
+        return <button key={num} type="button" aria-label={label('day',{number:n(num)})} aria-pressed={num===selected} aria-describedby={(invalid?id+' ':'')+id+'-'+num} data-day-number={num} data-filled="true" onClick={()=>onSelect(num)}><span>{label('day',{number:n(num)})}{invalid&&<span className="dp-review-dot" aria-hidden="true">!</span>}</span>{day?.title && day.title!==label('day',{number:n(num)})?<><b dir="auto">{day.title}</b><small id={id+'-'+num}>{subtitle}</small></>:<b id={id+'-'+num} dir="auto">{subtitle}</b>}</button>
       })}
+      {canAdd&&<button type="button" className="dp-add-day" disabled={disabled} onClick={()=>{focusNew.current=true;onAdd()}}><span aria-hidden="true">+</span><b>{label('addDay')}</b></button>}
     </div><span className="sr-only" id={id}>{label('needsReview')}</span>
   </div>
 }
-function Empty({title,hint,action,disabled,onClick}:{title:string;hint:string;action:string;disabled:boolean;onClick:()=>void}) {
-  const {label}=useLabels()
-  return <div className="dp-editor-empty"><b>{title}</b><p>{hint}</p><Button disabled={disabled} onClick={onClick} data-row-add aria-haspopup="dialog">+ {label(action)}</Button></div>
+function Empty({title,hint}:{title:string;hint:string}) {
+  return <div className="dp-editor-empty"><b>{title}</b><p>{hint}</p></div>
 }
 function Actions({title,edit,index,total,disabled,onEdit,onMove,onRemove,confirmRemove}:{title:string;edit:string;index:number;total:number;disabled:boolean;onEdit:()=>void;onMove:(step:number)=>void;onRemove:()=>void;confirmRemove?:string}) {
   const {label}=useLabels()
@@ -51,7 +57,7 @@ function Actions({title,edit,index,total,disabled,onEdit,onMove,onRemove,confirm
     <Button size="sm" variant="outline" disabled={disabled} data-edit-row aria-haspopup="dialog" onClick={onEdit}>{label(edit)}</Button>
     <Button size="sm" variant="ghost" aria-label={label('moveUp')} title={label('moveUp')} disabled={disabled||index===0} onClick={()=>onMove(-1)}>↑</Button>
     <Button size="sm" variant="ghost" aria-label={label('moveDown')} title={label('moveDown')} disabled={disabled||index===total-1} onClick={()=>onMove(1)}>↓</Button>
-    <Button size="sm" variant="ghost" className="dp-remove-action" disabled={disabled} onClick={()=>{if(!confirmRemove||window.confirm(confirmRemove)){onRemove();requestAnimationFrame(()=>{if(document.activeElement===document.body)document.querySelector<HTMLElement>('.dp-active-day button[data-row-add]:not(:disabled), .dp-supplement-list button[data-row-add]:not(:disabled), .dp-day-tabs button[aria-pressed=true]')?.focus()})}}}>{label('remove')}</Button>
+    <Button size="sm" variant="ghost" className="dp-remove-action" disabled={disabled} onClick={()=>{if(!confirmRemove||window.confirm(confirmRemove)){onRemove();requestAnimationFrame(()=>{if(document.activeElement===document.body)document.querySelector<HTMLElement>('.dp-active-day button[data-row-add]:not(:disabled), .dp-supplement-list button[data-row-add]:not(:disabled), .dp-day-tabs button[aria-pressed=true], .dp-day-tabs .dp-add-day:not(:disabled)')?.focus()})}}}>{label('remove')}</Button>
   </div>
 }
 type Stat={key:string;value:ReactNode}
@@ -84,14 +90,21 @@ function CopyDayDialog<T extends WorkoutDay|NutritionDay>({day,days,close,apply,
 function rowValidation(kind:ProgramKind,path:string,content:DraftDocument){ return validateEditorRow(content,kind,path) }
 const doc=(section:Partial<DraftDocument>):DraftDocument=>({workout:null,nutrition:null,supplement:null,...section})
 
-export function WorkoutEditor({token,section,onChange,disabled,dayNumber,onDayChange,request,onDismissRequest}:DayProps<NonNullable<DraftDocument['workout']>>) {
+export function WorkoutEditor({token,section,onChange,disabled,dayNumber:requestedDay,onDayChange,request,onDismissRequest}:DayProps<NonNullable<DraftDocument['workout']>>) {
   const {label,n,fa}=useLabels()
   const days=sortDays(section?.days??[])
+  const dayNumber=selectedDayNumber(days,requestedDay)
   const di=days.findIndex(d=>d.day_number===dayNumber),day=days[di]
   const index=di<0?days.filter(d=>d.day_number<dayNumber).length:di
   const path='workout.days['+index+']'
   const context=label('day',{number:n(dayNumber)})
   const setDays=(value:WorkoutDay[])=>onChange({days:sortDays(value)})
+  const addDay=()=>{
+    const number=nextDay(days)
+    if(disabled||number==null)return
+    setDays([...days,{day_number:number,title:label('day',{number:n(number)}),is_rest_day:false,exercises:[]}])
+    onDayChange(number)
+  }
   const candidate=(value:WorkoutDay)=>sortDays(day?replace(days,di,value):[...days,value])
   const entries=day?.exercises??[]
   const setEntries=(value:WorkoutExercise[])=>{if(day)setDays(candidate({...day,exercises:ordered(value)}))}
@@ -101,10 +114,10 @@ export function WorkoutEditor({token,section,onChange,disabled,dayNumber,onDayCh
   const ep=path+'.exercises['+ei+']'
   const exCandidate=(value:WorkoutExercise)=>ordered(ex?replace(entries,ei,value):[...entries,value])
   return <div className="dp-workspace">
-    <DayNavigation days={days} selected={dayNumber} onSelect={onDayChange} kind="workout"/>
-    <section className="dp-active-day" aria-label={context}>
-      {!day?<Empty title={label('emptyDayTitle',{day:context})} hint={label('emptyWorkoutHint')} action="addDay" disabled={disabled} onClick={()=>open({row:'workoutDay',new:true})}/>:<>
-        <DayHeader day={day} days={days} path={path} selected={dayNumber} disabled={disabled} edit={()=>open({row:'workoutDay'})} onMove={step=>{const target=days[di+step];if(target){setDays(moveDay(days,di,step));onDayChange(target.day_number)}}} onRemove={()=>setDays(remove(days,di))} onCopy={()=>setCopy(true)}/>
+    <DayNavigation days={days} selected={dayNumber} onSelect={onDayChange} onAdd={addDay} disabled={disabled} kind="workout"/>
+    <section className="dp-active-day" aria-label={day?context:label('days')}>
+      {!day?<Empty title={label('emptyWorkout')} hint={label('emptyWorkoutHint')}/>:<>
+        <DayHeader day={day} days={days} path={path} selected={dayNumber} disabled={disabled} edit={()=>open({row:'workoutDay'})} onMove={step=>{const target=days[di+step];if(target){setDays(moveDay(days,di,step));onDayChange(target.day_number)}}} onRemove={()=>{setDays(remove(days,di));onDayChange((days[di+1]??days[di-1])?.day_number??1)}} onCopy={()=>setCopy(true)}/>
         {day.is_rest_day?<div className="dp-editor-empty"><b>{label('restDay')}</b><p>{label('restDayHint')}</p></div>:<>
           <ListHeading title={label('exercises')} count={label('exerciseCount',{count:entries.length,number:n(entries.length)})} add="addExercise" disabled={disabled||entries.length>=60} onAdd={()=>open({row:'exercise',new:true})}/>
           <div className="dp-summary-list">{entries.map((value,i)=><SummaryRow key={editorKey(value,i)} path={path+'.exercises['+i+']'} title={value.name??''} index={i} notes={value.notes} stats={[{key:'sets',value:value.sets==null?'—':n(value.sets)},{key:'reps',value:value.reps_min==null?'—':n(value.reps_min)+(value.reps_max!=null?'–'+n(value.reps_max):'')},{key:'duration',value:value.duration_seconds==null?'—':n(value.duration_seconds)},{key:'rest',value:value.rest_seconds==null?'—':n(value.rest_seconds)}]} actions={<Actions title={label('exerciseNumber',{number:n(i+1)})} edit="editExercise" index={i} total={entries.length} disabled={disabled} onEdit={()=>open({row:'exercise',index:i})} onMove={step=>setEntries(move(entries,i,step))} onRemove={()=>setEntries(remove(entries,i))}/>}/>)}</div>
@@ -113,7 +126,7 @@ export function WorkoutEditor({token,section,onChange,disabled,dayNumber,onDayCh
       </>}
     </section>
     {copy&&day&&<CopyDayDialog day={day} days={days} close={()=>setCopy(false)} disabled={disabled} apply={target=>{setDays(copyDay(days,day,target));onDayChange(target);setCopy(false)}}/>}
-    {mode?.row==='workoutDay'&&<EditorForm key={path} title={label(day?'editDay':'addDay')} context={context} initial={day??{day_number:dayNumber,title:context,is_rest_day:false,exercises:[]}} path={path} isNew={!day} disabled={disabled} focusPath={mode.focusPath} onClose={close} validate={value=>rowValidation('WORKOUT',path,doc({workout:{days:candidate(value)}}))} onApply={value=>{setDays(candidate(value));close()}}>
+    {mode?.row==='workoutDay'&&day&&<EditorForm key={path} title={label('editDay')} context={context} initial={day} path={path} isNew={false} disabled={disabled} focusPath={mode.focusPath} onClose={close} validate={value=>rowValidation('WORKOUT',path,doc({workout:{days:candidate(value)}}))} onApply={value=>{setDays(candidate(value));close()}}>
       {(value,patch)=><><TextField required label="dayTitle" path={path+'.title'} value={value.title} max={80} onChange={title=>patch({title})}/><label className="dp-rest-choice" data-issue-path={path+'.is_rest_day'}><input type="checkbox" checked={value.is_rest_day} onChange={e=>{if(!e.target.checked||!value.exercises.length||window.confirm(label('removeRest')))patch({is_rest_day:e.target.checked,exercises:e.target.checked?[]:value.exercises})}}/><span><b>{label('restDay')}</b><small>{label('restDayHint')}</small></span></label><TextField label="notes" path={path+'.notes'} max={400} value={value.notes} multiline onChange={notes=>patch({notes})}/></>}
     </EditorForm>}
     {mode?.row==='exercise'&&day&&<EditorForm key={ep} title={label(ex?'editExercise':'addExercise')} context={day.title===context?context:context+' · '+day.title} initial={ex??{position:entries.length+1,exercise_id:null,name:'',sets:null,rest_seconds:60}} path={ep} isNew={!ex} disabled={disabled} focusPath={mode.focusPath} onClose={close} catalog={{token,kind:'exercises',field:'exercise_id',name:v=>v.name,choose:(v,item)=>({...v,exercise_id:item?.id??null,name:item?catalogName(item,fa):''})}} validate={value=>rowValidation('WORKOUT',ep,doc({workout:{days:candidate({...day,exercises:exCandidate(value)})}}))} allowAnother={!ex&&entries.length<59} onApply={(value,again)=>{setEntries(exCandidate(value));if(again)open({row:'exercise',new:true});else close()}}>
@@ -128,13 +141,21 @@ export function WorkoutEditor({token,section,onChange,disabled,dayNumber,onDayCh
   </div>
 }
 
-export function NutritionEditor({token,section,onChange,disabled,dayNumber,onDayChange,mealIndex,onMealChange,request,onDismissRequest}:DayProps<NonNullable<DraftDocument['nutrition']>>&{mealIndex:number;onMealChange:(n:number)=>void}) {
+export function NutritionEditor({token,section,onChange,disabled,dayNumber:requestedDay,onDayChange,mealIndex,onMealChange,request,onDismissRequest}:DayProps<NonNullable<DraftDocument['nutrition']>>&{mealIndex:number;onMealChange:(n:number)=>void}) {
   const {label,n,fa}=useLabels()
   const issues=useContext(IssueContext)
-  const days=sortDays(section?.days??[]),di=days.findIndex(d=>d.day_number===dayNumber),day=days[di]
+  const days=sortDays(section?.days??[])
+  const dayNumber=selectedDayNumber(days,requestedDay)
+  const di=days.findIndex(d=>d.day_number===dayNumber),day=days[di]
   const index=di<0?days.filter(d=>d.day_number<dayNumber).length:di
   const path='nutrition.days['+index+']',context=label('day',{number:n(dayNumber)})
   const setDays=(value:NutritionDay[])=>onChange({days:sortDays(value)})
+  const addDay=()=>{
+    const number=nextDay(days)
+    if(disabled||number==null)return
+    setDays([...days,{day_number:number,title:label('day',{number:n(number)}),meals:[]}])
+    onDayChange(number);onMealChange(0)
+  }
   const candidate=(value:NutritionDay)=>sortDays(day?replace(days,di,value):[...days,value])
   const meals=day?.meals??[]
   const mi=Math.max(0,Math.min(mealIndex,meals.length-1)),meal=meals[mi]
@@ -151,10 +172,10 @@ export function NutritionEditor({token,section,onChange,disabled,dayNumber,onDay
   const fi=mode?.index??items.length,food=items[fi],fp=mp+'.items['+fi+']'
   const itemCandidate=(value:MealItem)=>ordered(food?replace(items,fi,value):[...items,value])
   return <div className="dp-workspace">
-    <DayNavigation days={days} selected={dayNumber} onSelect={x=>{onDayChange(x);onMealChange(0)}} kind="nutrition"/>
-    <section className="dp-active-day" aria-label={context}>
-      {!day?<Empty title={label('emptyDayTitle',{day:context})} hint={label('emptyNutritionHint')} action="addDay" disabled={disabled} onClick={()=>open({row:'nutritionDay',new:true})}/>:<>
-        <DayHeader day={day} days={days} path={path} selected={dayNumber} disabled={disabled} edit={()=>open({row:'nutritionDay'})} onMove={step=>{const target=days[di+step];if(target){setDays(moveDay(days,di,step));onDayChange(target.day_number)}}} onRemove={()=>{setDays(remove(days,di));onMealChange(0)}} onCopy={()=>setCopy(true)}/>
+    <DayNavigation days={days} selected={dayNumber} onSelect={x=>{onDayChange(x);onMealChange(0)}} onAdd={addDay} disabled={disabled} kind="nutrition"/>
+    <section className="dp-active-day" aria-label={day?context:label('days')}>
+      {!day?<Empty title={label('emptyNutrition')} hint={label('emptyNutritionHint')}/>:<>
+        <DayHeader day={day} days={days} path={path} selected={dayNumber} disabled={disabled} edit={()=>open({row:'nutritionDay'})} onMove={step=>{const target=days[di+step];if(target){setDays(moveDay(days,di,step));onDayChange(target.day_number)}}} onRemove={()=>{setDays(remove(days,di));onDayChange((days[di+1]??days[di-1])?.day_number??1);onMealChange(0)}} onCopy={()=>setCopy(true)}/>
         <ListHeading title={label('meals')} count={label('mealCount',{count:meals.length,number:n(meals.length)})} add="addMeal" disabled={disabled||meals.length>=15} onAdd={()=>open({row:'meal',new:true})}/>
         {!!meals.length&&<div ref={mealNav} className="dp-meal-tabs" role="group" aria-label={label('mealNavigation')}>{meals.map((m,i)=><button key={editorKey(m,i)} type="button" aria-pressed={mi===i} onClick={()=>onMealChange(i)}><b dir="auto">{m.title}{hasIssue(path+'.meals['+i+']',issues)&&<span className="dp-review-dot"> !</span>}</b><small>{label(m.meal_type)}{m.time_hint&&<> · <bdi>{m.time_hint}</bdi></>} · {label('foodCount',{count:m.items.length,number:n(m.items.length)})}</small></button>)}</div>}
         {meal?<div className="dp-meal-panel" data-issue-path={mp}><header className="dp-active-meal-header"><div><h3 dir="auto">{meal.title}</h3><small>{label(meal.meal_type)} {meal.time_hint&&<bdi>{meal.time_hint}</bdi>}</small>{meal.notes&&<p dir="auto">{meal.notes}</p>}</div><Actions title={label('meal',{number:n(mi+1)})} edit="editMeal" index={mi} total={meals.length} disabled={disabled} onEdit={()=>open({row:'meal',index:mi})} onMove={step=>{setMeals(move(meals,mi,step));onMealChange(mi+step)}} onRemove={()=>{setMeals(remove(meals,mi));onMealChange(Math.max(0,Math.min(mi,meals.length-2)))}} confirmRemove={label('confirmRemoveMeal')}/></header>
@@ -165,7 +186,7 @@ export function NutritionEditor({token,section,onChange,disabled,dayNumber,onDay
       </>}
     </section>
     {copy&&day&&<CopyDayDialog day={day} days={days} close={()=>setCopy(false)} disabled={disabled} apply={target=>{setDays(copyDay(days,day,target));onDayChange(target);onMealChange(0);setCopy(false)}}/>}
-    {mode?.row==='nutritionDay'&&<EditorForm key={path} title={label(day?'editDay':'addDay')} context={context} initial={day??{day_number:dayNumber,title:context,meals:[]}} path={path} isNew={!day} disabled={disabled} focusPath={mode.focusPath} onClose={close} validate={v=>rowValidation('NUTRITION',path,doc({nutrition:{days:candidate(v)}}))} onApply={v=>{setDays(candidate(v));close()}}>
+    {mode?.row==='nutritionDay'&&day&&<EditorForm key={path} title={label('editDay')} context={context} initial={day} path={path} isNew={false} disabled={disabled} focusPath={mode.focusPath} onClose={close} validate={v=>rowValidation('NUTRITION',path,doc({nutrition:{days:candidate(v)}}))} onApply={v=>{setDays(candidate(v));close()}}>
       {(v,patch)=><><TextField required label="dayTitle" path={path+'.title'} value={v.title} max={80} onChange={title=>patch({title})}/><TextField label="notes" path={path+'.notes'} value={v.notes} max={400} multiline onChange={notes=>patch({notes})}/></>}
     </EditorForm>}
     {mode?.row==='meal'&&day&&<EditorForm key={mep} title={label(editedMeal?'editMeal':'addMeal')} context={day.title===context?context:context+' · '+day.title} initial={editedMeal??{position:meals.length+1,meal_type:'BREAKFAST',title:label('meal',{number:n(meals.length+1)}),items:[]}} path={mep} isNew={!editedMeal} disabled={disabled} focusPath={mode.focusPath} onClose={close} validate={v=>rowValidation('NUTRITION',mep,doc({nutrition:{days:candidate({...day,meals:mealCandidate(v,mei)})}}))} allowAnother={!editedMeal&&meals.length<14} onApply={(v,again)=>{setMeals(mealCandidate(v,mei));onMealChange(mei);if(again)open({row:'meal',new:true});else close()}}>

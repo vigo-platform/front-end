@@ -614,13 +614,19 @@ test('catalog cards distinguish personal editable and public read-only rows in b
 })
 
 test('single-day builder resolves exact issue locations across sparse days and meals', async () => {
-  const { editorLocation, daySlots, validateEditorRow, copyDay } = await load('editor-navigation.ts')
+  const { editorLocation, daySlots, selectedDayNumber, validateEditorRow, copyDay } = await load('editor-navigation.ts')
   const { identifyDraft, editorIdentity } = await load('editor-identity.ts')
   const input = identifyDraft(structuredClone(document))
   input.workout.days[0].day_number = 5
   input.workout.days.push({day_number:2,title:'Earlier',is_rest_day:false,exercises:[]})
   input.nutrition.days[0].day_number = 7
   assert.deepEqual(daySlots,[1,2,3,4,5,6,7])
+  assert.equal(selectedDayNumber([],7),1)
+  assert.equal(selectedDayNumber(input.workout.days,5),5)
+  assert.equal(selectedDayNumber(input.workout.days,7),2)
+  assert.equal(nextDay([]),1)
+  assert.equal(nextDay(input.workout.days),1)
+  assert.equal(nextDay(daySlots.map(day_number=>({day_number}))),undefined)
   assert.deepEqual(editorLocation(input,'workout.days[1].exercises[0].sets'),{kind:'WORKOUT',row:'exercise',path:'workout.days[1].exercises[0]',fieldPath:'workout.days[1].exercises[0].sets',dayNumber:5,index:0})
   assert.deepEqual(editorLocation(input,'nutrition.days[0].meals[0].items[1].amount'),{kind:'NUTRITION',row:'food',path:'nutrition.days[0].meals[0].items[1]',fieldPath:'nutrition.days[0].meals[0].items[1].amount',dayNumber:7,mealIndex:0,index:1})
   assert.equal(editorLocation(input,'nutrition.days[0].meals[2].title'),undefined)

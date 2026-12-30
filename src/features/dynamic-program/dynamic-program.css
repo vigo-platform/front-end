@@ -278,7 +278,12 @@
 .dp-day-tabs button span{font-size:12px;color:var(--foreground-secondary);font-weight:700}
 .dp-day-tabs button b,.dp-meal-tabs button b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dp-day-tabs button small,.dp-meal-tabs button small{color:var(--foreground-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dp-day-tabs button[data-filled=false] b{font-weight:500;color:var(--foreground-muted)}
+.dp-day-tabs{display:flex}
+.dp-day-tabs button{flex:0 0 clamp(98px,13%,132px)}
+.dp-day-tabs .dp-add-day{display:flex;align-items:center;justify-content:center;gap:6px;border-style:dashed;background:transparent;color:var(--foreground);text-align:center;flex-basis:130px}
+.dp-day-tabs .dp-add-day span{font-size:20px;line-height:1;color:var(--brand)}
+.dp-day-tabs .dp-add-day:not(:disabled):hover{border-color:var(--brand);background:var(--surface-subtle)}
+.dp-day-tabs .dp-add-day:disabled{opacity:.5;cursor:not-allowed}
 .dp-day-tabs button[aria-pressed=true],.dp-meal-tabs button[aria-pressed=true],.dp-copy-slots button[aria-pressed=true]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--surface));box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand)}
 .dp-day-tabs button:focus-visible,.dp-meal-tabs button:focus-visible,.dp-copy-slots button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .dp-meal-tabs{grid-auto-columns:minmax(150px,1fr)}
@@ -327,7 +332,7 @@
 .dp-program-dialog .dp-field[data-invalid=true] input,.dp-program-dialog .dp-field[data-invalid=true] textarea{border-color:var(--danger-foreground)}
 .dp-program-dialog .cw-field-error{color:var(--danger-foreground)}
 @media(max-width:1050px){.dp-editor-summary-row{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.dp-editor-summary-row>.dp-item-actions{grid-column:1/-1;justify-content:flex-end}}
-@media(max-width:600px){.dp-active-day{padding:10px}.dp-editor-summary-row{grid-template-columns:minmax(0,1fr);gap:9px}.dp-editor-summary-row>.dp-item-actions{grid-column:auto;justify-content:flex-start}.dp-day-tabs{grid-auto-columns:minmax(93px,1fr)}.dp-dialog-body{padding:14px}.dp-dialog-header,.dp-dialog-footer{padding:12px 14px}.dp-dialog-buttons{width:100%}.dp-dialog-buttons button{flex:1}.dp-form-grid{gap:9px}.dp-form-catalog{flex-wrap:wrap}.dp-program-dialog input,.dp-program-dialog textarea{font-size:16px}.dp-program-dialog{max-height:calc(100dvh - 20px)}}
+@media(max-width:600px){.dp-active-day{padding:10px}.dp-editor-summary-row{grid-template-columns:minmax(0,1fr);gap:9px}.dp-editor-summary-row>.dp-item-actions{grid-column:auto;justify-content:flex-start}.dp-dialog-body{padding:14px}.dp-dialog-header,.dp-dialog-footer{padding:12px 14px}.dp-dialog-buttons{width:100%}.dp-dialog-buttons button{flex:1}.dp-form-grid{gap:9px}.dp-form-catalog{flex-wrap:wrap}.dp-program-dialog input,.dp-program-dialog textarea{font-size:16px}.dp-program-dialog{max-height:calc(100dvh - 20px)}}
 .dp-program-dialog .dp-catalog-list{max-height:none;overflow:visible}
 .dp-day-tabs button{min-height:78px}
 @media(max-width:600px){.dp-dialog-buttons button[data-add-another]{flex-basis:100%}}
