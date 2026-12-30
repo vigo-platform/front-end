@@ -8,6 +8,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { LoadingButton, DashboardStatsSkeleton } from '../../../shared/components/feedback'
 import JalaliDatePicker from '../../../shared/components/ui/JalaliDatePicker'
+import { FilterSelect } from '../../../shared/components/ui'
 import { formatDateValue } from '../../../shared/utils/date'
 import { apiRequest } from '../../../shared/api/client'
 import { userService } from '../../athlete-workouts/services/user.service'
@@ -670,7 +671,7 @@ function ProfilePage({ profile, account, preview, token, onSaved }: { profile: C
             </div>
             {fieldErrors.birthDate && <small className="cw-field-error">{fieldErrors.birthDate}</small>}
           </div>
-          <label className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><select value={gender} onChange={event => setGender(event.target.value)}><option value="">{t('coachWorkspace.copy.notSet')}</option><option value="MALE">{t('coachWorkspace.copy.male')}</option><option value="FEMALE">{t('coachWorkspace.copy.female')}</option><option value="OTHER">{t('coachWorkspace.copy.other')}</option></select></label>
+          <div className="cw-field"><span>{t('coachWorkspace.copy.gender')}</span><FilterSelect label={t('coachWorkspace.copy.gender')} value={gender} onChange={setGender} options={[{value:'',label:t('coachWorkspace.copy.notSet')},{value:'MALE',label:t('coachWorkspace.copy.male')},{value:'FEMALE',label:t('coachWorkspace.copy.female')},{value:'OTHER',label:t('coachWorkspace.copy.other')}]}/></div>
           <Field label={t('coachWorkspace.copy.email')} value={account.email || ''} readOnly/>
           <Field label={t('coachWorkspace.copy.phone_number')} value={account.phone || ''} readOnly/>
           <label className="cw-field cw-full">
@@ -808,7 +809,7 @@ function NotificationsPage({ items, onRead, onAllRead }: { items: NotificationIt
   const { t, i18n } = useTranslation()
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const visible = items.filter(i => filter === 'all' || !i.read_at)
-  return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onAction={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name="bell"/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onAction={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}<p className="cw-hint">{t('coachWorkspace.copy.in_app_notifications_must_be_enabled_by_the_backend_in_the_target_environment')}</p></Card>
+  return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onAction={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name="bell"/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onAction={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}</Card>
 }
 function SettingsPage({ preview }: { preview: boolean }) {
   const { t } = useTranslation()

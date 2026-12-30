@@ -1,5 +1,5 @@
 import { isPersianLanguage } from '../../../shared/utils/language'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadingButton, Spinner } from '../../../shared/components/feedback'
 import { planService } from '../services/plan.service'
@@ -8,6 +8,7 @@ import type { CoachPlanCreateRequest, CoachPlanFormFeature, CoachPlanFormField, 
 import { programErrorKey, programLabel } from '../utils/program'
 import SharedGuide, { DocumentPicker } from './SharedGuide'
 import MoneyInput from '../../../shared/components/forms/MoneyInput'
+import { FilterSelect } from '../../../shared/components/ui'
 import { parseMoneyInput, planDiscount, planPricePatch } from '../../../shared/utils/money'
 
 const demo: CoachPlanFormOptions = {
@@ -48,6 +49,7 @@ export default function PlanEditor({token, preview, initial, previewSharedFile=f
   const [missingLabel, setMissingLabel] = useState('')
   const [fetching,setFetching] = useState(false)
   const lock = useRef(false)
+  const fieldPrefix = useId()
   const locked = initial?.structureLocked
   const minPrice = initial && initial.currency !== 'IRR' ? 0 : 10000
   const basePrice = initial ? parseMoneyInput(referencePrice, minPrice) : null
@@ -88,11 +90,18 @@ export default function PlanEditor({token, preview, initial, previewSharedFile=f
       <legend className="text-sm">{label}</legend>
       <div className="vg-pills">{rules.options?.map(opt=><button type="button" key={opt.code} aria-pressed={many.includes(opt.code)} onClick={()=>update(toggle(many,opt.code))}>{opt.label}</button>)}</div>
     </fieldset>
+    const controlId = fieldPrefix + '-' + id
+    if (valueType === 'SINGLE_SELECT') return <div key={id} className="cw-field">
+      <label htmlFor={controlId}>{label}</label>
+      <FilterSelect id={controlId} label={field.label} value={String(value)} onChange={update} disabled={loading}
+        aria-invalid={error==='coachUi.planEditor.completeThisField' && required && !String(value).trim() && missingLabel===field.label || undefined}
+        aria-describedby={field.helpText ? controlId + '-help' : undefined}
+        options={[{value:'',label:t('coachUi.planEditor.select')}, ...(rules?.options??[]).map(opt=>({value:opt.code,label:opt.label}))]}/>
+      {field.helpText && <small id={controlId + '-help'}>{field.helpText}</small>}
+    </div>
     return <label key={id} className="cw-field"><span>{label}</span>
-      {valueType === 'SINGLE_SELECT' ? <select required={required} value={String(value)} onChange={e=>update(e.target.value)}>
-        <option value="">{t('coachUi.planEditor.select')}</option>{rules.options?.map(opt=><option key={opt.code} value={opt.code}>{opt.label}</option>)}
-      </select> : <input required={required} type={valueType==='INTEGER'?'number':'text'} min={rules?.min} max={rules?.max} minLength={rules?.minLength} maxLength={rules?.maxLength}
-        value={String(value)} onChange={e=>update(valueType==='INTEGER' && e.target.value ? Number(e.target.value) : e.target.value)}/>}
+      <input required={required} type={valueType==='INTEGER'?'number':'text'} min={rules?.min} max={rules?.max} minLength={rules?.minLength} maxLength={rules?.maxLength}
+        value={String(value)} onChange={e=>update(valueType==='INTEGER' && e.target.value ? Number(e.target.value) : e.target.value)}/>
       {field.helpText && <small>{field.helpText}</small>}
     </label>
   }
@@ -101,7 +110,11 @@ export default function PlanEditor({token, preview, initial, previewSharedFile=f
     event.preventDefault()
     if (lock.current || pendingGuide || uploading || fetching || (!locked && !options)) return
     const missing = fields.find(f=>f.required && !String(values[f.id] ?? '').trim())
-    if (missing) { setMissingLabel(missing.label); return setError('coachUi.planEditor.completeThisField') }
+    if (missing) {
+      setMissingLabel(missing.label)
+      if (missing.valueType === 'SINGLE_SELECT') document.getElementById(fieldPrefix + '-' + missing.id)?.focus()
+      return setError('coachUi.planEditor.completeThisField')
+    }
     if (withGuide && !file) return setError('coachUi.planEditor.selectYourSharedFile')
     if (title.trim().length<3 || !includes.length) return setError('coachUi.planEditor.enterATitleOfAtLeastThree')
     if (finalPrice === null || (initial && basePrice === null) || invalidDiscount) return setError('coachUi.planEditor.checkBothPricesTheFinalPriceCannot')

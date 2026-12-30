@@ -4,6 +4,7 @@ import { usePaginatedQuery } from '../../../shared/pagination/usePaginatedQuery'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { relationshipService } from '../services/relationship.service'
+import { FilterSelect } from '../../../shared/components/ui'
 import type { CoachAthleteRelation, RelationStatus } from '../types/relationship.types'
 import { previewCoachRelations } from '../../auth/data/dashboard-preview'
 
@@ -57,18 +58,11 @@ function CoachAthletesPanel({ accessToken, preview, onTotalChange }: CoachAthlet
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-        <label className="text-[10px] font-medium text-fg-secondary">
-          {t('relationships.filter')}
-          <select
-            value={status}
-            onChange={(event) => { setStatus(event.target.value as 'ALL' | RelationStatus) }}
-            className="ms-2 rounded-lg border border-border-default bg-surface px-2.5 py-1.5 text-[10px] text-fg"
-          >
-            <option value="ALL">{t('relationships.allStatuses')}</option>
-            <option value="ACTIVE">{t('ui.ACTIVE')}</option>
-            <option value="EXPIRED">{t('ui.EXPIRED')}</option>
-          </select>
-        </label>
+        <div className="flex items-center gap-2 text-[10px] font-medium text-fg-secondary">
+          <span>{t('relationships.filter')}</span>
+          <FilterSelect compact className="min-w-[138px]" label={t('relationships.filter')} value={status} onChange={value => setStatus(value as 'ALL' | RelationStatus)}
+            options={[{value:'ALL',label:t('relationships.allStatuses')},{value:'ACTIVE',label:t('ui.ACTIVE')},{value:'EXPIRED',label:t('ui.EXPIRED')}]}/>
+        </div>
         {!preview && <button type="button" onClick={() => void pager.refresh(0)} className="text-[10px] font-semibold text-success-fg hover:underline">{t('relationships.refresh')}</button>}
       </div>
 

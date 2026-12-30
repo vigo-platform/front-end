@@ -36,7 +36,8 @@ done
 if [ "$ready" != true ]; then echo "Local Vite server did not start" >&2; exit 1; fi
 case "${1:-all}" in
   dynamic) python tests/e2e/dynamic-program-smoke.py ;;
+  subscriptions) python tests/e2e/coach-subscriptions-smoke.py ;;
   finance) python tests/e2e/coach-finance-smoke.py ;;
-  all) python tests/e2e/dynamic-program-smoke.py; python tests/e2e/coach-finance-smoke.py ;;
-  *) echo "Use dynamic, finance or all" >&2; exit 2 ;;
+  all) python tests/e2e/dynamic-program-smoke.py; python tests/e2e/coach-finance-smoke.py; python tests/e2e/coach-subscriptions-smoke.py ;;
+  *) echo "Use dynamic, finance, subscriptions or all" >&2; exit 2 ;;
 esac

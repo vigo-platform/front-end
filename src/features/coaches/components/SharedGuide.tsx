@@ -7,8 +7,8 @@ import { planService } from '../services/plan.service'
 import { programErrorKey } from '../utils/program'
 import './programs.css'
 
-export function DocumentPicker({value, choose, disabled, label}: {
-  value: File | null; choose: (file: File | null) => void; disabled?: boolean; label: string
+export function DocumentPicker({value, choose, disabled, label, variant}: {
+  value: File | null; choose: (file: File | null) => void; disabled?: boolean; label: string; variant?: 'delivery'
 }) {
   const { t } = useTranslation()
   const [invalid, setInvalid] = useState(false)
@@ -17,10 +17,10 @@ export function DocumentPicker({value, choose, disabled, label}: {
     if (disabled || !file) return
     const valid = file.size > 0 && file.size <= MAX_PROGRAM_BYTES && /\.(pdf|png|jpe?g|docx|xlsx|txt)$/i.test(file.name)
     setInvalid(!valid)
-    choose(valid ? file : null)
+    if (valid || variant !== 'delivery') choose(valid ? file : null)
   }
   return <div className="min-w-0">
-    <label className="vg-picker" data-drag={drag} aria-disabled={disabled}
+    <label className={`vg-picker${variant === 'delivery' ? ' dp-delivery-picker' : ''}`} data-selected={!!value} data-drag={drag} aria-disabled={disabled}
       onDragOver={e => { e.preventDefault(); if (!disabled) setDrag(true) }} onDragLeave={() => setDrag(false)}
       onDrop={e => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]) }}>
       <input type="file" className="sr-only" aria-label={label} disabled={disabled} accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,.txt"
@@ -29,11 +29,12 @@ export function DocumentPicker({value, choose, disabled, label}: {
         <path d="M7 19H6a5 5 0 0 1-1-10 7 7 0 0 1 13.6-1A5.5 5.5 0 0 1 18 19h-1M12 21V10m-4 4 4-4 4 4"/>
       </svg>
       <span className="min-w-0"><bdi>{value?.name || label}</bdi>
+        {variant === 'delivery' && !value && <small>{t('dynamicProgram.dropFileHint')}</small>}
         <small dir="ltr">{value ? (value.size/1048576).toFixed(2)+' MB' : 'PDF · PNG · JPG · DOCX · XLSX · TXT  /  20 MB'}</small>
       </span>
       <strong>{value ? t('coachUi.sharedGuide.change') : t('coachUi.sharedGuide.chooseFile')}</strong>
     </label>
-    {invalid && <p className="vg-error" role="alert">{t('coachUi.sharedGuide.invalidFile')}</p>}
+    {invalid && <p className="vg-error" role="alert">{t('coachUi.sharedGuide.invalidFile')}{variant === 'delivery' && value && <> {t('dynamicProgram.previousFileKept')}</>}</p>}
   </div>
 }
 

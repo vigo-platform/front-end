@@ -322,9 +322,23 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
             <div className="vg-line"><div className="vg-service-title"><span className="vg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{code==='WORKOUT'?<path d="M6 8v8m12-8v8M3 10v4m18-4v4M6 12h12"/>:code==='NUTRITION'?<><path d="M4 13h16a8 8 0 0 1-16 0ZM9 10V4m3 6V3m3 7V5"/><path d="M8 21h8"/></>:code==='SUPPLEMENT'?<><path d="M7 3h10v4H7zM8 7v3l-2 2v8h12v-8l-2-2V7M6 14h12"/></>:<path d="M6 3h9l5 5v13H6zM14 3v6h6M9 14h7m-7 3h5"/>}</svg></span><div><h2>{label}</h2><small>{t(building?'dynamicProgram.structuredService':'coachWorkspace.copy.deliveryCopy020')}</small></div></div>
               {building ? <CoachStatus status={current||delivered(code)||deliveryRecorded(code)?'DELIVERED':'WAITING_FOR_PROGRAM'} label={t(current||delivered(code)||deliveryRecorded(code)?'coachWorkspace.copy.deliveryCopy025':'dynamicProgram.editorPending')}/> : <CoachStatus status={activeUpload===code||local[code]?'PROGRAM_DRAFT':selected?'READY_TO_PUBLISH':drafts(code).length?'PROGRAM_DRAFT':(current||delivered(code)||deliveryRecorded(code))?'DELIVERED':'WAITING_FOR_PROGRAM'} label={activeUpload===code ? t('coachWorkspace.copy.deliveryCopy021') : local[code] ? t('coachWorkspace.copy.deliveryCopy022') : selected ? t('coachWorkspace.copy.deliveryCopy023') : drafts(code).length ? t('coachWorkspace.copy.deliveryCopy024') : (current||delivered(code)||deliveryRecorded(code)) ? t('coachWorkspace.copy.deliveryCopy025') : t('coachWorkspace.copy.deliveryCopy026')}/>}
             </div>
-            {canBuildService(code) && <div className="vg-pills dp-methods" role="group" aria-label={label + ' · ' + t('dynamicProgram.deliveryMethod')}>
-              <button type="button" aria-pressed={methodFor(code)==='file'} disabled={!!busy||dynamicBusy||refreshing} onClick={()=>chooseMethod(code,'file')}>{t('dynamicProgram.fileMode')}</button>
-              <button type="button" aria-pressed={methodFor(code)==='dynamic'} aria-controls={'structured-program-editor-'+id} disabled={!!busy||dynamicBusy||refreshing||!overviewCurrent} onClick={()=>chooseMethod(code,'dynamic')}>{t('dynamicProgram.dynamicMode')}</button>
+            {canBuildService(code) && <div className="dp-method-picker">
+              <h3>{t('dynamicProgram.deliveryMethod')}</h3>
+              <div className="dp-methods" role="group" aria-label={label + ' · ' + t('dynamicProgram.deliveryMethod')}>
+                {(['dynamic','file'] as const).map(method => {
+                  const structured = method === 'dynamic'
+                  const chosen = methodFor(code) === method
+                  const title = t(structured ? 'dynamicProgram.dynamicMode' : 'dynamicProgram.fileMode')
+                  const description = t(structured ? 'dynamicProgram.dynamicModeHint' : 'dynamicProgram.fileModeHint')
+                  return <button key={method} type="button" className="dp-method-card" aria-label={title} aria-describedby={`method-${id}-${code}-${method}-description`} aria-pressed={chosen}
+                    aria-controls={structured && editorStarted ? 'structured-program-editor-'+id : undefined}
+                    disabled={!!busy || dynamicBusy || refreshing || basicBusy || endBusy || structured && !overviewCurrent} onClick={()=>chooseMethod(code,method)}>
+                    <span className="dp-method-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{structured?<><path d="M12 20H4V4h12v5M7 8h6M7 12h3M14 17l-1 4 4-1 6-6-3-3-6 6Z"/></>:<><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M12 17V10m-3 3 3-3 3 3"/></>}</svg></span>
+                    <span className="dp-method-copy"><b>{title}</b><small id={`method-${id}-${code}-${method}-description`}>{description}</small></span>
+                    <span className="dp-method-check" aria-hidden="true">{chosen ? '✓' : ''}</span>
+                  </button>
+                })}
+              </div>
             </div>}
             {delivered(code) && <div className="vg-inset vg-line"><b>{t('dynamicProgram.current')} · {t('dynamicProgram.DYNAMIC')}</b>{model?.overview?.delivery.services.find(row=>row.service===code)?.program_revision && <small>{t('dynamicProgram.revision',{number:model.overview.delivery.services.find(row=>row.service===code)?.program_revision})}</small>}{canBuildService(code) && <button type="button" className="vg-text-link" disabled={!!busy||dynamicBusy||refreshing||!overviewCurrent} onClick={()=>chooseMethod(code,'dynamic')}>{t('dynamicProgram.dynamicMode')}</button>}</div>}
             {current && !delivered(code) && <div className="vg-current-file"><span><small>{t('coachWorkspace.copy.deliveryCopy027')} · {t('coachWorkspace.copy.deliveryCopy028')}{current.program_revision}</small><bdi>{name(current)}</bdi></span>{live && previewButton(current)}</div>}
@@ -341,14 +355,24 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
             </div>)}
             {error && failedService===code && alert}
             {!basicPending && s.can_send_program && live && <>
-              <DocumentPicker value={local[code] ?? null} label={t('coachWorkspace.copy.deliveryCopy033')+label} disabled={blocked} choose={file=>updateLocal(code,file)}/>
+              <DocumentPicker variant="delivery" value={local[code] ?? null} label={t('coachWorkspace.copy.deliveryCopy033')+label} disabled={blocked} choose={file=>updateLocal(code,file)}/>
               {local[code] && <div className="vg-line">
                 <LoadingButton className="cw-btn cw-btn-primary" disabled={blocked} loading={activeUpload===code} onAction={()=>run(code,()=>uploadSelected([code]))}>{t('coachWorkspace.copy.deliveryCopy034')}</LoadingButton>
                 <button type="button" className="cw-btn cw-btn-secondary" disabled={blocked} onClick={()=>updateLocal(code,null)}>{t('coachWorkspace.copy.deliveryCopy035')}</button>
               </div>}
             </>}
             {transfer && (activeUpload===code || transfer.state==='failed') && <div className="vg-inline-upload" role="status" data-state={transfer.state}><div className="vg-line"><small>{transfer.state==='failed'?t('coachWorkspace.copy.deliveryCopy036'):transfer.state==='processing'?t('coachWorkspace.copy.deliveryCopy037'):t('coachWorkspace.copy.deliveryCopy038')}</small><strong>{transfer.percent!==null?`${transfer.percent.toLocaleString(fa?'fa':'en')}%`:'…'}</strong></div><progress aria-label={label} value={transfer.percent ?? undefined} max={100}/></div>}</>}
-            {canBuildService(code) && methodFor(code)==='dynamic' && <div className="vg-inset vg-stack"><p>{t('dynamicProgram.structuredSelected')}</p>{(!!local[code]||drafts(code).length>0) && <small>{t('dynamicProgram.fileDraftRetained')}</small>}</div>}
+            {canBuildService(code) && methodFor(code)==='dynamic' && <div className="dp-open-builder">
+              <div><p>{t('dynamicProgram.structuredSelected')}</p>{(!!local[code]||drafts(code).length>0) && <small>{t('dynamicProgram.fileDraftRetained')}</small>}</div>
+              <button type="button" className="cw-btn cw-btn-primary" disabled={blocked||!overviewCurrent} onClick={()=>{
+                chooseMethod(code,'dynamic')
+                requestAnimationFrame(()=>{
+                  const target=document.getElementById('structured-program-editor-'+id)
+                  target?.focus({preventScroll:true})
+                  target?.scrollIntoView({block:'start',behavior:'instant'})
+                })
+              }}>{t('dynamicProgram.openBuilder')} <span aria-hidden="true" className="dp-method-arrow">→</span></button>
+            </div>}
           </section>
         })}
         {!showDynamic && catalog.some(f=>f.file_status==='SUPERSEDED') && <section className="cw-card vg-program-version-history">
@@ -371,7 +395,7 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
         </section>
       </div>
     </div>
-    {showDynamic && !closed && editorStarted && <div id={'structured-program-editor-'+id} hidden={!dynamicKinds.length&&overviewCurrent&&!model?.overview?.draft.exists&&!dynamicDirty&&!draftRecovery?.get(id)}><CoachDynamicProgram recovery={draftRecovery} token={token} subscriptionId={id} deliveryRevision={s.program_revision} editable={live&&s.can_send_program&&!basicPending} deliveryReady={overviewCurrent} deliveryOverview={model.overview} externalBusy={!!busy||basicBusy||endBusy||refreshing} methods={Object.fromEntries(allowed.map(kind=>[kind,methodFor(kind)]))} selectedKinds={dynamicKinds} activeKind={activeKind} onSelectKind={setActiveKind} onRequestKind={openStructuredKind} onBegin={beginStructured} onEnd={endStructured} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/></div>}
+    {showDynamic && !closed && editorStarted && <div id={'structured-program-editor-'+id} className="dp-builder-anchor" tabIndex={-1} hidden={!dynamicKinds.length&&overviewCurrent&&!model?.overview?.draft.exists&&!dynamicDirty&&!draftRecovery?.get(id)}><CoachDynamicProgram recovery={draftRecovery} token={token} subscriptionId={id} deliveryRevision={s.program_revision} editable={live&&s.can_send_program&&!basicPending} deliveryReady={overviewCurrent} deliveryOverview={model.overview} externalBusy={!!busy||basicBusy||endBusy||refreshing} methods={Object.fromEntries(allowed.map(kind=>[kind,methodFor(kind)]))} selectedKinds={dynamicKinds} activeKind={activeKind} onSelectKind={setActiveKind} onRequestKind={openStructuredKind} onBegin={beginStructured} onEnd={endStructured} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/></div>}
     </>}
     {endOpen&&<EndSubscriptionDialog term={s} token={token} preview={preview} close={()=>setEndOpen(false)} onBusyChange={value=>{setEndBusy(value);onBusyChange(value)}} onEnded={term=>{setModel(old=>old?{...old,detail:term}:old);onChange(term);setNotice('coachUi.subscriptions.endSuccess')}}/>}
     {showDynamic && !basicPending && <RevisionHistory token={token} subscriptionId={id} revision={s.program_revision} canDownload={live}/>}

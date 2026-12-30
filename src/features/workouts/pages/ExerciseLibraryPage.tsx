@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AppShell from '../../../shared/components/layout/AppShell'
+import { FilterSelect } from '../../../shared/components/ui'
 import { useAuth } from '../../auth/context/auth-context'
 import { exerciseLibrary } from '../data/exercises'
 import { loadWorkoutDraft, saveWorkoutDraft } from '../services/workout-draft.service'
@@ -104,22 +105,9 @@ function ExerciseLibraryPage() {
               className="h-12 w-full rounded-xl border border-border-default bg-surface px-4 text-sm outline-none transition focus:border-brand-hover"
             />
           </label>
-          <label>
-            <span className="sr-only">{t("ui.Filter by category")}</span>
-            <select
-              value={category}
-              onChange={(event) =>
-                setCategory(event.target.value as CategoryFilter)
-              }
-              className="h-12 w-full rounded-xl border border-border-default bg-surface px-4 text-sm outline-none focus:border-brand-hover sm:min-w-48"
-            >
-              {Object.entries(categoryLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {t('ui.' + label)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <FilterSelect className="sm:min-w-48" label={t("ui.Filter by category")} value={category}
+            onChange={value => setCategory(value as CategoryFilter)}
+            options={Object.entries(categoryLabels).map(([value, label]) => ({ value, label: t('ui.' + label) }))}/>
         </section>
 
         {filteredExercises.length === 0 ? (
