@@ -1,3 +1,12 @@
+/** Reveal native editor disclosures before focusing a hidden issue or newly added row. */
+function revealEditorRow(node: HTMLElement) {
+  const ancestors: HTMLDetailsElement[] = []
+  for (let parent: HTMLElement | null = node; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement && parent.hasAttribute('data-editor-disclosure')) ancestors.unshift(parent)
+  }
+  for (const disclosure of ancestors) disclosure.open = true
+}
+
 /** Exact matching avoids constructing selectors from server-supplied paths. */
 export function focusEditorPath(root: ParentNode, path: string): boolean {
   const candidates = Array.from(root.querySelectorAll<HTMLElement>('[data-issue-path]'))
@@ -5,9 +14,11 @@ export function focusEditorPath(root: ParentNode, path: string): boolean {
     candidates.filter(node => path.startsWith(node.dataset.issuePath + '.') || path.startsWith(node.dataset.issuePath + '['))
       .sort((a,b) => (b.dataset.issuePath?.length ?? 0) - (a.dataset.issuePath?.length ?? 0))[0]
   if (!container) return false
+  revealEditorRow(container)
   const control = container.matches('input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled)')
     ? container : container.querySelector<HTMLElement>('input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled)')
   const target = control ?? container
+  revealEditorRow(target)
   if (target.closest('[inert]') || target.tabIndex < 0 && !target.hasAttribute('tabindex')) return false
   target.focus({preventScroll:true})
   target.scrollIntoView({block:'center', behavior:'instant'})
@@ -34,6 +45,9 @@ export function removeEditorRow(opener: HTMLButtonElement, remove: () => void) {
     parent?.querySelector<HTMLElement>(':scope > [data-row-add], :scope > [data-row-add-root] [data-catalog-trigger]')
   remove()
   requestAnimationFrame(() => {
-    if (target?.isConnected && !target.matches(':disabled') && (document.activeElement === opener || document.activeElement === document.body)) target.focus()
+    if (target?.isConnected && !target.matches(':disabled') && (document.activeElement === opener || document.activeElement === document.body)) {
+      revealEditorRow(target)
+      target.focus()
+    }
   })
 }

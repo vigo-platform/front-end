@@ -248,9 +248,16 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const overview = model.overview
   const assessmentChanged = assessment !== (overview.assessment.available ? overview.assessment.revision : null)
   const n = (value: number) => programNumber(value, fa)
+  const draftStatus = busy === 'save' ? 'savingDraft' : busy === 'publish' ? 'publishingDraft' : dirty ? 'unsaved' : version ? (overview.draft.has_unpublished_changes ? 'unpublished' : 'saved') : 'noDraft'
+  const hasPreview = visibleKinds.some(kind => kind === 'WORKOUT' ? !!content.workout?.days.length : kind === 'NUTRITION' ? !!content.nutrition?.days.length : !!content.supplement?.items.length)
+  const tabCount = (kind: ProgramKind) => {
+    if (kind === 'WORKOUT') return { count: content.workout?.days.length ?? 0, label: 'days' }
+    if (kind === 'NUTRITION') return { count: content.nutrition?.days.length ?? 0, label: 'days' }
+    return { count: content.supplement?.items.length ?? 0, label: 'items' }
+  }
   return <div className="cw-create-layout vg-page-enter dp-editor">
-    <section className="cw-card vg-stack">
-      <div className="vg-line"><div><h2>{t('dynamicProgram.title')}</h2><p>{t('dynamicProgram.description')}</p></div><span className={'vg-status ' + (dirty || overview.draft.has_unpublished_changes ? 'is-missing' : version ? 'is-ready' : '')}>{t(dirty ? 'dynamicProgram.unsaved' : version ? (overview.draft.has_unpublished_changes ? 'dynamicProgram.unpublished' : 'dynamicProgram.saved') : 'dynamicProgram.noDraft')}</span></div>
+    <section className="cw-card vg-stack dp-editor-main">
+      <div className="vg-line dp-builder-heading"><div><h2>{t('dynamicProgram.title')}</h2><p>{t('dynamicProgram.description')}</p></div><span className={'vg-status ' + (dirty || overview.draft.has_unpublished_changes ? 'is-missing' : version ? 'is-ready' : '')}>{t('dynamicProgram.' + draftStatus)}</span></div>
       {recoveryCandidate && <div className="vg-inset vg-stack">
         <div role="status"><b>{t('dynamicProgram.recoveryTitle')}</b>
         <p>{t(recoveryMatches(recoveryCandidate, version, allowed) ? 'dynamicProgram.recoveryHint' : 'dynamicProgram.recoveryConflict')}</p></div>
@@ -262,14 +269,14 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
           <DraftPreview unsaved content={recoveryCandidate.content} allowed={allowed.filter(kind => recoveryCandidate.allowed.includes(kind))}/>}
       </div>}
       {!allowed.length ? <p className="vg-inset">{t('dynamicProgram.noKinds')}</p> : !visibleKinds.length ? <p className="vg-inset">{t('dynamicProgram.noStructuredSelection')}</p> : <>
-        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{visibleKinds.map(kind => <button key={kind} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}>{t('dynamicProgram.' + kind)}{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
+        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{visibleKinds.map(kind => <button key={kind} aria-label={t('dynamicProgram.' + kind)} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}><span><b>{t('dynamicProgram.' + kind)}</b><small>{n(tabCount(kind).count)} {t('dynamicProgram.' + tabCount(kind).label)}</small></span>{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
         {issues.length > 0 && <span id={tabErrorId} className="sr-only">{t('dynamicProgram.hasErrors')}</span>}
         <IssueContext.Provider value={issues}><fieldset ref={editor} disabled={!canEdit} className="dp-fieldset" aria-label={active ? t('dynamicProgram.' + active) : undefined}>
           {active === 'WORKOUT' && <WorkoutEditor token={token} section={content.workout} onChange={workout => update({ workout }, 'WORKOUT')} disabled={!canEdit}/>}
           {active === 'NUTRITION' && <NutritionEditor token={token} section={content.nutrition} onChange={nutrition => update({ nutrition }, 'NUTRITION')} disabled={!canEdit}/>}
           {active === 'SUPPLEMENT' && <SupplementEditor token={token} section={content.supplement} onChange={supplement => update({ supplement }, 'SUPPLEMENT')} disabled={!canEdit}/>}
         </fieldset></IssueContext.Provider>
-        {version > 0 && !dirty && !!publishable.length && <DraftPreview content={content} allowed={allowed}/>}
+        {hasPreview && <DraftPreview content={content} allowed={visibleKinds} editing={dirty || version === 0}/>}
       </>}
     </section>
     <aside className="vg-stack vg-side">
@@ -297,10 +304,15 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
         </li>)}</ul>}</div>}
         {notice && <strong ref={noticeRef} tabIndex={-1} role="status" className="text-success-fg dp-result-notice">{t('dynamicProgram.' + notice)}</strong>}
         <Button variant="outline" onAction={reload} loading={busy==='reload'} disabled={!!busy||externalBusy}>{t('dynamicProgram.reload')}</Button>
-        <Button variant="secondary" disabled={!canWrite || !allowed.length || !dirty || assessmentMismatch} loading={busy === 'save'} onAction={() => mutate('save')}>{t('dynamicProgram.save')}</Button>
-        <Button disabled={!canWrite || !canPublish} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>
       </section>
       {summary && !dirty && <section className="cw-card"><DraftSummaryView summary={summary}/></section>}
     </aside>
+    <div className="dp-draft-actions" role="group" aria-label={t('dynamicProgram.draftActions')}>
+      <div className="dp-draft-action-status" role="status"><b>{t('dynamicProgram.' + draftStatus)}</b>{dirty && <small>{t('dynamicProgram.saveBeforePublish')}</small>}</div>
+      <div className="dp-draft-action-buttons">
+        <Button variant={dirty ? 'primary' : 'secondary'} disabled={!canWrite || !allowed.length || !dirty || assessmentMismatch} loading={busy === 'save'} onAction={() => mutate('save')}>{t('dynamicProgram.save')}</Button>
+        <Button variant={dirty ? 'secondary' : 'primary'} disabled={!canWrite || !canPublish} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>
+      </div>
+    </div>
   </div>
 }

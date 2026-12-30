@@ -8,7 +8,7 @@ import { isPersianLanguage } from '../../shared/utils/language'
 import { programNumber } from './model'
 
 /** Review an editable DTO without pretending it is the frozen revision. */
-export default function DraftPreview({ content, allowed, unsaved = false }: { content: DraftDocument; allowed: ProgramKind[]; unsaved?: boolean }) {
+export default function DraftPreview({ content, allowed, unsaved = false, editing = false }: { content: DraftDocument; allowed: ProgramKind[]; unsaved?: boolean; editing?: boolean }) {
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
   const [open, setOpen] = useState(false)
@@ -17,10 +17,10 @@ export default function DraftPreview({ content, allowed, unsaved = false }: { co
   const nutrition = allowed.includes('NUTRITION') ? content.nutrition : null
   const supplement = allowed.includes('SUPPLEMENT') ? content.supplement : null
   const exercises = workout?.days.flatMap(day => day.exercises) ?? []
-  return <div className="vg-stack">
-    <Button variant="outline" aria-expanded={open} aria-controls={id} onClick={() => setOpen(v => !v)}>{t(unsaved ? 'dynamicProgram.reviewLocalEdits' : 'dynamicProgram.review')}</Button>
+  return <div className="dp-draft-preview vg-stack">
+    <Button variant="outline" aria-expanded={open} aria-controls={id} onClick={() => setOpen(v => !v)}>{t(editing ? 'dynamicProgram.reviewWorkingDraft' : unsaved ? 'dynamicProgram.reviewLocalEdits' : 'dynamicProgram.review')}</Button>
     <AnimatedDisclosure open={open} id={id}><div className="vg-stack pt-2">
-      <p>{t(unsaved ? 'dynamicProgram.reviewLocalHint' : 'dynamicProgram.reviewHint')}</p>
+      <p>{t(editing ? 'dynamicProgram.reviewWorkingHint' : unsaved ? 'dynamicProgram.reviewLocalHint' : 'dynamicProgram.reviewHint')}</p>
       {workout?.days.length ? <div className="vg-stack"><h3 className="font-bold">{t('dynamicProgram.WORKOUT')}</h3><SnapshotWorkoutView section={{
         days: workout.days.map(day => ({ ...day, exercises: day.exercises.map(exercise => ({ ...exercise, exercise: null })) })),
         summary: { training_days: workout.days.filter(day => !day.is_rest_day).length, rest_days: workout.days.filter(day => day.is_rest_day).length, total_exercises: exercises.length, total_sets: exercises.reduce((sum, ex) => sum + (ex.sets ?? 0), 0) },
