@@ -1,0 +1,47 @@
+.guide-cover {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  margin-top: 24px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--banner-surface);
+}
+.guide-cover > div { align-self: center; padding: clamp(32px, 5vw, 78px); }
+.guide-cover picture { min-width: 0; }
+.guide-cover img { width: 100%; height: 100%; min-height: 340px; object-fit: cover; object-position: center; }
+.guide-cover h1 { font-size: clamp(32px, 3.65vw, 54px); line-height: 1.32; text-wrap: balance; letter-spacing: -.025em; font-weight: 900; margin-block: 18px; }
+.guide-cover p:not(.sport-kicker), .guide-steps p { font-size: 16px; line-height: 2; color: var(--foreground-secondary); text-wrap: pretty; }
+.guide-actions, .guide-bottom { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
+.guide-actions { margin-top: 26px; }
+.guide-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, 1fr); align-items: start; gap: clamp(26px, 7vw, 114px); padding-block: clamp(50px, 6vw, 96px); }
+.guide-steps li { display: flex; align-items: baseline; gap: clamp(16px, 2.8vw, 44px); }
+.guide-steps li + li { border-top: 1px solid var(--border-default); padding-top: 28px; margin-top: 28px; }
+.guide-steps li > span { font-size: clamp(27px, 3vw, 40px); line-height: 1.1; font-weight: 850; color: var(--brand); font-variant-numeric: tabular-nums; }
+.guide-steps h2, .guide-checklist h2 { font-size: clamp(19px, 1.8vw, 25px); font-weight: 820; line-height: 1.55; margin-bottom: 8px; text-wrap: balance; }
+.guide-checklist { padding: clamp(24px, 3vw, 42px); background: var(--landing-forest); color: white; border-radius: 22px; }
+.guide-progress { display: flex; align-items: center; gap: 16px; color: var(--landing-lime); font-weight: 750; margin-block: 24px; font-variant-numeric: tabular-nums; }
+.guide-progress progress { display: block; min-width: 0; width: auto; flex: 1; height: 6px; border-radius: 8px; overflow: hidden; background: #ffffff30; accent-color: var(--landing-lime); }
+.guide-progress progress::-webkit-progress-bar { background: transparent; }
+.guide-progress progress::-webkit-progress-value { background: var(--landing-lime); }
+.guide-progress progress::-moz-progress-bar { background: var(--landing-lime); }
+.guide-checklist label { display: flex; gap: 14px; align-items: center; min-height: 56px; padding-block: 14px; border-top: 1px solid rgb(255 255 255 / 15%); font-size: 15px; line-height: 1.85; cursor: pointer; }
+.guide-checklist input { flex: none; width: 22px; height: 22px; accent-color: var(--landing-lime); cursor: pointer; }
+.guide-checklist input:checked + span { color: var(--landing-lime); }
+.guide-checklist input:focus-visible { outline-color: var(--landing-lime); }
+.guide-bottom { border-top: 1px solid var(--border-default); padding-top: 28px; justify-content: space-between; }
+@media (min-width: 861px) and (min-height: 690px) {
+  .guide-checklist { position: sticky; top: 108px; }
+}
+@media (max-width: 860px) {
+  .guide-layout, .guide-cover { grid-template-columns: 1fr; }
+  .guide-cover { border-radius: 20px; margin-top: 14px; }
+  .guide-cover > div { padding: 26px 20px; }
+  .guide-cover picture { grid-row: 1; }
+  .guide-cover img { height: clamp(196px, 52vw, 312px); min-height: 0; }
+  .guide-cover p:not(.sport-kicker), .guide-steps p { font-size: 15px; }
+  .guide-actions { column-gap: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-cover > div, .guide-layout { animation: home-reveal .48s var(--landing-ease) backwards; }
+  .guide-layout { animation-delay: 70ms; }
+}

@@ -1,3 +1,4 @@
+import SelectionRail from '../../shared/components/ui/SelectionRail'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../shared/api/client'
@@ -282,7 +283,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
           <DraftPreview unsaved content={recoveryCandidate.content} allowed={allowed.filter(kind => recoveryCandidate.allowed.includes(kind))}/>}
       </div>}
       {!allowed.length ? <p className="vg-inset">{t('dynamicProgram.noKinds')}</p> : !visibleKinds.length ? <p className="vg-inset">{t('dynamicProgram.noStructuredSelection')}</p> : <>
-        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{visibleKinds.map(kind => <button key={kind} aria-label={t('dynamicProgram.' + kind)} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}><span><b>{t('dynamicProgram.' + kind)}</b><small>{tabCount(kind)}</small></span>{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
+        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}><SelectionRail value={active ?? ''}/>{visibleKinds.map(kind => <button key={kind} aria-label={t('dynamicProgram.' + kind)} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}><span><b>{t('dynamicProgram.' + kind)}</b><small>{tabCount(kind)}</small></span>{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
         {issues.length > 0 && <span id={tabErrorId} className="sr-only">{t('dynamicProgram.hasErrors')}</span>}
         <IssueContext.Provider value={issues}><fieldset className="dp-fieldset" aria-label={active ? t('dynamicProgram.' + active) : undefined}>
           {active === 'WORKOUT' && <WorkoutEditor dayNumber={workoutDay ?? content.workout?.days[0]?.day_number ?? 1} onDayChange={setWorkoutDay} request={focusRequest?.target?.kind==='WORKOUT'?focusRequest.target:undefined} onDismissRequest={()=>setFocusRequest(undefined)} token={token} section={content.workout} onChange={workout => update({ workout }, 'WORKOUT')} disabled={!canEdit}/>}

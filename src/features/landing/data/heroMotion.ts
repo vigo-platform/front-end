@@ -1,4 +1,4 @@
-export type AccentShape = 'notch' | 'shear' | 'ticket'
+export type AccentShape = 'oval' | 'slant' | 'loop'
 export type MotionToken = { kind: 'word' | 'space' | 'accent'; text: string }
 
 /** Keep spaces, punctuation and Persian half-spaces intact. Only the chosen phrase is indivisible. */

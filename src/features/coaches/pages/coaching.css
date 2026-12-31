@@ -66,13 +66,13 @@
 .directory-search input::placeholder { color: var(--foreground-muted); }
 .coach-directory-page .directory-search input:focus-visible { outline: none; }
 .listing-wrap { scroll-margin-block-start: 100px; padding-block: 42px 60px; }
-.listing-title, .filter-bar, .coach-card-details, .coach-card-footer, .directory-footer, .coach-specialties, .credential-row, .pagination {
+.listing-title, .filter-bar, .coach-card-details, .coach-card-footer, .coach-specialties, .credential-row, .pagination {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
-.listing-title, .coach-card-footer, .directory-footer { justify-content: space-between; }
+.listing-title, .coach-card-footer { justify-content: space-between; }
 .listing-title, .filter-bar { margin-bottom: 24px; }
 .listing-title h2, .bio-section h2, .coach-plans-heading h2 { font-size: clamp(23px, 2.2cqw, 32px); font-weight: 850; letter-spacing: -.03em; }
 .listing-title > span, .filter-bar > svg { color: var(--foreground-muted); font-size: 14px; }
@@ -107,10 +107,10 @@
   position: relative;
   height: 98px;
   margin-bottom: 42px;
-  background: linear-gradient(115deg, #101711ac, #10171133), url('/landing-hero.webp') center 53% / cover;
+  background: linear-gradient(115deg, #101711ac, #10171133), url('/images/hero/landing-hero-640.webp') center 53% / cover;
 }
-.coach-card:nth-child(3n+2) .coach-image { background-image: linear-gradient(120deg, #101711cc, transparent), url('/images/landing/feature-training-feedback.webp'); }
-.coach-card:nth-child(3n) .coach-image { background-image: linear-gradient(120deg, #101711ae, transparent), url('/images/landing/feature-workout-builder.webp'); }
+.coach-card:nth-child(3n+2) .coach-image { background-image: linear-gradient(120deg, #101711cc, transparent), image-set(url('/images/hero/bar-640.avif') type('image/avif'), url('/images/landing/training-cycle-background.webp') type('image/webp')); }
+.coach-card:nth-child(3n) .coach-image { background-image: linear-gradient(120deg, #101711ae, transparent), image-set(url('/images/hero/kit-640.avif') type('image/avif'), url('/images/findingCoach.webp') type('image/webp')); }
 .coach-photo-fill {
   position: absolute;
   bottom: -38px;
@@ -184,8 +184,6 @@
 .api-state.error span { color: var(--danger-foreground); }
 .coach-directory-page .pagination { justify-content: center; margin-top: 32px; font-size: 14px; }
 .pagination button:disabled { opacity: .45; cursor: default; }
-.directory-footer { width: var(--content-width); margin-inline: auto; border-top: 1px solid var(--border-default); color: var(--foreground-muted); font-size: 13px; padding-block: 26px; }
-.coach-inner .directory-footer { width: 100%; margin-top: 24px; }
 .profile-hero {
   display: grid;
   grid-template-columns: minmax(220px, .75fr) 1.65fr;
@@ -265,7 +263,7 @@
   inset-inline-start:auto;
   inset-inline-end:0;
   width:62%;
-  background:url('/landing-hero.webp') center / cover no-repeat;
+  background:url('/images/hero/landing-hero-960.webp') center / cover no-repeat;
   filter:var(--photo-filter);
   mask-image:linear-gradient(to right,transparent 0%,transparent 18%,#000 85%);
 }

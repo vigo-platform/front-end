@@ -69,6 +69,8 @@ test('production HTTP SSR: fresh data, metadata, pagination, status codes, and A
   const indexable=result=>{assert.equal(result.status,200,output);assert.match(result.body,/<h1\b/);assert.match(result.body,/<meta name="robots" content="index,follow/);assert.match(result.body,/id="vigo-public-data"/);assert.equal((result.body.match(/<h1\b/g)||[]).length,1)}
   const home=await get('/');indexable(home);assert.match(home.body,/Organization/)
   indexable(await get('/coaches/apply'))
+  indexable(await get('/for-coaches'))
+  indexable(await get('/for-athletes'))
   const directory=await get('/coaches');indexable(directory);assert.match(directory.body,/href="\/coaches\?page=2"/)
   const second=await get('/coaches?page=2');indexable(second);assert.match(second.body,/rel="canonical" href="https:\/\/vigoapp\.ir\/coaches\?page=2"/);assert.match(second.body,/Coach 21/)
   assert.equal((await get('/coaches?page=999')).status,404)

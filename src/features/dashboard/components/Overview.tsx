@@ -54,7 +54,7 @@ export function Overview<K extends keyof Summary>({role, sample, children}: {
 }
 
 export function Brief({title, subtitle, actions, metrics, focus, progress}: {
-  title: string; subtitle: string; actions: ReactNode; metrics: [string,number][]
+  title: string; subtitle: string; actions: ReactNode; metrics: [label: string, value: number, onOpen?: () => void][]
   focus: [string,number]; progress?: number
 }) {
   const { i18n } = useTranslation()
@@ -78,6 +78,20 @@ export function Brief({title, subtitle, actions, metrics, focus, progress}: {
         <b>{focus[1].toLocaleString(locale)}{progress != null && '%'}</b><small>{focus[0]}</small>
       </div>
     </div>
-    <dl>{metrics.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value.toLocaleString(locale)}</dd></div>)}</dl>
+    <dl>
+      {metrics.map(([label, value, onOpen]) => (
+        <div key={label}>
+          <dt>{onOpen ? (
+            <button type="button" onClick={onOpen} aria-label={label + ' · ' + value.toLocaleString(locale)}>
+              {label}
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 15 15 5M5 5h10v10"/>
+              </svg>
+            </button>
+          ) : label}</dt>
+          <dd>{value.toLocaleString(locale)}</dd>
+        </div>
+      ))}
+    </dl>
   </section>
 }

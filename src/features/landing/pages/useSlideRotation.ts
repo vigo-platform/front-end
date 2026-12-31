@@ -6,10 +6,11 @@ export function useSlideRotation(index: number, advance: () => void) {
   const progressRef = useRef<HTMLSpanElement>(null)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [actionFocused, setActionFocused] = useState(false)
+  const [interacting, setInteracting] = useState(false)
   const [visible, setVisible] = useState(true)
   const [inView, setInView] = useState(true)
   const clock = useRef({ index, remaining: SLIDE_DURATION })
-  const rotating = !reducedMotion && !actionFocused && visible && inView
+  const rotating = !reducedMotion && !actionFocused && !interacting && visible && inView
 
   useEffect(() => {
     const updateVisibility = () => setVisible(!document.hidden)
@@ -30,7 +31,7 @@ export function useSlideRotation(index: number, advance: () => void) {
     }
   }, [])
 
-  // Reset the newly mounted active progress bar before the browser paints it.
+  // Reset the shared progress bar before the browser paints the new selection.
   // A single frame loop updates the bar and advances at exactly 100%.
   useLayoutEffect(() => {
     resetSlideClock(clock.current, index)
@@ -45,5 +46,5 @@ export function useSlideRotation(index: number, advance: () => void) {
     })
   }, [index, rotating, reducedMotion, advance])
 
-  return { carouselRef, progressRef, setActionFocused, rotating }
+  return { carouselRef, progressRef, setActionFocused, setInteracting, rotating }
 }

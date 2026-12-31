@@ -28,11 +28,10 @@ function TopBar({ title }: TopBarProps) {
         : t('workspace.account')
 
   return (
-    <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-4 border-b border-border-default bg-surface-subtle px-5 py-3 sm:px-8 lg:px-10">
-      <div className="min-w-0">
-        <p className="text-[9px] font-medium uppercase tracking-[1.5px] text-fg-muted">
-          {t('workspace.title')} <span className="px-1.5 text-fg-muted">/</span> {t(title)}
-        </p>
+    <header className="workspace-legacy-topbar flex min-h-[72px] shrink-0 items-center justify-between gap-4 border-b border-border-default bg-surface-subtle px-5 py-3 sm:px-8 lg:px-10">
+      <div className="workspace-title">
+        <small>{t('workspace.title')}</small>
+        <b key={title}>{t(title)}</b>
       </div>
 
       <div className="flex items-center gap-3">

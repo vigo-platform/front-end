@@ -1,3 +1,4 @@
+import SelectionRail from '../../shared/components/ui/SelectionRail'
 import { useCallback, useMemo, useState } from 'react'
 import Button from '../../shared/components/ui/Button'
 import type { Athlete, AthleteApi } from '../athlete-management/api'
@@ -65,7 +66,7 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
         <FinanceFilter label={tr('report')} value={granularity} onChange={value=>setGranularity(value as Granularity)} options={granularities.map(g=>({value:g,label:tr(g)}))}/>
       </div>
       {!period && <p className="cf-error" role="alert">{tr('invalidPeriod')}</p>}
-      <div className="cf-tabs" role="group" aria-label={tr('source')}>{sources.map(s=><button type="button" key={s} aria-pressed={source===s} onClick={()=>{if(source!==s){setSource(s);setMethod('');setStatus('');setKind('')}}}>{tr(s)}</button>)}</div>
+      <div className="cf-tabs" role="group" aria-label={tr('source')}><SelectionRail value={source}/>{sources.map(s=><button type="button" key={s} aria-pressed={source===s} onClick={()=>{if(source!==s){setSource(s);setMethod('');setStatus('');setKind('')}}}>{tr(s)}</button>)}</div>
     </div>
     {filters&&<FinanceReportPanel key={JSON.stringify([filters,revision])} api={api} filters={filters} selected={selected} onReverse={setDialog}/>}
     {dialog === 'add' && <AddReceiptDialog api={api} roster={roster} initial={selected} close={()=>setDialog(null)} saved={()=>saved('saved')}/>}

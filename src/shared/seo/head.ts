@@ -11,6 +11,7 @@ import { serializeJsonLd } from './structured-data.ts'
 
 export interface PreloadImageOptions {
   href: string
+  type?: string
   srcSet?: string
   sizes?: string
   fetchPriority?: 'high' | 'low' | 'auto'
@@ -69,7 +70,7 @@ export function renderSeoHead(props: WriteSeoOptions & { locale: string }) {
   if (props.jsonLd) tags.push(`<script type="application/ld+json" id="vigo-jsonld">${serializeJsonLd(props.jsonLd)}</script>`)
   if (props.preloadImage) {
     const p = typeof props.preloadImage === 'string' ? { href: props.preloadImage } : props.preloadImage
-    tags.push(`<link rel="preload" as="image" href="${escapeAttribute(p.href)}"${p.srcSet ? ` imagesrcset="${escapeAttribute(p.srcSet)}"` : ''}${p.sizes ? ` imagesizes="${escapeAttribute(p.sizes)}"` : ''}${p.fetchPriority ? ` fetchpriority="${p.fetchPriority}"` : ''}>`)
+    tags.push(`<link rel="preload" as="image" href="${escapeAttribute(p.href)}"${p.type ? ` type="${escapeAttribute(p.type)}"` : ''}${p.srcSet ? ` imagesrcset="${escapeAttribute(p.srcSet)}"` : ''}${p.sizes ? ` imagesizes="${escapeAttribute(p.sizes)}"` : ''}${p.fetchPriority ? ` fetchpriority="${p.fetchPriority}"` : ''}>`)
   }
   return tags.join('\n')
 }
@@ -106,6 +107,7 @@ export function writeSeoHead(props: WriteSeoOptions & { locale: string }) {
     const wantedPriority = preloadOptions.fetchPriority ?? ''
     const match = existingPreloads.find(el =>
       el.getAttribute('href') === preloadOptions.href
+      && el.type === (preloadOptions.type ?? '')
       && (el.getAttribute('imagesrcset') ?? '') === wantedSrcSet
       && (el.getAttribute('imagesizes') ?? '') === wantedSizes
       && (el.getAttribute('fetchpriority') ?? '') === wantedPriority,
@@ -115,6 +117,7 @@ export function writeSeoHead(props: WriteSeoOptions & { locale: string }) {
       const preload = document.createElement('link')
       preload.rel = 'preload'
       preload.as = 'image'
+      if (preloadOptions.type) preload.type = preloadOptions.type
       preload.href = preloadOptions.href
       if (wantedSrcSet) preload.setAttribute('imagesrcset', wantedSrcSet)
       if (wantedSizes) preload.setAttribute('imagesizes', wantedSizes)

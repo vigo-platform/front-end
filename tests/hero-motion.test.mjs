@@ -20,7 +20,7 @@ test('an accent phrase becomes a single indivisible token while all words remain
   assert.equal(tokenizeLine('coaching', 'coach')[0].kind, 'word')
   assert.equal(tokenizeLine('متن بدون تاکید', 'عبارت ناموجود').filter(token => token.kind === 'accent').length, 0)
 })
-test('every configured slide has a valid two-language knockout and a distinct shape', () => {
+test('every configured slide has a valid two-language accent and a distinct shape', () => {
   assert.equal(new Set(slides.map(slide => slide.shape)).size, slides.length)
   for (const slide of slides) {
     for (const lang of ['fa', 'en']) {

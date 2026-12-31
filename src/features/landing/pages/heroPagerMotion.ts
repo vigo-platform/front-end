@@ -1,0 +1,42 @@
+export interface PagerPose {
+  left: number
+  right: number
+}
+
+const center = (pose: PagerPose) => (pose.left + pose.right) / 2
+const width = (pose: PagerPose) => pose.right - pose.left
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+const pulse = (t: number, start: number, end: number) =>
+  Math.sin(Math.PI * clamp((t - start) / (end - start), 0, 1)) ** 2
+
+export const HERO_PAGER_DURATION = 320
+
+/**
+ * The individual CSS translate already places the indicator at its target.
+ * Frames supply only a relative transform, ending at identity. The first
+ * frame reproduces the previous composited pose exactly, even mid-flight.
+ */
+export function heroPagerFrames(from: PagerPose, to: PagerPose, trackWidth: number): Keyframe[] {
+  const start = center(from)
+  const target = center(to)
+  const startWidth = width(from)
+  const targetWidth = width(to)
+  const amplitude = Math.min(12, targetWidth * .12, Math.abs(target - start) * .14)
+  const samples = 32
+  return Array.from({ length: samples + 1 }, (_, i) => {
+    const t = i / samples
+    // A continuous glide with a very small stretch and one soft settling pulse.
+    // Endpoints and the first derivative of the pulses are zero.
+    const progress = 1 - (1 - t) ** 3 * (1 + 3 * t)
+    const x = i === samples ? target : lerp(start, target, progress)
+    const elastic = amplitude * (pulse(t, 0, .74) - .2 * pulse(t, .66, 1))
+    const maxWidth = 2 * Math.min(x, trackWidth - x)
+    const w = i === 0 ? startWidth : i === samples ? targetWidth :
+      clamp(lerp(startWidth, targetWidth, progress) + elastic, 1, Math.max(1, maxWidth))
+    return {
+      offset: t,
+      transform: `translate3d(${x - target}px, 0, 0) scaleX(${w / targetWidth})`,
+    }
+  })
+}

@@ -60,6 +60,8 @@ export function buildRobotsTxt(siteUrl) {
 export function sitemapEntriesFromCatalog(coaches, plansByCoach) {
   const entries = [
     { path: '/', changefreq: 'weekly', priority: '1.0' },
+    { path: '/for-coaches', changefreq: 'monthly', priority: '0.8' },
+    { path: '/for-athletes', changefreq: 'monthly', priority: '0.8' },
     { path: '/coaches', changefreq: 'daily', priority: '0.9' },
     { path: '/coaches/apply', changefreq: 'monthly', priority: '0.7' },
   ]

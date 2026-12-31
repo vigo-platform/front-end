@@ -44,6 +44,20 @@ function render(path) {
   ))
 }
 
+test('dashboard shortcuts are labeled and filtered coach views have one selected tab', () => {
+  const overview = render('/coach')
+  const metrics = overview.match(/<dl>([\s\S]*?)<\/dl>/)?.[1]
+  assert.ok(metrics)
+  assert.equal((metrics.match(/<button type="button" aria-label=/g) ?? []).length, 4)
+  for (const path of ['/coach/delivery?status=pending', '/coach/delivery?status=delivered', '/coach/subscriptions?status=active']) {
+    const page = render(path)
+    const group = page.match(/class="vg-pills vg-filter-tabs"([\s\S]*?)<\/div>/)?.[1]
+    assert.ok(group, path)
+    assert.equal((group.match(/aria-pressed="true"/g) ?? []).length, 1)
+    assert.equal((page.match(/aria-current="page"/g) ?? []).length, 1)
+  }
+})
+
 test('direct coach assessment renders in the same shell and selects subscriptions navigation', async () => {
   const page = render('/coach/subscriptions/4/assessment')
   assert.equal((page.match(/class="cw-sidebar /g) ?? []).length, 1)

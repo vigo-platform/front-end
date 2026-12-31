@@ -33,8 +33,6 @@
  .athlete-tabs>button{padding-inline:10px}
  .athlete-workspace .athlete-menu,.athlete-workspace .athlete-mobile-close,.athlete-workspace .athlete-top-icon{width:44px;height:44px}
 }
-@media(prefers-reduced-motion:no-preference){.athlete-content{animation:athlete-appear .24s cubic-bezier(.23,1,.32,1)}}
-@keyframes athlete-appear{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .athlete-overview{display:grid;gap:20px;min-width:0}
 .athlete-welcome{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(24px,3vw,40px);border-radius:24px;background:linear-gradient(125deg,#183d30,#102a22);color:white}
 .athlete-welcome-track{position:absolute;inset-inline-end:0;top:-25%;height:150%;color:#b9efad;opacity:.18;z-index:-1;pointer-events:none}
@@ -49,7 +47,14 @@
 .athlete-welcome-count:hover{background:#ffffff18}
 .athlete-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .athlete-metric{display:flex;flex-direction:column;gap:7px;min-width:0;background:var(--surface);border:1px solid var(--border-default);border-radius:18px;padding:16px;text-decoration:none;color:var(--foreground-muted);transition:transform .2s,border-color .2s}
-.athlete-metric:hover{transform:translateY(-2px);border-color:var(--brand)}
+.athlete-metric[data-attention=true] { border-color: color-mix(in srgb,var(--warning-foreground) 25%,var(--border-default)); background: linear-gradient(160deg,color-mix(in srgb,var(--warning-surface) 40%,var(--surface)),var(--surface) 70%); }
+.athlete-metric:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media(hover:hover) and (pointer:fine) {
+  .athlete-metrics .athlete-metric:hover { border-color: var(--brand); color: var(--brand); }
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .athlete-metric:hover { transform: translateY(-2px); }
+}
 .athlete-metric>div{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px}
 .athlete-metric-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--surface-muted);color:var(--foreground-secondary)}
 .athlete-metric[data-attention=true] .athlete-metric-icon{background:var(--warning-surface);color:var(--warning-foreground)}
@@ -69,3 +74,11 @@
 
 .athlete-metrics:has(> :nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:1050px){.athlete-metrics:has(> :nth-child(5):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}.athlete-metrics:has(> :nth-child(5):last-child)>:first-child{grid-column:1/-1}}
+
+:root[data-theme='dark'] .athlete-welcome {
+  background: linear-gradient(125deg, #24282e, #191c20);
+  box-shadow: inset 0 0 0 1px var(--border-default);
+}
+:root[data-theme='dark'] .athlete-welcome-track { color: #aeb8c2; opacity: .14; }
+:root[data-theme='dark'] .athlete-detail-hero { background: linear-gradient(115deg, var(--surface-subtle), var(--surface-muted)); }
+:root[data-theme='dark'] .athlete-sub-icon { background: var(--surface-muted); color: var(--brand); }

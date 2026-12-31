@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { slides, coachFeatures, athleteSteps } from '../src/features/landing/data/landingContent.ts'
+import { landingResources } from '../src/locales/landing.ts'
 import { landingTranslation } from './helpers/landing-i18n.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
@@ -10,6 +11,10 @@ const landingFiles = [
   'src/features/landing/pages/PublicLandingPage.tsx',
   'src/features/landing/components/PublicNavbar.tsx',
   'src/features/landing/components/BrandMark.tsx',
+  'src/features/landing/components/PublicFooter.tsx',
+  'src/features/landing/components/Questions.tsx',
+  'src/features/landing/components/ProgramPreview.tsx',
+  'src/features/landing/pages/GuidePage.tsx',
 ]
 
 test('all landing content and navigation keys exist in both languages', () => {
@@ -30,6 +35,19 @@ test('all landing content and navigation keys exist in both languages', () => {
   }
   for (const key of new Set(keys)) {
     for (const lang of ['fa', 'en']) landingTranslation(lang, key, { name: 'Sarina' })
+  }
+})
+
+test('dynamic landing content has the same nonempty keys in both locales', () => {
+  function paths(object, prefix = '') {
+    return Object.entries(object).flatMap(([key, value]) => typeof value === 'string'
+      ? [prefix + key]
+      : paths(value, prefix + key + '.'))
+  }
+  const keys = paths(landingResources.fa).sort()
+  assert.deepEqual(keys, paths(landingResources.en).sort())
+  for (const key of keys) {
+    for (const lang of ['fa', 'en']) landingTranslation(lang, key)
   }
 })
 

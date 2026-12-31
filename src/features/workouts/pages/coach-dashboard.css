@@ -109,3 +109,15 @@
 .cd-hero-secondary:hover { background:var(--surface-muted); }
 .cd-hero-primary { background:var(--brand)!important; color:var(--on-brand)!important; border-radius:10px!important; }
 .cd-stat-card { border-radius:16px; }
+
+:root[data-theme='dark'] .cd-hero-art {
+  background: radial-gradient(ellipse at 68% 32%, var(--surface-muted), transparent 50%),
+    linear-gradient(120deg, var(--sidebar-hover), var(--sidebar));
+}
+:root[data-theme='dark'] .cd-hero:after {
+  background: linear-gradient(90deg, var(--sidebar) 18%, rgb(20 22 25 / 94%) 42%, rgb(20 22 25 / 14%) 100%);
+}
+:root[data-theme='dark'] [dir='rtl'] .cd-hero:after,
+:root[data-theme='dark'] .cd-hero:dir(rtl):after {
+  background: linear-gradient(-90deg, var(--sidebar) 18%, rgb(20 22 25 / 94%) 42%, rgb(20 22 25 / 14%) 100%);
+}

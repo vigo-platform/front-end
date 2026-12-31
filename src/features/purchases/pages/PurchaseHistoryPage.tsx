@@ -1,3 +1,4 @@
+import SelectionRail from '../../../shared/components/ui/SelectionRail'
 import { isPersianLanguage } from '../../../shared/utils/language'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination from '../../../shared/pagination/Pagination'
@@ -115,7 +116,11 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
   }
 
   function changeSubscriptionTab(next: SubscriptionTab) {
-    setSearchParams(next === 'past' ? { tab: 'past' } : {})
+    if (next === subscriptionTab) return
+    const params = new URLSearchParams(searchParams)
+    if (next === 'past') params.set('tab', next)
+    else params.delete('tab')
+    setSearchParams(params, { preventScrollReset: true })
   }
 
   const browsePath = isPreview ? '/_preview/athlete/coaches' : '/athlete/coaches'
@@ -140,7 +145,8 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
 
       <section className="rounded-3xl border border-border-default bg-surface p-4 sm:p-6">
         {!isOrders && (
-          <div className="athlete-tabs">
+          <div className="athlete-tabs" role="group" aria-label={title}>
+            <SelectionRail value={subscriptionTab} />
             <button type="button" aria-pressed={subscriptionTab === 'active'} onClick={() => changeSubscriptionTab('active')} >
               {t('purchaseHistory.activeSubscriptions')}
             </button>

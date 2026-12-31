@@ -1,3 +1,4 @@
+import SelectionRail from '../../shared/components/ui/SelectionRail'
 import PaginatedContent from '../../shared/pagination/PaginatedContent'
 import Pagination from '../../shared/pagination/Pagination'
 import { usePaginatedQuery } from '../../shared/pagination/usePaginatedQuery'
@@ -62,7 +63,13 @@ export default function CoachAthleteManager({ api, view, onViewChange, onOpenPro
     </div>
     {stats.error && <div className="flex items-center gap-3 text-sm text-danger-fg" role="status">{t(stats.error)}<Button onClick={() => refresh(value => value + 1)}>{t('retry')}</Button></div>}
     {notice && <p role="status" className="rounded-xl border border-success-border bg-success-surface p-3 text-sm text-success-fg">{t('done')}</p>}
-    <Directory key={view} api={api} view={view} onViewChange={onViewChange} revision={revision} open={setPanel}/>
+    <div className="vigo-athlete-directory overflow-hidden rounded-[20px] border border-border-default bg-surface">
+      <div role="group" className="roster-switch" aria-label={t('management')}>
+        <SelectionRail value={view} mode="underline" />
+        {([['athletes', 'users'], ['invitations', 'mail'], ['archive', 'archive']] as [View, IconName][]).map(([tab, icon]) => <button key={tab} type="button" aria-pressed={tab === view} onClick={() => onViewChange(tab)} ><Icon name={icon} size={17}/>{t(tab)}</button>)}
+      </div>
+      <Directory key={view} api={api} view={view} revision={revision} open={setPanel}/>
+    </div>
     {panel && <Modal title={t({ add: 'add', athlete: 'details', invitation: 'invitationDetails', receipt: 'receipt' }[panel.kind])} close={() => setPanel(undefined)}>
       {panel.kind === 'add' && <AddAthlete api={api} onSaved={invitation => { setPanel(undefined); onViewChange('athletes'); saved(invitation ?? undefined) }} close={() => setPanel(undefined)}/>}
       {panel.kind === 'athlete' && <AthleteDetails key={panel.id} id={panel.id} api={api} revision={revision} saved={saved} openPrograms={id => { setPanel(undefined); onOpenPrograms(id) }} openFinance={onOpenFinance ? id => { setPanel(undefined); onOpenFinance(id) } : undefined} openInvitation={id => setPanel({ kind: 'invitation', id })}/>}
@@ -72,7 +79,7 @@ export default function CoachAthleteManager({ api, view, onViewChange, onOpenPro
   </section>
 }
 
-function Directory({ api, view, onViewChange, revision, open }: { api: AthleteApi; view: View; onViewChange: (v: View) => void; revision: number; open: (p: Panel) => void }) {
+function Directory({ api, view, revision, open }: { api: AthleteApi; view: View; revision: number; open: (p: Panel) => void }) {
   const { t, i18n } = useTranslation('athleteManagement')
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -97,10 +104,7 @@ function Directory({ api, view, onViewChange, revision, open }: { api: AthleteAp
   const error = pager.error ? errorKey(pager.error) : undefined
   const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value)
   const clear = () => { setSearch(''); setQ(''); setSource(''); setStatus(''); setAthleteId('') }
-  return <div className="vigo-athlete-directory overflow-hidden rounded-[20px] border border-border-default bg-surface">
-    <div className="flex flex-wrap gap-x-5 gap-y-1 border-b border-border-default px-4 sm:px-6" aria-label={t('management')}>
-      {([['athletes', 'users'], ['invitations', 'mail'], ['archive', 'archive']] as [View, IconName][]).map(([tab, icon]) => <button key={tab} type="button" aria-pressed={tab === view} onClick={() => onViewChange(tab)} className={`inline-flex min-h-12 items-center gap-2 border-b-2 px-1 text-sm font-bold ${tab === view ? 'border-brand text-fg' : 'border-transparent text-fg-secondary hover:text-fg'}`}><Icon name={icon} size={17}/>{t(tab)}</button>)}
-    </div>
+  return <div className="roster-content">
     <div className="space-y-4 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-extrabold">{t(view === 'athletes' ? 'roster' : view)}</h2><p className="mt-1 text-sm leading-6 text-fg-muted">{t(view === 'athletes' ? 'rosterHint' : invites ? 'invitationHint' : 'archiveHint')}</p></div>{data && <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-bold">{t('count', { total: number(data.totalElements) })}</span>}</div>
       <div className="flex flex-wrap gap-2">

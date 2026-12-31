@@ -1,32 +1,30 @@
-import type { AccentShape } from './heroMotion'
-
-// Hero artwork, navigation and feature layout only. Localized copy lives in i18n.ts.
+// Hero artwork, navigation and feature layout only. Localized copy lives in locales/landing.ts.
 export const slides = [
   {
     id: 'coaching',
-    shape: 'notch' as AccentShape,
+    shape: 'oval',
     image: '/landing-hero.webp',
-    position: '62% center',
+    position: '50% center',
     primary: '/coaches/apply',
     secondary: '/#coaches',
   },
   {
     id: 'training',
-    shape: 'shear' as AccentShape,
-    image: '/tennis.webp',
-    position: '60% center',
+    shape: 'slant',
+    image: '/images/landing/training-cycle-background.webp',
+    position: '52% center',
     primary: '/register',
     secondary: '/coaches',
   },
   {
     id: 'discovery',
-    shape: 'ticket' as AccentShape,
-    image: '/images/landing/feature-workout-builder.webp',
-    position: '45% center',
+    shape: 'loop',
+    image: '/images/findingCoach.webp',
+    position: '50% center',
     primary: '/coaches',
     secondary: '/#how-it-works',
   },
-]
+] as const
 
 export const coachFeatures = [
   {

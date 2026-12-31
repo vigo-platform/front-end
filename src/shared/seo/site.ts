@@ -6,11 +6,12 @@ export const DEFAULT_OG_IMAGE = `${SITE_URL}${DEFAULT_OG_IMAGE_PATH}`
 export const DEFAULT_OG_IMAGE_ALT = 'ویگو — روی مربیگری تمرکز کن، مدیریت با ویگو'
 export const DEFAULT_OG_IMAGE_ALT_EN = 'Vigo — focus on coaching, leave the rest to Vigo'
 
-/** Must stay aligned with the first hero slide and the image preload in index.html. */
+/** Must stay aligned with the first hero slide and its responsive candidates. */
 export const HOME_HERO_PRELOAD = {
-  href: '/images/hero/landing-hero-1440.webp',
-  srcSet: '/images/hero/landing-hero-480.webp 480w, /images/hero/landing-hero-640.webp 640w, /images/hero/landing-hero-960.webp 960w, /images/hero/landing-hero-1440.webp 1440w, /images/hero/landing-hero-1600.webp 1600w',
-  sizes: '(max-width: 760px) 100vw, (max-width: 1440px) 56vw, 760px',
+  href: '/images/hero/gym-960.avif',
+  srcSet: [480, 640, 960, 1440, 1600].map(width => `/images/hero/gym-${width}.avif ${width}w`).join(', '),
+  sizes: '(max-width: 760px) calc(100vw - max(36px, 7vw)), min(calc(100vw - clamp(36px, 7vw, 112px)), 1320px)',
+  type: 'image/avif',
   fetchPriority: 'high' as const,
 }
 
@@ -20,6 +21,7 @@ export const ROBOTS_NOINDEX = 'noindex,nofollow'
 
 export type RouteKind =
   | 'home'
+  | 'guide'
   | 'directory'
   | 'coach'
   | 'plan'
@@ -105,6 +107,7 @@ const validId = (id: string) => /^\d+$/.test(id) && Number.isSafeInteger(Number(
 export function getRoutePolicy(pathname: string): RoutePolicy {
   const path = normalizePathname(pathname)
   if (path === '/') return { kind: 'home', indexable: true, canonicalPath: '/' }
+  if (path === '/for-coaches' || path === '/for-athletes') return { kind: 'guide', indexable: true, canonicalPath: path }
   if (path === '/coaches') return { kind: 'directory', indexable: true, canonicalPath: '/coaches' }
   if (path === '/coaches/apply') return { kind: 'coach-apply', indexable: true, canonicalPath: '/coaches/apply' }
 

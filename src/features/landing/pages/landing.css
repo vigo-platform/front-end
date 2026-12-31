@@ -1,49 +1,119 @@
+.public-site { background: var(--surface); min-height: 100svh; }
 .vigo-home { overflow-x: clip; }
 .vigo-home [id] { scroll-margin-block-start: 100px; }
-
-/* The imagery occupies the quiet side of the hero, never the main reading area. */
+.vigo-home, .vigo-guide {
+  --landing-space: clamp(68px, 7.6vw, 116px);
+  --landing-ease: cubic-bezier(.23, 1, .32, 1);
+  --landing-title: clamp(30px, 3.25vw, 46px);
+  --landing-lime: #c5f58a;
+  --landing-forest: #10251c;
+}
 .sport-hero {
-  --hero-direction: to right;
+  --hero-fade-direction: to left;
+  --hero-dock-width: 348px;
+  --hero-dock-inset: 20px;
+  --hero-dock-height: 56px;
+  --hero-radius: clamp(20px, 2.2vw, 32px);
+  --hero-fade-strength: 94%;
+  --hero-text-shadow: rgb(243 245 242 / 70%);
+  --banner-surface: #f3f5f2;
+  --hero-foreground: #18251f;
+  --hero-secondary: #394b42;
+  --hero-muted: #52635a;
+  --hero-accent: #226443;
+  --hero-accent-hover: #194f35;
+  --hero-on-accent: #fff;
+  --hero-border: #d7dfd9;
+  --hero-control-surface: #fafbf9;
+  --hero-control-hover: #e5eee7;
+  --hero-progress-track: #cbd6ce;
+  --hero-photo-grade: brightness(1.035) contrast(1.04) saturate(.92);
+  --hero-photo-tint: rgb(46 83 63 / 7%);
+  --hero-photo-highlight: rgb(255 246 225 / 16%);
+  --hero-ambient: rgb(141 181 151 / 20%);
+  --hero-track-ink: #e9f4e3;
+  --hero-shadow: rgb(26 47 35 / 11%);
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  margin-block: 18px 0;
-  border: 1px solid var(--border-default);
-  border-radius: 30px;
-  background: var(--banner-surface);
-  color: var(--foreground);
+  overflow: visible;
+  margin-block: 24px 0;
+  border-radius: var(--hero-radius);
+  background: transparent;
+  color: var(--hero-foreground);
+  touch-action: pan-y pinch-zoom;
 }
-.sport-hero:dir(rtl) { --hero-direction: to left; }
-/* Keep the image, gradient and graphic in fixed, independent paint layers.
-   Backdrop blur + masks + animated transforms on overlapping images can expose
-   a GPU tile seam at the hard edge of the photograph during a slide change. */
+:root[data-theme='dark'] .sport-hero {
+  --banner-surface: #15181d;
+  --hero-foreground: #f3f5f6;
+  --hero-secondary: #c7cdd3;
+  --hero-muted: #aeb8bf;
+  --hero-accent: #b6e99d;
+  --hero-accent-hover: #cdf6b9;
+  --hero-on-accent: #17241b;
+  --hero-border: #333a42;
+  --hero-control-surface: #20252c;
+  --hero-control-hover: #2b323a;
+  --hero-progress-track: #424a53;
+  --hero-text-shadow: rgb(21 24 29 / 74%);
+  --hero-photo-grade: brightness(.84) contrast(1.09) saturate(.86);
+  --hero-photo-tint: rgb(18 27 35 / 21%);
+  --hero-photo-highlight: rgb(150 177 196 / 10%);
+  --hero-ambient: rgb(106 133 164 / 14%);
+  --hero-track-ink: #c8e8bc;
+  --hero-shadow: rgb(0 0 0 / 48%);
+}
+.sport-hero:dir(rtl) { --hero-fade-direction: to right; }
+.sport-hero :is(button,a):focus-visible { outline-color: var(--hero-accent); }
+/* Clip the complete composition once. Nested inset masks leave a hairline
+   along the recess because their edges are in different coordinate spaces. */
+.hero-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--banner-surface);
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Separate, stationary photo layers keep the edges stable during crossfades. */
 .hero-background {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  z-index: 0;
+  z-index: 1;
   background: var(--banner-surface);
+  border-radius: inherit;
   pointer-events: none;
 }
 .hero-photos {
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  width: 57%;
+  width: 100%;
   height: 100%;
-  filter: var(--photo-filter);
+  filter: var(--hero-photo-grade);
   transition: filter .35s ease;
+}
+/* Grade the complete photo composition in place. The slide layers remain
+   stationary and only change opacity, including during a theme switch. */
+.hero-photos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 78% 18%, var(--hero-photo-highlight), transparent 66%),
+    linear-gradient(145deg, transparent 10%, var(--hero-photo-tint) 100%);
 }
 .hero-art {
   position: absolute;
   inset: 0;
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   opacity: 0;
   z-index: 0;
-  /* Keep the outgoing photo underneath until the new one has faded in. */
   transition: opacity 0s linear .6s;
 }
 .hero-art[data-active='true'] {
@@ -51,80 +121,203 @@
   z-index: 1;
   transition: opacity .6s ease;
 }
+/* Blur the photo, not the content. Two feathered blur strengths make the
+   transition progressively softer under the copy without reloading images. */
+.hero-soften {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 71%;
+  z-index: 1;
+  pointer-events: none;
+}
+.hero-soften--near {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(var(--hero-fade-direction), transparent 0%, rgb(0 0 0 / 28%) 28%, #000 72%);
+}
+.hero-soften--far {
+  -webkit-backdrop-filter: blur(17px);
+  backdrop-filter: blur(17px);
+  mask-image: linear-gradient(var(--hero-fade-direction), transparent 18%, rgb(0 0 0 / 20%) 42%, rgb(0 0 0 / 78%) 76%, #000 100%);
+}
 .hero-background::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 2;
-  pointer-events: none;
-  /* Extend the opaque fade beyond the photo boundary (43%) so rounding
-     or compositor tile changes cannot reveal a vertical edge. */
+  /* A soft directional veil protects the copy; a gentle edge wash adds
+     depth without bleaching the subject or drawing a hard vertical strip. */
   background:
-    linear-gradient(var(--hero-direction), var(--banner-surface) 0%, var(--banner-surface) 44%, color-mix(in srgb, var(--banner-surface) 80%, transparent) 52%, color-mix(in srgb, var(--banner-surface) 10%, transparent) 70%, transparent 87%),
-    linear-gradient(to top, var(--banner-surface) 0%, color-mix(in srgb, var(--banner-surface) 60%, transparent) 14%, transparent 40%);
+    linear-gradient(var(--hero-fade-direction),
+      transparent 29%,
+      color-mix(in srgb, var(--banner-surface) 10%, transparent) 40%,
+      color-mix(in srgb, var(--banner-surface) 38%, transparent) 54%,
+      color-mix(in srgb, var(--banner-surface) 73%, transparent) 72%,
+      color-mix(in srgb, var(--banner-surface) var(--hero-fade-strength), transparent) 100%),
+    linear-gradient(to top, color-mix(in srgb, var(--banner-surface) 26%, transparent), transparent 28%);
 }
 .hero-inner {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  min-height: clamp(535px, 69svh, 700px);
-  padding-inline: clamp(32px, 5.2vw, 82px);
+  min-height: clamp(536px, 70svh, 680px);
+  padding-inline: clamp(32px, 4.5vw, 72px);
+  padding-block-end: var(--hero-dock-height);
 }
 .hero-copy {
   margin-block: auto;
-  width: min(59%, 680px);
-  padding-block: 58px 26px;
+  width: 57%;
+  padding-block: clamp(48px, 4.6vw, 70px) 36px;
 }
-.hero-message { display: grid; }
+.hero-message { display: grid; text-shadow: 0 1px 14px var(--hero-text-shadow); }
 .hero-panel {
   grid-area: 1 / 1;
   opacity: 0;
   visibility: hidden;
-  transition: opacity .23s ease, visibility .23s;
+  transition: opacity .16s ease, visibility .16s;
 }
 .hero-panel[data-active='true'] { opacity: 1; visibility: visible; }
+.sport-hero .hero-kicker { color: var(--hero-accent); font-size: 14px; }
+.hero-kicker::before, .vigo-guide .sport-kicker::before, .vigo-home .sport-kicker::before {
+  width: 17px;
+  height: 13px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+  transform: skewX(-21deg);
+}
 .hero-heading {
-  margin-block: 23px 34px;
-  font-weight: 850;
-  font-size: clamp(39px, 4.65vw, 69px);
-  line-height: 1.28;
-  letter-spacing: -.038em;
+  margin-block: 18px 36px;
+  font-weight: 900;
+  font-size: clamp(34px, 4.5vw, 66px);
+  line-height: 1.34;
+  letter-spacing: -.025em;
+  text-wrap: balance;
 }
 .hero-line { display: block; }
-.hero-line--emphasis { margin-block-start: .08em; color: var(--brand); }
-.hero-heading:lang(en) { font-size: clamp(40px, 4.3vw, 62px); line-height: 1.08; letter-spacing: -.055em; }
+.hero-line--emphasis { margin-block-start: .14em; }
+.hero-heading:lang(en) { font-size: clamp(32px, 4.15vw, 61px); line-height: 1.14; letter-spacing: -.046em; }
 .hero-description {
-  max-width: 470px;
-  color: var(--foreground-secondary);
-  font-size: clamp(15px, 1.25vw, 18px);
+  max-width: min(91%, 455px);
+  color: var(--hero-secondary);
+  font-size: clamp(15px, 1.18vw, 17px);
   line-height: 1.95;
   text-wrap: pretty;
 }
-.hero-description:lang(en) { line-height: 1.75; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 34px; }
+.hero-description:lang(en) { line-height: 1.7; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 30px; }
+.vigo-home .sport-button, .vigo-guide .sport-button { border-radius: 14px; }
 .sport-button.secondary {
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: var(--surface);
   color: var(--foreground);
   border: 1px solid var(--border-strong);
 }
-.sport-button.secondary:hover { background: var(--surface-muted); border-color: var(--brand); box-shadow: none; }
-.hero-controls, .hero-pager, .hero-arrows { display: flex; align-items: center; }
-.hero-controls { justify-content: space-between; padding-block: 18px 30px; gap: 16px; }
-.hero-pager { gap: 18px; }
-.hero-pager button {
-  display: grid;
-  gap: 9px;
-  width: clamp(85px, 11vw, 150px);
-  padding-block: 9px;
-  text-align: start;
-  color: var(--foreground-secondary);
-  font-size: 13px;
-  font-weight: 650;
+.sport-hero .sport-button { background: var(--hero-accent); color: var(--hero-on-accent); }
+.sport-hero .sport-button.secondary { background: var(--hero-control-surface); color: var(--hero-foreground); border-color: var(--hero-border); }
+/* A single right-hand cutout. The dock has a small physical inset toward
+   the curved shoulder, independent of the language's reading direction. */
+.hero-controls { display: contents; }
+.hero-dock {
+  position: absolute;
+  right: var(--hero-dock-inset);
+  inset-block-end: 10px;
+  width: var(--hero-dock-width);
+  height: var(--hero-dock-height);
+  z-index: 2;
 }
-.hero-pager button:hover { color: var(--foreground); }
-.hero-pager button[aria-pressed='true'] { color: var(--brand); font-weight: 800; }
-.hero-progress-track { display: block; height: 3px; background: var(--border-strong); overflow: hidden; border-radius: 4px; }
+@supports (mask-composite: exclude) {
+  @media (min-width: 901px) {
+    .sport-hero {
+      --hero-notch-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 86'%3E%3Cpath d='M0 86C46 86 39 20 78 20H422C439 20 448 12 448 0V86Z'/%3E%3C/svg%3E");
+    }
+    .hero-frame {
+      mask-image: linear-gradient(#000 0 0), var(--hero-notch-mask);
+      mask-size: 100% 100%, 448px 86px;
+      mask-position: center, right bottom;
+      mask-repeat: no-repeat;
+      mask-composite: exclude;
+    }
+    .hero-dock {
+      right: var(--hero-dock-inset);
+      inset-block-end: 4px;
+    }
+  }
+}
+/* Match the site's neutral navigation chrome. The labels and their hit
+   targets never move; only the selected surface glides underneath them. */
+.hero-pager {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--navigation-track) 92%, var(--surface));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 4%), 0 6px 16px -12px var(--hero-shadow);
+}
+.hero-pager-track {
+  position: relative;
+  display: flex;
+  height: 100%;
+  isolation: isolate;
+  border-radius: 15px;
+  overflow: clip;
+}
+.hero-pager button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 3px 4px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: color 180ms ease, background-color 180ms ease;
+  color: var(--hero-muted);
+  text-align: center;
+}
+.hero-pager button[aria-pressed='true'] { color: var(--selection-ink); }
+.hero-pager button:focus-visible { outline-offset: -2px; }
+.hero-pager button:not(:disabled):active { transform: none; }
+.hero-tab-label {
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+/* Individual translate owns the responsive destination. WAAPI composes its
+   relative transform on top, rather than replacing that destination and
+   making the capsule teleport to the first tab at the end of a flight. */
+.hero-pager-indicator {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(100% / 3);
+  border-radius: 15px;
+  background: var(--selection-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-default) 78%, transparent),
+    0 3px 8px -6px var(--hero-shadow);
+  pointer-events: none;
+  z-index: -1;
+  --step: 100%;
+  translate: calc(var(--step) * var(--motion-index, var(--active-index, 0))) 0;
+  transform-origin: center;
+}
+.hero-pager-indicator:dir(rtl) { --step: -100%; }
+.hero-pager-track[data-active-index='1'] { --active-index: 1; }
+.hero-pager-track[data-active-index='2'] { --active-index: 2; }
+@supports not (translate: 0px) {
+  .hero-pager-indicator { transform: translateX(calc(var(--step) * var(--motion-index, var(--active-index, 0)))); }
+}
+.hero-progress-track {
+  position: absolute;
+  inset-inline: 29%;
+  inset-block-end: 6px;
+  height: 3px;
+  background: color-mix(in srgb, var(--brand) 19%, transparent);
+  border-radius: 999px;
+  overflow: hidden;
+}
 .hero-progress-fill {
   display: block;
   width: 100%;
@@ -132,26 +325,202 @@
   border-radius: inherit;
   background: var(--brand);
   transform: scaleX(var(--slide-progress, 0));
-  transform-origin: left center;
+  transform-origin: center;
   will-change: transform;
 }
-.sport-hero:dir(rtl) .hero-progress-fill { transform-origin: right center; }
-.hero-arrows { gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pager-indicator { will-change: transform; }
+}
+.hero-arrows {
+  position: absolute;
+  left: 22px;
+  inset-block-end: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .hero-arrows button {
   display: grid;
   place-items: center;
-  width: 43px;
-  height: 43px;
-  border: 1px solid var(--border-strong);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hero-border);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  color: var(--foreground);
+  background: color-mix(in srgb, var(--hero-control-surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--hero-foreground);
+  box-shadow: 0 5px 16px rgb(0 0 0 / 12%);
+  transition: background .22s ease, color .22s ease, border-color .22s ease;
 }
-.hero-arrows button:hover { border-color: var(--brand); background: var(--surface-muted); }
-.hero-arrows .hero-arrow:first-child svg { rotate: 180deg; }
+.hero-arrows .hero-arrow:first-of-type svg { rotate: 180deg; }
+@media (hover: hover) and (pointer: fine) {
+  .sport-button.secondary:hover { border-color: var(--brand); background: var(--surface-muted); }
+  .sport-hero .sport-button:not(.secondary):hover { background: var(--hero-accent-hover); }
+  .sport-hero .sport-button.secondary:hover { border-color: var(--hero-accent); background: var(--hero-control-hover); }
+  .hero-pager button:not([aria-pressed='true']):hover { color: var(--foreground); background-color: color-mix(in srgb, var(--surface) 44%, transparent); }
+  .hero-arrows button:hover { border-color: var(--hero-accent); background: var(--hero-accent); color: var(--hero-on-accent); }
+}
+@media (max-width: 1000px) {
+  .hero-inner { min-height: 520px; }
+  .hero-copy { width: 62%; }
+  .hero-actions .sport-button { padding-inline: 16px; font-size: 14px; gap: 8px; }
+  .hero-description { max-width: 87%; }
+}
+@media (max-width: 900px) {
+  .sport-hero {
+    --hero-radius: 24px;
+    --hero-mobile-photo-height: clamp(320px, 87vw, 470px);
+    margin-block-start: 12px;
+    overflow: hidden;
+  }
+  .hero-inner {
+    min-height: clamp(530px, 67svh, 640px);
+    padding-inline: clamp(21px, 5.5vw, 36px);
+    padding-block-end: clamp(22px, 5.5vw, 30px);
+    justify-content: flex-end;
+  }
+  .sport-hero, .sport-hero:dir(rtl) { --hero-fade-direction: to bottom; }
+  .hero-photos, .hero-soften, .hero-background::after {
+    inset-block: 0 auto;
+    height: var(--hero-mobile-photo-height);
+  }
+  .hero-soften { width: 100%; }
+  .hero-soften--near {
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
+    mask-image: linear-gradient(to bottom, transparent 34%, rgb(0 0 0 / 40%) 58%, #000 98%);
+  }
+  /* A single feathered blur on touch devices avoids two expensive, overlapping
+     backdrop-filter passes; the directional wash does the remaining work. */
+  .hero-soften--far { display: none; }
+  /* The image is the opening of a tall, continuous editorial composition.
+     The theme wash melts into the copy instead of ending at a visible seam. */
+  .hero-background::after {
+    background:
+      linear-gradient(to bottom,
+        transparent 26%,
+        color-mix(in srgb, var(--banner-surface) 14%, transparent) 40%,
+        color-mix(in srgb, var(--banner-surface) 64%, transparent) 65%,
+        color-mix(in srgb, var(--banner-surface) 94%, transparent) 86%,
+        var(--banner-surface) 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 25%), transparent 28%);
+  }
+  .hero-copy {
+    width: 100%;
+    margin-block: 0;
+    padding-block: clamp(208px, 56vw, 330px) 0;
+  }
+  .sport-hero .hero-kicker { font-size: 13px; line-height: 1.5; }
+  .hero-kicker::before { width: 14px; height: 10px; }
+  .hero-heading { margin-block: 10px 20px; font-size: clamp(29px, 8vw, 42px); line-height: 1.29; }
+  .hero-heading:lang(en) { font-size: clamp(26px, 7.3vw, 41px); line-height: 1.18; }
+  .hero-description { max-width: 46ch; font-size: 14px; line-height: 1.82; }
+  .hero-actions { margin-block-start: 21px; gap: 8px; }
+  .hero-actions .sport-button { flex: 1 1 0; min-width: 0; padding: 10px 8px; gap: 6px; font-size: 13px; min-height: 48px; border-radius: 12px; text-align: center; white-space: normal; }
+  .hero-actions svg { width: 15px; height: 15px; }
+
+  /* Same three accessible buttons and shared countdown, without the desktop
+     rail or labels. Generous invisible hit areas surround small visual marks. */
+  .hero-dock {
+    right: 12px;
+    inset-block: 12px auto;
+    width: 132px;
+    height: 44px;
+    padding: 0;
+  }
+  .hero-pager { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .hero-pager-track { overflow: visible; }
+  .hero-pager button {
+    padding: 0;
+    border-radius: 10px;
+    background: transparent;
+  }
+  .hero-tab-label { display: none; }
+  .hero-pager button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 15px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 62%);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 22%), 0 2px 6px rgb(0 0 0 / 25%);
+    transition: opacity 180ms ease, transform 180ms var(--landing-ease);
+  }
+  .hero-pager button[aria-pressed='true']::after { opacity: 0; transform: scaleX(.7); }
+  .hero-pager button:focus-visible { outline-color: white; outline-offset: -3px; }
+  .hero-pager-indicator {
+    background: transparent;
+    box-shadow: none;
+  }
+  .hero-progress-track {
+    inset-inline: 7px;
+    inset-block: 0;
+    margin-block: auto;
+    height: 5px;
+    background: rgb(255 255 255 / 46%);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 18%), 0 2px 7px rgb(0 0 0 / 28%);
+  }
+  .hero-progress-fill { background: white; }
+  .hero-arrows {
+    left: 12px;
+    inset-block: 12px auto;
+    gap: 0;
+    z-index: 2;
+  }
+  .hero-arrows button {
+    position: relative;
+    isolation: isolate;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .hero-arrows button::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    z-index: -1;
+    border: 1px solid rgb(255 255 255 / 34%);
+    border-radius: 50%;
+    background: rgb(18 25 25 / 29%);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: 0 3px 12px rgb(0 0 0 / 12%);
+  }
+  .hero-arrows button:focus-visible { outline-color: white; }
+  .hero-arrows svg { width: 16px; height: 16px; }
+  @media (hover: hover) and (pointer: fine) {
+    .hero-pager button:not([aria-pressed='true']):hover, .hero-arrows button:hover { background: transparent; color: #fff; }
+    .hero-arrows button:hover::before { background: rgb(18 25 25 / 42%); }
+    .hero-pager button:not([aria-pressed='true']):hover::after { background: #fff; }
+  }
+}
+/* Small tablets retain a more landscape-oriented image while using the
+   lightweight touch controls. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .sport-hero { --hero-mobile-photo-height: clamp(300px, 48vw, 400px); }
+  .hero-inner { min-height: 520px; }
+  .hero-copy { padding-block-start: clamp(190px, 32vw, 280px); }
+  .hero-actions { max-width: 460px; }
+}
+@media (max-width: 360px) {
+  .hero-inner { padding-inline: 17px; }
+  .hero-heading { font-size: clamp(25px, 8.4vw, 30px); }
+  .hero-heading:lang(en) { font-size: clamp(23px, 7.7vw, 28px); }
+  .hero-actions .sport-button { padding-inline: 6px; font-size: 12px; }
+  .hero-actions svg { display: none; }
+  .hero-actions .sport-button { white-space: normal; text-align: center; }
+}
 
 /* Coach tooling is the main content, with an editable, bilingual data source. */
-.coach-features { padding-block: clamp(72px, 8vw, 124px); }
+.coach-features { padding-block: 14px var(--landing-space); }
 .section-intro {
   display: flex;
   align-items: flex-end;
@@ -165,7 +534,7 @@
 .section-intro h2, .home-steps h2, .coach-invite h2 {
   margin-block: 11px 12px;
   font-weight: 850;
-  font-size: clamp(27px, 3.2vw, 44px);
+  font-size: var(--landing-title);
   line-height: 1.4;
   letter-spacing: -.035em;
   text-wrap: balance;
@@ -184,13 +553,13 @@
   padding: clamp(20px, 2.4vw, 32px);
   border: 1px solid var(--border-default);
   border-radius: 16px;
-  background: var(--surface);
+  background: var(--surface-subtle);
   position: relative;
   overflow: hidden;
   isolation: isolate;
   transition: border-color .25s, background .25s, box-shadow .25s;
 }
-.coach-feature-card:hover { border-color: var(--success-border); background: var(--surface-subtle); }
+.coach-feature-card:hover { border-color: var(--success-border); background: var(--surface); }
 .feature-icon {
   display: grid;
   width: 49px;
@@ -208,7 +577,7 @@
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
   align-items: center;
   gap: clamp(24px, 5vw, 72px);
-  padding-block: 0 clamp(72px, 8vw, 124px);
+  padding-block: 0 var(--landing-space);
 }
 .athlete-visual { position: relative; overflow: hidden; min-height: 340px; height: 100%; max-height: 550px; border-radius: 20px; background: var(--surface-muted); }
 .athlete-visual img { width: 100%; height: 100%; position: absolute; object-fit: cover; object-position: 55% center; filter: var(--photo-filter); transition: filter .35s; }
@@ -228,71 +597,44 @@
   flex-wrap: wrap;
   gap: 22px;
   padding: clamp(24px, 4.5vw, 58px);
-  margin-block-end: 72px;
   background: var(--banner-surface);
   border: 1px solid var(--success-border);
   border-radius: 20px;
 }
 .coach-invite h2 { margin-top: 0; font-size: clamp(25px, 2.7vw, 36px); }
-.home-footer, .home-footer nav { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
-.home-footer { justify-content: space-between; border-top: 1px solid var(--border-default); padding-block: 28px; font-size: 13px; color: var(--foreground-secondary); }
-.home-footer nav a:hover { color: var(--accent-ink); }
 
-@keyframes home-reveal { from { opacity: 0; transform: translateY(13px) scale(.99); filter: blur(3px); } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
+@keyframes home-reveal { from { opacity: 0; transform: translateY(13px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 [data-reveal].is-revealed { animation: home-reveal .55s cubic-bezier(.2,.7,.25,1) both; }
 .coach-feature-card:nth-child(3n+2).is-revealed { animation-delay: .06s; }
 .coach-feature-card:nth-child(3n).is-revealed { animation-delay: .12s; }
 [data-reveal]:focus-within { animation: none; }
 
 @media (max-width: 1000px) {
-  .hero-copy { width: 63%; }
-  .hero-inner { min-height: 530px; }
   .coach-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-steps { gap: 30px; }
 }
 @media (max-width: 760px) {
-  .sport-hero { border-radius: 20px; margin-block-start: 4px; }
-  .hero-inner { min-height: 0; padding-inline: 21px; }
-  .hero-background { inset-block-end: auto; height: clamp(230px, 62vw, 340px); }
-  .hero-photos { width: 100%; }
-  .hero-background::after { background: linear-gradient(to top, var(--banner-surface) 0%, color-mix(in srgb, var(--banner-surface) 55%, transparent) 22%, transparent 58%); }
-  .hero-copy { width: 100%; padding-block: clamp(180px, 50vw, 292px) 18px; }
-  .hero-heading { margin-block: 13px 25px; font-size: clamp(32px, 7.2vw, 46px); }
-  .hero-heading:lang(en) { font-size: clamp(33px, 8vw, 49px); }
-  .hero-description { font-size: 15px; line-height: 1.85; }
-  .hero-actions { margin-top: 22px; gap: 8px; }
-  .hero-actions .sport-button { flex: 1; min-width: 0; padding-inline: 9px; gap: 6px; font-size: 13px; min-height: 48px; }
-  .hero-actions svg { width: 16px; height: 16px; }
-  .hero-controls { padding-bottom: 20px; gap: 10px; }
-  .hero-pager { gap: 7px; flex: 1; }
-  .hero-pager button { flex: 1; min-width: 15px; max-width: 44px; height: 38px; align-content: center; width: auto; }
-  .hero-tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-  .hero-arrows { gap: 6px; }
-  .hero-arrows button { width: 37px; height: 37px; }
-  .coach-features { padding-block: 64px; }
-  .section-intro { margin-bottom: 34px; }
+  /* Maintain the same rhythm between the hero, features and program preview
+     without desktop-sized gaps on a narrow screen. */
+  .vigo-home { --landing-space: clamp(52px, 12vw, 70px); }
+  .coach-features { padding-block: 0 var(--landing-space); }
+  .section-intro { gap: 16px; margin-bottom: 24px; }
   .section-intro h2, .home-steps h2 { font-size: clamp(25px, 6.1vw, 34px); }
   .home-steps { grid-template-columns: 1fr; gap: 24px; }
   .athlete-visual { min-height: 250px; height: clamp(250px, 58vw, 360px); }
-  .home-footer nav { order: 1; width: 100%; }
 }
 @media (max-width: 520px) {
-  .coach-feature-grid { grid-template-columns: 1fr; gap: 10px; }
-  .coach-feature-card { padding: 18px; }
+  .coach-feature-grid { grid-template-columns: 1fr; gap: 12px; }
+  .coach-feature-card { padding: 18px; border-radius: 20px; }
   .feature-icon { width: 44px; height: 44px; }
   .coach-feature-card h3 { margin-block: 13px 6px; }
   .coach-invite > a { width: 100%; }
-}
-@media (max-width: 360px) {
-  .hero-inner { padding-inline: 15px; }
-  .hero-actions .sport-button { font-size: 12px; padding-inline: 6px; }
-  .hero-actions svg { width: 14px; height: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-reveal].is-revealed { animation: none; }
 }
 
-/* Motion identity: fast, staggered letters, then a completed shape and a traced line.
+/* Stagger words, then draw the accent around the complete phrase.
    Keep words intact (including Persian ZWNJ), and reserve their space during motion. */
 .motion-words { white-space: normal; }
 .motion-word {
@@ -302,7 +644,6 @@
 }
 .hero-line > .motion-word { white-space: nowrap; }
 .hero-body-words > .motion-word { overflow-wrap: anywhere; }
-.hero-heading:lang(fa) { letter-spacing: -.025em; }
 .hero-panel[data-active='true'] .hero-kicker {
   animation: hero-kicker-in .38s cubic-bezier(.2,.8,.2,1) backwards;
 }
@@ -313,80 +654,100 @@
   animation-duration: .34s;
 }
 @keyframes hero-kicker-in {
-  from { opacity: 0; transform: translateY(5px); filter: blur(4px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes hero-word-in {
-  0% { opacity: 0; transform: translateY(.23em) scale(.94); filter: blur(7px); }
-  65% { opacity: 1; filter: blur(.5px); }
-  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  0% { opacity: 0; transform: translateY(.23em) scale(.94); }
+  65% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Actual cutout: the luminance mask subtracts the glyphs from the filled SVG
-   shape. The duplicate HTML phrase only determines the inline box size. */
-.hero-cutout {
+/* Ink moves independently of the HTML text, which stays sharp at rest. */
+.hero-ink {
   position: relative;
   display: inline-block;
-  padding: .14em .30em .13em;
-  color: var(--brand);
-  line-height: 1.12;
+  padding-inline: .5em;
+  color: var(--hero-accent);
   white-space: nowrap;
-  vertical-align: baseline;
+  line-height: 1.4;
 }
-.hero-cutout--shear { padding-inline: .44em; }
-.hero-cutout--ticket { padding-inline: .35em; }
-.hero-cutout__measure { visibility: hidden; }
-.hero-cutout__plate {
+.hero-ink--slant { padding-inline: .58em; }
+.hero-ink-frame {
   position: absolute;
-  inset: 0;
-  display: block;
+  pointer-events: none;
   width: 100%;
-  height: 100%;
+  height: 122%;
+  inset: -6% 0 auto;
   overflow: visible;
-  pointer-events: none;
-  color: var(--brand);
+  rotate: -2deg;
+  transform-origin: 50% 65%;
 }
-.hero-cutout__letters {
-  font: inherit;
-  letter-spacing: inherit;
-  direction: inherit;
-  unicode-bidi: plaintext;
-}
-.hero-cutout__wipe {
-  transform-box: fill-box;
-  transform-origin: left center;
-}
-:dir(rtl) .hero-cutout__wipe { transform-origin: right center; }
-.hero-cutout__cover { opacity: 0; }
-.hero-panel[data-active='true'] .hero-cutout__wipe {
-  animation: hero-plate-wipe .42s cubic-bezier(.2,.78,.2,1) var(--word-delay, 0ms) backwards;
-}
-.hero-panel[data-active='true'] .hero-cutout__cover {
-  animation: hero-letter-cut .36s ease-out calc(var(--word-delay, 0ms) + 175ms) backwards;
-}
-@keyframes hero-plate-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes hero-letter-cut { from { opacity: 1; } to { opacity: 0; } }
-.hero-cutout__trace {
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-start: 12%;
-  width: 65%;
-  height: 14px;
-  opacity: .63;
-  overflow: visible;
-  color: var(--brand);
-  pointer-events: none;
-}
-:dir(rtl) .hero-cutout__trace { transform: scaleX(-1); }
-.hero-trace-path { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.hero-panel[data-active='true'] .hero-trace-path {
-  animation: draw-vigo-line .48s cubic-bezier(.3,.7,.22,1) calc(var(--word-delay, 0ms) + 310ms) backwards;
-}
-.hero-panel[data-active='true'] .hero-trace-end {
-  animation: hero-trace-tip .2s ease-out calc(var(--word-delay, 0ms) + 715ms) backwards;
-}
+.hero-ink--loop .hero-ink-frame { rotate: 1deg; }
+.hero-ink:dir(rtl) .hero-ink-frame { scale: -1 1; }
+.hero-ink-draw { stroke-dasharray: 1; }
+.hero-ink-return { opacity: .7; }
 @keyframes draw-vigo-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes hero-trace-tip { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ink-underline { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes ink-return { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes ink-settle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  45% { transform: rotate(1.6deg) scale(1.018, 1.04); }
+  75% { transform: rotate(-.6deg) scale(.997, 1.01); }
+}
+@keyframes hero-focus {
+  from { opacity: 0; transform: translateY(.24em) rotate(1.5deg) scale(.95); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes hero-light {
+  0%, 100% { opacity: .32; transform: translate(-8%, 2%) scale(.94); }
+  55% { opacity: .78; transform: translate(10%, -6%) scale(1.08); }
+}
+@keyframes hero-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes hero-arrow-glide {
+  0%, 60%, 100% { transform: translateX(0); }
+  80% { transform: translateX(3px); }
+}
+@keyframes hero-mark {
+  0%, 100% { transform: skewX(-21deg); }
+  50% { transform: skewX(-32deg) translateX(2px); }
+}
+.hero-background::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: -8%;
+  top: -25%;
+  width: 80%;
+  height: 120%;
+  background: radial-gradient(ellipse at center, var(--hero-ambient), transparent 68%);
+  opacity: .32;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-panel[data-active='true'] .hero-line .motion-word { animation-name: hero-focus; }
+  .hero-panel[data-active='true'] .hero-ink-draw {
+    animation: draw-vigo-line .68s var(--landing-ease) calc(var(--word-delay) + 175ms) backwards;
+  }
+  .hero-panel[data-active='true'] .hero-ink-finish {
+    animation: ink-underline .38s var(--landing-ease) calc(var(--word-delay) + 650ms) backwards;
+  }
+  .hero-panel[data-active='true'] .hero-ink-return {
+    animation: ink-return .25s var(--landing-ease) calc(var(--word-delay) + 850ms) backwards;
+  }
+  .hero-actions .sport-button span { animation: hero-kicker-in .38s var(--landing-ease); }
+  .hero-panel[data-active='true'] .hero-ink-frame { animation: ink-settle 5.4s ease-in-out 1.55s infinite; }
+  .hero-panel[data-active='true'] .hero-kicker::before { animation: hero-mark 4.8s ease-in-out 1.2s infinite; }
+  .hero-panel[data-active='true'] .hero-heading { animation: hero-drift 5.6s ease-in-out 1.25s infinite; }
+  .hero-background::before { animation: hero-light 7s ease-in-out infinite; }
+  .hero-track-art { animation: hero-drift 5.6s ease-in-out 1s infinite reverse; }
+  .hero-panel[data-active='true'] .hero-description { animation: hero-drift 5.6s ease-in-out 1.55s infinite; }
+  .hero-actions .sport-button:first-child svg { animation: hero-arrow-glide 4.8s ease-in-out 1.55s infinite; }
+  .sport-hero[data-rotating='false'] :is(.hero-heading, .hero-description, .hero-ink-frame, .hero-track-art, .hero-actions .sport-button:first-child svg),
+  .sport-hero[data-rotating='false'] :is(.hero-kicker, .hero-background)::before { animation-play-state: paused; }
+}
 
 /* Geometric lane artwork is kept over the quiet side of images, away from copy. */
 .hero-track-art {
@@ -396,8 +757,8 @@
   inset-inline-end: 0;
   width: min(30%, 345px);
   height: 100%;
-  color: var(--sidebar-active);
-  opacity: .48;
+  color: var(--hero-track-ink);
+  opacity: .32;
   pointer-events: none;
 }
 .sport-hero:dir(rtl) .hero-track-art { scale: -1 1; }
@@ -419,7 +780,7 @@
   color: var(--brand);
   pointer-events: none;
 }
-:dir(rtl) .section-intro-trace, :dir(rtl) .footer-trace { transform: scaleX(-1); }
+.section-intro:dir(rtl) .section-intro-trace { scale: -1 1; }
 .section-intro.is-revealed .section-trace-line {
   stroke-dasharray: 1;
   animation: draw-vigo-line .66s cubic-bezier(.2,.7,.2,1) .15s backwards;
@@ -452,7 +813,7 @@
   from { opacity: 0; transform: translateY(6px) scale(.96); }
   to { opacity: .78; transform: translateY(0) scale(1); }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .coach-feature-card:hover .feature-art { opacity: 1; transform: translateY(-2px); }
   .coach-feature-card:hover { box-shadow: 0 6px 22px color-mix(in srgb, var(--brand) 7%, transparent); }
 }
@@ -478,48 +839,195 @@
   pointer-events: none;
 }
 .coach-invite:dir(rtl) .invite-track-art { scale: -1 1; }
-.footer-brand { display: flex; align-items: center; gap: 8px; }
-.footer-trace { width: 72px; height: 12px; color: var(--brand); opacity: .55; flex-shrink: 0; }
 
-@media (max-width: 1000px) {
-  .hero-copy { width: 66%; }
+@media (max-width: 900px) {
+  .hero-track-art { width: 45%; height: var(--hero-mobile-photo-height); opacity: .2; }
+  .hero-background::before { top: 8%; height: var(--hero-mobile-photo-height); opacity: .22; }
+  .hero-panel[data-active='true'] :is(.hero-heading, .hero-description, .hero-ink-frame),
+  .hero-panel[data-active='true'] .hero-kicker::before,
+  .hero-background::before, .hero-track-art,
+  .hero-actions .sport-button:first-child svg { animation: none; }
+  .hero-panel[data-active='true'] .hero-line .motion-word { animation-name: hero-word-in; }
+  .hero-panel[data-active='true'] .hero-body-words .motion-word { animation-name: hero-word-in; }
 }
 @media (max-width: 760px) {
-  .hero-copy { width: 100%; }
-  .hero-track-art { width: 43%; height: 85%; opacity: .27; }
-  .hero-cutout__trace { height: 13px; }
   .feature-card-top { min-height: 62px; }
   .feature-art { height: 64px; width: 100px; }
   .invite-track-art { width: 58%; opacity: .12; }
 }
-@media (max-width: 360px) {
-  .hero-cutout { padding-inline: .23em; }
-  .hero-cutout--shear { padding-inline: .32em; }
-  .footer-trace { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hero-panel[data-active='true'] :is(.motion-word,.hero-kicker,.hero-cutout__wipe,.hero-cutout__cover,.hero-trace-path,.hero-trace-end),
+  .hero-panel[data-active='true'] :is(.motion-word,.hero-kicker),
   .hero-track-art .vigo-track-primary,
   .section-intro.is-revealed :is(.motion-word,.section-trace-line),.coach-feature-card.is-revealed .feature-art {
     animation: none;
   }
-  .hero-panel,.hero-art,.hero-art[data-active='true'],.hero-photos,.feature-art { transition: none; }
-  .hero-cutout__cover { opacity: 0; }
-  .hero-trace-path,.section-trace-line { stroke-dashoffset: 0; }
+  .hero-panel,.hero-photos,.hero-art,.hero-art[data-active='true'],.feature-art,.hero-arrows button,.hero-pager button,.hero-pager button::after { transition: none; }
+  .section-trace-line { stroke-dashoffset: 0; }
 }
 
-/* The carousel controls are deliberately separate from the image composition. */
-.hero-controls { border-top: 1px solid color-mix(in srgb, var(--border-default) 75%, transparent); }
-.hero-pager { gap: clamp(12px, 2vw, 24px); }
-.hero-pager button { padding-block: 10px 6px; border-radius: 7px; transition: color .2s; }
-.hero-pager button[aria-pressed='true'] .hero-progress-track { background: color-mix(in srgb, var(--brand) 17%, var(--surface-muted)); }
-.hero-progress-track { height: 4px; }
-.hero-arrows button { width: 45px; height: 45px; transition: background .2s, color .2s, border-color .2s, transform .2s; }
-.hero-arrows button:hover { color: var(--brand); transform: translateY(-1px); }
-.hero-arrows button:active { transform: scale(.96); }
-@media (max-width: 760px) {
-  .hero-controls { padding-block: 13px 20px; }
-  .hero-pager { gap: 8px; }
-  .hero-arrows button { width: 36px; height: 36px; }
+/* Interactive program sample */
+.program-preview, .landing-questions {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 94px);
+  padding-block: var(--landing-space);
 }
-@media (prefers-reduced-motion: reduce) { .hero-arrows button,.hero-pager button { transition: none; } }
+.program-preview { padding-block-start: clamp(44px, 5vw, 76px); }
+.preview-intro h2, .landing-questions h2 {
+  font-size: var(--landing-title);
+  font-weight: 850;
+  line-height: 1.4;
+  text-wrap: balance;
+  letter-spacing: -.025em;
+  margin-block: 14px;
+}
+.preview-intro > p:last-of-type, .landing-questions details p {
+  color: var(--foreground-secondary);
+  font-size: 16px;
+  line-height: 2;
+  text-wrap: pretty;
+}
+.guide-links, .athlete-actions { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; }
+.guide-links { margin-top: 20px; }
+.guide-links a, .text-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--brand);
+}
+.guide-links a:hover, .text-action:hover { text-decoration: underline; text-underline-offset: 6px; }
+.guide-links:dir(rtl) svg, .text-action:dir(rtl) svg { scale: -1 1; }
+.preview-stage {
+  display: grid;
+  place-items: center;
+  padding: clamp(28px, 4vw, 62px);
+  border-radius: 26px;
+  background:
+    repeating-radial-gradient(ellipse at -30% 135%, transparent 0 21px, color-mix(in srgb, var(--brand) 9%, transparent) 22px 23px, transparent 24px 29px),
+    var(--banner-surface);
+  border: 1px solid var(--border-default);
+}
+.preview-program {
+  width: min(100%, 490px);
+  min-width: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 22px;
+  padding: clamp(14px, 2.2vw, 28px);
+  background: var(--surface);
+  box-shadow: 0 16px 54px -21px rgb(9 45 30 / 24%), 0 5px 12px -8px rgb(9 45 30 / 12%);
+}
+.preview-switch { display: flex; gap: 4px; background: var(--surface-muted); padding: 5px; border-radius: 14px; }
+.preview-switch button {
+  display: flex;
+  gap: 7px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 5px;
+  color: var(--foreground-secondary);
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.preview-switch button[aria-pressed='true'] { color: var(--brand); }
+.preview-switch:not([data-selection]) button[aria-pressed='true'] { background: var(--surface); }
+.preview-body h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 17px; font-weight: 800; margin: 24px 0 14px; }
+.preview-body small { background: var(--success-surface); color: var(--success-foreground); font-size: 12px; font-weight: 750; padding: 4px 10px; border-radius: 8px; }
+.preview-body li {
+  border-top: 1px solid var(--border-default);
+  min-height: 54px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr 1.2fr;
+  gap: 12px;
+  padding-block: 9px;
+  line-height: 1.6;
+  font-size: 14px;
+}
+.preview-body li > span:first-child { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--brand); }
+.preview-body li > span:last-child { color: var(--foreground-secondary); text-align: end; font-size: 13px; }
+.landing-questions { align-items: start; padding-top: clamp(40px, 5vw, 76px); border-top: 1px solid var(--border-default); }
+.landing-questions details { border-bottom: 1px solid var(--border-default); }
+.landing-questions summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  padding-block: 22px;
+  line-height: 1.8;
+  font-weight: 780;
+  font-size: clamp(16px, 1.38vw, 19px);
+}
+.landing-questions summary::-webkit-details-marker { display: none; }
+.landing-questions details[open] summary { color: var(--brand); }
+.landing-questions details p { padding-block-end: 22px; max-width: 62ch; font-size: 15px; }
+.landing-questions summary span {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--success-surface);
+  color: var(--success-foreground);
+  border-radius: 50%;
+}
+.landing-questions summary span::after, .landing-questions summary span::before {
+  content: '';
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.landing-questions summary span::after { transform: rotate(90deg); transition: transform .24s var(--landing-ease); }
+.landing-questions details[open] summary span::after { transform: none; }
+@media (max-width: 1020px) {
+  .preview-stage { padding: 22px; }
+  .preview-switch button { font-size: 13px; }
+  .preview-switch button:lang(en) svg { display: none; }
+  .preview-body li { min-height: 62px; font-size: 13px; gap: 8px; }
+}
+@media (max-width: 800px) {
+  .program-preview, .landing-questions { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .preview-intro h2, .landing-questions h2 { font-size: clamp(26px, 6.4vw, 35px); margin-block: 10px; }
+  .preview-intro > p:last-of-type { font-size: 15px; }
+  .guide-links { margin-top: 10px; }
+  .guide-links a, .text-action { font-size: 14px; gap: 6px; min-height: 44px; }
+  .athlete-actions, .guide-links { column-gap: 18px; }
+  .landing-questions summary { padding-block: 17px; }
+}
+@media (max-width: 520px) {
+  .preview-stage { padding: 12px; border-radius: 21px; }
+  .preview-program { padding: 12px; border-radius: 16px; }
+  .preview-body h3 { font-size: 15px; }
+  .preview-body li > span:last-child, .preview-switch button { font-size: 12px; }
+  .preview-switch button { gap: 5px; padding-inline: 2px; }
+  .preview-switch svg { width: 16px; height: 16px; }
+}
+@media (max-width: 390px) {
+  .preview-switch button svg { display: none; }
+  .preview-switch { gap: 1px; }
+  .preview-switch button { font-size: 12px; }
+  .preview-switch button:lang(en) { font-size: 11px; min-width: 0; overflow-wrap: anywhere; }
+  .preview-switch button:lang(en):last-of-type { flex: 1.35; }
+  .preview-body li { grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px; }
+  .preview-body li > span:last-child { grid-column: 2; text-align: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preview-body li, .landing-questions details[open] p {
+    animation: preview-enter .24s var(--landing-ease) backwards;
+  }
+  .preview-body li:nth-child(2) { animation-delay: 40ms; }
+  .preview-body li:nth-child(3) { animation-delay: 80ms; }
+  @keyframes preview-enter { from { opacity: .25; transform: translateY(6px); } }
+}
+
+/* Keep the guide checklist neutral in dark mode. The hero owns its palette above. */
+:root[data-theme='dark'] :is(.vigo-home, .vigo-guide) { --landing-forest: #17191d; }

@@ -23,7 +23,7 @@ const AUTH_TITLES: Record<string, { fa: string; en: string }> = {
 
 export default function RouteSeoDefaults() {
   const { pathname } = useLocation()
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
   const fa = isPersianLanguage(i18n)
   const policy = getRoutePolicy(pathname)
 
@@ -53,6 +53,14 @@ export default function RouteSeoDefaults() {
         jsonLd={[organizationJsonLd(), websiteJsonLd()]}
       />
     )
+  }
+
+  if (policy.kind === 'guide' && policy.canonicalPath) {
+    const prefix = policy.canonicalPath === '/for-coaches' ? 'landing.guide.coach' : 'landing.guide.athlete'
+    const title = t(`${prefix}.meta`)
+    const description = t(`${prefix}.intro`)
+    return <Seo title={title} description={description} path={policy.canonicalPath} robots={ROBOTS_INDEX}
+      jsonLd={webPageJsonLd(title, description, policy.canonicalPath, fa)} />
   }
 
   if (policy.kind === 'coach-apply') {

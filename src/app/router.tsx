@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useRef } from 'react'
+import { AthleteSelectionContext } from '../shared/components/layout/athlete-navigation'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { purchaseReturnPath } from '../features/auth/utils/purchase-return'
@@ -21,6 +22,7 @@ import CoachDirectoryPage from '../features/coaches/pages/CoachDirectoryPage'
 import CoachProfilePage from '../features/coaches/pages/CoachProfilePage'
 import CoachPlanDetailPage from '../features/coaches/pages/CoachPlanDetailPage'
 import CoachApplicationPage from '../features/coaches/pages/CoachApplicationPage'
+import GuidePage from '../features/landing/pages/GuidePage'
 import PublicLandingPage from '../features/landing/pages/PublicLandingPage'
 const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage'))
@@ -36,10 +38,6 @@ function PublicOnly({ children }: { children: ReactNode }) {
   const returnTo = purchaseReturnPath(useLocation().search)
   if (isInitializing) return <main className="flex min-h-screen items-center justify-center bg-page"><Spinner size="lg" className="text-brand-hover" /></main>
   return isAuthenticated ? <Navigate to={returnTo ?? "/dashboard"} replace /> : children
-}
-
-function RootRoute() {
-  return <PublicLandingPage />
 }
 
 function AccountSuspendedPage() {
@@ -63,10 +61,27 @@ function DashboardRedirect() {
 }
 
 function AppRouter() {
+  const athleteSelection = useRef<string | null>(null)
   return (
-    <Suspense fallback={<RouteLoadingFallback />}>
+    <AthleteSelectionContext.Provider value={athleteSelection}>
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <RouteScreens />
+      </Suspense>
+    </AthleteSelectionContext.Provider>
+  )
+}
+
+function RouteScreens() {
+  return (
       <Routes>
-        <Route path="/" element={<RootRoute />} />
+        <Route path="/" element={<PublicLandingPage />}>
+          <Route path="for-coaches" element={<GuidePage audience="coach" />} />
+          <Route path="for-athletes" element={<GuidePage audience="athlete" />} />
+          <Route path="coaches" element={<CoachDirectoryPage />} />
+          <Route path="coaches/:coachId" element={<CoachProfilePage />} />
+          <Route path="coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage />} />
+          <Route path="coaches/apply" element={<CoachApplicationPage />} />
+        </Route>
         {import.meta.env.DEV && (
           <>
             <Route path="/_preview/athlete" element={<PreviewWorkspaceRoute role="ATHLETE" />}>
@@ -134,10 +149,6 @@ function AppRouter() {
         <Route path="/athlete/orders/:orderId/assessment" element={<RequireAuth allowedRoles={['ATHLETE']}><AssessmentPage mode="athlete" /></RequireAuth>} />
         <Route path="/workouts" element={<Navigate to="/athlete" replace />} />
         <Route path="/workouts/:workoutId" element={<RequireAuth allowedRoles={['ATHLETE']}><Navigate to="/athlete" replace /></RequireAuth>} />
-        <Route path="/coaches" element={<CoachDirectoryPage />} />
-        <Route path="/coaches/:coachId" element={<CoachProfilePage />} />
-        <Route path="/coaches/:coachId/plans/:planId" element={<CoachPlanDetailPage />} />
-        <Route path="/coaches/apply" element={<CoachApplicationPage />} />
         <Route path="/admin" element={<RequireAuth allowedRoles={['ADMIN']}><AdminDashboardPage /></RequireAuth>} />
         <Route path="/admin/orders" element={<RequireAuth allowedRoles={['ADMIN']}><PurchaseHistoryPage admin /></RequireAuth>} />
         <Route path="/admin/orders/:orderId" element={<RequireAuth allowedRoles={['ADMIN']}><OrderCheckoutPage admin /></RequireAuth>} />
@@ -167,7 +178,6 @@ function AppRouter() {
         <Route path="/account-suspended" element={<AccountSuspendedPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </Suspense>
   )
 }
 

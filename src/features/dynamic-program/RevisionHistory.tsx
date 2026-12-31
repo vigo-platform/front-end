@@ -1,3 +1,4 @@
+import SelectionRail from '../../shared/components/ui/SelectionRail'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
@@ -78,7 +79,7 @@ export function CurrentStructuredProgram({ token, subscriptionId, deliveries }: 
   if(!active)return null
   return <section className="cw-card vg-stack dp-current-program">
     <div className="vg-line"><h2>{t('dynamicProgram.current')}</h2><span className="vg-status is-ready">{t('dynamicProgram.revision',{number:active.program_revision.toLocaleString(fa?'fa-IR':'en-US')})}</span></div>
-    <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}>{rows.map(row=><button type="button" key={row.service} aria-pressed={row.service===active.service} onClick={()=>setSelected(row.service)}>{t('dynamicProgram.'+row.service)}</button>)}</div>
+    <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}><SelectionRail value={active.service}/>{rows.map(row=><button type="button" key={row.service} aria-pressed={row.service===active.service} onClick={()=>setSelected(row.service)}>{t('dynamicProgram.'+row.service)}</button>)}</div>
     <RevisionContent token={token} subscriptionId={subscriptionId} revision={active.program_revision} service={active.service} canDownload={false}/>
   </section>
 }

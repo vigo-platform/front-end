@@ -2,6 +2,127 @@
 export const landingResources = {
   en: {
       "landing": {
+        "invitation": "I have a coach code",
+        "footer": {
+          "about": "Vigo brings coaches and athletes together, from the first session to the latest program update.",
+          "top": "Back to top"
+        },
+        "preview": {
+          "label": "Inside Vigo",
+          "title": "What’s on your program today?",
+          "intro": "Your coach can organize workouts, meals and supplements by day, depending on your plan. Explore this sample to see what each section looks like.",
+          "sample": "Sample",
+          "training": {
+            "name": "Training",
+            "title": "Day 1 · Lower body",
+            "item1": "Dumbbell squat",
+            "detail1": "3 sets of 10",
+            "item2": "Reverse lunge",
+            "detail2": "3 sets of 8 per leg",
+            "item3": "Glute bridge",
+            "detail3": "2 sets of 12"
+          },
+          "nutrition": {
+            "name": "Nutrition",
+            "title": "Day 1 · Meals",
+            "item1": "Breakfast",
+            "detail1": "Oats and fruit",
+            "item2": "Lunch",
+            "detail2": "Chicken, rice and vegetables",
+            "item3": "Snack",
+            "detail3": "Yogurt and walnuts"
+          },
+          "supplements": {
+            "name": "Supplements",
+            "title": "Supplement details",
+            "item1": "Name",
+            "detail1": "From the coach’s catalog",
+            "item2": "Amount and unit",
+            "detail2": "For each serving",
+            "item3": "Timing",
+            "detail3": "With your coach’s notes"
+          }
+        },
+        "faq": {
+          "label": "Getting started",
+          "title": "Common questions",
+          "plan": {
+            "question": "How do plans, subscriptions and programs differ?",
+            "answer": "A plan describes the services and price a coach offers. Purchasing a plan or having one assigned creates a subscription. The program is the content your coach prepares for that subscription."
+          },
+          "code": {
+            "question": "Where do I enter my coach code?",
+            "answer": "Select Get started, choose Coach code and enter the five-character invitation code. The link in your invitation email takes care of this step for you. Then verify your email and follow the account prompts."
+          },
+          "assessment": {
+            "question": "What should I do after purchasing a plan?",
+            "answer": "Open your new subscription and enter your age, height and weight. If your coach has requested an assessment, complete that form so they can use your answers to build your program."
+          },
+          "delivery": {
+            "question": "When and where will I see my program?",
+            "answer": "Check the first delivery time in your plan details. Open Subscriptions in your dashboard to see what your coach has published. If your coach sends sections separately, each one appears as it’s published."
+          },
+          "update": {
+            "question": "Do I need to upload every file again when I make a change?",
+            "answer": "Open the athlete’s subscription in your coach dashboard and replace just the file that changed. The other files stay in place."
+          }
+        },
+        "guide": {
+          "coach": {
+            "label": "Coach guide",
+            "meta": "Vigo coach guide | From plan setup to program delivery",
+            "title": "Build your first program on Vigo",
+            "intro": "Invite your athletes, choose the services in your plans and deliver a program tailored to each athlete’s needs.",
+            "action": "Become a coach",
+            "step1": {
+              "title": "Define the services you offer",
+              "description": "Once your coach profile is approved, create a plan in My plans. Set your price, subscription length and first delivery time. Choose which training, nutrition and supplement services to include."
+            },
+            "step2": {
+              "title": "Connect an athlete to a plan",
+              "description": "For an existing client, add them to your roster and send a coach code. You can assign their plan yourself. Purchases from your public profile also appear in your subscriptions."
+            },
+            "step3": {
+              "title": "Review the details for this subscription",
+              "description": "Before publishing, check the age, height and weight your athlete entered for this subscription. If you need more detail, request an assessment when assigning their plan."
+            },
+            "step4": {
+              "title": "Deliver each section as it’s ready",
+              "description": "Build a program day by day or upload your own files. For example, send the training file today and add nutrition later. Your delivery status shows what’s left."
+            },
+            "checklist": "Before you publish",
+            "check1": "I selected the right athlete and subscription.",
+            "check2": "I reviewed the athlete’s details and any required assessment.",
+            "check3": "I checked the content and files I’m about to send."
+          },
+          "athlete": {
+            "label": "Athlete guide",
+            "meta": "Vigo athlete guide | Choose a coach and get your program",
+            "title": "Find your coach and start training",
+            "intro": "Compare specialties, check exactly what each plan includes and get the program your coach prepared for you in your dashboard.",
+            "action": "Find a coach",
+            "step1": {
+              "title": "Start with a coach’s profile",
+              "description": "Read about their experience, specialties and qualifications. If you already have a coach and an invitation, choose I have a coach code to connect with them."
+            },
+            "step2": {
+              "title": "Compare services and delivery times",
+              "description": "A plan’s duration and the time until first delivery are different. Check both in the plan details and see whether the price includes training, nutrition or supplements."
+            },
+            "step3": {
+              "title": "Complete your details for this plan",
+              "description": "After activation, enter your current age, height and weight. Fill out the assessment if your coach requested one. These answers belong to this subscription."
+            },
+            "step4": {
+              "title": "Open your latest program",
+              "description": "Find your plan under Subscriptions. You can view the sections or files published by your coach there. Check Orders for payment history, then return to your subscription to train."
+            },
+            "checklist": "Before you choose",
+            "check1": "The coach specializes in my goal.",
+            "check2": "I checked the services and price.",
+            "check3": "I know the duration and first delivery time."
+          }
+        },
         "product": "Product",
         "athletes": "For athletes",
         "coaches": "For coaches",
@@ -17,39 +138,39 @@ export const landingResources = {
         "slides": {
           "coaching": {
             "label": "Vigo for coaches",
-            "title": "Focus on coaching.",
-            "emphasis": "Leave the rest to Vigo.",
-            "accent": "to Vigo.",
-            "description": "Manage your athletes, publish your own plans and deliver personalized programs — all from one workspace.",
+            "title": "Every athlete.",
+            "emphasis": "A personal plan.",
+            "accent": "personal plan.",
+            "description": "Invite your athletes, review their assessments and send each one a program from your dashboard.",
             "action": "Become a coach",
-            "secondaryAction": "Explore coach tools",
+            "secondaryAction": "See coach tools",
             "tab": "For coaches",
           },
           "training": {
             "label": "Vigo for athletes",
-            "title": "Train with purpose.",
-            "emphasis": "Find your own pace.",
-            "accent": "own pace.",
-            "description": "Choose a plan that suits your goals, complete your assessment when available and receive your program directly from your coach.",
+            "title": "Today’s workout",
+            "emphasis": "made simple.",
+            "accent": "made simple.",
+            "description": "Check today’s exercises, sets and reps. If your plan includes meals, you’ll find them here too.",
             "action": "Get started",
             "secondaryAction": "Find a coach",
             "tab": "Training",
           },
           "discovery": {
             "label": "Find your coach",
-            "title": "Your goals.",
-            "emphasis": "Your coach.",
-            "accent": "Your coach.",
-            "description": "Get to know coaches, compare their expertise, services and prices, and choose the plan that fits you.",
-            "action": "Explore coaches",
+            "title": "Find a coach",
+            "emphasis": "for your goals.",
+            "accent": "your goals.",
+            "description": "Explore coaching specialties, then compare services, prices and delivery times before you choose.",
+            "action": "Browse coaches",
             "secondaryAction": "How it works",
             "tab": "Find a coach",
           },
         },
         "coachIntro": {
           "label": "Coach workspace",
-          "title": "Everything you need to run your coaching.",
-          "description": "From inviting an athlete to delivering their next program, Vigo brings your daily work together in a simple workspace.",
+          "title": "From the first invite to program delivery",
+          "description": "See who still needs to complete an assessment, what’s ready for delivery and which subscriptions are ending soon.",
           "action": "Start coaching with Vigo",
         },
         "coachFeatures": {
@@ -123,6 +244,127 @@ export const landingResources = {
   },
   fa: {
       "landing": {
+        "invitation": "کد مربی دارم",
+        "footer": {
+          "about": "ویگو جایی است که مربی برنامه را می‌سازد و ورزشکار، از اولین تمرین تا آخرین تغییر، آن را دنبال می‌کند.",
+          "top": "برگشت به بالا"
+        },
+        "preview": {
+          "label": "داخل ویگو",
+          "title": "برنامه‌ی امروزت چه شکلیه؟",
+          "intro": "بسته به خدمات پلن، مربی می‌تواند برای هر روز تمرین، وعده‌های غذایی و مکمل‌ها را جدا بنویسد. در این نمونه بین بخش‌ها جابه‌جا شو و ببین چه اطلاعاتی به دستت می‌رسد.",
+          "sample": "نمونه",
+          "training": {
+            "name": "تمرین",
+            "title": "روز اول · پایین‌تنه",
+            "item1": "اسکوات با دمبل",
+            "detail1": "۳ ست، ۱۰ تکرار",
+            "item2": "لانج معکوس",
+            "detail2": "۳ ست، هر پا ۸ تکرار",
+            "item3": "پل باسن",
+            "detail3": "۲ ست، ۱۲ تکرار"
+          },
+          "nutrition": {
+            "name": "تغذیه",
+            "title": "وعده‌های روز اول",
+            "item1": "صبحانه",
+            "detail1": "جو دوسر و میوه",
+            "item2": "ناهار",
+            "detail2": "مرغ، برنج و سبزیجات",
+            "item3": "میان‌وعده",
+            "detail3": "ماست و گردو"
+          },
+          "supplements": {
+            "name": "مکمل",
+            "title": "جزئیات هر مکمل",
+            "item1": "نام مکمل",
+            "detail1": "انتخاب مربی از فهرست",
+            "item2": "مقدار و واحد",
+            "detail2": "برای هر نوبت مصرف",
+            "item3": "زمان مصرف",
+            "detail3": "همراه با توضیح مربی"
+          }
+        },
+        "faq": {
+          "label": "راهنمای شروع",
+          "title": "سؤال‌های پرتکرار",
+          "plan": {
+            "question": "پلن، اشتراک و برنامه چه فرقی دارند؟",
+            "answer": "پلن، خدمات و قیمت پیشنهادی مربی را مشخص می‌کند. با خرید یا تخصیص پلن، اشتراک برایت ثبت می‌شود. برنامه همان چیزی است که مربی برای این اشتراک آماده می‌کند و می‌فرستد."
+          },
+          "code": {
+            "question": "مربی برایم کد فرستاده. از کجا وارد کنم؟",
+            "answer": "از «شروع کنید» وارد «کد مربی» شو و کد پنج‌کاراکتری دعوت را وارد کن. اگر روی لینک داخل ایمیل بزنی، ویگو همین مرحله را برایت انجام می‌دهد. بعد کد تأیید ایمیل را وارد کن و مراحل حساب را ادامه بده."
+          },
+          "assessment": {
+            "question": "بعد از خرید پلن چه کاری باید انجام بدهم؟",
+            "answer": "در پنل ورزشکار، اشتراک جدیدت را باز کن و سن، قد و وزن را ثبت کن. اگر مربی برای این اشتراک فرم ارزیابی تعیین کرده، آن را هم تکمیل کن تا اطلاعات لازم برای طراحی برنامه را داشته باشد."
+          },
+          "delivery": {
+            "question": "برنامه‌ام را چه زمانی و کجا می‌بینم؟",
+            "answer": "زمان اولین تحویل را در مشخصات پلن ببین. برنامه‌ای که مربی منتشر کرده در بخش «اشتراک‌ها» در دسترس است. اگر مربی بخش‌ها را جداگانه بفرستد، هر بخش را به محض انتشار می‌بینی."
+          },
+          "update": {
+            "question": "برای اصلاح برنامه باید همه‌ی فایل‌ها را دوباره بفرستم؟",
+            "answer": "خیر. در پنل مربی، اشتراک شاگرد را باز کن و فقط فایل مربوط به بخش تغییرکرده را به‌روزرسانی کن. بقیه‌ی فایل‌ها همان‌طور که بودند باقی می‌مانند."
+          }
+        },
+        "guide": {
+          "coach": {
+            "label": "راهنمای مربیان",
+            "meta": "راهنمای مربیان ویگو | از تعریف پلن تا تحویل برنامه",
+            "title": "اولین برنامه‌ات را در ویگو بساز",
+            "intro": "شاگردت را دعوت کن، خدمات پلن را مشخص کن و با توجه به اطلاعات هر شاگرد، برنامه‌ی خودش را تحویل بده.",
+            "action": "ثبت‌نام مربی",
+            "step1": {
+              "title": "مشخص کن چه خدماتی ارائه می‌دهی",
+              "description": "بعد از تأیید پروفایل مربیگری، در «پلن‌های من» یک پلن بساز. قیمت، مدت اشتراک و زمان اولین تحویل را مشخص کن. تمرین، تغذیه و مکمل را متناسب با خدماتت انتخاب کن."
+            },
+            "step2": {
+              "title": "شاگردت را به پلن وصل کن",
+              "description": "اگر شاگرد از قبل با تو کار می‌کند، او را در بخش شاگردان اضافه کن و برایش کد دعوت بفرست. می‌توانی پلن را خودت به شاگرد اختصاص بدهی. خرید از پروفایل عمومی هم اشتراک را به پنلت می‌آورد."
+            },
+            "step3": {
+              "title": "اطلاعات هر اشتراک را بررسی کن",
+              "description": "پیش از انتشار برنامه، سن، قد و وزن ثبت‌شده برای همان اشتراک را مرور کن. اگر به جزئیات بیشتری نیاز داری، هنگام تخصیص پلن فرم ارزیابی را هم درخواست کن."
+            },
+            "step4": {
+              "title": "هر بخش را وقتی آماده شد تحویل بده",
+              "description": "برنامه را روزبه‌روز در برنامه‌ساز بنویس یا فایل‌های آن را بارگذاری کن. برای مثال، فایل تمرین را همین امروز بفرست و تغذیه را بعداً اضافه کن. وضعیت تحویل در پنل نشان می‌دهد چه بخشی باقی مانده است."
+            },
+            "checklist": "پیش از انتشار برنامه",
+            "check1": "شاگرد و اشتراک درست را انتخاب کرده‌ام.",
+            "check2": "اطلاعات پایه و ارزیابی لازم را دیده‌ام.",
+            "check3": "محتوا و فایل‌های آماده‌ی انتشار را بررسی کرده‌ام."
+          },
+          "athlete": {
+            "label": "راهنمای ورزشکاران",
+            "meta": "راهنمای ورزشکاران ویگو | از انتخاب مربی تا دریافت برنامه",
+            "title": "مربی‌ات را پیدا کن و تمرین را شروع کن",
+            "intro": "تخصص مربیان را مقایسه کن، قبل از خرید جزئیات هر پلن را ببین و برنامه‌ای را که برایت آماده شده از پنلت بگیر.",
+            "action": "یافتن مربی",
+            "step1": {
+              "title": "از پروفایل مربی شروع کن",
+              "description": "تخصص، تجربه و مدارک مربی را بخوان. اگر همین حالا مربی داری و کد دعوت گرفته‌ای، از «کد مربی دارم» وارد شو تا به همان مربی وصل شوی."
+            },
+            "step2": {
+              "title": "خدمات و زمان تحویل را مقایسه کن",
+              "description": "مدت پلن با زمان تحویل اولین برنامه فرق دارد. هر دو را در جزئیات پلن بررسی کن و ببین تمرین، تغذیه یا مکمل در قیمت اعلام‌شده گنجانده شده است یا نه."
+            },
+            "step3": {
+              "title": "اطلاعات همین دوره را کامل کن",
+              "description": "پس از فعال شدن اشتراک، سن، قد و وزن فعلی‌ات را ثبت کن. اگر فرم ارزیابی هم می‌بینی، آن را تکمیل کن. این اطلاعات مختص همین اشتراک است."
+            },
+            "step4": {
+              "title": "جدیدترین برنامه‌ات را باز کن",
+              "description": "از «اشتراک‌ها» وارد جزئیات دوره شو. بخش‌های منتشرشده یا فایل‌های مربی را همان‌جا می‌بینی. برای پیگیری پرداخت به «سفارش‌ها» برو و برای ادامه‌ی تمرین به اشتراکت برگرد."
+            },
+            "checklist": "پیش از انتخاب پلن",
+            "check1": "تخصص مربی با هدفم هماهنگ است.",
+            "check2": "خدمات و قیمت پلن را بررسی کرده‌ام.",
+            "check3": "مدت اشتراک و زمان تحویل برنامه را می‌دانم."
+          }
+        },
         "product": "محصول",
         "athletes": "برای ورزشکاران",
         "coaches": "برای مربیان",
@@ -138,49 +380,49 @@ export const landingResources = {
         "slides": {
           "coaching": {
             "label": "ویگو برای مربیان",
-            "title": "روی مربیگری تمرکز کن.",
-            "emphasis": "مدیریت با ویگو.",
-            "accent": "با ویگو.",
-            "description": "شاگردانت را مدیریت کن، پلن‌های خودت را بساز و برنامه‌های اختصاصی را از یک پنل منظم به آن‌ها تحویل بده.",
+            "title": "هر شاگرد،",
+            "emphasis": "برنامه‌ی خودش",
+            "accent": "برنامه‌ی خودش",
+            "description": "شاگردت را دعوت کن، فرم ارزیابی‌اش را ببین و برنامه‌ی مخصوص او را از پنل مربی بفرست.",
             "action": "ثبت‌نام مربی",
             "secondaryAction": "امکانات مربی",
             "tab": "مربیگری",
           },
           "training": {
             "label": "ویگو برای ورزشکاران",
-            "title": "هدفمند تمرین کن.",
-            "emphasis": "با ریتم خودت.",
-            "accent": "ریتم خودت.",
-            "description": "برنامه‌ای متناسب با هدفت انتخاب کن، در صورت فعال بودن فرم ارزیابی را تکمیل کن و برنامه‌ات را مستقیماً از مربی دریافت کن.",
-            "action": "شروع تمرین",
+            "title": "تمرین امروزت",
+            "emphasis": "ست‌به‌ست",
+            "accent": "ست‌به‌ست",
+            "description": "حرکت‌های امروز را با تعداد ست و تکرار ببین. اگر پلنت تغذیه هم دارد، وعده‌هایت همین‌جا هستند.",
+            "action": "شروع کن",
             "secondaryAction": "انتخاب مربی",
             "tab": "ورزشکاران",
           },
           "discovery": {
             "label": "انتخاب مربی",
-            "title": "هدف تو،",
-            "emphasis": "مربی تو.",
-            "accent": "مربی تو.",
-            "description": "با مربیان و تخصص‌هایشان آشنا شو، خدمات و هزینه پلن‌ها را مقایسه کن و انتخاب آگاهانه‌تری داشته باش.",
-            "action": "مشاهده مربیان",
-            "secondaryAction": "نحوه کار",
+            "title": "مربی مناسب",
+            "emphasis": "هدف تو",
+            "accent": "هدف تو",
+            "description": "تخصص مربی‌ها را ببین و قبل از انتخاب، خدمات هر پلن، قیمت و زمان تحویل برنامه را مقایسه کن.",
+            "action": "دیدن مربی‌ها",
+            "secondaryAction": "مراحل دریافت برنامه",
             "tab": "انتخاب مربی",
           },
         },
         "coachIntro": {
           "label": "پنل اختصاصی مربیان",
-          "title": "همه چیز برای مدیریت حرفه‌ای مربیگری.",
-          "description": "از اولین دعوت‌نامه شاگرد تا تحویل برنامه بعدی، تمام کارهای روزمره‌ات را در یک محیط ساده و منظم انجام بده.",
+          "title": "از اولین دعوت تا تحویل برنامه",
+          "description": "ببین کدام شاگرد هنوز ارزیابی را تکمیل نکرده، چه برنامه‌ای منتظر ارسال است و کدام اشتراک به پایان نزدیک می‌شود.",
           "action": "شروع مربیگری با ویگو",
         },
         "coachFeatures": {
           "athletes": {
             "title": "مدیریت شاگردان",
-            "description": "شاگرد جدید اضافه کن یا کد دعوت بفرست؛ اطلاعات، وضعیت دعوت‌نامه و لیست شاگردانت را یکجا مدیریت کن.",
+            "description": "شاگرد جدید اضافه کن یا کد دعوت بفرست. وضعیت دعوت‌نامه‌ها و اطلاعات شاگردانت را در همان فهرست ببین.",
           },
           "plans": {
             "title": "ساخت و فروش پلن",
-            "description": "پلن‌های اختصاصی با قیمت، مدت، زمان تحویل و خدمات دلخواه بساز؛ هر زمان خواستی آن‌ها را ویرایش یا بایگانی کن.",
+            "description": "برای هر پلن، خدمات، هزینه، مدت اشتراک و زمان تحویل را مشخص کن و آن را در پروفایلت نمایش بده.",
           },
           "assessment": {
             "title": "ارزیابی شاگرد",
@@ -188,7 +430,7 @@ export const landingResources = {
           },
           "delivery": {
             "title": "تحویل و به‌روزرسانی برنامه",
-            "description": "فایل برنامه را برای اشتراک فعال ارسال کن و در صورت نیاز نسخه جدید آن را جایگزین کن؛ وضعیت تحویل هم در پنل مشخص است.",
+            "description": "برنامه را روزبه‌روز بنویس یا فایل‌ها را جداگانه بفرست. برای اصلاح یک بخش، همان بخش را به‌روز کن.",
           },
           "subscriptions": {
             "title": "مدیریت اشتراک‌ها",

@@ -1,3 +1,5 @@
+import SelectionRail from '../../../shared/components/ui/SelectionRail'
+import { useWorkspaceDrawer, useWorkspaceTransition } from '../../../shared/components/layout/useWorkspaceNavigation'
 import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import { programLabel } from '../utils/program'
 import CoachOverview from '../components/CoachOverview'
@@ -112,24 +114,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const athleteApi = useMemo(() => preview ? demoAthletes : createAthleteApi(apiRequest, accessToken ?? undefined), [preview, demoAthletes, accessToken])
   const athleteQuery = new URLSearchParams(location.search).get('view')
   const athleteView: AthleteView = athleteQuery === 'invitations' || athleteQuery === 'archive' ? athleteQuery : 'athletes'
-  const [drawer, setDrawer] = useState(false)
-  const menuRef = useRef<HTMLButtonElement>(null)
-  const closeDrawer = () => {
-    setDrawer(false)
-    menuRef.current?.focus()
-  }
-
-  useEffect(() => {
-    if (!drawer) return
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setDrawer(false)
-        menuRef.current?.focus()
-      }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [drawer])
+  const { drawer, openDrawer, closeDrawer, menuRef, sidebarRef } = useWorkspaceDrawer()
   const [profile, setProfile] = useState<CoachProfile | null>(preview ? previewCoachProfile : null)
   const [account, setAccount] = useState<UserProfile>(preview ? {
     userId: 202,
@@ -153,6 +138,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const [loadedView, setLoadedView] = useState('')
   const [error, setError] = useState<{ cause: unknown; key: string } | null>(null)
   const contentRef = useRef<HTMLElement>(null)
+  useWorkspaceTransition(contentRef, page, false)
   const programReturnScroll = useRef<{path:string;top:number}|null>(null)
   const lastScrollView=useRef('')
   const params = new URLSearchParams(location.search)
@@ -183,7 +169,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const editingPlan = plans.find(p=>p.planId===editId) ?? null
   const [notice, setNotice] = useState('')
   const basePath = location.pathname.startsWith('/_preview/coach') ? '/_preview/coach' : '/coach'
-  const go = (next: Page, query = '') => { if(!canLeaveDelivery()) return; setDeliveryDirty(false); setNotice(''); navigate(pagePaths[next].replace('/coach', basePath) + query); setDrawer(false) }
+  const go = (next: Page, query = '') => { if(!canLeaveDelivery()) return; setDeliveryDirty(false); setNotice(''); navigate(pagePaths[next].replace('/coach', basePath) + query); closeDrawer() }
   const getProgramReturn = (value:string|null) => {
     if(!value||value.includes('\\')||value.includes('#')) return `${basePath}/delivery`
     const [path,query='']=value.split('?')
@@ -192,7 +178,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     return value
   }
   const deliveryReturnTo=getProgramReturn(params.get('returnTo'))
-  const scrollView=`${location.pathname}|${viewKey}|${isProgramDetail?selectedSubscription:'list'}|${archived}|${editId}|${athleteQuery??''}`
+  const scrollView=`${location.pathname}|${viewKey}|${isProgramDetail?selectedSubscription:'list'}|${editId}`
 
   useEffect(() => {
     if(loading||lastScrollView.current===scrollView) return
@@ -333,7 +319,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     setDeliveryDirty(false)
     if (preview) {
       navigate(basePath, { replace: true })
-      setDrawer(false)
+      closeDrawer()
       return
     }
     draftRecovery.clear()
@@ -343,7 +329,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
 
   return <div className="cw-canvas" data-theme={resolvedTheme} dir={i18n.dir()}>
     <div className="cw-shell">
-      <aside id="coach-workspace-navigation" className={`cw-sidebar ${drawer ? 'is-open' : ''}`}>
+      <aside ref={sidebarRef} role={drawer ? 'dialog' : undefined} aria-modal={drawer || undefined} aria-label={t('coachWorkspace.copy.workspace')} id="coach-workspace-navigation" className={`cw-sidebar ${drawer ? 'is-open' : ''}`}>
         <div className="cw-brand"><span><Icon name="grid" size={21}/></span><div><b>{t('coachWorkspace.copy.brandLabel')}</b><small>{t('coachWorkspace.copy.workspaceLabel')}</small></div><button className="cw-mobile-close" onClick={closeDrawer} aria-label={t('coachWorkspace.copy.close')}><Icon name="close"/></button></div>
         <nav className="cw-nav" aria-label={t('coachWorkspace.copy.workspace')}>
           <small>{t('coachWorkspace.copy.workspace')}</small>
@@ -360,6 +346,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
           <small className="cw-nav-account">{t('coachWorkspace.copy.account')}</small>
           <Nav active={page === 'profile'} icon="user" label={t('coachWorkspace.pageNames.profile')} onClick={() => go('profile')}/>
           <Nav active={page === 'settings'} icon="settings" label={t('coachWorkspace.pageNames.settings')} onClick={() => go('settings')}/>
+          <SelectionRail value={page} mode="sidebar" />
         </nav>
         <div className="cw-help">
           <span className="cw-help-icon"><Icon name="help" size={17}/></span>
@@ -367,14 +354,14 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
         </div>
         <LoadingButton className="cw-logout" onAction={handleSignOut}><Icon name="logout" size={17}/> {preview ? t('coachWorkspace.copy.back_to_dashboard') : t('coachWorkspace.copy.sign_out')}</LoadingButton>
       </aside>
-      {drawer && <button className="cw-backdrop" onClick={closeDrawer} aria-label={t('coachWorkspace.copy.close_menu')}/>}
-      <div className="cw-main">
-        <header className="cw-topbar"><button className="cw-menu" ref={menuRef} aria-expanded={drawer} aria-controls="coach-workspace-navigation" onClick={() => setDrawer(true)} aria-label={t('coachWorkspace.copy.menu')}><Icon name="menu"/></button><div className="cw-search"><Icon name="search" size={17}/><input placeholder={t('coachWorkspace.copy.search_the_dashboard')}/></div><div className="cw-top-actions"><button onClick={() => go('notifications')} className="cw-bell"><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button><button className="cw-user" onClick={() => go('profile')}><span>{profile?.avatar_url || account.avatarUrl ? <img src={getAvatarUrl(profile?.avatar_url || account.avatarUrl) ?? undefined} alt="" className="size-full rounded-full object-cover"/> : firstName.slice(0,1)}</span><b>{profile?.display_name || user?.display_name || t('coachWorkspace.copy.coach_profile')}</b></button></div></header>
+      {drawer && <button className="cw-backdrop" tabIndex={-1} onClick={closeDrawer} aria-label={t('coachWorkspace.copy.close_menu')}/>}
+      <div className="cw-main" inert={drawer}>
+        <header className="cw-topbar"><button className="cw-menu" ref={menuRef} aria-expanded={drawer} aria-controls="coach-workspace-navigation" onClick={openDrawer} aria-label={t('coachWorkspace.copy.menu')}><Icon name="menu"/></button><div className="workspace-title"><small>{t('coachWorkspace.copy.workspaceLabel')}</small><b key={page}>{t(pageNames[page])}</b></div><div className="cw-top-actions"><button onClick={() => go('notifications')} className="cw-bell" aria-label={t('coachWorkspace.pageNames.notifications')}><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button><button className="cw-user" onClick={() => go('profile')}><span>{profile?.avatar_url || account.avatarUrl ? <img src={getAvatarUrl(profile?.avatar_url || account.avatarUrl) ?? undefined} alt="" className="size-full rounded-full object-cover"/> : firstName.slice(0,1)}</span><b>{profile?.display_name || user?.display_name || t('coachWorkspace.copy.coach_profile')}</b></button></div></header>
         <main className="cw-content" ref={contentRef}>
           {page !== 'dashboard' && page !== 'athletes' && page !== 'assessment' && !(page==='subscriptions'&&rosterId) && !isProgramDetail && <div className="cw-page-heading"><div><p>{t('coachWorkspace.copy.coach_workspace')}</p><h1>{page==='create-plan' && editId ? t('coachWorkspace.copy.edit_plan') : t(pageNames[page])}</h1><span>{t(descriptions[page])}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { go('create-plan') }}>{t('coachWorkspace.copy.create_a_new_plan')}</Button>}</div>}
           {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(t('coachWorkspace.copy.backSubscriptions')):deliveryReturnTo.startsWith(`${basePath}/files`)?(t('coachWorkspace.copy.backFiles')):deliveryReturnTo===basePath?(t('coachWorkspace.copy.backDashboard')):(t('coachWorkspace.copy.backPrograms'))}</button><div><h1>{selected?.program_revision ? t('coachWorkspace.copy.latestProgram') : t('coachWorkspace.copy.athleteProgram')}</h1>{selected&&<p>{selected.athlete_display_name} · {selected.plan_title}</p>}</div></div>}
           {page !== 'assessment' && error && <p className="cw-alert" role="alert">{getUserErrorMessage(error.cause, t, error.key)}</p>}{page !== 'assessment' && notice && <button className="cw-notice" onClick={() => setNotice('')}>{t(notice)} ×</button>}
-          {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onOpenFinance={showFinance ? id => go('finance','?athleteId='+id) : undefined} onViewChange={view => navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`, { replace: true })}/> : page === 'catalog' ? (showCatalog && accessToken ? <Suspense fallback={<DashboardStatsSkeleton count={4}/>}><CoachCatalogPage key={accessToken} token={accessToken}/></Suspense> : <p>{t('dynamicProgram.catalogFeatureUnavailable')}</p>) : page === 'finance' ? (showFinance ? <Suspense fallback={<DashboardStatsSkeleton count={4}/> }><CoachFinancePage key={accessToken ?? ''} token={accessToken ?? ''} roster={athleteApi} rosterId={Number.isSafeInteger(financeRosterId) && financeRosterId > 0 ? financeRosterId : undefined} back={() => go('athletes')}/></Suspense> : <p>{t('coachFinance.unavailable')}</p>) : loading ? <DashboardStatsSkeleton count={4}/> : <>
+          {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onOpenFinance={showFinance ? id => go('finance','?athleteId='+id) : undefined} onViewChange={view => { if (view !== athleteView) navigate(view === 'athletes' ? location.pathname : `${location.pathname}?view=${view}`) }}/> : page === 'catalog' ? (showCatalog && accessToken ? <Suspense fallback={<DashboardStatsSkeleton count={4}/>}><CoachCatalogPage key={accessToken} token={accessToken}/></Suspense> : <p>{t('dynamicProgram.catalogFeatureUnavailable')}</p>) : page === 'finance' ? (showFinance ? <Suspense fallback={<DashboardStatsSkeleton count={4}/> }><CoachFinancePage key={accessToken ?? ''} token={accessToken ?? ''} roster={athleteApi} rosterId={Number.isSafeInteger(financeRosterId) && financeRosterId > 0 ? financeRosterId : undefined} back={() => go('athletes')}/></Suspense> : <p>{t('coachFinance.unavailable')}</p>) : loading ? <DashboardStatsSkeleton count={4}/> : <>
             {page === 'dashboard' && <CoachOverview name={firstName} items={activeSubs} go={go} open={openDelivery} roster={openRoster}/>}
             {page === 'profile' && <ProfilePage key={`${account.displayName ?? ''}:${profile?.headline ?? ''}:${profile?.bio ?? ''}:${account.birthDate ?? ''}:${account.gender ?? ''}`} profile={profile} account={account} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount) => { setProfile(p); if (nextAccount) setAccount(old => ({ ...old, ...nextAccount })); if (nextAccount && user && typeof updateUser === 'function') { updateUser({ ...user, display_name: nextAccount.displayName ?? user.display_name, birth_date: nextAccount.birthDate || null, gender: (nextAccount.gender as 'MALE' | 'FEMALE' | 'OTHER' | null | undefined) ?? user.gender, avatar_url: nextAccount.avatarUrl ?? user.avatar_url }) } setNotice('coachWorkspace.copy.profile_saved') }}/>}
             {page === 'plans' && <PlansPage onGuide={id=>go('files','?planId='+id)} archived={archived} plans={plans} onTabChange={next => { if (next !== archived) go('plans', next ? '?view=archived' : '') }} onArchive={archivePlan} onRecommend={chooseRecommendation} onRemoveRecommendation={removeRecommendation} onReloadRecommendations={reloadPlanRecommendations} onEdit={p => { go('create-plan','?edit='+p.planId) }} go={go}/>}
@@ -747,6 +734,7 @@ function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRem
   return <>
     <div className="cw-plans-toolbar">
       <div className="cw-plans-tabs" role="group" aria-label={t('coachWorkspace.pageNames.plans')}>
+        <SelectionRail value={archived ? 'archived' : 'current'} />
         <button type="button" aria-pressed={!archived} disabled={!!pending} onClick={()=>switchTab(false)}><Icon name="plans" size={17}/><span>{t('coachWorkspace.copy.currentPlans')}</span><b>{formatCount(plans.length - archivedCount)}</b></button>
         <div className="cw-deleted-tab">
           <button type="button" aria-pressed={archived} disabled={!!pending} onClick={()=>switchTab(true)}><Icon name="trash" size={17}/><span>{t('coachWorkspace.copy.deletedPlans')}</span><b>{formatCount(archivedCount)}</b></button>
@@ -809,7 +797,7 @@ function NotificationsPage({ items, onRead, onAllRead }: { items: NotificationIt
   const { t, i18n } = useTranslation()
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const visible = items.filter(i => filter === 'all' || !i.read_at)
-  return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onAction={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name="bell"/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onAction={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}</Card>
+  return <Card className="cw-notifications"><div className="cw-notification-header"><div className="cw-tabs" role="group" aria-label={t('coachWorkspace.pageNames.notifications')}><SelectionRail value={filter}/><button type="button" aria-pressed={filter === 'all'} className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>{t('coachWorkspace.copy.all')} <span>{items.length}</span></button><button type="button" aria-pressed={filter === 'unread'} className={filter === 'unread' ? 'active' : ''} onClick={() => setFilter('unread')}>{t('coachWorkspace.copy.unread')} <span>{items.filter(i => !i.read_at).length}</span></button></div><Button icon="check" onAction={onAllRead}>{t('coachWorkspace.copy.mark_all_as_read')}</Button></div>{visible.map(n => <article className={!n.read_at ? 'unread' : ''} key={n.id}><span><Icon name="bell"/></span><div><h3>{n.title}</h3><p>{n.body}</p><small>{formatDate(n.created_at, i18n.resolvedLanguage ?? i18n.language)}</small></div>{!n.read_at && <Button variant="ghost" onAction={() => onRead(n)}>{t('coachWorkspace.copy.mark_as_read')}</Button>}</article>)}{visible.length === 0 && <p className="cw-empty-text">{t('coachWorkspace.copy.no_notifications_to_display')}</p>}</Card>
 }
 function SettingsPage({ preview }: { preview: boolean }) {
   const { t } = useTranslation()

@@ -1,6 +1,9 @@
+import SelectionRail from '../ui/SelectionRail'
+import { useWorkspaceDrawer, useWorkspaceTransition } from './useWorkspaceNavigation'
 import { isPersianLanguage } from '../../utils/language'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useContext, useRef, useState, type ReactNode } from 'react'
+import { AthleteSelectionContext } from './athlete-navigation'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../../features/auth/context/auth-context'
 import LoadingButton from '../feedback/LoadingButton'
@@ -39,10 +42,11 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
   const { t, i18n } = useTranslation()
   const { isPreview, user, signOut } = useAuth()
   const navigate = useNavigate()
-  const [drawer, setDrawer] = useState(false)
-  const menuRef = useRef<HTMLButtonElement>(null)
-  const closeRef = useRef<HTMLButtonElement>(null)
-  const sidebarRef = useRef<HTMLElement>(null)
+  const { drawer, openDrawer, closeDrawer, menuRef, sidebarRef } = useWorkspaceDrawer()
+  const { pathname } = useLocation()
+  const lastSection = useContext(AthleteSelectionContext)
+  const contentRef = useRef<HTMLElement>(null)
+  useWorkspaceTransition(contentRef, pathname)
   const isFa = isPersianLanguage(i18n)
   const root = isPreview ? '/_preview/athlete' : '/athlete'
   const displayName = user?.display_name || user?.email || t('workspace.memberName')
@@ -56,32 +60,6 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
     { key: 'profile', label: 'athleteDashboard.profile', icon: 'user' },
     { key: 'settings', label: 'navigation.settings', icon: 'settings' },
   ]
-  const closeDrawer = useCallback(() => {
-    setDrawer(false)
-    requestAnimationFrame(() => menuRef.current?.focus())
-  }, [])
-  useEffect(() => {
-    if (!drawer) return
-    closeRef.current?.focus()
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeDrawer()
-      if (event.key === 'Tab') {
-        const targets = Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('a[href],button:not(:disabled)') ?? [])
-        const first = targets[0], last = targets.at(-1)
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
-      }
-    }
-    const desktop = window.matchMedia('(min-width: 761px)')
-    const resize = () => { if (desktop.matches) setDrawer(false) }
-    window.addEventListener('keydown', escape)
-    desktop.addEventListener('change', resize)
-    return () => {
-      window.removeEventListener('keydown', escape)
-      desktop.removeEventListener('change', resize)
-    }
-  }, [drawer, closeDrawer])
-
   async function handleSignOut() {
     if (isPreview) {
       closeDrawer()
@@ -93,7 +71,7 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
   }
 
   const navLink = (item: typeof nav[number]) => (
-    <Link key={item.key} to={item.key === 'overview' ? root : root + '/' + item.key}
+    <Link key={item.key} data-section={item.key} to={item.key === 'overview' ? root : root + '/' + item.key}
       aria-current={item.key === active ? 'page' : undefined} onClick={drawer ? closeDrawer : undefined}
       className={`athlete-nav-item ${item.key === active ? 'active' : ''}`}>
       <span className="athlete-nav-icon"><Glyph type={item.icon}/></span>
@@ -111,14 +89,17 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
               <span className="athlete-brand-mark"><Glyph type="overview"/></span>
               <span><b>VIGO</b><small>{t('athleteDashboard.brand')}</small></span>
             </Link>
-            <button type="button" ref={closeRef} className="athlete-mobile-close" onClick={closeDrawer} aria-label={t('athleteDashboard.closeMenu')}><Glyph type="close"/></button>
+            <button type="button" className="athlete-mobile-close" onClick={closeDrawer} aria-label={t('athleteDashboard.closeMenu')}><Glyph type="close"/></button>
           </div>
           <nav aria-label={t('navigation.main')} className="athlete-nav">
-            <small>{t('navigation.main')}</small>
-            {nav.slice(0, 6).map(navLink)}
-            <Link to="/" className="athlete-nav-item" onClick={drawer ? closeDrawer : undefined}><span className="athlete-nav-icon"><Glyph type="globe"/></span><span className="athlete-nav-label">{t('athleteDashboard.vigoWebsite')}</span></Link>
-            <small className="athlete-nav-account-label">{t('workspace.account')}</small>
-            {nav.slice(6).map(navLink)}
+            <div className="athlete-nav-rows">
+              <small>{t('navigation.main')}</small>
+              {nav.slice(0, 6).map(navLink)}
+              <Link to="/" className="athlete-nav-item" onClick={drawer ? closeDrawer : undefined}><span className="athlete-nav-icon"><Glyph type="globe"/></span><span className="athlete-nav-label">{t('athleteDashboard.vigoWebsite')}</span></Link>
+              <small className="athlete-nav-account-label">{t('workspace.account')}</small>
+              {nav.slice(6).map(navLink)}
+              <SelectionRail value={active} mode="sidebar" previousRef={lastSection} />
+            </div>
           </nav>
           <div className="athlete-sidebar-bottom">
             <Link to={root + '/profile'} className="athlete-sidebar-account" onClick={drawer ? closeDrawer : undefined}>
@@ -133,14 +114,14 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
         {drawer && <button type="button" className="athlete-backdrop" tabIndex={-1} onClick={closeDrawer} aria-label={t('athleteDashboard.closeMenu')}/>}
         <div className="athlete-main" inert={drawer}>
           <header className="athlete-topbar">
-            <button type="button" ref={menuRef} className="athlete-menu" onClick={() => setDrawer(true)} aria-label={t('athleteDashboard.openMenu')} aria-controls="athlete-workspace-navigation" aria-expanded={drawer}><Glyph type="menu"/></button>
-            <div className="athlete-top-title"><small>{t('athleteDashboard.brand')}</small><b>{t(nav.find(item => item.key === active)!.label)}</b></div>
+            <button type="button" ref={menuRef} className="athlete-menu" onClick={openDrawer} aria-label={t('athleteDashboard.openMenu')} aria-controls="athlete-workspace-navigation" aria-expanded={drawer}><Glyph type="menu"/></button>
+            <div className="athlete-top-title"><small>{t('athleteDashboard.brand')}</small><b key={active}>{t(nav.find(item => item.key === active)!.label)}</b></div>
             <div className="athlete-top-actions">
               <Link to={root + '/notifications'} aria-label={t('athleteDashboard.notifications')} className="athlete-top-icon"><Glyph type="bell"/>{!!unread && <span className="athlete-notification-dot"/>}</Link>
               <Link to={root + '/profile'} aria-label={t('athleteDashboard.profile')} className="athlete-top-user"><Avatar name={displayName} url={user?.avatar_url}/><b>{displayName}</b></Link>
             </div>
           </header>
-          <main className="athlete-content">{children}<footer className="athlete-footer">Vigo · {t('athleteDashboard.brand')}</footer></main>
+          <main className="athlete-content" ref={contentRef}>{children}<footer className="athlete-footer">Vigo · {t('athleteDashboard.brand')}</footer></main>
         </div>
       </div>
     </div>

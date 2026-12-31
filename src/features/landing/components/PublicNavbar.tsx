@@ -3,6 +3,9 @@ import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getAvatarUrl } from '../../coaches/utils/avatar'
 import { useAuth } from '../../auth/context/auth-context'
+import SelectionRail from '../../../shared/components/ui/SelectionRail'
+import PublicNavHover from './PublicNavHover'
+import { usePublicNavigation } from './usePublicNavigation'
 import ArrowIcon from './ArrowIcon'
 import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import ThemeSwitcher from '../../../shared/components/ThemeSwitcher'
@@ -47,24 +50,17 @@ function NavigationIcon({ name }: { name: NavigationIconName }) {
 
 function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
   const { t } = useTranslation()
-  const { pathname, hash, key } = useLocation()
+  const { key, pathname } = useLocation()
   const { isAuthenticated, isInitializing, user } = useAuth()
   const accountPath = dashboardPath ?? '/dashboard'
   const dashboardLabel = t('landing.nav.dashboard')
   const name = user?.display_name || t('landing.nav.account')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const { active, scrolled, hidden } = usePublicNavigation()
   const menuDialog = useRef<HTMLDialogElement>(null)
   const menuId = useId()
   const titleId = useId()
   const backdropPressed = useRef(false)
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 24)
-    update()
-    window.addEventListener('scroll', update, { passive: true })
-    return () => window.removeEventListener('scroll', update)
-  }, [])
 
   // Close on browser back/forward and on crossing into the desktop layout.
   useEffect(() => {
@@ -123,19 +119,29 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
     { to: '/coaches', label: t('landing.nav.findCoach'), icon: 'find' },
     { to: '/#how-it-works', label: t('landing.athletes'), icon: 'athlete' },
   ]
-  const active = pathname === '/' && ['#coaches', '#how-it-works'].includes(hash) ? `/${hash}`
-    : pathname.startsWith('/coaches/') && pathname !== '/coaches/apply' ? '/coaches' : pathname
+  const guides = [
+    { to: '/for-coaches', label: t('landing.guide.coach.label') },
+    { to: '/for-athletes', label: t('landing.guide.athlete.label') },
+  ]
+  const currentGuide = guides.find(guide => guide.to === pathname.replace(/\/+$/, ''))
+  const currentLabel = currentGuide?.label ?? links.find(link => link.to === active)?.label ?? t('landing.nav.home')
 
   return (
-    <header className="public-nav" data-scrolled={scrolled}>
+    <header className="public-nav" data-scrolled={scrolled} data-hidden={hidden && !menuOpen}>
       <div className="public-width nav-content">
-        <Link to={homePath} onClick={closeMenu} aria-label="Vigo" className="nav-brand">
+        <Link to={homePath} onClick={closeMenu} aria-label={t('landing.nav.brandHome')} className="nav-brand">
           <img src="/vigo-logo.svg" alt="Vigo" />
         </Link>
         <nav className="nav-links" aria-label={t('ui.Main navigation')}>
-          {links.map(({ to, label }) => (
-            <Link key={to} to={to} aria-current={active === to ? 'page' : undefined}>{label}</Link>
+          <span className="nav-track-surface" aria-hidden="true" />
+          {links.map(({ to, label, icon }) => (
+            <Link key={to} to={to} aria-current={active === to ? 'page' : undefined}>
+              <span className="nav-link-icon"><NavigationIcon name={icon} /></span>
+              <span>{label}</span>
+            </Link>
           ))}
+          <PublicNavHover />
+          <SelectionRail mode="header" value={active} />
         </nav>
         <div className="nav-actions">
           <div className="nav-preferences">
@@ -153,14 +159,9 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
             <Link className="sport-button" to="/register">{t('ui.Get started')} <ArrowIcon diagonal /></Link>
           </div>}
           <button type="button" className="nav-menu" aria-controls={menuId} aria-expanded={menuOpen}
-            aria-haspopup="dialog" aria-label={t('ui.Open navigation menu')} onClick={openMenu}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true">
-              <rect x="3" y="3" width="7.5" height="7.5" rx="2.75" fill="currentColor" fillOpacity=".10" />
-              <rect x="13.5" y="3" width="7.5" height="7.5" rx="2.75" />
-              <rect x="3" y="13.5" width="7.5" height="7.5" rx="2.75" />
-              <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.75" fill="currentColor" fillOpacity=".10" />
-            </svg>
-            <span>{t('landing.nav.menu')}</span>
+            aria-haspopup="dialog" aria-label={t('ui.Open navigation menu') + ' · ' + currentLabel} onClick={openMenu}>
+            <span className="nav-menu-bars" aria-hidden="true"><i /><i /><i /></span>
+            <span className="nav-menu-current" key={currentLabel}>{currentLabel}</span>
           </button>
         </div>
       </div>
@@ -182,13 +183,18 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
           </div>
           <nav className="nav-sheet-grid" aria-label={t('ui.Main navigation')}>
             {links.map(({ to, label, icon }) => (
-              <Link key={to} to={to} className="nav-sheet-link" aria-current={active === to ? 'page' : undefined} onClick={closeMenu}>
+              <Link key={to} to={to} className="nav-sheet-link" aria-current={!currentGuide && active === to ? 'page' : undefined} onClick={closeMenu}>
                 <span className="nav-sheet-icon"><NavigationIcon name={icon} /></span>
                 <span className="nav-sheet-label">{label}</span>
               </Link>
             ))}
           </nav>
 
+          <div className="nav-sheet-guides">
+            {guides.map(({ to, label }) => (
+              <Link key={to} to={to} aria-current={currentGuide?.to === to ? 'page' : undefined} onClick={closeMenu}>{label}</Link>
+            ))}
+          </div>
           {isAuthenticated ? (
             <Link className="nav-sheet-account" to={accountPath} onClick={closeMenu}>
               {accountAvatar()}

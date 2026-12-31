@@ -1,3 +1,4 @@
+import { staticPages } from './static-pages.mjs'
 import http from 'node:http'
 import https from 'node:https'
 import path from 'node:path'
@@ -13,8 +14,10 @@ import { buildRobotsTxt } from '../scripts/seo-sitemap.mjs'
 
 const ROOT = fileURLToPath(new URL('../dist/', import.meta.url))
 const shell = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8')
-const home = await fs.readFile(new URL('../dist-server/static/home.html', import.meta.url), 'utf8')
-const apply = await fs.readFile(new URL('../dist-server/static/apply.html', import.meta.url), 'utf8')
+const staticHtml = new Map()
+for (const [pathname, filename] of staticPages) {
+  staticHtml.set(pathname, await fs.readFile(new URL('../dist-server/static/' + filename, import.meta.url), 'utf8'))
+}
 const apiBase = process.env.SSR_API_BASE_URL || 'http://gateway:8080'
 const gateway = new URL(process.env.GATEWAY_URL || 'http://gateway:8080')
 const api = createPublicApi(apiBase, normalizeCoachProfile)
@@ -58,13 +61,14 @@ function proxyApi(req, res) {
 function cleanPublicPath(pathname) {
   let value = pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/'
   if (value === '/index.html') return '/'
+  if (value.endsWith('.html') && staticPages.has(value.slice(0, -5))) return value.slice(0, -5)
   if (/^\/coaches(?:\/apply|\/\d+(?:\/plans\/\d+)?)?\.html$/.test(value)) value = value.slice(0,-5)
   const match = /^\/coaches\/(\d+)(?:\/plans\/(\d+))?$/.exec(value)
   if (match) {
     if (![match[1], ...(match[2] ? [match[2]] : [])].every(id => Number.isSafeInteger(Number(id)) && Number(id) > 0)) return null
     return `/coaches/${Number(match[1])}${match[2] ? `/plans/${Number(match[2])}` : ''}`
   }
-  return ['/', '/coaches', '/coaches/apply'].includes(value) ? value : null
+  return staticPages.has(value) || value === '/coaches' ? value : null
 }
 async function staticFile(req, res, pathname) {
   let decoded
@@ -89,8 +93,7 @@ const missing = 'Page not found.'
 const unavailable = 'Public information is temporarily unavailable.'
 async function publicPage(req,res,url,canonical) {
   const data = { path: canonical, status: 200 }
-  if (canonical === '/') return send(req,res,200,home,'text/html; charset=utf-8','no-cache')
-  if (canonical === '/coaches/apply') return send(req,res,200,apply,'text/html; charset=utf-8','no-cache')
+  if (staticHtml.has(canonical)) return send(req,res,200,staticHtml.get(canonical),'text/html; charset=utf-8','no-cache')
   let location = canonical
   try {
     if (canonical === '/coaches') {

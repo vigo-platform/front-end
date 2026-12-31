@@ -5,6 +5,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { createServer } from 'vite'
+import { staticPages } from '../server/static-pages.mjs'
+import { sitemapEntriesFromCatalog } from '../scripts/seo-sitemap.mjs'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 
@@ -26,7 +28,7 @@ function render(isAuthenticated, role = 'ATHLETE', path = '/', isInitializing = 
 test('signed in visitors still see the landing site, with a dashboard entry instead of login or registration', () => {
   for (const role of ['ATHLETE', 'COACH', 'ADMIN']) {
     const html = render(true, role)
-    assert.match(html, /Focus on coaching/)
+    assert.match(html, /Every athlete\./)
     assert.match(html, /href="\/dashboard"/)
     assert.match(html, /Taha/)
     assert.match(html, /https:\/\/cdn.example.test\/photo.png/)
@@ -51,14 +53,34 @@ test('coach tools appear before athlete content, with clear section navigation',
   assert.equal((html.match(/class="coach-feature-card"/g) ?? []).length, 6)
 })
 
-test('the carousel uses unique SVG knockout masks and exposes one active accessible heading', () => {
+test('hero controls expose the original three labels and one shared countdown in both languages', async () => {
+  try {
+    for (const [language, labels] of [
+      ['fa', ['مربیگری', 'ورزشکاران', 'انتخاب مربی']],
+      ['en', ['For coaches', 'Training', 'Find a coach']],
+    ]) {
+      await i18n.changeLanguage(language)
+      const html = render(false)
+      const pager = html.match(/<div class="hero-pager-track" data-active-index="0">([\s\S]*?)<\/div>/)?.[1]
+      assert.ok(pager)
+      assert.deepEqual(Array.from(pager.matchAll(/class="hero-tab-label">([^<]+)</g), match => match[1]), labels)
+      assert.deepEqual(Array.from(pager.matchAll(/aria-pressed="(true|false)"/g), match => match[1]), ['true', 'false', 'false'])
+      assert.equal((pager.match(/class="hero-progress-fill"/g) ?? []).length, 1)
+      assert.doesNotMatch(html, /hero-count|data-slot="(?:start|center|end)"/)
+    }
+  } finally {
+    await i18n.changeLanguage('en')
+  }
+})
+
+test('the carousel uses unique ink masks and exposes one active accessible heading', () => {
   const html = render(false)
   const masks = [...html.matchAll(/<mask id="([^"]+)"/g)].map(match => match[1])
   assert.equal(masks.length, 3)
   assert.equal(new Set(masks).size, masks.length)
   for (const id of masks) assert.ok(html.includes(`mask="url(#${id})"`))
   assert.equal((html.match(/<h1 /g) ?? []).length, 1)
-  assert.match(html, /<h1 class="hero-heading" aria-label="Focus on coaching\. Leave the rest to Vigo\."/)
+  assert.match(html, /<h1 class="hero-heading" aria-label="Every athlete\. A personal plan\."/)
   assert.equal((html.match(/class="feature-art"/g) ?? []).length, 6)
 })
 
@@ -66,8 +88,8 @@ test('Persian slide retains its complete accessible heading and accent phrase', 
   await i18n.changeLanguage('fa')
   try {
     const html = render(false)
-    assert.match(html, /aria-label="روی مربیگری تمرکز کن\. مدیریت با ویگو\."/)
-    assert.match(html, /class="hero-cutout__measure">با ویگو\.<\/span>/)
+    assert.match(html, /aria-label="هر شاگرد، برنامه‌ی خودش"/)
+    assert.match(html, /class="hero-ink hero-ink--oval">برنامه‌ی خودش<svg/)
   } finally {
     await i18n.changeLanguage('en')
   }
@@ -80,6 +102,40 @@ test('landing header leaves the logo unadorned and the image uses two restrained
   const artwork = html.match(/<svg class="hero-track-art"[\s\S]*?<\/svg>/)?.[0]
   assert.ok(artwork)
   assert.equal((artwork.match(/<path /g) ?? []).length, 2)
+})
+
+test('desktop header has one animated hover surface independent of the selected tab', () => {
+  const nav = render(false).match(/<nav class="nav-links"[\s\S]*?<\/nav>/)?.[0]
+  assert.ok(nav)
+  assert.equal((nav.match(/class="nav-hover-rail" aria-hidden="true"/g) ?? []).length, 1)
+  assert.equal((nav.match(/class="nav-track-surface" aria-hidden="true"/g) ?? []).length, 1)
+  assert.equal((nav.match(/class="selection-rail"/g) ?? []).length, 1)
+  assert.equal((nav.match(/class="header-selection-pill"/g) ?? []).length, 1)
+  assert.equal((nav.match(/class="header-selection-marker"/g) ?? []).length, 1)
+  assert.equal((nav.match(/aria-current="page"/g) ?? []).length, 1)
+  assert.doesNotMatch(mobileMenu(render(false)).content, /nav-hover-rail/)
+
+  const css = readFileSync(new URL('../src/features/landing/public.css', import.meta.url), 'utf8')
+  assert.match(css, /\.nav-hover-rail\s*\{ display: none; \}/)
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)\s*\{\s*\.nav-hover-rail\[data-tracking\]\s*\{ transition: clip-path 220ms/)
+  assert.match(css, /\.nav-hover-rail\[data-visible\]\s*\{ opacity: 1; \}/)
+  assert.doesNotMatch(css, /\.nav-hover-rail(?:\[data-tracking\])?::after/)
+})
+
+test('home, coach directory and guides use the same persistent public navigation structure', async () => {
+  const { renderDocument } = await server.ssrLoadModule('/src/entry-server.tsx')
+  const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  let structure
+  for (const [path, active] of [['/', '/'], ['/coaches', '/coaches'], ['/for-coaches', '/#coaches'], ['/for-athletes', '/#how-it-works']]) {
+    const html = await renderDocument(template, path, { path, status: 200 })
+    assert.equal((html.match(/<header class="public-nav"/g) ?? []).length, 1, path)
+    const nav = html.match(/<nav class="nav-links"[\s\S]*?<\/nav>/)?.[0]
+    assert.ok(nav, path)
+    assert.ok(nav.includes('aria-current="page" href="' + active + '"'), path)
+    const normalized = nav.replace(' aria-current="page"', '')
+    if (!structure) structure = normalized
+    else assert.equal(normalized, structure, path)
+  }
 })
 
 test('authentication surface exposes the error, wait timer, home and preference controls', async () => {
@@ -101,10 +157,13 @@ test('authentication surface exposes the error, wait timer, home and preference 
 })
 
 
-test('the landing carousel keeps all photos in one filter layer with a single active image', () => {
+test('the landing carousel uses responsive, people-free photos with one active image', () => {
   const html = render(false)
   const photos = html.match(/<div class="hero-photos">([\s\S]*?)<\/div>/)?.[1]
   assert.ok(photos)
+  assert.equal((photos.match(/<source type="image\/avif"/g) ?? []).length, 3)
+  for (const name of ['gym', 'bar', 'kit']) assert.ok(photos.includes('/images/hero/' + name + '-960.avif'))
+  assert.doesNotMatch(html, /coach-planning|coaching\.webp|strength\.webp|training-feedback/)
   assert.equal((photos.match(/class="hero-art"/g) ?? []).length, 3)
   assert.equal((photos.match(/class="hero-art" data-active="true"/g) ?? []).length, 1)
 })
@@ -114,6 +173,31 @@ function mobileMenu(html) {
   assert.ok(match, 'native modal navigation')
   return { attributes: match[1], content: match[2] }
 }
+
+test('both guides render from their own public routes, with the right navigation and canonical links', async () => {
+  const { renderDocument, getRoutePolicy, SITE_URL } = await server.ssrLoadModule('/src/entry-server.tsx')
+  const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  for (const [path, parent, action] of [
+    ['/for-coaches', '/#coaches', '/coaches/apply'],
+    ['/for-athletes', '/#how-it-works', '/register/invitation'],
+  ]) {
+    assert.ok(staticPages.has(path))
+    assert.ok(sitemapEntriesFromCatalog([], new Map()).some(entry => entry.path === path))
+    assert.equal(getRoutePolicy(path).indexable, true)
+    const html = await renderDocument(template, path, { path, status: 200 })
+    assert.ok(html.includes('rel="canonical" href="' + SITE_URL + path + '"'))
+    for (const tag of ['<h1>', '<header class="public-nav"', '<footer class="public-footer"']) {
+      assert.equal(html.split(tag).length, 2, tag)
+    }
+    assert.equal(html.split('type="checkbox"').length, 4)
+    assert.ok(html.includes('aria-current="page" href="' + parent + '"'))
+    const menu = mobileMenu(html).content
+    assert.ok(menu.includes('aria-current="page" href="' + path + '"'))
+    assert.equal(menu.split('aria-current="page"').length, 2)
+    assert.ok(html.split('<main')[1].split('</main>')[0].includes('href="' + action + '"'))
+    assert.doesNotMatch(html, /landing\.(guide|nav)\.|class="sport-hero/)
+  }
+})
 
 test('the mobile navigation has a labeled tile launcher, a closed native modal and the four public destinations', () => {
   const html = render(false)

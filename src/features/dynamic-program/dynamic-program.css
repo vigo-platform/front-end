@@ -336,3 +336,14 @@
 .dp-program-dialog .dp-catalog-list{max-height:none;overflow:visible}
 .dp-day-tabs button{min-height:78px}
 @media(max-width:600px){.dp-dialog-buttons button[data-add-another]{flex-basis:100%}}
+
+.dp-editor-tabs[data-selection] > .selection-rail { --rail-radius: 13px; }
+.dp-editor-tabs[data-selection] > button,
+.cw-canvas .dp-editor-tabs[data-selection] > button { background: transparent; }
+.dp-editor-tabs[data-selection] > button[aria-pressed=true],
+.cw-canvas .dp-editor-tabs[data-selection] > button[aria-pressed=true] {
+  background: transparent; border-color: transparent; box-shadow: none; color: var(--selection-ink);
+}
+:root[data-theme='dark'] :is(.dp-day-tabs, .dp-meal-tabs, .dp-copy-slots) button[aria-pressed=true] {
+  background: var(--selection-surface); border-color: var(--selection-edge); box-shadow: inset 0 -2px 0 var(--brand); color: var(--selection-ink);
+}

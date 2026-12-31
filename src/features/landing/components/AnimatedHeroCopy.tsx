@@ -1,40 +1,44 @@
 import { Fragment, useId, type CSSProperties } from 'react'
 import { tokenizeLine, type AccentShape } from '../data/heroMotion'
 
-const cutoutPaths: Record<AccentShape, string> = {
-  notch: 'M.045 0 H.955 L1 .18 V.76 L.92 1 H.045 L0 .82 V.2 Z',
-  shear: 'M.11 0 H1 L.89 1 H0 Z',
-  ticket: 'M.06 0 H.91 L1 .28 V.72 L.91 1 H.06 L0 .82 V.18 Z',
+// Each accent has a tapered, open contour and its own finishing strokes.
+// The two flicks deliberately sit below the contour instead of crossing it.
+const ink: Record<AccentShape, { edge: string; brush: string; underline: string; returnStroke: string }> = {
+  oval: {
+    edge: 'M185 79C252 75 292 57 292 39C292 14 216 4 136 8C59 11 8 29 8 51C8 70 61 85 168 81L188 79C103 91 3 81 3 51C3 26 55 7 135 3C217 -1 297 10 297 39C297 60 255 77 185 79Z',
+    brush: 'M185 79C252 75 295 57 295 39C295 12 216 1 136 5C59 9 5 28 5 51C5 76 61 87 188 79',
+    underline: 'M30 98C105 87 187 86 269 91Q274 92 268 94C176 90 108 92 30 98Z',
+    returnStroke: 'M106 104Q171 97 231 99Q235 100 230 101Q170 100 106 104Z',
+  },
+  slant: {
+    edge: 'M204 78L272 73Q279 72 282 64L293 18Q295 10 284 10L35 14Q24 14 21 24L9 68Q6 77 21 79L204 78L20 84Q1 84 4 68L17 23Q21 9 34 9L285 5Q302 5 298 19L286 65Q282 77 272 77Z',
+    brush: 'M204 78L272 75Q281 74 284 65L296 18Q298 7 285 7L35 12Q23 12 19 23L6 68Q2 81 20 82L204 78',
+    underline: 'M26 99Q130 89 270 88L265 92Q125 93 26 99Z',
+    returnStroke: 'M92 104L231 98L225 101Z',
+  },
+  loop: {
+    edge: 'M193 82C258 82 291 68 293 46C295 25 239 12 165 9C78 5 13 19 8 42C4 65 67 83 193 82C68 89 0 70 3 41C7 15 73 0 166 4C243 7 300 21 298 46C296 72 258 85 193 82Z',
+    brush: 'M193 82C258 83 294 68 296 46C298 23 240 9 165 6C76 2 10 17 5 42C0 67 67 86 193 82',
+    underline: 'M34 93C103 99 180 96 264 88Q270 88 265 91C183 100 105 102 34 93Z',
+    returnStroke: 'M91 104Q159 106 225 99Q230 99 225 101Q157 109 91 104Z',
+  },
 }
 
-function CutoutPhrase({ text, shape }: { text: string; shape: AccentShape }) {
-  const uid = useId()
-  const id = 'vigo-cutout-' + uid.replace(/[^\w-]/g, '')
-  const clip = id + '-edge'
-  const mask = id + '-letters'
-
+function InkPhrase({ text, shape }: { text: string; shape: AccentShape }) {
+  const id = 'vigo-ink-' + useId().replace(/[^\w-]/g, '')
+  const { edge, brush, underline, returnStroke } = ink[shape]
   return (
-    <span className={`hero-cutout hero-cutout--${shape}`}>
-      {/* The invisible HTML copy preserves natural font metrics and the space it occupies. */}
-      <span className="hero-cutout__measure">{text}</span>
-      <svg className="hero-cutout__plate" width="100%" height="100%" aria-hidden="true" focusable="false">
+    <span className={`hero-ink hero-ink--${shape}`}>
+      {text}
+      <svg className="hero-ink-frame" viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs>
-          <clipPath id={clip} clipPathUnits="objectBoundingBox"><path d={cutoutPaths[shape]} /></clipPath>
-          <mask id={mask} x="0" y="0" width="100%" height="100%" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style={{ maskType: 'luminance' }}>
-            <rect width="100%" height="100%" fill="white" />
-            <text className="hero-cutout__letters" x="50%" y="50%" textAnchor="middle" dominantBaseline="central" fill="black" xmlSpace="preserve">{text}</text>
+          <mask id={id} x="-5%" y="-10%" width="110%" height="120%">
+            <path className="hero-ink-draw" d={brush} fill="none" stroke="white" strokeWidth="14" pathLength="1" />
           </mask>
         </defs>
-        <g clipPath={`url(#${clip})`}>
-          <g className="hero-cutout__wipe">
-            <rect width="100%" height="100%" fill="currentColor" mask={`url(#${mask})`} />
-            <rect className="hero-cutout__cover" width="100%" height="100%" fill="currentColor" />
-          </g>
-        </g>
-      </svg>
-      <svg className="hero-cutout__trace" viewBox="0 0 160 20" fill="none" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path className="hero-trace-path" d="M105 0V5L93 15H35" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
-        <path className="hero-trace-end" d="M32 15L35 12L38 15L35 18Z" fill="currentColor" />
+        <path d={edge} mask={`url(#${id})`} fill="currentColor" />
+        <path className="hero-ink-finish" d={underline} fill="currentColor" />
+        <path className="hero-ink-return" d={returnStroke} fill="currentColor" />
       </svg>
     </span>
   )
@@ -50,7 +54,7 @@ interface MotionWordsProps {
 }
 
 /** Use visual spans for motion and an unbroken accessible phrase on the parent. */
-export function MotionWords({ text, accent, shape = 'notch', delay = 0, step = 42, className = '' }: MotionWordsProps) {
+export function MotionWords({ text, accent, shape = 'oval', delay = 0, step = 42, className = '' }: MotionWordsProps) {
   let wordIndex = 0
   return (
     <span className={`motion-words ${className}`} aria-hidden="true">
@@ -59,7 +63,7 @@ export function MotionWords({ text, accent, shape = 'notch', delay = 0, step = 4
         const style = { '--word-delay': `${delay + wordIndex++ * step}ms` } as CSSProperties
         return (
           <span key={index} className={`motion-word ${token.kind === 'accent' ? 'motion-word--accent' : ''}`} style={style}>
-            {token.kind === 'accent' ? <CutoutPhrase text={token.text} shape={shape} /> : token.text}
+            {token.kind === 'accent' ? <InkPhrase text={token.text} shape={shape} /> : token.text}
           </span>
         )
       })}

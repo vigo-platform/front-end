@@ -1,3 +1,5 @@
+import SelectionRail from '../../../shared/components/ui/SelectionRail'
+import { useWorkspaceDrawer, useWorkspaceTransition } from '../../../shared/components/layout/useWorkspaceNavigation'
 import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination, { type PaginationProps } from '../../../shared/pagination/Pagination'
@@ -6,8 +8,8 @@ import { Brief, Overview } from '../../dashboard/components/Overview'
 import Spinner from '../../../shared/components/feedback/Spinner'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import JalaliDatePicker from '../../../shared/components/ui/JalaliDatePicker'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTheme } from '../../../shared/theme/useTheme'
@@ -28,7 +30,8 @@ import AdminApplicationsPanel from '../components/AdminApplicationsPanel'
 import AdminDetailsDialog from '../components/AdminDetailsDialog'
 import './admin-dashboard.css'
 
-type Page = 'dashboard' | 'users' | 'coaches' | 'applications' | 'files' | 'notifications' | 'profile' | 'settings'
+const nav = ['dashboard', 'users', 'coaches', 'applications', 'files', 'notifications', 'profile', 'settings'] as const
+type Page = typeof nav[number]
 type IconName = 'grid' | 'users' | 'user' | 'award' | 'file' | 'bell' | 'settings' | 'search' | 'moon' | 'globe' | 'logout' | 'plus' | 'arrow' | 'check' | 'clock' | 'upload' | 'download' | 'menu' | 'close'
 
 const iconPaths: Record<IconName, string> = {
@@ -77,8 +80,11 @@ function AdminDashboardPage() {
   const { theme, setTheme } = useTheme()
   const preview = Boolean(isPreview)
   const lang = getAppLanguage(i18n)
-  const [page, setPage] = useState<Page>('dashboard')
-  const [drawer, setDrawer] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const page = nav.find(item => item === params.get('tab')) ?? 'dashboard'
+  const { drawer, openDrawer, closeDrawer, menuRef, sidebarRef } = useWorkspaceDrawer()
+  const contentRef = useRef<HTMLElement>(null)
+  useWorkspaceTransition(contentRef, page)
   const [users, setUsers] = useState<AdminPage<AdminUser>>(makePreviewPage([]))
   const [mockUsers, setMockUsers] = useState(previewAdminUsers)
   const [applications, setApplications] = useState<AdminPage<AdminCoachApplication>>(makePreviewPage([]))
@@ -140,7 +146,21 @@ function AdminDashboardPage() {
   function controls(pager: { page: number; totalPages: number; range?: PaginationProps['range']; pendingPage: number | null; error: unknown; goTo: (page: number) => void; retry: () => void }): PaginationProps {
     return { page: pager.page, totalPages: pager.totalPages, range: pager.range, pendingPage: pager.pendingPage, onPageChange: pager.goTo, error: pager.error ? getUserErrorMessage(pager.error, t, 'errors.loadData') : undefined, onRetry: pager.retry }
   }
-  const changePage = (next: Page) => { setPage(next); setDrawer(false); document.querySelector('.admin-vigo-content')?.scrollTo({ top: 0, behavior: 'smooth' }) }
+  function showUsers(userRole: UserRole | '' = '', userStatus: UserStatus | '' = '') {
+    setUserQuery('')
+    setEffectiveQuery('')
+    setRole(userRole)
+    setStatus(userStatus)
+    changePage('users')
+  }
+  function changePage(next: Page) {
+    closeDrawer()
+    if (page === next) return
+    const updated = new URLSearchParams(params)
+    if (next === 'dashboard') updated.delete('tab')
+    else updated.set('tab', next)
+    setParams(updated)
+  }
   useEffect(() => {
     if (preview || !accessToken) return
 
@@ -303,7 +323,6 @@ function AdminDashboardPage() {
     } catch (e) { setError(getUserErrorMessage(e, t, 'errors.action')) }
   }
 
-  const nav: Page[] = ['dashboard', 'users', 'coaches', 'applications', 'files', 'notifications', 'profile', 'settings']
   const pendingRows = (preview ? mockApplications : applications.content).filter(x => x.status === 'PENDING').slice(0, 4)
   const allUsers = preview ? mockUsers : users.content
   const heading = t('adminDashboard.nav.' + page)
@@ -311,33 +330,35 @@ function AdminDashboardPage() {
   return (
     <div className="admin-vigo-root" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
       <div className={'admin-vigo-shell ' + (drawer ? 'drawer-visible' : '')}>
-        <aside className="admin-vigo-sidebar">
-          <div className="admin-vigo-brand"><span className="admin-brand-mark"><Icon name="award" size={21}/></span><span><b>{t('adminDashboard.copy.vIGO_010')}</b><small>{t('adminDashboard.copy.adminWorkspace_011')}</small></span><button className="admin-icon-btn admin-close" onClick={() => setDrawer(false)} aria-label={t('adminDashboard.copy.closeMenu_012')}><Icon name="close"/></button></div>
-          <p className="admin-nav-caption">{t('adminDashboard.copy.workspace_013')}</p>
-          <nav className="admin-vigo-nav">
-            {nav.slice(0, 6).map(key => <button key={key} className={page === key ? 'active' : ''} onClick={() => changePage(key)}><Icon name={key === 'dashboard' ? 'grid' : key === 'users' ? 'users' : key === 'coaches' || key === 'applications' ? 'award' : key === 'files' ? 'file' : 'bell'}/><span>{t('adminDashboard.nav.' + key)}</span>{key === 'applications' && pendingCount > 0 ? <i>{fmt(pendingCount, lang)}</i> : key === 'notifications' && unread > 0 ? <i>{fmt(unread, lang)}</i> : null}</button>)}
-          </nav>
-          {preview && <nav className="admin-vigo-nav"><button onClick={() => navigate('/_preview/admin/orders')}><Icon name="file"/><span>{t('adminDashboard.copy.platformOrders_014')}</span></button></nav>}
-          <p className="admin-nav-caption account-caption">{t('adminDashboard.copy.account_015')}</p>
-          <nav className="admin-vigo-nav"><button onClick={() => navigate('/')}><Icon name="globe"/><span>{t('adminDashboard.copy.vigoWebsite_016')}</span></button><button className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{t('adminDashboard.nav.profile')}</span></button><button className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{t('adminDashboard.nav.settings')}</span></button></nav>
+        <aside className="admin-vigo-sidebar" ref={sidebarRef} id="admin-workspace-navigation"
+          role={drawer ? 'dialog' : undefined} aria-modal={drawer || undefined} aria-label={t('navigation.main')}>
+          <div className="admin-vigo-brand"><span className="admin-brand-mark"><Icon name="award" size={21}/></span><span><b>{t('adminDashboard.copy.vIGO_010')}</b><small>{t('adminDashboard.copy.adminWorkspace_011')}</small></span><button className="admin-icon-btn admin-close" onClick={closeDrawer} aria-label={t('adminDashboard.copy.closeMenu_012')}><Icon name="close"/></button></div>
+          <nav className="admin-vigo-nav" aria-label={t('navigation.main')}>
+            <SelectionRail value={page} mode="sidebar" />
+            <p className="admin-nav-caption">{t('adminDashboard.copy.workspace_013')}</p>
+            {nav.slice(0, 6).map(key => <button key={key} aria-current={page === key ? 'page' : undefined} className={page === key ? 'active' : ''} onClick={() => changePage(key)}><Icon name={key === 'dashboard' ? 'grid' : key === 'users' ? 'users' : key === 'coaches' || key === 'applications' ? 'award' : key === 'files' ? 'file' : 'bell'}/><span>{t('adminDashboard.nav.' + key)}</span>{key === 'applications' && pendingCount > 0 ? <i>{fmt(pendingCount, lang)}</i> : key === 'notifications' && unread > 0 ? <i>{fmt(unread, lang)}</i> : null}</button>)}
+            {preview && <button onClick={() => navigate('/_preview/admin/orders')}><Icon name="file"/><span>{t('adminDashboard.copy.platformOrders_014')}</span></button>}
+            <p className="admin-nav-caption account-caption">{t('adminDashboard.copy.account_015')}</p>
+            <button onClick={() => navigate('/')}><Icon name="globe"/><span>{t('adminDashboard.copy.vigoWebsite_016')}</span></button><button aria-current={page === 'profile' ? 'page' : undefined} className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{t('adminDashboard.nav.profile')}</span></button><button aria-current={page === 'settings' ? 'page' : undefined} className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{t('adminDashboard.nav.settings')}</span></button></nav>
           <div className="admin-sidebar-help"><span><Icon name="bell"/></span><b>{t('adminDashboard.copy.needSomeHelp_017')}</b><p>{t('adminDashboard.copy.vigoSupportCenterIsHereForYou_018')}</p><button onClick={() => changePage('settings')}>{t('adminDashboard.copy.viewHelp_019')}</button></div>
           <button className="admin-logout" onClick={() => void signOut()}><Icon name="logout"/>{t('adminDashboard.copy.signOut_020')}</button>
         </aside>
-        {drawer && <button className="admin-drawer-backdrop" onClick={() => setDrawer(false)} aria-label={t('adminDashboard.copy.closeMenu_012')}/>}
-        <section className="admin-vigo-main">
+        {drawer && <button className="admin-drawer-backdrop" tabIndex={-1} onClick={closeDrawer} aria-label={t('adminDashboard.copy.closeMenu_012')}/>}
+        <section className="admin-vigo-main" inert={drawer}>
           <header className="admin-vigo-topbar">
-            <button className="admin-icon-btn admin-menu" onClick={() => setDrawer(true)} aria-label={t('adminDashboard.copy.openMenu_021')}><Icon name="menu"/></button>
-            <div className="admin-top-search"><Icon name="search"/><input placeholder={t('adminDashboard.copy.searchDashboard_022')} onKeyDown={e => { if (e.key === 'Enter') { setUserQuery(e.currentTarget.value); setEffectiveQuery(e.currentTarget.value.trim()); changePage('users') } }}/><kbd>⌘ K</kbd></div>
+            <button className="admin-icon-btn admin-menu" ref={menuRef} aria-controls="admin-workspace-navigation" aria-expanded={drawer} onClick={openDrawer} aria-label={t('adminDashboard.copy.openMenu_021')}><Icon name="menu"/></button>
+            <div className="workspace-title"><small>{t('adminDashboard.copy.adminWorkspace_011')}</small><b key={page}>{heading}</b></div>
+            <div className="admin-top-search"><Icon name="search"/><input key={page === 'users' ? 'search' : 'idle'} defaultValue={page === 'users' ? userQuery : ''} aria-label={t('adminDashboard.copy.searchDashboard_022')} placeholder={t('adminDashboard.copy.searchDashboard_022')} onKeyDown={e => { if (e.key === 'Enter') { setUserQuery(e.currentTarget.value); setEffectiveQuery(e.currentTarget.value.trim()); setRole(''); setStatus(''); changePage('users') } }}/></div>
             <div className="admin-top-actions">
               <button className="admin-icon-btn admin-top-bell" onClick={() => changePage('notifications')} aria-label={t('adminDashboard.copy.notifications_023')}><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button>
               <button className="admin-profile-chip" onClick={() => changePage('profile')}><span className="admin-avatar">{(user?.display_name || 'A').slice(0, 1)}</span><span><b>{user?.display_name || (t('adminDashboard.copy.administrator_024'))}</b><small>{t('adminDashboard.copy.administrator_024')}</small></span></button>
             </div>
           </header>
-          <main className="admin-vigo-content">
+          <main className="admin-vigo-content" ref={contentRef}>
             {page !== 'dashboard' && <div className="admin-page-heading"><div><p>{t('adminDashboard.copy.adminWorkspace_025')}</p><h1>{heading}</h1><span>{page === 'users' ? (t('adminDashboard.copy.searchAndManagePlatformAccounts_026')) : page === 'applications' ? (t('adminDashboard.copy.reviewAndProcessCoachApplications_027')) : page === 'coaches' ? (t('adminDashboard.copy.manageRegisteredCoachesOnThePlatform_028')) : ''}</span></div></div>}
             {error && <div className="admin-alert alert-error" role="alert">{error}<button onClick={() => setError('')}>×</button></div>}
             {notice && <div className="admin-alert alert-success" role="status">{notice}<button onClick={() => setNotice('')}>×</button></div>}
-            {page === 'dashboard' && <DashboardView userName={user?.display_name || 'Admin'} totalUsers={totalUsers} pendingCount={pendingCount} go={changePage} pendingRows={pendingRows} recentUsers={allUsers.slice(0, 4)} onApplication={openApplication}/>}
+            {page === 'dashboard' && <DashboardView showUsers={showUsers} userName={user?.display_name || 'Admin'} totalUsers={totalUsers} pendingCount={pendingCount} go={changePage} pendingRows={pendingRows} recentUsers={allUsers.slice(0, 4)} onApplication={openApplication}/>}
             {page === 'users' && <AdminUsersPanel rows={displayUsers.content} loading={usersPager.loading} hasData={!!usersPager.data} query={userQuery} role={role} status={status} pagination={controls(usersPager)} onQueryChange={setUserQuery} onRoleChange={setRole} onStatusChange={setStatus} onSelect={item => void openUser(item)} onToggleStatus={item => void changeUserStatus(item)} busyId={busyId} currentUserId={user?.user_id} totalCount={displayUsers.total_elements}/>}
             {page === 'applications' && <AdminApplicationsPanel rows={displayApplications.content} loading={applicationsPager.loading} hasData={!!applicationsPager.data} status={applicationStatus} pagination={controls(applicationsPager)} onStatusChange={setApplicationStatus} onSelect={item => void openApplication(item)} busyAction={busyAction} onReview={(item, action) => void reviewApplication(item, action)} busyId={busyId}/>}
             {page === 'coaches' && <><CoachesView lang={lang} rows={coachesPager.data?.content ?? []} loading={coachesPager.loading && !coachesPager.data} hasData={!!coachesPager.data} pagination={controls(coachesPager)} onSelect={item => void openCoach(item)} busyId={busyId} busyAction={busyAction} onReview={(item, action) => void reviewCoach(item, action)}/></>}
@@ -354,7 +375,7 @@ function AdminDashboardPage() {
   )
 }
 
-function DashboardView({ userName, totalUsers, pendingCount, go, pendingRows, recentUsers, onApplication }: { userName: string; totalUsers: number; pendingCount: number; go: (p: Page) => void; pendingRows: AdminCoachApplication[]; recentUsers: AdminUser[]; onApplication: (item: AdminCoachApplication) => void }) {
+function DashboardView({ userName, totalUsers, pendingCount, go, showUsers, pendingRows, recentUsers, onApplication }: { showUsers: (role?: UserRole, status?: UserStatus) => void; userName: string; totalUsers: number; pendingCount: number; go: (p: Page) => void; pendingRows: AdminCoachApplication[]; recentUsers: AdminUser[]; onApplication: (item: AdminCoachApplication) => void }) {
   const { t } = useTranslation()
   return <>
     <Overview role="admin" sample={{ statistics:{totalUsers,totalAthletes:recentUsers.filter(u=>u.role==='ATHLETE').length,totalCoaches:2,suspendedUsers:1,activeSubscriptions:8,activePlans:4,newUsersLast7Days:3},actionRequired:{pendingCoachApplications:pendingCount,pendingCoachProfiles:1} }}>
@@ -362,7 +383,15 @@ function DashboardView({ userName, totalUsers, pendingCount, go, pendingRows, re
         subtitle={t('adminDashboard.copy.reviewApplicationsAndProfileUpdates_031')}
         focus={[t('adminDashboard.copy.toReview_032'),a.pendingCoachApplications + a.pendingCoachProfiles]}
         actions={<><button onClick={() => go('applications')}>{t('adminDashboard.copy.applications_033')} · {a.pendingCoachApplications}</button><button onClick={() => go('coaches')}>{t('adminDashboard.copy.coachProfiles_034')} · {a.pendingCoachProfiles}</button></>}
-        metrics={[[t('adminDashboard.copy.users_035'),s.totalUsers],[t('adminDashboard.copy.athletes_036'),s.totalAthletes],[t('adminDashboard.copy.coaches_037'),s.totalCoaches],[t('adminDashboard.copy.suspended_038'),s.suspendedUsers],[t('adminDashboard.copy.activeSubscriptions_039'),s.activeSubscriptions],[t('adminDashboard.copy.activePlans_040'),s.activePlans],[t('adminDashboard.copy.newIn7Days_041'),s.newUsersLast7Days]]}/>}
+        metrics={[
+          [t('adminDashboard.copy.users_035'), s.totalUsers, () => showUsers()],
+          [t('adminDashboard.copy.athletes_036'), s.totalAthletes, () => showUsers('ATHLETE')],
+          [t('adminDashboard.copy.coaches_037'), s.totalCoaches, () => showUsers('COACH')],
+          [t('adminDashboard.copy.suspended_038'), s.suspendedUsers, () => showUsers(undefined, 'SUSPENDED')],
+          [t('adminDashboard.copy.activeSubscriptions_039'), s.activeSubscriptions],
+          [t('adminDashboard.copy.activePlans_040'), s.activePlans],
+          [t('adminDashboard.copy.newIn7Days_041'), s.newUsersLast7Days],
+        ]}/>}
     </Overview>
     <section className="admin-dashboard-grid"><article className="admin-panel admin-recent-apps"><PanelTitle title={t('adminDashboard.copy.recentCoachApplications_042')} action={<button className="admin-text-btn" onClick={() => go('applications')}>{t('adminDashboard.copy.viewAll_043')} <Icon name="arrow" size={14}/></button>}/>{pendingRows.length ? pendingRows.map(item => <button className="admin-recent-row" key={item.coach_id} onClick={() => onApplication(item)}><span className="admin-small-avatar">{(item.display_name || 'C').slice(0,1)}</span><span className="admin-recent-copy"><b>{item.display_name}</b><small>{item.headline || item.email || (t('adminDashboard.copy.coachApplicant_044'))}</small></span><Badge tone="warning">{t('adminDashboard.copy.pending_045')}</Badge><Icon name="arrow" size={15}/></button>) : <div className="admin-empty-inline">{t('adminDashboard.copy.noPendingApplications_046')}</div>}</article><article className="admin-panel admin-quick-panel"><PanelTitle title={t('adminDashboard.copy.quickActions_047')}/><div className="admin-quick-grid"><button onClick={() => go('users')}><span><Icon name="users"/></span><b>{t('adminDashboard.copy.users_048')}</b><Icon name="arrow" size={14}/></button><button onClick={() => go('applications')}><span><Icon name="award"/></span><b>{t('adminDashboard.copy.applications_049')}</b><Icon name="arrow" size={14}/></button><button onClick={() => go('files')}><span><Icon name="file"/></span><b>{t('adminDashboard.copy.files_050')}</b><Icon name="arrow" size={14}/></button><button onClick={() => go('notifications')}><span><Icon name="bell"/></span><b>{t('adminDashboard.copy.notifications_023')}</b><Icon name="arrow" size={14}/></button></div></article><article className="admin-panel admin-recent-users"><PanelTitle title={t('adminDashboard.copy.recentUsers_051')} action={<button className="admin-text-btn" onClick={() => go('users')}>{t('adminDashboard.copy.allUsers_052')} <Icon name="arrow" size={14}/></button>}/>{recentUsers.map(item => <div className="admin-recent-row" key={item.user_id}><span className="admin-small-avatar">{(item.display_name || item.email || 'U').slice(0,1)}</span><span className="admin-recent-copy"><b>{item.display_name || item.email}</b><small>{item.email}</small></span><Badge tone={item.status === 'ACTIVE' ? 'success' : 'danger'}>{item.status === 'ACTIVE' ? (t('adminDashboard.copy.active_053')) : (t('adminDashboard.copy.suspended_054'))}</Badge></div>)}</article></section>
   </>

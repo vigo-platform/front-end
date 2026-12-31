@@ -1,0 +1,94 @@
+/* One continuously retargetable indicator, independent of control dimensions and scrolling. */
+.selection-rail { display: none; }
+[data-selection] { position: relative; isolation: isolate; }
+[data-selection] > .selection-rail {
+  --rail-radius: 12px;
+  --rail-color: var(--selection-surface);
+  --rail-edge: var(--selection-edge);
+  --rail-accent: var(--brand);
+  --rail-curve: cubic-bezier(.23, 1, .32, 1);
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.selection-rail:not([style]) { visibility: hidden; }
+.selection-rail::before, .selection-rail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.selection-rail::before {
+  background: var(--rail-edge);
+  clip-path: inset(var(--rail-y) calc(100% - var(--rail-x) - var(--rail-w)) calc(100% - var(--rail-y) - var(--rail-h)) var(--rail-x) round var(--rail-radius));
+}
+.selection-rail::after {
+  background: var(--rail-color);
+  clip-path: inset(calc(var(--rail-y) + 1px) calc(100% - var(--rail-x) - var(--rail-w) + 1px) calc(100% - var(--rail-y) - var(--rail-h) + 1px) calc(var(--rail-x) + 1px) round calc(var(--rail-radius) - 1px));
+}
+[data-selection="header"] > .selection-rail { --rail-radius: 15px; overflow: clip; }
+[data-selection="tabs"] > .selection-rail { --rail-radius: 10px; }
+.selection-stroke {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 22px;
+  height: 3px;
+  z-index: 1;
+  background: var(--rail-accent);
+  border-radius: 5px;
+  transform: translate(calc(var(--rail-x) + var(--rail-w) / 2 - 11px), calc(var(--rail-y) + var(--rail-h) - 3px));
+}
+[data-selection="sidebar"] .selection-stroke {
+  width: 3px;
+  height: 22px;
+  transform: translate(calc(var(--rail-x) + 1px), calc(var(--rail-y) + var(--rail-h) / 2 - 11px));
+}
+[data-selection="sidebar"]:dir(rtl) .selection-stroke {
+  transform: translate(calc(var(--rail-x) + var(--rail-w) - 4px), calc(var(--rail-y) + var(--rail-h) / 2 - 11px));
+}
+[data-selection="underline"] .selection-rail::before { display: none; }
+[data-selection="underline"] .selection-rail::after {
+  background: var(--rail-accent);
+  clip-path: inset(calc(var(--rail-y) + var(--rail-h) - 3px) calc(100% - var(--rail-x) - var(--rail-w)) calc(100% - var(--rail-y) - var(--rail-h)) var(--rail-x) round 4px);
+}
+[data-selection="underline"] .selection-stroke { display: none; }
+
+/* A real, isolated surface: only its transform changes during an animation.
+   No full-rail clipping layers, layout animation or transforms on the text. */
+[data-selection="header"] > .selection-rail::before,
+[data-selection="header"] > .selection-rail::after { display: none; }
+.header-selection-pill {
+  position: absolute;
+  left: var(--rail-x);
+  top: var(--rail-y);
+  width: var(--rail-w);
+  height: var(--rail-h);
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--rail-edge) 78%, var(--brand));
+  border-radius: var(--rail-radius);
+  background: linear-gradient(180deg, var(--selection-highlight), transparent 66%), color-mix(in srgb, var(--rail-color) 94%, var(--brand));
+  box-shadow: 0 3px 7px -5px color-mix(in srgb, var(--foreground) 25%, transparent);
+  transform-origin: center;
+}
+.header-selection-marker {
+  position: absolute;
+  left: calc(var(--rail-x) + var(--rail-w) / 2 - 11px);
+  top: calc(var(--rail-y) + var(--rail-h) - 5px);
+  width: 22px;
+  height: 3px;
+  border-radius: 5px;
+  background: var(--rail-accent);
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header-selection-pill, .header-selection-marker { will-change: transform; }
+  .selection-rail::before, .selection-rail::after { transition: clip-path 260ms var(--rail-curve); }
+  /* The small accent follows a fraction later, like the end of a stride. */
+  .selection-stroke { transition: transform 280ms var(--rail-curve) 12ms; }
+  [data-selection="underline"] .selection-rail::after { transition-duration: 250ms; }
+  [data-selection] > :is(a,button) > svg,
+  [data-selection] > :is(a,button) > span > svg { transition: color 160ms ease, transform 180ms var(--rail-curve); }
+  [data-selection]:not([data-selection="header"]) > :is([aria-current="page"],[aria-pressed="true"]) > svg,
+  [data-selection]:not([data-selection="header"]) > :is([aria-current="page"],[aria-pressed="true"]) > span > svg { transform: translateY(-1px); }
+}

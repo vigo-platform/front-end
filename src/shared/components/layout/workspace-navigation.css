@@ -1,0 +1,198 @@
+/* Workspace navigation stays legible when the drawer is closed. */
+.workspace-title { display: grid; align-content: center; gap: 3px; min-width: 0; }
+.workspace-title small, .workspace-title b { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.workspace-title small { font-size: 11px; font-weight: 600; color: var(--foreground-muted); }
+.workspace-title b { font-size: 15px; font-weight: 800; color: var(--foreground); }
+.admin-vigo-topbar .workspace-title { flex: 0 1 auto; }
+.admin-vigo-topbar .admin-top-search { min-width: 0; max-width: 340px; margin-inline-start: auto; }
+.admin-vigo-topbar .admin-top-search input { font-size: 12px; }
+.admin-vigo-topbar .admin-top-actions { margin-inline-start: 0; }
+.admin-vigo-topbar .admin-top-search:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.admin-vigo-brand .admin-close { margin-inline-start: auto; }
+.admin-vigo-nav .admin-nav-caption { margin-bottom: 4px; font-size: 11px; }
+.admin-vigo-nav .account-caption { margin-top: 15px; }
+.admin-vigo-sidebar .admin-vigo-nav { flex-shrink: 0; gap: 2px; }
+.athlete-nav-rows { display: flow-root; }
+:is(.athlete-nav-rows, .cw-sidebar .cw-nav, .admin-vigo-sidebar .admin-vigo-nav)[data-selection] > :is(button,a) {
+  min-height: 43px;
+  padding-inline: 14px;
+  gap: 11px;
+  font-size: 13px;
+  transition: color .16s ease, background-color .16s ease;
+}
+:is(.cw-sidebar .cw-nav, .admin-vigo-sidebar .admin-vigo-nav, .athlete-nav-rows)[data-selection] > [aria-current="page"] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--selection-ink);
+  font-weight: 780;
+}
+.athlete-nav-rows[data-selection] .athlete-nav-item.active::before { display: none; }
+[data-selection="sidebar"] [aria-current="page"] svg { stroke-width: 2; color: var(--brand); }
+[data-selection="sidebar"] :is(button,a):focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.cw-sidebar .cw-help { margin-top: 16px; }
+.cw-plans-tabs[data-selection] button[aria-pressed=true],
+.athlete-tabs[data-selection] > button[aria-pressed=true],
+.cw-tabs[data-selection] button.active {
+  background: transparent;
+  border-color: transparent;
+  color: var(--selection-ink);
+  box-shadow: none;
+}
+.cw-canvas .cw-tabs[data-selection] { background: var(--navigation-track); border: 1px solid var(--border-default); border-radius: 14px; padding: 4px; }
+.cw-canvas .cw-tabs[data-selection] button { border: none; min-height: 42px; font-size: 13px; font-weight: 700; }
+.athlete-workspace .athlete-tabs > button { flex: 1 0 auto; min-height: 44px; }
+.roster-switch { display: flex; padding-inline: clamp(12px, 2vw, 24px); gap: clamp(6px, 2vw, 24px); border-bottom: 1px solid var(--border-default); }
+.cw-canvas .roster-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 54px;
+  color: var(--foreground-secondary);
+}
+.cw-canvas .roster-switch button[aria-pressed=true] { color: var(--brand); }
+.roster-switch button:focus-visible { outline-offset: -2px; }
+:is(.cf-tabs, .dp-catalog-tabs, .vg-filter-tabs)[data-selection="tabs"] > .selection-rail { --rail-color: var(--selection-surface); }
+.dp-catalog-tabs[data-selection="tabs"] > .selection-rail { --rail-radius: 16px; }
+.cw-canvas :is(.vg-history-toolbar .vg-filter-tabs, .cf-tabs, .dp-catalog-tabs)[data-selection] button[aria-pressed] { background: transparent; }
+.cw-canvas :is(.vg-history-toolbar .vg-filter-tabs, .cf-tabs, .dp-catalog-tabs)[data-selection] button[aria-pressed=true] {
+  border-color: transparent;
+  color: var(--selection-ink);
+  font-weight: 750;
+}
+.cw-canvas .vg-history-toolbar .vg-filter-tabs[data-selection] button { min-height: 40px; }
+.cw-canvas .vg-filter-tabs[data-selection] button[aria-pressed=true] small { background: var(--brand); color: var(--on-brand); }
+@media (hover: hover) and (pointer: fine) {
+  .cw-canvas :is(.vg-history-toolbar .vg-filter-tabs, .cf-tabs, .dp-catalog-tabs)[data-selection] button[aria-pressed=false]:hover {
+    color: var(--foreground);
+    border-color: var(--border-strong);
+    background-color: var(--surface-subtle);
+  }
+  .cw-canvas .roster-switch button:hover { color: var(--brand); }
+}
+@media (max-width: 760px) {
+  .cw-shell .cw-menu, .cw-shell .cw-mobile-close, .admin-vigo-shell .admin-menu, .admin-vigo-shell .admin-close {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 12px;
+    border: 1px solid var(--border-default);
+    background: var(--surface);
+  }
+  .admin-vigo-shell .admin-vigo-sidebar { visibility: hidden; }
+  .admin-vigo-shell.drawer-visible .admin-vigo-sidebar { visibility: visible; }
+  .admin-vigo-shell .admin-vigo-topbar { gap: 9px; }
+  .admin-vigo-topbar .admin-top-search { padding-inline: 9px; gap: 5px; }
+  .admin-vigo-topbar .workspace-title { max-width: 26vw; }
+  .cw-canvas .cw-top-actions .cw-bell, .admin-vigo-topbar .admin-top-bell { width: 44px; height: 44px; }
+  .cw-canvas .vg-history-toolbar .vg-filter-tabs[data-selection] button { min-height: 44px; }
+  .athlete-workspace .athlete-tabs > button { flex: 1; min-width: 0; }
+  .cw-canvas .roster-switch button { font-size: 13px; flex: 1; gap: 5px; }
+}
+@media (max-width: 560px) {
+  .admin-vigo-topbar .workspace-title { display: none; }
+  .cw-canvas .roster-switch button { flex-direction: column; min-height: 64px; font-size: 12px; }
+  .roster-switch { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-title b, .athlete-top-title b { animation: workspace-enter .23s cubic-bezier(.23,1,.32,1); }
+  .roster-content { animation: workspace-enter .24s cubic-bezier(.23,1,.32,1); }
+  @keyframes workspace-enter { from { opacity: .55; transform: translateY(6px); } }
+  @keyframes workspace-shade { from { opacity: 0; } }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
+  .cw-shell .cw-sidebar, .admin-vigo-shell .admin-vigo-sidebar, .athlete-shell .athlete-sidebar {
+    transition: transform .26s cubic-bezier(.32,.72,0,1), visibility 0s linear .26s;
+  }
+  .cw-shell .cw-sidebar.is-open, .admin-vigo-shell.drawer-visible .admin-vigo-sidebar, .athlete-shell .athlete-sidebar.is-open {
+    transition: transform .34s cubic-bezier(.32,.72,0,1), visibility 0s;
+  }
+  .cw-shell .cw-backdrop, .admin-vigo-shell .admin-drawer-backdrop, .athlete-shell .athlete-backdrop {
+    animation: workspace-shade .22s ease;
+    background: var(--overlay-scrim);
+    backdrop-filter: blur(4px);
+  }
+}
+
+/* Quiet dashboard chrome; the moving accent is the only saturated detail. */
+:is(.cw-shell .cw-topbar, .admin-vigo-shell .admin-vigo-topbar, .athlete-shell .athlete-topbar) {
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--selection-highlight);
+}
+:is(.cw-topbar .workspace-title, .admin-vigo-topbar .workspace-title, .athlete-top-title) {
+  position: relative;
+  padding-inline-start: 13px;
+}
+:is(.cw-topbar .workspace-title, .admin-vigo-topbar .workspace-title, .athlete-top-title)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 5px;
+  background: var(--brand);
+}
+:is(.cw-topbar .workspace-title, .admin-vigo-topbar .workspace-title, .athlete-top-title) b { font-size: 15px; font-weight: 800; }
+:is(.cw-topbar .cw-user, .admin-vigo-topbar .admin-profile-chip, .athlete-topbar .athlete-top-user) {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 4px 8px;
+  min-height: 44px;
+}
+:is(.cw-topbar .cw-bell, .admin-vigo-topbar .admin-top-bell, .athlete-topbar .athlete-top-icon) {
+  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  background: var(--surface-subtle);
+  color: var(--foreground);
+}
+:is(.cw-topbar .cw-user, .admin-vigo-topbar .admin-profile-chip, .athlete-topbar .athlete-top-user):hover {
+  background: var(--surface-muted);
+  border-color: var(--border-strong);
+}
+:root[data-theme='dark'] :is(.cw-topbar .cw-user > span, .athlete-topbar .athlete-avatar, .athlete-sidebar .athlete-avatar) {
+  background: var(--surface-muted);
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+}
+:root[data-theme='dark'] :is(.cw-sidebar .cw-brand > span, .athlete-brand-mark, .admin-brand-mark) {
+  background: var(--surface-muted);
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--border-default);
+}
+:root[data-theme='dark'] .athlete-workspace .athlete-tabs { background: var(--navigation-track); }
+@media (max-width: 760px) {
+  :is(.cw-topbar .workspace-title, .admin-vigo-topbar .workspace-title, .athlete-top-title) { padding-inline-start: 9px; }
+  :is(.cw-topbar .workspace-title, .admin-vigo-topbar .workspace-title, .athlete-top-title) b { font-size: 13px; }
+  :is(.cw-topbar .cw-user, .admin-vigo-topbar .admin-profile-chip, .athlete-topbar .athlete-top-user) { padding-inline: 5px; }
+}
+
+/* The older workspace shell is still used for orders and workout tools. */
+.workspace-legacy-topbar { background: var(--surface); }
+.workspace-legacy-topbar .workspace-title { position: relative; padding-inline-start: 13px; }
+.workspace-legacy-topbar .workspace-title::before {
+  content: ''; position: absolute; inset-inline-start: 0; inset-block: 4px;
+  width: 3px; border-radius: 5px; background: var(--brand);
+}
+.workspace-legacy-nav[data-selection] > .selection-rail {
+  --rail-color: var(--sidebar-hover);
+  --rail-accent: var(--sidebar-active);
+  --rail-edge: color-mix(in srgb, var(--sidebar-foreground) 16%, var(--sidebar));
+}
+.workspace-legacy-nav[data-selection] > a[aria-current="page"] {
+  background: transparent; color: var(--sidebar-foreground);
+}
+.workspace-legacy-nav[data-selection] > a[aria-current="page"] > span:last-child:not(:nth-child(2)) {
+  background: var(--sidebar-active);
+}
+:root[data-theme='dark'] .workspace-legacy-mobile-nav > a[aria-current="page"] {
+  background: var(--selection-surface);
+  color: var(--selection-ink);
+  box-shadow: inset 0 -2px 0 var(--brand);
+}

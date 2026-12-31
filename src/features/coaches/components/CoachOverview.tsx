@@ -9,7 +9,7 @@ import CoachStatus from './CoachStatus'
 
 export default function CoachOverview({name, items, open, roster, go}: {
   name:string; items:CoachSubscription[]; open:(id:number)=>void; roster:(id:number)=>void
-  go:(target:'athletes'|'subscriptions'|'create-plan'|'delivery')=>void
+  go:(target:'athletes'|'subscriptions'|'create-plan'|'delivery', query?: string)=>void
 }) {
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
@@ -26,7 +26,14 @@ export default function CoachOverview({name, items, open, roster, go}: {
         focus={[t('coachUi.coachOverview.delivered'),progress]} progress={progress}
         actions={<><button onClick={()=>a.lastFivePendingPrograms.length ? open(a.lastFivePendingPrograms[0].subscriptionId) : go('athletes')}>{a.lastFivePendingPrograms.length ? t('coachUi.coachOverview.continueDelivery') : t('coachUi.coachOverview.manageAthletes')}</button>
           <button onClick={()=>go('create-plan')}>{t('coachUi.coachOverview.createPlan')}</button></>}
-        metrics={[[t('coachUi.coachOverview.athletes'),s.totalAthletes],[t('coachUi.coachOverview.linkedAccounts'),s.connectedAthletes],[t('coachUi.coachOverview.activeTerms'),s.activeSubscriptions],[t('coachUi.coachOverview.pending'),s.pendingPrograms],[t('coachUi.coachOverview.delivered2'),s.deliveredPrograms],[t('coachUi.coachOverview.expiringIn7Days'),s.expiringSubscriptions]]}/>
+        metrics={[
+          [t('coachUi.coachOverview.athletes'), s.totalAthletes, () => go('athletes')],
+          [t('coachUi.coachOverview.linkedAccounts'), s.connectedAthletes],
+          [t('coachUi.coachOverview.activeTerms'), s.activeSubscriptions, () => go('subscriptions', '?status=active')],
+          [t('coachUi.coachOverview.pending'), s.pendingPrograms, () => go('delivery', '?status=pending')],
+          [t('coachUi.coachOverview.delivered2'), s.deliveredPrograms, () => go('delivery', '?status=delivered')],
+          [t('coachUi.coachOverview.expiringIn7Days'), s.expiringSubscriptions],
+        ]}/>
       {typeof s.waitingForBasicInfo==='number'&&<section className="vg-panel mb-5 flex flex-wrap items-center justify-between gap-4"><div><h2>{t('basicInfo.dashboard')}</h2><p className="mt-1 text-sm text-fg-muted">{t('basicInfo.blocked')}</p></div><div className="flex items-center gap-4"><strong className="text-2xl font-extrabold tabular-nums text-fg">{s.waitingForBasicInfo.toLocaleString(locale)}</strong><button className="cw-btn cw-btn-secondary" onClick={()=>go('subscriptions')}>{t('coachUi.coachOverview.allSubscriptions')}</button></div></section>}
       <div className="vg-columns">
         <section className="vg-panel"><header><h2>{t('coachUi.coachOverview.deliveryQueue')}</h2><button onClick={()=>go('subscriptions')}>{t('coachUi.coachOverview.allSubscriptions')}</button></header>

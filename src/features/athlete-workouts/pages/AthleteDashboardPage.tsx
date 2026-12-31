@@ -67,13 +67,14 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const { theme, setTheme } = useTheme()
   const location = useLocation()
 
-  const section = location.pathname.endsWith('/files')
+  const pathname = location.pathname.replace(/\/+$/, '')
+  const section = pathname.endsWith('/files')
     ? 'files'
-    : location.pathname.endsWith('/notifications')
+    : pathname.endsWith('/notifications')
       ? 'notifications'
-      : location.pathname.endsWith('/profile')
+      : pathname.endsWith('/profile')
         ? 'profile'
-        : location.pathname.endsWith('/settings')
+        : pathname.endsWith('/settings')
           ? 'settings'
           : 'overview'
 

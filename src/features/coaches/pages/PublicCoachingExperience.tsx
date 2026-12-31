@@ -104,7 +104,6 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
     else Promise.all([planService.getPublicPlan(coachId, planId, controller.signal), coachService.getProfile(coachId, controller.signal)]).then(([result, profile]) => { if (active) { setPlan(result); setCoach(profile) }; finish() }).catch(err => finish(getUserErrorMessage(err, t, 'publicPlan.loadError'), isMissing(err)))
     return () => { active = false; controller.abort() }
   }, [coachId, planId, retry, t, requestKey, invalidPublicRoute, pathname, seed]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { window.scrollTo(0, 0) }, [coachId, planId])
   const visible = page?.content ?? []
   const specialties = [...new Set([...(specialty ? [specialty] : []), ...visible.flatMap(item => item.specialties ?? []).filter(Boolean)])]
 
@@ -283,7 +282,6 @@ function PublicCoachingExperience({ workspace = false }: { workspace?: boolean }
           {loading ? <CoachProfileSkeleton /> : error ? <ErrorPanel message={error} retry={retryAction} notFound={detailNotFound} /> : coach ? <CoachDetails coach={coach} locale={locale} coachesPath={coachesPath} /> : null}
         </>
       )}
-      {!workspace && <footer className="directory-footer"><span>{t('publicCoaches.footerBrand')}</span><span>{t('publicCoaches.trainWithPurpose')}</span></footer>}
     </Container>
   )
   const layout = workspace

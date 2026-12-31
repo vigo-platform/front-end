@@ -45,3 +45,15 @@ test('landing content uses local photos and includes both languages', () => {
     }
   }
 })
+
+test('dark navigation and structural surfaces remain neutral while status and brand retain meaning', () => {
+  const colors = getColors(":root[data-theme='dark'] {")
+  for (const token of ['page', 'surface', 'surface-subtle', 'surface-muted', 'banner-surface',
+    'border-default', 'sidebar', 'sidebar-hover', 'navigation-track', 'selection-surface', 'selection-edge']) {
+    const channels = colors[token].slice(1).match(/.{2}/g).map(channel => parseInt(channel, 16))
+    assert.ok(Math.max(...channels) - Math.min(...channels) <= 16, token + ' must not be a saturated surface')
+    assert.ok(channels[1] <= channels[2], token + ' must not have a green color cast')
+  }
+  assert.ok(luminance(colors['brand']) > luminance(colors['selection-surface']))
+  assert.ok((luminance(colors['selection-ink']) + .05) / (luminance(colors['selection-surface']) + .05) >= 4.5)
+})

@@ -1,4 +1,5 @@
-import { NavLink, Link, useNavigate } from 'react-router-dom'
+import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
+import SelectionRail from '../ui/SelectionRail'
 import { useAuth } from '../../../features/auth/context/auth-context'
 import { getNavigationItems } from '../../../app/config/navigation'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +17,7 @@ function Sidebar() {
   const { signOut, user, isPreview } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const navigationItems = getNavigationItems(user?.role, isPreview)
   const workspacePath = isPreview ? `/_preview/${user?.role === 'ADMIN' ? 'admin' : user?.role === 'COACH' ? 'coach' : 'athlete'}` : '/dashboard'
   const displayName = user?.display_name || user?.email || t('workspace.memberName')
@@ -49,7 +51,8 @@ function Sidebar() {
         </p>
       </div>
 
-      <nav aria-label={t('navigation.main')} className="mt-5 flex flex-col gap-1.5">
+      <nav aria-label={t('navigation.main')} className="workspace-legacy-nav mt-5 flex flex-col gap-1.5">
+        <SelectionRail mode="sidebar" value={pathname} />
         {navigationItems.map((item, index) => (
           <NavLink
             key={item.href}

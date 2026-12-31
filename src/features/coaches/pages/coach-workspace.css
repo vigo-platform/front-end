@@ -304,3 +304,11 @@
   .cw-plan-price-row strong{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.cw-plan-menu,.cw-plan-menu-help-text{animation:none}.cw-plan-action,.cw-plan-more,.cw-plan-tooltip,.cw-plan-menu-help{transition:none}}
+
+:root[data-theme='dark'] .cw-hero { border-color: var(--border-default); }
+:root[data-theme='dark'] .cw-profile-cover { background: linear-gradient(135deg, var(--page), var(--surface-muted)); }
+:root[data-theme='dark'] .cw-stat > span:not(.warning),
+:root[data-theme='dark'] .cw-quick > span { background: var(--surface-muted); color: var(--foreground); }
+:root[data-theme='dark'] .cw-canvas .cw-plans-grid .cw-plan-card.cw-plan-recommended {
+  background: var(--surface); border-color: var(--selection-edge);
+}
