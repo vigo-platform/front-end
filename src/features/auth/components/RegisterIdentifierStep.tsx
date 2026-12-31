@@ -7,7 +7,7 @@ import OtpChannelSelector from './OtpChannelSelector'
 import type { OtpChannel } from '../types/auth-config.types'
 import { AuthOptionsSkeleton } from '../../../shared/components/feedback/LoadingStates'
 import { AuthButton, AuthError, AuthHeading, AuthInput, AuthProgress } from './AuthControls'
-import { toAsciiDigits } from '../../../shared/utils/verification-code'
+import { toAsciiDigits, toLatinKeyboard } from '../../../shared/utils/verification-code'
 
 interface Props {
   availableChannels: OtpChannel[]
@@ -45,7 +45,7 @@ export default function RegisterIdentifierStep({
           <AuthInput id="identifier" label={t(isEmail ? 'common.emailAddress' : 'common.phoneNumber')}
             type={isEmail ? 'email' : 'tel'} inputMode={isEmail ? 'email' : 'tel'}
             autoComplete={isEmail ? 'email' : 'tel'} dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'}
-            value={identifier} onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
+            value={identifier} onChange={event => onIdentifierChange(isEmail ? toLatinKeyboard(event.target.value) : toAsciiDigits(event.target.value))}
             required disabled={isLoading} />
           <p className="auth-form-hint">{t('auth.otpChoiceHint')}</p>
           <AuthError message={configError || errorMessage} retrySeconds={retrySeconds} />

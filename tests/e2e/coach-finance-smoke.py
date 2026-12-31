@@ -14,6 +14,7 @@ HARNESS = BASE + '/tests/e2e/coach-finance.html'
 REPORT = '/api/v1/coaches/me/finance/payments'
 MANUAL = REPORT + '/manual'
 ROSTER = '/api/v1/coaches/me/athletes'
+INVITATIONS = '/api/v1/coaches/me/athlete-invitations'
 athletes = [
     dict(id=81, userId=501, firstName='Mock', lastName='Linked', archived=False, source='COACH_ADDED', status='CONNECTED', email=None, phoneNumber=None, createdAt='2020-01-01T00:00:00Z',description=None),
     dict(id=82, userId=None, firstName='Mock', lastName='Offline', archived=False, source='COACH_ADDED', status='MANUAL', email=None, phoneNumber=None, createdAt='2020-01-01T00:00:00Z',description=None),
@@ -98,6 +99,11 @@ def mock(route):
     assert req.headers.get('authorization')=='Bearer mock-coach'
     def ok(data,status=200): route.fulfill(status=status,json={'success':True,'data':data})
     def fail(code,status): route.fulfill(status=status,json={'success':False,'code':code,'message':'PRIVATE diagnostic not for UI','data':{'secret':'PRIVATE'}})
+    if path == INVITATIONS:
+        records = [dict(id=a['id']+100, athleteId=a['id'], firstName=a['firstName'], lastName=a['lastName'],
+                        status='ACCEPTED', createdAt=a['createdAt'], expiresAt=a['createdAt'])
+                   for a in athletes if not query.get('athleteId') or query['athleteId']==[str(a['id'])]]
+        return ok(page_data(records,'content'))
     if path == ROSTER:
         return ok(page_data(athletes,'content'))
     if path.startswith(ROSTER+'/'):
@@ -155,8 +161,8 @@ with sync_playwright() as p:
     group.get_by_role('button',name='Try again').click()
     expect(page.get_by_role('alert')).to_have_count(0)
     expect(page.get_by_text('Net manual receipts',exact=True).first).to_be_visible()
-    expect(page.locator('.cf-metric').filter(has_text='Total net received')).to_contain_text('0 toman')
-    expect(page.locator('.cf-metric').filter(has_text='Test Vigo payments')).to_contain_text('10,000 toman')
+    expect(page.locator('.cf-metric').filter(has_text='Total net received')).to_contain_text('0 thousand')
+    expect(page.locator('.cf-metric').filter(has_text='Test Vigo payments')).to_contain_text('10 thousand')
     expect(page.get_by_role('img',name='Trend chart')).to_be_visible()
     assert sum(method=='GET' and path==REPORT for method,path,_,_ in calls)==before_retry+1
     # Choosing month/year within the shared calendar must not close it.
@@ -235,7 +241,7 @@ with sync_playwright() as p:
     expect(dialog.get_by_label('Amount (toman)')).to_be_disabled()
     dialog.get_by_role('button',name='Try again').click()
     expect(page.get_by_text('Payment recorded.',exact=True)).to_be_visible()
-    expect(page.get_by_text('12,500.5 toman',exact=True).first).to_be_visible()
+    expect(page.get_by_text('12.5005 thousand',exact=True).first).to_be_visible()
     expect(page.get_by_role('button',name='Void receipt')).to_be_visible()
     assert len(state['receipts'])==1 and state['create_attempt']==3
     assert state['receipts'][0]['method']=='BANK_TRANSFER'
@@ -250,7 +256,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('button',name='Void receipt')).to_have_count(0)
     assert len(state['writes'])==2 and state['reverse_attempt']==2
     assert state['receipts'][0]['status']=='REVERSED'
-    expect(page.locator('.cf-metric').filter(has_text='Net manual receipts')).to_contain_text('0 toman')
+    expect(page.locator('.cf-metric').filter(has_text='Net manual receipts')).to_contain_text('0 thousand')
     # Offline athlete retains the same roster scope when switching sources.
     # The unified contract returns a valid empty Vigo report, never a linked athlete's records.
     receipt = state['receipts'][0]
@@ -260,7 +266,7 @@ with sync_playwright() as p:
     expect(page.get_by_text('Net manual receipts',exact=True).first).to_be_visible()
     assert any(path==REPORT and q.get('coachAthleteId')==['82'] and q.get('source')==['ALL'] for _,path,q,_ in calls)
     expect(page.get_by_text('Synthetic checkout')).to_have_count(0)
-    expect(page.locator('.cf-metric').filter(has_text='Net manual receipts')).to_contain_text('5,000 toman')
+    expect(page.locator('.cf-metric').filter(has_text='Net manual receipts')).to_contain_text('5 thousand')
     expect(page.get_by_role('row').filter(has_text='Mock Offline').first).to_be_visible()
     expect(page.get_by_role('row').filter(has_text='Mock Linked')).to_have_count(0)
     page.get_by_role('button',name='Vigo payments',exact=True).click()
@@ -295,12 +301,29 @@ with sync_playwright() as p:
     # Keep the original management directory using the same tested selector.
     page.set_viewport_size({'width':1360,'height':1000})
     page.goto(HARNESS+'?directory')
+    page.get_by_role('button',name='Filters',exact=True).click()
     filter_trigger=page.get_by_role('button',name='All sources',exact=True)
     filter_trigger.click()
     page.get_by_role('listbox',name='All sources').get_by_role('option',name='Coach added',exact=True).click()
     expect(filter_trigger).to_have_text('Coach added')
     expect(page.get_by_text('Mock Linked',exact=True)).to_be_visible()
     assert any(q.get('source')==['COACH_ADDED'] for _,path,q,_ in calls if path==ROSTER)
+    # Details are read-only. Invitation history routes to the sibling tab by roster ID.
+    linked=page.locator('.vigo-directory-row').filter(has_text='Mock Linked')
+    linked.locator('.vigo-roster-name').click()
+    dialog=page.get_by_role('dialog')
+    expect(dialog.locator('dl')).to_be_visible()
+    expect(dialog.get_by_role('button')).to_have_count(1)
+    page.keyboard.press('Escape')
+    linked.locator('.vg-sub-more').click()
+    page.get_by_role('button',name='Invitation history',exact=True).click()
+    expect(page.locator('.roster-switch button[aria-pressed=true]')).to_have_text('Invitations')
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    expect(linked).to_be_visible()
+    expect(page.locator('.vigo-directory-row')).to_have_count(1)
+    assert any(q.get('athleteId')==['81'] for _,path,q,_ in calls if path==INVITATIONS)
+    page.locator('.vigo-roster-scope').click()
+    expect(page.locator('.vigo-directory-row')).to_have_count(2)
     assert not crashes, crashes
     print('PASS: unified finance source filters, atomic error/retry, malformed report, exact amounts, linked/unlinked athlete, classification, chart, idempotent create/reversal including uncertain replay, RTL dark mobile. API calls:',len(calls))
     browser.close()

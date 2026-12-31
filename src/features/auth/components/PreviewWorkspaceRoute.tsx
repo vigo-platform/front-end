@@ -5,6 +5,7 @@ import type { AuthContextValue } from '../context/auth-context'
 import { AuthContext } from '../context/auth-context'
 import type { UserProfile, UserRole } from '../../athlete-workouts/types/user.types'
 import { previewAthlete, previewCoach } from '../data/dashboard-preview'
+import NotificationsProvider from '../../notifications/NotificationsProvider'
 import { previewAdmin } from '../../admin/data/admin.mock'
 
 interface PreviewWorkspaceRouteProps {
@@ -33,7 +34,7 @@ function PreviewWorkspaceRoute({ role }: PreviewWorkspaceRouteProps) {
       <div className="fixed bottom-4 right-4 z-[100] rounded-full border border-success-border bg-success-surface px-3 py-1.5 text-[9px] font-bold uppercase tracking-[1px] text-success-fg shadow-sm">
         {t('common.previewData')}
       </div>
-      <Outlet />
+      <NotificationsProvider key={role}><Outlet /></NotificationsProvider>
     </AuthContext.Provider>
   )
 }

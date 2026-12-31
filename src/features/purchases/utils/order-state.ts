@@ -1,3 +1,4 @@
+import { formatPrice } from '../../../shared/utils/money.ts'
 import type { OrderDetails } from '../types/purchase.types'
 
 export function getOrderState(order: OrderDetails) {
@@ -18,6 +19,5 @@ export function canPayOrder(order: OrderDetails) {
 
 export function formatOrderAmount(amount: number | null, currency: string | null, language: string) {
   if (amount == null || !currency) return '—'
-  const fa = language.startsWith('fa')
-  return `${new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(amount)} ${currency === 'IRR' && fa ? 'ریال' : currency}`
+  return formatPrice(amount, currency, language)
 }

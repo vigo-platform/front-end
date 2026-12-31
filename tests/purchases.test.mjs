@@ -187,9 +187,11 @@ test('unexpected successful responses never create a checkout with invalid data'
   await assert.rejects(purchaseService.getOrder('token', 4))
 })
 
-test('money is displayed in rials without a tenfold conversion', () => {
-  assert.equal(formatOrderAmount(20000000, 'IRR', 'en-US'), '20,000,000 IRR')
-  assert.equal(formatOrderAmount(20000000, 'IRR', 'fa-IR'), '۲۰٬۰۰۰٬۰۰۰ ریال')
+test('order amounts display exact thousands of toman without modifying the original currency', () => {
+  assert.equal(formatOrderAmount(20000000, 'IRR', 'en-US'), '2,000 thousand')
+  assert.equal(formatOrderAmount(20000000, 'IRR', 'fa-IR'), '۲٬۰۰۰ هزار')
+  assert.equal(formatOrderAmount(35040000, 'IRR', 'fa'), '۳٬۵۰۴ هزار')
+  assert.equal(formatOrderAmount(12.5, 'USD', 'en'), '12.5 USD')
   assert.equal(formatOrderAmount(null, 'IRR', 'fa'), '—')
 })
 

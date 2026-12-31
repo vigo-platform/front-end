@@ -1,3 +1,5 @@
+import { toLatinKeyboard } from '../../../shared/utils/verification-code'
+import LocalizedInput from '../../../shared/components/forms/LocalizedInput'
 import SelectionRail from '../../../shared/components/ui/SelectionRail'
 import { isPersianLanguage } from '../../../shared/utils/language'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
@@ -214,9 +216,9 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
             ] as [string, string, number | null][]).filter(([key]) => advancedFilters || ['orderId', 'title'].includes(key)).map(([key, label, min]) => (
               <label key={key} className="text-[10px] font-semibold text-fg-secondary">
                 {label}
-                {key === 'amount' ? <MoneyInput value={filterDraft.amount} onValueChange={amount => setFilterDraft(value => ({ ...value, amount }))} className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-sm text-fg"/> : <input
+                {key === 'amount' ? <MoneyInput value={filterDraft.amount} onValueChange={amount => setFilterDraft(value => ({ ...value, amount }))} className="mt-1 h-10 w-full rounded-lg border border-border-default bg-surface px-3 text-sm text-fg"/> : <LocalizedInput
                   value={filterDraft[key as keyof typeof filterDraft]}
-                  onChange={(event) => setFilterDraft((value) => ({ ...value, [key]: key === 'currency' ? event.target.value.toUpperCase() : event.target.value }))}
+                  onChange={(event) => setFilterDraft((value) => ({ ...value, [key]: key === 'currency' ? toLatinKeyboard(event.target.value).toUpperCase() : event.target.value }))}
                   type={min !== null ? 'number' : 'text'}
                   min={min ?? undefined}
                   step={min !== null ? 1 : undefined}
@@ -271,7 +273,7 @@ function PurchaseHistoryContent({ admin = false, view = 'orders' }: { admin?: bo
             </div>
           ) : <p className="py-12 text-center text-sm text-fg-muted">{t(Object.keys(filters).length ? 'purchaseHistory.emptyFiltered' : 'purchaseHistory.noOrders')}</p>
         ) : subscriptions.length ? (
-          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+          <div className="athlete-subscriptions-list">
             {subscriptions.map(subscription => <SubscriptionCard key={subscription.subscriptionId} subscription={subscription}/>)}
           </div>
         ) : <p className="py-12 text-center text-sm text-fg-muted">{t('purchaseHistory.empty')}</p>}

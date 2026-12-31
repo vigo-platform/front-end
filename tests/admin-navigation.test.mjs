@@ -20,7 +20,7 @@ function render(query) {
         h(MemoryRouter, { initialEntries: ['/_preview/admin' + query] }, h(Admin))))))
 }
 
-test('admin deep links select one matching sidebar entry and synchronize the toolbar', async () => {
+test('admin deep links synchronize the toolbar; notifications are selected only in the topbar', async () => {
   for (const language of ['fa', 'en']) {
     await i18n.changeLanguage(language)
     for (const [query, tab] of [['', 'dashboard'], ['?tab=users', 'users'], ['?page=2&tab=notifications', 'notifications'], ['?tab=settings', 'settings'], ['?tab=unknown', 'dashboard']]) {
@@ -28,9 +28,14 @@ test('admin deep links select one matching sidebar entry and synchronize the too
       const title = i18n.t('adminDashboard.nav.' + tab)
       const sidebar = page.match(/<aside[\s\S]*?<\/aside>/)?.[0]
       assert.ok(sidebar)
-      assert.equal(sidebar.split('aria-current="page"').length, 2)
-      const selected = sidebar.match(/aria-current="page"([\s\S]*?)<\/button>/)?.[1]
-      assert.ok(selected?.includes('>' + title + '<'), query)
+      if (tab === 'notifications') {
+        assert.doesNotMatch(sidebar, /aria-current="page"/)
+        assert.match(page, /class="vg-note-trigger"[^>]*aria-current="page"/)
+      } else {
+        assert.equal(sidebar.split('aria-current="page"').length, 2)
+        const selected = sidebar.match(/aria-current="page"([\s\S]*?)<\/button>/)?.[1]
+        assert.ok(selected?.includes('>' + title + '<'), query)
+      }
       assert.ok(page.match(/class="workspace-title"([\s\S]*?)<\/div>/)?.[1].includes('>' + title + '<'))
       assert.match(page, /aria-controls="admin-workspace-navigation" aria-expanded="false"/)
       if (tab === 'dashboard') assert.equal((page.match(/<dl>([\s\S]*?)<\/dl>/)?.[1].match(/<button type="button" aria-label=/g) ?? []).length, 4)

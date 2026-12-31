@@ -375,7 +375,7 @@ const resources = {
         "onlineOrdersDescription":"Your online purchase, payment and activation history.","subscriptionTrackingDescription":"Track each subscription’s current status, program delivery and validity.","ordersDescription":"All submitted orders and their payment status.","subscriptionsDescription":"Review your active, expired, and cancelled subscriptions.",
         "account":"Account","activeSubscriptions":"Active subscriptions","pastSubscriptions":"Past subscriptions","orderStatus":"Order status","allStatuses":"All statuses",
         "orderId":"Order ID","purchaseReference":"Purchase reference","athleteId":"Athlete ID","planId":"Plan ID","coachId":"Coach ID","exactPlanTitle":"Exact plan title",
-        "exactAmount":"Exact amount","currencyPlaceholder":"Currency (e.g. IRR)","applyFilters":"Apply filters","clear":"Clear","orderHistory":"Order history",
+        "exactAmount":"Exact amount (rials for IRR)","currencyPlaceholder":"Currency (e.g. IRR)","applyFilters":"Apply filters","clear":"Clear","orderHistory":"Order history",
         "expiredCancelledSubscriptions":"Expired or cancelled subscriptions","items":"items","loading":"Loading…","activated":"Activated","details":"Details",
         "noOrders":"No orders yet.","archivedPlanNote":"This plan is archived in the current catalogue; the subscription access window is unchanged.",
         "viewOrder":"View order","empty":"Nothing to show yet.","previous":"Previous","next":"Next"
@@ -1700,7 +1700,7 @@ const resources = {
         "onlineOrdersDescription":"سوابق خرید، پرداخت و فعال‌سازی اشتراک‌های آنلاین شما.","subscriptionTrackingDescription":"وضعیت فعلی، مراحل دریافت برنامه و بازه اعتبار هر اشتراک را دنبال کنید.","ordersDescription":"همه سفارش‌های ثبت‌شده و وضعیت پرداخت آن‌ها.","subscriptionsDescription":"اشتراک‌های فعال و اشتراک‌های منقضی یا لغوشده را بررسی کنید.",
         "account":"حساب کاربری","activeSubscriptions":"اشتراک‌های فعال","pastSubscriptions":"اشتراک‌های گذشته","orderStatus":"وضعیت سفارش","allStatuses":"همه وضعیت‌ها",
         "orderId":"شناسه سفارش","purchaseReference":"شناسه خرید","athleteId":"شناسه ورزشکار","planId":"شناسه پلن","coachId":"شناسه مربی","exactPlanTitle":"عنوان دقیق پلن",
-        "exactAmount":"مبلغ دقیق","currencyPlaceholder":"واحد پول (مثلاً IRR)","applyFilters":"اعمال فیلترها","clear":"پاک کردن","orderHistory":"تاریخچه سفارش‌ها",
+        "exactAmount":"مبلغ دقیق (ریال برای IRR)","currencyPlaceholder":"واحد پول (مثلاً IRR)","applyFilters":"اعمال فیلترها","clear":"پاک کردن","orderHistory":"تاریخچه سفارش‌ها",
         "expiredCancelledSubscriptions":"اشتراک‌های منقضی یا لغوشده","items":"مورد","loading":"در حال بارگذاری…","activated":"فعال‌شده","details":"جزئیات",
         "noOrders":"هنوز سفارشی ثبت نشده است.","archivedPlanNote":"این پلن از فهرست فعلی مربی بایگانی شده است؛ بازه دسترسی اشتراک تغییر نمی‌کند.",
         "viewOrder":"مشاهده سفارش","empty":"موردی برای نمایش وجود ندارد.","previous":"قبلی","next":"بعدی"

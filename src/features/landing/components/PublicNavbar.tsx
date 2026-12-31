@@ -51,10 +51,10 @@ function NavigationIcon({ name }: { name: NavigationIconName }) {
 function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
   const { t } = useTranslation()
   const { key, pathname } = useLocation()
-  const { isAuthenticated, isInitializing, user } = useAuth()
+  const { isAuthenticated, isInitializing, user, coachProfile } = useAuth()
   const accountPath = dashboardPath ?? '/dashboard'
   const dashboardLabel = t('landing.nav.dashboard')
-  const name = user?.display_name || t('landing.nav.account')
+  const name = (user?.role === 'COACH' ? coachProfile?.display_name : undefined) || user?.display_name || t('landing.nav.account')
   const [menuOpen, setMenuOpen] = useState(false)
   const { active, scrolled, hidden } = usePublicNavigation()
   const menuDialog = useRef<HTMLDialogElement>(null)
@@ -103,12 +103,12 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
   }
 
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
-  const avatar = getAvatarUrl(user?.avatar_url)
+  const avatar = getAvatarUrl((user?.role === 'COACH' ? coachProfile?.avatar_url : undefined) || user?.avatar_url)
   const accountAvatar = () => (
     <span className="nav-user-avatar">
       {avatar && avatar !== failedAvatar
         ? <img src={avatar} alt="" onError={() => setFailedAvatar(avatar)} />
-        : (user?.display_name || user?.email || 'V').trim().slice(0, 1).toUpperCase()}
+        : (name || user?.email || 'V').trim().slice(0, 1).toUpperCase()}
       <i />
     </span>
   )

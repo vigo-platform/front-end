@@ -1,0 +1,106 @@
+.vg-delivery { container: delivery / inline-size }
+.vg-stack.vg-delivery { gap: 12px }
+.vg-delivery .vg-delivery-header { display: grid; gap: 12px; padding: 16px 20px; border-radius: 16px }
+.vg-delivery-header .vg-athlete-heading { flex: 1 1 215px; overflow-wrap: anywhere }
+.vg-delivery-header .vg-athlete-heading p { font-size: 12px; line-height: 1.65 }
+.vg-delivery-header .vg-athlete-heading h2 { font-size: 18px; line-height: 1.6 }
+.dp-identity-actions, .dp-delivery-meta, .dp-delivery-meta > span { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+.dp-delivery-meta { color: var(--foreground-muted); font-size: 12px; gap: 6px 20px; padding-top: 10px; border-top: 1px solid var(--border-default) }
+.dp-delivery-meta .vg-status { background: none; padding: 0; border: 0; font-size: 12px }
+.dp-sent-count { margin-inline-start: auto; font-weight: 720; color: var(--foreground) }
+.dp-sent-count progress { appearance: none; width: 76px; height: 5px; background: var(--surface-muted); accent-color: var(--brand); border: none; border-radius: 10px; overflow: hidden }
+.dp-sent-count progress::-webkit-progress-bar { background: var(--surface-muted) }
+.dp-sent-count progress::-webkit-progress-value { background: var(--brand) }
+.dp-sent-count progress::-moz-progress-bar { background: var(--brand) }
+.vg-delivery .dp-revision-note { font-size: 12px; padding-inline: 5px }
+.vg-delivery .dp-delivery-workspace { padding: 0; border-radius: 16px; background: var(--surface) }
+.dp-delivery-workspace > .dp-service-tabs { position: sticky; inset-block-start: 0; z-index: 6; background: var(--surface); border-radius: 16px 16px 0 0; overflow: clip }
+.dp-workspace-body { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; padding: 16px 20px 20px }
+.dp-method-bar, .dp-builder-tools, .dp-file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between }
+.dp-method-bar:empty, .dp-file-panel:empty, .dp-editor-main:empty { display: none }
+.dp-method-bar .dp-methods { display: flex; align-items: stretch; background: var(--surface-muted); padding: 3px; border-radius: 12px; gap: 3px; max-width: 100% }
+.dp-method-bar .dp-methods button, .dp-item-actions .dp-edit-item {
+  display: inline-flex; gap: 6px; justify-content: center; align-items: center; min-height: 40px; min-width: 0;
+  color: var(--foreground-secondary); font-size: 13px; font-weight: 680; padding: 5px 16px; border-radius: 9px;
+  transition: background-color .16s, color .16s, box-shadow .16s;
+}
+.dp-method-bar .dp-methods button[aria-pressed=true] {
+  background: var(--surface); color: var(--foreground); box-shadow: 0 1px 3px #0001, 0 0 0 1px color-mix(in srgb,var(--foreground) 7%,transparent);
+}
+.dp-method-bar .dp-methods button:focus-visible, .dp-edit-item:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px }
+.dp-method-bar .dp-methods button:hover:not(:disabled), .dp-edit-item:hover:not(:disabled) { color: var(--brand) }
+.dp-file-actions { border-top: 1px solid var(--border-default); padding-top: 14px }
+.dp-file-actions > div { flex: 1 1 265px; min-width: 0; overflow-wrap: anywhere }
+.dp-file-actions p { font-size: 12px; line-height: 1.7 }
+.dp-builder-anchor .dp-workspace, .dp-builder-anchor .dp-editor { gap: 14px }
+.dp-editor .dp-day-tabs .dp-add-day { border-style: dashed; color: var(--brand); min-height: 60px }
+.dp-editor .dp-day-tabs .dp-week:empty + .dp-add-day { flex-basis: 100%; background: var(--success-surface) }
+.dp-editor .dp-day-tabs .dp-add-day b { font-size: 13px; font-weight: 720 }
+.dp-editor .dp-day-tabs button small { color: inherit; opacity: .8 }
+.dp-editor .dp-active-day { gap: 10px }
+.dp-editor .dp-active-day-header, .dp-editor .dp-active-meal-header { gap: 8px; padding-block-end: 10px }
+.dp-editor .dp-active-day-header > div:first-child, .dp-editor .dp-active-meal-header > div:first-child { flex-basis: 110px }
+.dp-editor .dp-active-day-header h3, .dp-editor .dp-active-meal-header h3 { font-size: 16px; font-weight: 790 }
+.dp-editor .dp-list-heading { gap: 8px }
+.dp-editor .dp-list-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 10px }
+.dp-editor .dp-list-heading h3 { font-size: 14px }
+.dp-editor .dp-list-heading button { min-height: 40px; font-size: 13px }
+.dp-item-actions .dp-edit-item { padding-inline: 10px }
+.dp-editor .dp-item-actions { gap: 3px }
+.dp-editor .dp-summary-list { gap: 0 }
+.dp-summary-list:empty { display: none }
+.dp-editor-summary-row {
+  display: grid; grid-template-columns: minmax(140px,1.3fr) minmax(0,1.8fr) auto; align-items: center;
+  min-width: 0; gap: 12px; padding: 10px 6px; border-bottom: 1px solid var(--border-default);
+}
+.dp-editor-summary-row:first-child { border-block-start: 1px solid var(--border-default) }
+.dp-editor-summary-row:hover { background: var(--surface-subtle) }
+.dp-editor-summary-row[data-invalid=true] { background: var(--danger-surface) }
+.dp-summary-name .dp-item-index { background: var(--surface-muted); font-weight: 750 }
+.dp-editor .dp-summary-stats { gap: 5px 12px; text-align: center; font-variant-numeric: tabular-nums }
+.dp-editor .dp-summary-stats > div { gap: 0 }
+.dp-editor .dp-summary-stats small { line-height: 1.5 }
+.dp-editor .dp-summary-stats b { font-size: 14px }
+.dp-editor .dp-meal-tabs { grid-auto-columns: minmax(136px,1fr); padding: 2px 2px 6px }
+.dp-editor .dp-meal-tabs button { gap: 2px; padding: 8px 12px; min-height: 54px }
+.dp-editor .dp-meal-tabs button[aria-pressed=true] { background: var(--success-surface); border-color: var(--brand); color: var(--success-foreground) }
+.dp-editor .dp-meal-panel { gap: 9px; padding: 0 }
+.dp-editor .dp-editor-empty { border: none; background: var(--surface-subtle); padding: 22px 14px }
+.dp-editor .dp-builder-tools { min-height: 40px; gap: 6px }
+.dp-draft-details:not([hidden]) { display: grid; gap: 10px; background: var(--surface-subtle); border-radius: 12px; padding: 14px }
+.dp-builder-anchor .dp-editor .dp-draft-actions { border-color: var(--border-default); border-radius: 12px; box-shadow: 0 2px 10px #0000000a; padding: 10px 12px }
+.dp-draft-actions .dp-draft-action-status small { font-size: 12px; line-height: 1.5 }
+.dp-draft-actions .dp-draft-action-buttons button { min-height: 42px; font-size: 13px }
+.dp-publish-selection { display: grid; gap: 8px; line-height: 1.8 }
+.dp-publish-selection p { font-size: 13px; color: var(--foreground-secondary); margin-block: 4px }
+.dp-publish-selection label { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--border-default); border-radius: 12px }
+.dp-publish-selection label:has(input) { cursor: pointer }
+.dp-publish-selection label:has(:checked) { border-color: var(--success-border); background: var(--success-surface) }
+.dp-publish-selection label input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: var(--brand) }
+.dp-publish-selection small { margin-inline-start: auto; font-size: 12px; color: var(--foreground-secondary) }
+@container delivery (max-width: 675px) {
+  .vg-delivery .vg-delivery-header { padding: 14px }
+  .dp-workspace-body { padding: 12px; gap: 12px }
+  .dp-delivery-meta { gap: 5px 14px }
+  .dp-identity-actions { width: 100% }
+  .dp-identity-actions .vg-sub-more-anchor { margin-inline-start: auto }
+  .dp-sent-count { margin: 0 }
+  .dp-editor-summary-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 8px 0 11px }
+  .dp-editor-summary-row > .dp-item-actions { grid-area: 1 / 2 }
+  .dp-editor-summary-row > .dp-summary-stats { grid-column: 1/-1; gap: 6px; text-align: start; padding-inline: 6px }
+  .dp-method-bar .dp-methods { width: 100% }
+  .dp-method-bar .dp-methods button { flex: 1; padding-inline: 4px; font-size: 12px }
+  .dp-draft-actions .dp-draft-action-buttons { width: 100% }
+  .dp-draft-actions .dp-draft-action-buttons button { padding-inline: 6px; font-size: 12px; white-space: normal }
+  .dp-file-actions > button { flex: 1 1 auto }
+}
+@container delivery (max-width: 400px) {
+  .dp-method-bar .dp-methods:has(button:nth-child(3)) svg, .dp-item-actions .dp-edit-item svg { display: none }
+  .dp-editor .dp-day-actions { width: 100%; justify-content: space-between }
+  .dp-editor .dp-day-actions button { min-height: 40px }
+  .dp-editor .dp-item-actions .dp-edit-item { padding-inline: 6px }
+}
+.dp-subscription-facts { font-size: 12px; color: var(--foreground-secondary); overflow-wrap: anywhere }
+.dp-subscription-facts summary { cursor: pointer; color: var(--brand); font-weight: 680; padding: 6px 0 }
+.dp-subscription-facts[open] { order: 3; flex-basis: 100% }
+.dp-subscription-facts[open] > span { display: inline-flex; gap: 5px; align-items: center; margin-inline-end: 16px; flex-wrap: wrap }

@@ -1,6 +1,10 @@
+import { AthleteShortcut } from './CoachRecord'
 import BasicInfoPanel from '../../basic-info/BasicInfoPanel'
 import { requiresBasicInfo, type BasicInfoResponse } from '../../basic-info/model'
 import { useEffect, useRef, useState } from 'react'
+import ActionMenu from './ActionMenu'
+import PlanIcon from './plans/PlanIcon'
+import { ServiceTabs, type ServiceTab } from '../../dynamic-program/ProgramNavigation'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router-dom'
 import { ApiError } from '../../../shared/api/client'
@@ -20,13 +24,14 @@ import AnimatedDisclosure from './AnimatedDisclosure'
 import CoachStatus from './CoachStatus'
 import EndSubscriptionDialog, { SubscriptionEndDates } from './EndSubscriptionDialog'
 import { dynamicProgramService } from '../../dynamic-program/service'
-import { deliveryMethodFor, draftMatchesOverview, initialDeliveryMethods, kinds, overviewMatchesDelivery, sameProgramOverview, structuredReplacements, type DeliveryMethod } from '../../dynamic-program/model'
+import { deliveryMethodFor, draftMatchesOverview, initialDeliveryMethods, kinds, overviewMatchesDelivery, sameProgramOverview, sectionKey, structuredReplacements, type DeliveryMethod } from '../../dynamic-program/model'
 import { recoveryMatches, type DraftRecoveryStore } from '../../dynamic-program/draft-recovery'
-import type { ProgramKind, ProgramOverview } from '../../dynamic-program/types'
+import type { DraftView, ProgramKind, ProgramOverview } from '../../dynamic-program/types'
 import CoachDynamicProgram from '../../dynamic-program/CoachDynamicProgram'
 import RevisionHistory, { CurrentStructuredProgram } from '../../dynamic-program/RevisionHistory'
 import DeliveryIssues from '../../dynamic-program/DeliveryIssues'
 import { deliveryIssue, type DeliveryIssue } from '../../dynamic-program/errors'
+import './delivery.css'
 
 async function readDelivery(token:string,id:number,includeDraft=false) {
   const issues: DeliveryIssue[] = []
@@ -41,8 +46,8 @@ async function readDelivery(token:string,id:number,includeDraft=false) {
     includeDraft ? dynamicProgramService.draft(token,id).catch(e=>{issues.push(deliveryIssue('draft',e));return undefined}) : undefined])
   return {detail,catalog,overview,draft,issues}
 }
-export default function CoachProgramDelivery({item,token,preview,previewCatalog,onPreviewCatalogChange,onBusyChange,onChange,onDirtyChange,draftRecovery}: {
-  item:CoachSubscription; token:string; preview:boolean; previewCatalog?:CatalogFile[]; onPreviewCatalogChange?:(id:number,catalog:CatalogFile[])=>void; onBusyChange:(value:boolean)=>void; onChange:(term:CoachSubscription)=>void; onDirtyChange?:(value:boolean)=>void; draftRecovery?:DraftRecoveryStore
+export default function CoachProgramDelivery({onOpenAthlete,item,token,preview,previewCatalog,onPreviewCatalogChange,onBusyChange,onChange,onDirtyChange,draftRecovery}: {
+  onOpenAthlete?:(id:number)=>void; item:CoachSubscription; token:string; preview:boolean; previewCatalog?:CatalogFile[]; onPreviewCatalogChange?:(id:number,catalog:CatalogFile[])=>void; onBusyChange:(value:boolean)=>void; onChange:(term:CoachSubscription)=>void; onDirtyChange?:(value:boolean)=>void; draftRecovery?:DraftRecoveryStore
 }) {
   const location = useLocation()
   const { t, i18n } = useTranslation()
@@ -68,8 +73,12 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const [activeUpload,setActiveUpload] = useState('')
   const [historyOpen,setHistoryOpen] = useState(false)
   const [methods,setMethods] = useState<Partial<Record<ProgramKind,DeliveryMethod>>>({})
-  const [activeKind,setActiveKind] = useState<ProgramKind>()
-  const [editorStarted,setEditorStarted] = useState(false)
+  const [selection, setSelection] = useState<string>()
+  const [views, setViews] = useState<Record<string, 'current' | 'work'>>({})
+  const [manageDraft, setManageDraft] = useState(false)
+  const [edits, setEdits] = useState<Record<string, 'dirty' | 'error' | 'saved'>>({})
+  const [initialProgram, setInitialProgram] = useState<{overview:ProgramOverview; draft:DraftView}>()
+  const workspace = useRef<HTMLElement>(null)
   const [dynamicBusy,setDynamicBusy] = useState(false)
   const [dynamicDirty,setDynamicDirty] = useState(false)
   const showDynamic = !preview
@@ -87,12 +96,16 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const hasLocalFiles=Object.values(local).some(Boolean)
   const deliveryDirty=dynamicDirty||hasLocalFiles
   function openStructuredKind(kind:ProgramKind) {
-    setMethods(old=>({...old,[kind]:'dynamic'}));setEditorStarted(true);setActiveKind(kind)
+    setMethods(old=>({...old,[kind]:'dynamic'}));setSelection(kind)
+    setViews(old=>({...old,[kind]:'work'}));setManageDraft(false)
   }
   function chooseMethod(kind:ProgramKind,method:DeliveryMethod) {
     if (lock.current || busy || endBusy || basicBusy || basicPending || dynamicBusy || refreshing || closed || (method==='dynamic'&&(!structuredReady||stale))) return
     if (method==='dynamic') openStructuredKind(kind)
-    else {setMethods(old=>({...old,[kind]:method}));if(activeKind===kind)setActiveKind(dynamicKinds.find(value=>value!==kind))}
+    else {
+      setMethods(old=>({...old,[kind]:method}))
+      setViews(old=>({...old,[kind]:'work'}));setManageDraft(false)
+    }
   }
   const mounted = useRef(true)
   const lock = useRef(false)
@@ -160,17 +173,32 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
       const validDraft=consistent && !!value.overview && !!value.draft && draftMatchesOverview(value.draft,value.overview)
       setStructuredReady(validDraft)
       setError('')
-      if(!initialMethods.current && validDraft && value.overview && value.draft){
+      if(!initialMethods.current && validDraft && value.overview && value.draft && !requiresBasicInfo(value.detail.basic_info_status,value.detail.workflow_status)){
         initialMethods.current=true
         const candidate=draftRecovery?.get(id)
         const content=candidate && recoveryMatches(candidate,value.draft.draft_version,value.overview.allowed_kinds) ? candidate.content : value.draft.content
-        const defaults=initialDeliveryMethods(value.overview,content)
-        for(const kind of value.overview.allowed_kinds)if(localRef.current[kind])defaults[kind]='file'
+        const {overview,draft}=value
+        setInitialProgram({overview,draft})
+        const defaults=initialDeliveryMethods(overview,content)
+        const initialViews: Record<string,'current'|'work'>={}
+        for (const kind of value.overview.allowed_kinds) {
+          const hasUpload = localRef.current[kind] || value.catalog.some(file => file.service === kind && file.file_status !== 'SUPERSEDED')
+          const current = overview.delivery.services.find(row => row.service === kind)
+          const changes = overview.draft.unpublished_kinds?.includes(kind) ??
+            (overview.draft.has_unpublished_changes && content?.[sectionKey[kind]] != null)
+          initialViews[kind] = current?.source==='DYNAMIC' && !candidate && !changes && !hasUpload ? 'current' : 'work'
+          if (localRef.current[kind]) defaults[kind] = 'file'
+          // Start blank services in the editor. Existing files, drafts and published sources take precedence.
+          else if (!hasUpload && value.detail.can_send_program && !current) defaults[kind] = 'dynamic'
+        }
         // Do not change any explicit method choices made in the file fallback.
         setMethods(old=>({...defaults,...old}))
-        const first=value.overview.allowed_kinds.find(kind=>defaults[kind]==='dynamic')
-        if(first){setEditorStarted(true);setActiveKind(first)}
-        else if(value.overview.draft.exists||candidate)setEditorStarted(true)
+        setViews(old=>({...initialViews,...old}))
+        const ordered = value.detail.required_services ?? []
+        const pending = ordered.find(code => localRef.current[code] || value.overview?.draft.unpublished_kinds?.some(kind=>kind===code) || value.catalog.some(file=>file.service===code && file.file_status==='DRAFT'))
+        const incomplete = ordered.find(code => !value.overview?.delivery.services.some(row => row.service === code) && !value.detail.published_services?.includes(code))
+        setSelection(old => old ?? pending ?? incomplete ?? ordered[0])
+        if (candidate) setManageDraft(true)
       }
     }}).catch(e=>{if(alive){setError(programErrorKey(e));setStale(true);setStructuredReady(false)}}).finally(()=>{
       if(alive)setRefreshing(false)
@@ -197,8 +225,43 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
   const ready = !basicPending && s.can_publish && isPublishableBundle(fileServices,bundle) && !pending.length
   const overviewCurrent=structuredReady && !stale && !refreshing && overviewMatchesDelivery(model?.overview,id,s.program_revision)
   const delivered = (code:string) => showDynamic && overviewCurrent && !!model?.overview?.delivery.services.some(row=>row.service===code&&row.source==='DYNAMIC')
-  const deliveryRecorded = (code:string) => showDynamic && !!s.published_services?.includes(code)
-  const preparedCount = services.filter(code=>bundle.some(b=>b.service===code)||catalog.some(f=>f.service===code&&f.file_status==='CURRENT')||delivered(code)||deliveryRecorded(code)).length
+  const published = (code:string) => s.published_services?.includes(code) ||
+    catalog.some(f=>f.service===code && f.file_status==='CURRENT') ||
+    overviewCurrent && model?.overview?.delivery.services.some(row=>row.service===code)
+  const sentCount = services.filter(published).length
+  const active = selection && services.includes(selection) ? selection : services[0]
+  const hasDraft = (code:string) => model?.overview?.draft.unpublished_kinds?.some(kind => kind === code) ??
+    (model?.overview?.draft.has_unpublished_changes && edits[code]==='saved')
+  const hasCurrent = !!active && delivered(active)
+  const currentView = hasCurrent && (closed || views[active] !== 'work')
+  const building = !!active && !currentView && canBuildService(active) && methodFor(active)==='dynamic'
+  const canManageDraft = !!initialProgram && !closed && !currentView && !building &&
+    (dynamicDirty || !!model?.overview?.draft.exists || !!draftRecovery?.get(id))
+  const managing = canManageDraft && manageDraft
+  const showBuilder = building || managing
+  const disabled = !!busy || dynamicBusy || refreshing || basicBusy || endBusy
+  const number = (value:number) => value.toLocaleString(fa ? 'fa-IR' : 'en-US')
+  function selectService(code:string) {
+    const panel = workspace.current
+    const tabs = panel?.querySelector('.dp-service-tabs')
+    if (panel && tabs && tabs.getBoundingClientRect().top > panel.getBoundingClientRect().top + 2) {
+      panel.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    setSelection(code)
+    setManageDraft(false)
+  }
+  function serviceTab(service:string): ServiceTab {
+    const file = !canBuildService(service) || methodFor(service)==='file'
+    const tab = (key:string, tone:ServiceTab['tone']) => ({service,detail:t('dynamicProgram.'+key),tone})
+    if (failedService===service && error || edits[service]==='error') return tab('needsReview','error')
+    if (activeUpload===service) return {service,detail:t('coachWorkspace.copy.deliveryCopy021'),tone:'draft'}
+    if (file && local[service]) return tab('filePending','draft')
+    if (file && bundle.some(f=>f.service===service)) return tab('readyFile','draft')
+    if (file && drafts(service).length) return tab('savedFile','draft')
+    if (!file && edits[service]==='dirty') return tab('localEdits','draft')
+    if (!file && hasDraft(service)) return tab('newDraft','draft')
+    return published(service) ? tab('sentService','done') : tab('pendingService','pending')
+  }
   const name = (f:CatalogFile)=>programFilename(f.original_filename,t)
   const previewButton = (f:CatalogFile)=><PrivateFileAction key={f.file_id} label={t('coachWorkspace.copy.deliveryCopy001')} preview={preview} request={()=>files.preview(token,id,f.file_id)}/>
 
@@ -228,10 +291,12 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     const file = local[code]
     if (!file) return
     setActiveUpload(code)
+    setSelection(code)
+    setViews(old=>({...old,[code]:'work'}))
     setTransfers(old=>{const next={...old};delete next[code];return next})
     let result
     try { result = preview ? {file_id:crypto.randomUUID()} : await files.uploadProgram(token,id,file,code,transfer=>setTransfers(old=>({...old,[code]:transfer}))) }
-    catch(e){setFailedService(code);throw e}
+    catch(e){setFailedService(code);setSelection(code);throw e}
     const draft:CatalogFile={file_id:result.file_id,file_status:'DRAFT',service:code,original_filename:file.name,size_bytes:file.size,program_revision:null,uploaded_at:new Date().toISOString()}
     if (!preview) setModel(old=>old?{...old,catalog:[draft,...old.catalog.filter(f=>f.file_id!==draft.file_id)]}:old)
     setActiveUpload('')
@@ -282,67 +347,77 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
     {stale && <button type="button" className="cw-btn cw-btn-secondary" disabled={!!busy||dynamicBusy||refreshing} onClick={retryDelivery}>{t('coachWorkspace.copy.deliveryCopy003')}</button>}
   </div>
   if (!model) return error ? alert : <Spinner/>
-  return <div className="vg-stack vg-delivery mt-4">
-    <section className="cw-card vg-stack vg-delivery-header">
- <div className="vg-line"><div className="vg-athlete-heading"><span className="vg-athlete-avatar">{s.athlete_display_name?.[0] ?? '–'}</span><div><h2>{s.athlete_display_name}</h2><p>{s.plan_title} · #{id}</p></div></div><CoachStatus status={coachDisplayStatus(s)} endReason={s.end_reason}/></div>
+  const revision = model.overview?.delivery.services.find(row => row.service === active)?.program_revision
+  const revisionText = s.delivery_status==='DELIVERED'
+    ? (showDynamic ? t('dynamicProgram.revisionDelivered',{number:number(s.program_revision)}) : t('coachWorkspace.copy.deliveryCopy013', { program_revision: s.program_revision }))
+    : t('coachWorkspace.copy.deliveryCopy014', { program_revision: s.program_revision })
+  const fileNames = bundle.map(row=>programFileTitle(row.service,t)).join(fa?'، ':', ')
+  const progress = t('dynamicProgram.progress',{sent:number(sentCount),total:number(services.length)})
+  return <div className="vg-stack vg-delivery">
+    <section className="cw-card vg-delivery-header">
       <div className="vg-line">
-        <p>{s.account_linked ? t('coachWorkspace.copy.deliveryCopy004') : t('coachWorkspace.copy.deliveryCopy005')} · {t('coachWorkspace.copy.deliveryCopy006')}{new Date(s.ends_at).toLocaleDateString(fa?'fa-IR-u-ca-persian':'en-US')}</p>
-        {s.assessment_status==='SUBMITTED' && live && !preview && <Link className="text-brand font-bold" to={`/coach/subscriptions/${id}/assessment`} state={{ assessmentReturnTo: location.pathname + location.search }} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;if(dynamicBusy||busy||refreshing||deliveryDirty&&!window.confirm(t('dynamicProgram.leave')))event.preventDefault();else{if(deliveryDirty)draftRecovery?.discardDelivery(id);onDirtyChange?.(false)}}}>{t('coachWorkspace.copy.deliveryCopy007')}</Link>}
+        <div className="vg-athlete-heading">
+          <span className="vg-athlete-avatar">{s.athlete_display_name?.[0] ?? '–'}</span>
+          <div><h2>{s.athlete_display_name}</h2><p>{s.plan_title} · <bdi>#{id}</bdi></p></div>
+        </div>
+        <div className="dp-identity-actions">
+          <CoachStatus status={coachDisplayStatus(s)} endReason={s.end_reason}/>
+          {s.assessment_status==='SUBMITTED' && live && !preview && <Link className="vg-text-link" to={`/coach/subscriptions/${id}/assessment`} state={{ assessmentReturnTo: location.pathname + location.search }} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;if(dynamicBusy||busy||refreshing||deliveryDirty&&!window.confirm(t('dynamicProgram.leave')))event.preventDefault();else{if(deliveryDirty)draftRecovery?.discardDelivery(id);onDirtyChange?.(false)}}}>{t('coachWorkspace.copy.deliveryCopy007')}</Link>}
+          {(canEndSubscription(s) || (onOpenAthlete && !!(s.roster_athlete_id ?? item.roster_athlete_id))) && <ActionMenu label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} disabled={disabled}>
+            <AthleteShortcut athleteId={s.roster_athlete_id ?? item.roster_athlete_id} onOpen={onOpenAthlete}/>
+            {canEndSubscription(s) && <button type="button" className="vg-sub-menu-action is-end" disabled={deliveryDirty} onClick={()=>setEndOpen(true)}><PlanIcon name="clock"/>{t('coachUi.subscriptions.end')}</button>}
+            {canEndSubscription(s) && deliveryDirty && <small className="px-2 py-1 text-fg-muted">{t('coachUi.subscriptions.endDirty')}</small>}
+          </ActionMenu>}
+        </div>
+      </div>
+      <div className="dp-delivery-meta">
+        <span>{t('coachWorkspace.copy.deliveryCopy006')}{new Date(s.ends_at).toLocaleDateString(fa?'fa-IR-u-ca-persian':'en-US')}</span>
+        <details className="dp-subscription-facts">
+          <summary>{t('athleteManagement:details')}</summary>
+          <span>{s.account_linked ? t('coachWorkspace.copy.deliveryCopy004') : t('coachWorkspace.copy.deliveryCopy005')}</span>
+          <span title={t('coachWorkspace.copy.deliveryCopy009')}>{t('coachWorkspace.copy.deliveryCopy008')} <span className={`vg-status ${!stale && s.shared_file_available?'is-ready':''}`}>{stale || typeof s.shared_file_available !== 'boolean' ? t('coachWorkspace.copy.deliveryCopy010') : s.shared_file_available ? t('coachWorkspace.copy.deliveryCopy011') : t('coachWorkspace.copy.deliveryCopy012')}</span></span>
+        </details>
+        {!!services.length && <span className="dp-sent-count">
+          <progress aria-label={progress} value={sentCount} max={services.length}/>
+          {progress}
+        </span>}
       </div>
       <SubscriptionEndDates term={s}/>
-      {canEndSubscription(s)&&<div className="vg-line">
-        <button type="button" className="cw-btn vg-end-confirm" disabled={!!busy||basicBusy||endBusy||dynamicBusy||refreshing||stale||deliveryDirty} onClick={()=>setEndOpen(true)}>{t('coachUi.subscriptions.end')}</button>
-        {deliveryDirty&&<small>{t('coachUi.subscriptions.endDirty')}</small>}
-      </div>}
-      {notice==='coachUi.subscriptions.endSuccess'&&<p role="status" className="vg-delete-notice">{t(notice)}</p>}
-      <div className="vg-service-chips">{services.map(code=><span key={code} className={s.published_services?.includes(code)||drafts(code).length?'is-ready':''}>{programFileTitle(code,t)}</span>)}</div>
-      <div className="vg-plan-file-status" data-available={stale || typeof s.shared_file_available !== 'boolean' ? 'unknown' : s.shared_file_available ? 'yes' : 'no'}>
-        <div className="vg-plan-file-description"><span className="vg-plan-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 14h7m-7 3h5"/></svg></span><div><b>{t('coachWorkspace.copy.deliveryCopy008')}</b><small>{t('coachWorkspace.copy.deliveryCopy009')}</small></div></div>
-        <div className="vg-plan-file-actions"><span className={`vg-status ${!stale && s.shared_file_available?'is-ready':''}`}>{stale || typeof s.shared_file_available !== 'boolean' ? t('coachWorkspace.copy.deliveryCopy010') : s.shared_file_available ? t('coachWorkspace.copy.deliveryCopy011') : t('coachWorkspace.copy.deliveryCopy012')}</span></div>
-      </div>
-      {!!s.program_revision && <p>{s.delivery_status==='DELIVERED'?(showDynamic?t('dynamicProgram.revisionDelivered',{number:s.program_revision.toLocaleString(fa?'fa-IR':'en-US')}):t('coachWorkspace.copy.deliveryCopy013', { program_revision: s.program_revision })):t('coachWorkspace.copy.deliveryCopy014', { program_revision: s.program_revision })}</p>}
+      {notice==='coachUi.subscriptions.endSuccess' && <p role="status" className="vg-delete-notice">{t(notice)}</p>}
       {(!live || !s.can_send_program) && !basicPending && <p className="vg-inset">{programLabel(s.workflow_status,t)} · {t('coachWorkspace.copy.deliveryCopy015')}</p>}
     </section>
     {(s.basic_info_status==='COMPLETED'||basicPending)&&<BasicInfoPanel key={id} id={id} role="COACH" token={token} preview={preview} status={s.basic_info_status??'REQUIRED'} responder={s.basic_info_responder} previewInfo={s.previewBasicInfo} closed={closed||s.subscription_status==='PENDING_PAYMENT'} disabled={!!busy||endBusy||dynamicBusy||refreshing||deliveryDirty} onSaved={basicSaved} onBusyChange={value=>{setBasicBusy(value);onBusyChange(value)}}/>}
     {basicPending&&<div className="bi-message" role="status">{t('basicInfo.blocked')}<button className="cw-btn cw-btn-secondary" type="button" disabled={basicBusy||refreshing||!!busy} onClick={retryDelivery}>{t('athleteSubscriptions.refreshStatus')}</button></div>}
     {showDynamic && !basicPending && live && !overviewCurrent && <div className="cw-card vg-stack vg-inset" role="alert"><p>{t('dynamicProgram.structuredUnavailable')}</p>{readIssues.length>0&&<DeliveryIssues issues={readIssues}/>}<button type="button" className="cw-btn cw-btn-secondary" disabled={!!busy||dynamicBusy||refreshing} onClick={retryDelivery}>{t('dynamicProgram.retry')}</button></div>}
-    {basicPending&&error&&alert}
-    {!basicPending&&showDynamic&&overviewCurrent&&model.overview&&<CurrentStructuredProgram token={token} subscriptionId={id} deliveries={model.overview.delivery.services}/>}
-    {!basicPending&&<><div className="cw-create-layout vg-page-enter">
-      <div className="vg-stack">
-        <div className="vg-line"><div><h2>{t('coachWorkspace.copy.deliveryCopy016')}</h2><p>{t(showDynamic?'dynamicProgram.deliveryIntro':'coachWorkspace.copy.deliveryCopy017')}</p></div><span className="vg-status">{services.length.toLocaleString(fa?'fa':'en')} {t('coachWorkspace.copy.deliveryCopy018')}</span></div>
-        {!services.length && <div className="vg-inset">{t('coachWorkspace.copy.deliveryCopy019')}</div>}
+    {error && alert}
+    {!basicPending && <section ref={workspace} className="cw-card dp-delivery-workspace">
+      {!services.length && <p className="vg-inset">{t('coachWorkspace.copy.deliveryCopy019')}</p>}
+      <ServiceTabs items={services.map(serviceTab)} value={active} select={selectService} disabled={disabled}/>
+      <div className="dp-workspace-body">
+        {active && <div className="dp-method-bar">
+          {(canBuildService(active) || hasCurrent) && <div className="dp-methods" role="group" aria-label={programFileTitle(active,t)+' · '+t('dynamicProgram.deliveryMethod')}>
+            {hasCurrent && <button type="button" aria-pressed={currentView} disabled={disabled}
+              onClick={()=>{setManageDraft(false);setViews(old=>({...old,[active]:'current'}))}}>{t('dynamicProgram.currentTab')}</button>}
+            {canBuildService(active) && <MethodButtons service={active} disabled={disabled} ready={overviewCurrent}
+              value={currentView || managing ? undefined : methodFor(active)} onSelect={chooseMethod}/>}
+          </div>}
+          {currentView && revision != null && <span className="vg-status is-ready">{t('dynamicProgram.revision',{number:number(revision)})}</span>}
+          {canManageDraft && <button type="button" className="vg-text-link" aria-expanded={manageDraft} disabled={disabled} onClick={()=>setManageDraft(value=>!value)}>
+            {t(manageDraft?'dynamicProgram.returnToFile':'dynamicProgram.draftTools')}
+          </button>}
+        </div>}
+        {currentView && model.overview && <CurrentStructuredProgram key={active} token={token} subscriptionId={id} deliveries={model.overview.delivery.services} service={active}/>}
+        {building && (local[active] || drafts(active).length>0) && <p className="dp-unknown">{t('dynamicProgram.fileDraftRetained')}</p>}
+        {!showBuilder && dynamicDirty && <p role="status" className="dp-unknown">{t('dynamicProgram.pendingDraft')}</p>}
         {services.map(code=>{
           const selected = bundle.find(f=>f.service===code)
           const label = programFileTitle(code,t)
           const transfer = transfers[code]
           const current = catalog.find(f=>f.service===code && f.file_status==='CURRENT')
-          const building=canBuildService(code)&&methodFor(code)==='dynamic'
-          return <section className={`cw-card vg-stack vg-service-card ${selected && !local[code]?'is-ready':''}`} key={code}>
-            <div className="vg-line"><div className="vg-service-title"><span className="vg-service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{code==='WORKOUT'?<path d="M6 8v8m12-8v8M3 10v4m18-4v4M6 12h12"/>:code==='NUTRITION'?<><path d="M4 13h16a8 8 0 0 1-16 0ZM9 10V4m3 6V3m3 7V5"/><path d="M8 21h8"/></>:code==='SUPPLEMENT'?<><path d="M7 3h10v4H7zM8 7v3l-2 2v8h12v-8l-2-2V7M6 14h12"/></>:<path d="M6 3h9l5 5v13H6zM14 3v6h6M9 14h7m-7 3h5"/>}</svg></span><div><h2>{label}</h2><small>{t(building?'dynamicProgram.structuredService':'coachWorkspace.copy.deliveryCopy020')}</small></div></div>
-              {building ? <CoachStatus status={current||delivered(code)||deliveryRecorded(code)?'DELIVERED':'WAITING_FOR_PROGRAM'} label={t(current||delivered(code)||deliveryRecorded(code)?'coachWorkspace.copy.deliveryCopy025':'dynamicProgram.editorPending')}/> : <CoachStatus status={activeUpload===code||local[code]?'PROGRAM_DRAFT':selected?'READY_TO_PUBLISH':drafts(code).length?'PROGRAM_DRAFT':(current||delivered(code)||deliveryRecorded(code))?'DELIVERED':'WAITING_FOR_PROGRAM'} label={activeUpload===code ? t('coachWorkspace.copy.deliveryCopy021') : local[code] ? t('coachWorkspace.copy.deliveryCopy022') : selected ? t('coachWorkspace.copy.deliveryCopy023') : drafts(code).length ? t('coachWorkspace.copy.deliveryCopy024') : (current||delivered(code)||deliveryRecorded(code)) ? t('coachWorkspace.copy.deliveryCopy025') : t('coachWorkspace.copy.deliveryCopy026')}/>}
-            </div>
-            {canBuildService(code) && <div className="dp-method-picker">
-              <h3>{t('dynamicProgram.deliveryMethod')}</h3>
-              <div className="dp-methods" role="group" aria-label={label + ' · ' + t('dynamicProgram.deliveryMethod')}>
-                {(['dynamic','file'] as const).map(method => {
-                  const structured = method === 'dynamic'
-                  const chosen = methodFor(code) === method
-                  const title = t(structured ? 'dynamicProgram.dynamicMode' : 'dynamicProgram.fileMode')
-                  const description = t(structured ? 'dynamicProgram.dynamicModeHint' : 'dynamicProgram.fileModeHint')
-                  return <button key={method} type="button" className="dp-method-card" aria-label={title} aria-describedby={`method-${id}-${code}-${method}-description`} aria-pressed={chosen}
-                    aria-controls={structured && editorStarted ? 'structured-program-editor-'+id : undefined}
-                    disabled={!!busy || dynamicBusy || refreshing || basicBusy || endBusy || structured && !overviewCurrent} onClick={()=>chooseMethod(code,method)}>
-                    <span className="dp-method-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{structured?<><path d="M12 20H4V4h12v5M7 8h6M7 12h3M14 17l-1 4 4-1 6-6-3-3-6 6Z"/></>:<><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M12 17V10m-3 3 3-3 3 3"/></>}</svg></span>
-                    <span className="dp-method-copy"><b>{title}</b><small id={`method-${id}-${code}-${method}-description`}>{description}</small></span>
-                    <span className="dp-method-check" aria-hidden="true">{chosen ? '✓' : ''}</span>
-                  </button>
-                })}
-              </div>
-            </div>}
-            {delivered(code) && <div className="vg-inset vg-line"><b>{t('dynamicProgram.current')} · {t('dynamicProgram.DYNAMIC')}</b>{model?.overview?.delivery.services.find(row=>row.service===code)?.program_revision && <small>{t('dynamicProgram.revision',{number:model.overview.delivery.services.find(row=>row.service===code)?.program_revision})}</small>}{canBuildService(code) && <button type="button" className="vg-text-link" disabled={!!busy||dynamicBusy||refreshing||!overviewCurrent} onClick={()=>chooseMethod(code,'dynamic')}>{t('dynamicProgram.dynamicMode')}</button>}</div>}
+          if (!fileServices.includes(code)) return null
+          return <div key={code} className="dp-file-panel vg-stack" hidden={code!==active || currentView || showBuilder}>
             {current && !delivered(code) && <div className="vg-current-file"><span><small>{t('coachWorkspace.copy.deliveryCopy027')} · {t('coachWorkspace.copy.deliveryCopy028')}{current.program_revision}</small><bdi>{name(current)}</bdi></span>{live && previewButton(current)}</div>}
-            {(!canBuildService(code)||methodFor(code)==='file') && <>{drafts(code).map(f=><div key={f.file_id} className={`vg-draft-file ${selected?.file_id===f.file_id?'is-selected':''}`}>
+            {drafts(code).map(f=><div key={f.file_id} className={`vg-draft-file ${selected?.file_id===f.file_id?'is-selected':''}`}>
               <label className="vg-choice"><input type="radio" name={code} hidden={closed} disabled={blocked} checked={selected?.file_id===f.file_id} onChange={()=>setPicks(old=>({...old,[code]:f.file_id}))}/>
                 <span><small>{selected?.file_id===f.file_id ? t('coachWorkspace.copy.deliveryCopy029') : t('coachWorkspace.copy.deliveryCopy030')}</small><bdi>{name(f)}</bdi><small>{f.size_bytes != null ? `${(f.size_bytes/1048576).toFixed(2)} MB · ` : ''}{f.uploaded_at && new Date(f.uploaded_at).toLocaleString(fa?'fa-IR-u-ca-persian':'en-US')}</small></span>
               </label>
@@ -353,51 +428,58 @@ export default function CoachProgramDelivery({item,token,preview,previewCatalog,
                 }}>{t('coachWorkspace.copy.deliveryCopy032')}</LoadingButton>}
               </div>
             </div>)}
-            {error && failedService===code && alert}
-            {!basicPending && s.can_send_program && live && <>
+            {s.can_send_program && live && <>
               <DocumentPicker variant="delivery" value={local[code] ?? null} label={t('coachWorkspace.copy.deliveryCopy033')+label} disabled={blocked} choose={file=>updateLocal(code,file)}/>
               {local[code] && <div className="vg-line">
                 <LoadingButton className="cw-btn cw-btn-primary" disabled={blocked} loading={activeUpload===code} onAction={()=>run(code,()=>uploadSelected([code]))}>{t('coachWorkspace.copy.deliveryCopy034')}</LoadingButton>
                 <button type="button" className="cw-btn cw-btn-secondary" disabled={blocked} onClick={()=>updateLocal(code,null)}>{t('coachWorkspace.copy.deliveryCopy035')}</button>
               </div>}
             </>}
-            {transfer && (activeUpload===code || transfer.state==='failed') && <div className="vg-inline-upload" role="status" data-state={transfer.state}><div className="vg-line"><small>{transfer.state==='failed'?t('coachWorkspace.copy.deliveryCopy036'):transfer.state==='processing'?t('coachWorkspace.copy.deliveryCopy037'):t('coachWorkspace.copy.deliveryCopy038')}</small><strong>{transfer.percent!==null?`${transfer.percent.toLocaleString(fa?'fa':'en')}%`:'…'}</strong></div><progress aria-label={label} value={transfer.percent ?? undefined} max={100}/></div>}</>}
-            {canBuildService(code) && methodFor(code)==='dynamic' && <div className="dp-open-builder">
-              <div><p>{t('dynamicProgram.structuredSelected')}</p>{(!!local[code]||drafts(code).length>0) && <small>{t('dynamicProgram.fileDraftRetained')}</small>}</div>
-              <button type="button" className="cw-btn cw-btn-primary" disabled={blocked||!overviewCurrent} onClick={()=>{
-                chooseMethod(code,'dynamic')
-                requestAnimationFrame(()=>{
-                  const target=document.getElementById('structured-program-editor-'+id)
-                  target?.focus({preventScroll:true})
-                  target?.scrollIntoView({block:'start',behavior:'instant'})
-                })
-              }}>{t('dynamicProgram.openBuilder')} <span aria-hidden="true" className="dp-method-arrow">→</span></button>
-            </div>}
-          </section>
+            {transfer && (activeUpload===code || transfer.state==='failed') && <div className="vg-inline-upload" role="status" data-state={transfer.state}><div className="vg-line"><small>{transfer.state==='failed'?t('coachWorkspace.copy.deliveryCopy036'):transfer.state==='processing'?t('coachWorkspace.copy.deliveryCopy037'):t('coachWorkspace.copy.deliveryCopy038')}</small><strong>{transfer.percent!==null?`${transfer.percent.toLocaleString(fa?'fa':'en')}%`:'…'}</strong></div><progress aria-label={label} value={transfer.percent ?? undefined} max={100}/></div>}
+          </div>
         })}
+        {!showBuilder && !currentView && fileServices.length>0 && <div className="dp-file-actions">
+          <div>
+            {bundle.length>0 && <b>{t('dynamicProgram.fileSelection',{services:fileNames})}</b>}
+            <p>{pending.length ? t('dynamicProgram.uploadFirst') : !live || !s.can_send_program ? programLabel(coachDisplayStatus(s),t) : bundle.length>0 && !s.can_publish ? t('coachWorkspace.copy.deliveryCopy051') : bundle.length>0 ? t('coachWorkspace.copy.deliveryCopy052') : s.delivery_status==='DELIVERED' ? t('coachWorkspace.copy.deliveryCopy053') : t('coachWorkspace.copy.deliveryCopy054')}</p>
+            {notice && notice!=='coachUi.subscriptions.endSuccess' && <strong role="status" className="text-success-fg">{t(notice)}</strong>}
+          </div>
+          {pending.length>0 && (pending.length>1 || !pending.includes(active)) && <LoadingButton className="cw-btn cw-btn-secondary" disabled={blocked} loading={busy==='batch'} onAction={()=>run('batch',()=>uploadSelected(pending))}>{t('coachWorkspace.copy.deliveryCopy049')} ({number(pending.length)})</LoadingButton>}
+          {!closed&&<LoadingButton className="cw-btn cw-btn-primary" disabled={blocked||!ready} loading={busy==='publish'} onAction={confirmFilePublish}>{t('coachWorkspace.copy.deliveryCopy055')}{number(s.program_revision+1)}</LoadingButton>}
+        </div>}
+        {initialProgram && !closed && <div className="dp-builder-anchor" hidden={!showBuilder}>
+          <CoachDynamicProgram initial={initialProgram} athlete={s.athlete_display_name} recovery={draftRecovery} token={token} subscriptionId={id} deliveryRevision={s.program_revision}
+            editable={live&&s.can_send_program&&!basicPending} deliveryReady={overviewCurrent} deliveryOverview={model.overview}
+            externalBusy={!!busy||basicBusy||endBusy||refreshing} methods={Object.fromEntries(allowed.map(kind=>[kind,methodFor(kind)]))}
+            selectedKinds={dynamicKinds} activeKind={building ? active as ProgramKind : undefined}
+            onEditsChange={setEdits} onRequestKind={openStructuredKind} onBegin={beginStructured} onEnd={endStructured}
+            onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/>
+        </div>}
+      </div>
+    </section>}
+    {!!s.program_revision && <p className="dp-revision-note">{revisionText}</p>}
         {!showDynamic && catalog.some(f=>f.file_status==='SUPERSEDED') && <section className="cw-card vg-program-version-history">
           <button type="button" className="vg-version-history-trigger" aria-expanded={historyOpen} aria-controls={`vg-program-history-${id}`} onClick={()=>setHistoryOpen(v=>!v)}><b>{t('coachWorkspace.copy.deliveryCopy039')}</b><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <AnimatedDisclosure open={historyOpen} id={`vg-program-history-${id}`}><div className="vg-latest-file-list">{catalog.filter(f=>f.file_status==='SUPERSEDED').map(f=><div className="vg-line py-2" key={f.file_id}><span>{programFileTitle(f.service,t)} · {t('coachWorkspace.copy.deliveryCopy040')}{f.program_revision} · <bdi>{name(f)}</bdi></span>{live && previewButton(f)}</div>)}</div></AnimatedDisclosure>
         </section>}
-      </div>
-      <div className="vg-stack vg-side">
-        <section className="cw-card vg-stack vg-publish-card">
-          <div className="vg-line"><h2>{t('coachWorkspace.copy.deliveryCopy041')}</h2><bdi className="vg-progress-count">{preparedCount.toLocaleString(fa?'fa':'en')} / {services.length.toLocaleString(fa?'fa':'en')}</bdi></div>
-          <progress aria-label={t('coachWorkspace.copy.deliveryCopy042')} value={preparedCount} max={services.length||1}/>
-          <div className="vg-checklist">{services.map(code=>{const pick=bundle.find(f=>f.service===code);const current=catalog.find(f=>f.service===code&&f.file_status==='CURRENT');const done=!!pick||!!current||delivered(code)||deliveryRecorded(code);const method=canBuildService(code)?t('dynamicProgram.selectedMethod',{method:t('dynamicProgram.'+(methodFor(code)==='dynamic'?'DYNAMIC':'FILE'))})+' · ':'';return <div key={code} className={done&&!local[code]?'is-ready':''}><span aria-hidden="true">{done&&!local[code]?'✓':'○'}</span><div><b>{programFileTitle(code,t)}</b><small>{method}{local[code]&&methodFor(code)==='file' ? t('coachWorkspace.copy.deliveryCopy043') : pick ? (current ? t('coachWorkspace.copy.deliveryCopy044') : t('coachWorkspace.copy.deliveryCopy045')) : (current||delivered(code)||deliveryRecorded(code)) ? t('coachWorkspace.copy.deliveryCopy046') : canBuildService(code)&&methodFor(code)==='dynamic' ? t('dynamicProgram.editorPending') : drafts(code).length ? t('coachWorkspace.copy.deliveryCopy047') : t('coachWorkspace.copy.deliveryCopy048')}</small></div></div>})}</div>
-          {showDynamic && !dynamicKinds.length && (dynamicDirty || model?.overview?.draft.exists) && <p className="dp-unknown">{t(dynamicDirty?'dynamicProgram.hiddenDraftNotice':'dynamicProgram.draftRetained')}</p>}
-          {showDynamic && <small>{t('dynamicProgram.progressScope')}</small>}
-          {error && !failedService && alert}
-          {fileServices.length>0 && <>{!!pending.length && <LoadingButton className="cw-btn cw-btn-secondary" disabled={blocked} loading={busy==='batch'} onAction={()=>run('batch',()=>uploadSelected(pending))}>{t('coachWorkspace.copy.deliveryCopy049')} ({pending.length})</LoadingButton>}
-          <p>{pending.length ? t('coachWorkspace.copy.deliveryCopy050') : !live || !s.can_send_program ? programLabel(coachDisplayStatus(s),t) : bundle.length>0 && !s.can_publish ? t('coachWorkspace.copy.deliveryCopy051') : bundle.length>0 ? t('coachWorkspace.copy.deliveryCopy052') : s.delivery_status==='DELIVERED' ? t('coachWorkspace.copy.deliveryCopy053') : t('coachWorkspace.copy.deliveryCopy054')}</p>
-          {notice && notice!=='coachUi.subscriptions.endSuccess' && <strong role="status" className="text-success-fg">{t(notice)}</strong>}
-          {!closed&&<LoadingButton className="cw-btn cw-btn-primary" disabled={blocked||!ready} loading={busy==='publish'} onAction={confirmFilePublish}>{t('coachWorkspace.copy.deliveryCopy055')}{s.program_revision+1}</LoadingButton>}</>}
-        </section>
-      </div>
-    </div>
-    {showDynamic && !closed && editorStarted && <div id={'structured-program-editor-'+id} className="dp-builder-anchor" tabIndex={-1} hidden={!dynamicKinds.length&&overviewCurrent&&!model?.overview?.draft.exists&&!dynamicDirty&&!draftRecovery?.get(id)}><CoachDynamicProgram recovery={draftRecovery} token={token} subscriptionId={id} deliveryRevision={s.program_revision} editable={live&&s.can_send_program&&!basicPending} deliveryReady={overviewCurrent} deliveryOverview={model.overview} externalBusy={!!busy||basicBusy||endBusy||refreshing} methods={Object.fromEntries(allowed.map(kind=>[kind,methodFor(kind)]))} selectedKinds={dynamicKinds} activeKind={activeKind} onSelectKind={setActiveKind} onRequestKind={openStructuredKind} onBegin={beginStructured} onEnd={endStructured} onDirtyChange={changeDirty} onRefresh={refreshFromDynamic}/></div>}
-    </>}
     {endOpen&&<EndSubscriptionDialog term={s} token={token} preview={preview} close={()=>setEndOpen(false)} onBusyChange={value=>{setEndBusy(value);onBusyChange(value)}} onEnded={term=>{setModel(old=>old?{...old,detail:term}:old);onChange(term);setNotice('coachUi.subscriptions.endSuccess')}}/>}
     {showDynamic && !basicPending && <RevisionHistory token={token} subscriptionId={id} revision={s.program_revision} canDownload={live}/>}
   </div>
+}
+
+
+function MethodButtons({ service, disabled, ready, value, onSelect }: {
+  service: ProgramKind; disabled: boolean; ready: boolean; value?: DeliveryMethod
+  onSelect: (service:ProgramKind, method:DeliveryMethod) => void
+}) {
+  const { t } = useTranslation()
+  return (['dynamic','file'] as const).map(method => (
+    <button key={method} type="button" aria-pressed={value === method}
+      disabled={disabled || method === 'dynamic' && !ready}
+      title={t(method==='dynamic'?'dynamicProgram.dynamicModeHint':'dynamicProgram.fileModeHint')}
+      onClick={()=>onSelect(service,method)}>
+      <PlanIcon name={method==='dynamic'?'edit':'details'} size={16}/>
+      {t(method==='dynamic'?'dynamicProgram.dynamicMode':'dynamicProgram.fileMode')}
+    </button>
+  ))
 }

@@ -7,6 +7,12 @@ import { basicFields, basicInput, parseBasicInfo, type BasicInfo, type BasicInfo
 import { basicInfoService } from './service'
 import BasicInfoFields from './BasicInfoFields'
 
+const measurementIcons = {
+  ageYears: 'M6 4h12a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM8 2v4m8-4v4M3 10h18m-13 5h2m4 0h2',
+  heightCm: 'M4 3h16M4 21h16M12 6v12m-3-9 3-3 3 3m-6 6 3 3 3-3',
+  weightKg: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm1 6a7 7 0 0 1 10 0m-5 4 2-4',
+}
+
 export default function BasicInfoPanel({id,role,token,preview,status,responder,previewInfo,closed,disabled,onSaved,onBusyChange}: {
   id:number; role:BasicInfoResponder; token?:string|null; preview?:boolean; status?:BasicInfoStatus; responder?:BasicInfoResponder|null; previewInfo?:BasicInfo|null;
   closed:boolean; disabled?:boolean; onSaved:(value:BasicInfoResponse)=>void; onBusyChange?:(busy:boolean)=>void
@@ -51,9 +57,9 @@ export default function BasicInfoPanel({id,role,token,preview,status,responder,p
     }catch(e){if(mounted.current)setError(basicErrorKey(e,'basicInfo.saveError'))}
     finally{lock.current=false;if(mounted.current){setBusy(false);onBusyChange?.(false)}}
   }
-  return <section id="basic-info" className="bi-panel" aria-label={t('basicInfo.title')}>
+  return <section id="basic-info" className="bi-panel bi-measurements" aria-label={t('basicInfo.title')}>
     <header className="bi-heading"><div><h2>{t('basicInfo.title')}</h2>{value?.responder&&<p>{t(value.responder==='ATHLETE'?'basicInfo.athleteResponder':'basicInfo.coachResponder')}</p>}</div>
-      {value?.status==='COMPLETED'&&<span className="bi-status" data-complete>{t('basicInfo.completed')}</span>}
+      {value?.status==='COMPLETED'&&<span className="sr-only" data-complete>{t('basicInfo.completed')}</span>}
       {value?.status==='REQUIRED'&&<span className="bi-status">{t('basicInfo.required')}</span>}</header>
     {!value ? loadError ? <div role="alert" className="bi-message"><p>{t(loadError)}</p><Button variant="outline" onClick={()=>retry(n=>n+1)}>{t('basicInfo.retry')}</Button></div> : <div className="bi-loading" role="status"><Spinner size="sm"/>{t('basicInfo.loading')}</div>
       : showForm ? <form onSubmit={save} noValidate className="bi-form">
@@ -61,7 +67,7 @@ export default function BasicInfoPanel({id,role,token,preview,status,responder,p
         {error&&<p role="alert" className="bi-error">{t(error)}</p>}
         <div className="bi-actions"><Button type="submit" loading={busy} disabled={disabled}>{t('basicInfo.save')}</Button>{editing&&<Button type="button" variant="ghost" disabled={busy||disabled} onClick={()=>{setEditing(false);setError('');setAttempted(false)}}>{t('basicInfo.cancel')}</Button>}</div>
       </form> : <>
-        {value.basicInfo ? <dl className="bi-values">{basicFields.map(({key,unit})=><div key={key}><dt>{t('basicInfo.'+key)}</dt><dd><b>{number(value.basicInfo![key])}</b> <small>{t('basicInfo.'+unit)}</small></dd></div>)}</dl> : <p className="bi-message">{t(value.status==='NOT_REQUIRED'?'basicInfo.notRequired':value.responder==='COACH'?'basicInfo.coachWait':'basicInfo.athleteWait')}</p>}
+        {value.basicInfo ? <dl className="bi-values">{basicFields.map(({key,unit})=><div key={key}><dt><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={measurementIcons[key]}/></svg>{t('basicInfo.'+key)}</dt><dd><b>{number(value.basicInfo![key])}</b> <small>{t('basicInfo.'+unit)}</small></dd></div>)}</dl> : <p className="bi-message">{t(value.status==='NOT_REQUIRED'?'basicInfo.notRequired':value.responder==='COACH'?'basicInfo.coachWait':'basicInfo.athleteWait')}</p>}
         {editable&&<div className="bi-actions"><Button variant="outline" disabled={disabled} onClick={()=>{setInput(basicInput(value.basicInfo));setEditing(true);setSaved(false);setError('')}}>{t('basicInfo.edit')}</Button></div>}
       </>}
     {saved&&<p role="status" className="bi-success">{t('basicInfo.saved')}</p>}

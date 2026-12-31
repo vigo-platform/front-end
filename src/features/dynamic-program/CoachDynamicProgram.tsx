@@ -1,10 +1,7 @@
-import SelectionRail from '../../shared/components/ui/SelectionRail'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../shared/api/client'
 import { Button } from '../../shared/components/ui'
-import { Skeleton } from '../../shared/components/feedback'
-import ProgramLoading from './ProgramLoading'
 import { isPersianLanguage } from '../../shared/utils/language'
 import { dynamicProgramService as api } from './service'
 import { deliveryIssue, dynamicError, needsReload, writeOutcomeUncertain, type DeliveryIssue } from './errors'
@@ -16,24 +13,28 @@ import { issueKind, issueLocation, mergeIssues, reconcileServerIssues, validateE
 import { editorLocation, type EditorLocation } from './editor-navigation'
 import { recoveryMatches, type DraftRecoveryStore, type RecoverableDraft } from './draft-recovery'
 import { NutritionEditor, SupplementEditor, WorkoutEditor } from './Editors'
+import { ProgramDialog } from './EditorForm'
 import { DraftSummaryView } from './SnapshotView'
 import DraftPreview from './DraftPreview'
 import type { DraftDocument, DraftSummary, DraftView, ProgramIssue, ProgramKind, ProgramOverview } from './types'
 
 interface Model { overview: ProgramOverview; draft: DraftView }
 type Props = {
+  initial: Model; athlete: string
   token: string; subscriptionId: number; deliveryRevision: number; editable: boolean; deliveryReady: boolean; deliveryOverview?: ProgramOverview; externalBusy: boolean; recovery?: DraftRecoveryStore
   methods: Partial<Record<ProgramKind,DeliveryMethod>>; selectedKinds: ProgramKind[]; activeKind?: ProgramKind
-  onSelectKind: (kind:ProgramKind) => void; onRequestKind: (kind:ProgramKind) => void
+  onEditsChange: (edits:Record<string,'dirty'|'error'|'saved'>) => void; onRequestKind: (kind:ProgramKind) => void
   onBegin: () => boolean; onEnd: () => void; onDirtyChange: (dirty: boolean) => void; onRefresh: (overview?: ProgramOverview) => Promise<ProgramOverview>
 }
 
-export default function CoachDynamicProgram({ token, subscriptionId, deliveryRevision, editable, deliveryReady, deliveryOverview, externalBusy, recovery, methods, selectedKinds, activeKind, onSelectKind, onRequestKind, onBegin, onEnd, onDirtyChange, onRefresh }: Props) {
+export default function CoachDynamicProgram({ initial, athlete, token, subscriptionId, deliveryRevision, editable, deliveryReady, deliveryOverview, externalBusy, recovery, methods, selectedKinds, activeKind, onEditsChange, onRequestKind, onBegin, onEnd, onDirtyChange, onRefresh }: Props) {
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
-  const [model, setModel] = useState<Model>()
-  const [content, setContent] = useState<DraftDocument>(emptyDraft)
-  const [assessment, setAssessment] = useState<number | null>(null)
+  // The delivery screen verified this pair before mounting the editor for this subscription.
+  const [model, setModel] = useState(initial)
+  const [content, setContent] = useState(() => identifyDraft(initial.draft.content ?? emptyDraft()))
+  const [assessment, setAssessment] = useState(() => initial.draft.draft_version === 0
+    ? assessmentForDraft(initial.overview, null) : initial.draft.assessment_revision)
   const [summary, setSummary] = useState<DraftSummary>()
   const [busy, setBusy] = useState<'save' | 'publish' | 'assessment' | 'delivery' | 'reload' | ''>('')
   const [dirty, setDirty] = useState(false)
@@ -51,40 +52,44 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   const errorSummary = useRef<HTMLDivElement>(null)
   const noticeRef = useRef<HTMLElement>(null)
   const mutationOpener = useRef<HTMLElement | null>(null)
-  const tabErrorId = useId()
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const detailsId = useId()
   const publishHintId = useId()
-  const [recoveryCandidate, setRecoveryCandidate] = useState<RecoverableDraft>()
+  const [recoveryCandidate, setRecoveryCandidate] = useState<RecoverableDraft | undefined>(()=>recovery?.get(subscriptionId))
   const mounted = useRef(false)
   const lock = useRef(false)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   const changeDirty = (value: boolean) => { setDirty(value); onDirtyChange(value) }
 
-  useEffect(() => {
-    const controller = new AbortController()
-    Promise.all([api.overview(token, subscriptionId, controller.signal), api.draft(token, subscriptionId, controller.signal)]).then(([overview, draft]) => {
-      if (controller.signal.aborted) return
-      setModel({ overview, draft }); setRecoveryCandidate(recovery?.get(subscriptionId)); setContent(identifyDraft(draft.content ?? emptyDraft())); setAssessment(draft.draft_version === 0 ? assessmentForDraft(overview, null) : draft.assessment_revision)
-      const consistent = draftMatchesOverview(draft, overview)
-      setStale(!consistent); setError(consistent ? '' : 'dynamicProgram.conflict'); setDiagnostic(undefined); setServerIssues([]); setValidated(false); setSummary(undefined)
-    }).catch(e => { if (!controller.signal.aborted) { setError(dynamicError(e, 'loadError')); setDiagnostic(deliveryIssue('programAction',e)) } })
-    return () => controller.abort()
-  }, [token, subscriptionId, recovery])
-
-  const allowed = model?.draft.allowed_kinds ?? []
+  const allowed = model.draft.allowed_kinds
   const visibleKinds = selectedKinds.filter(kind=>allowed.includes(kind))
-  const active = activeKind && visibleKinds.includes(activeKind) ? activeKind : visibleKinds[0]
+  const active = activeKind && visibleKinds.includes(activeKind) ? activeKind : undefined
   const localIssues = validated ? validateEditableDraft(content, allowed) : []
   const issues = mergeIssues(localIssues, serverIssues)
-  const canEdit = !recoveryCandidate && editable && model?.overview.subscription_status === 'ACTIVE' && !stale && !busy && !externalBusy && deliveryReady
-  const revisionMismatch=!!model && model.overview.delivery.program_revision !== deliveryRevision
-  const deliveryMismatch = revisionMismatch || !!model && !!deliveryOverview && !sameProgramOverview(model.overview,deliveryOverview)
+  const canEdit = !recoveryCandidate && editable && model.overview.subscription_status === 'ACTIVE' && !stale && !busy && !externalBusy && deliveryReady
+  const revisionMismatch=model.overview.delivery.program_revision !== deliveryRevision
+  const deliveryMismatch = revisionMismatch || !!deliveryOverview && !sameProgramOverview(model.overview,deliveryOverview)
   const canWrite = canEdit && !deliveryMismatch
   const {publishable,fileDraftKinds} = structuredPublishScope(content,allowed,methods)
-  const version = model?.draft.draft_version ?? 0
-  const currentAssessment = model?.overview.assessment.available ? model.overview.assessment.revision : null
+  const version = model.draft.draft_version
+  const currentAssessment = model.overview.assessment.available ? model.overview.assessment.revision : null
   const assessmentMismatch = assessment != null && assessment !== currentAssessment
-  const selectedForPublish = model ? publicationKinds(model.overview,publishable.filter(kind=>selectedKinds.includes(kind))) : []
-  const canPublish = !!model && !assessmentMismatch && !deliveryMismatch && !dirty && !issues.length && selectedForPublish.length > 0
+  const selectedForPublish = publicationKinds(model.overview,publishable.filter(kind=>selectedKinds.includes(kind)))
+  const canPublish = !assessmentMismatch && !deliveryMismatch && !dirty && !issues.length && selectedForPublish.length > 0
+
+  // The tabs describe each draft independently of the already published revision.
+  useEffect(() => {
+    const next: Record<string,'dirty'|'error'|'saved'> = {}
+    const problems = validated ? validateEditableDraft(content, model.draft.allowed_kinds) : []
+    for (const kind of model.draft.allowed_kinds) {
+      const field = sectionKey[kind]
+      if ([...problems, ...serverIssues].some(issue => issueKind(issue.path) === kind)) next[kind] = 'error'
+      else if (dirty && JSON.stringify(content[field]) !== JSON.stringify(model.draft.content?.[field] ?? null)) next[kind] = 'dirty'
+      else if (content[field] != null) next[kind] = 'saved'
+    }
+    onEditsChange(next)
+  }, [model, content, dirty, validated, serverIssues, onEditsChange])
 
   function jumpToIssue(path: string) {
     const kind = issueKind(path)
@@ -114,7 +119,6 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   }, [busy, error, notice])
 
   function trackLocal(next: DraftDocument, revision: number | null) {
-    if (!model) return
     const baseAssessment = version === 0 ? assessmentForDraft(model.overview, null) : model.draft.assessment_revision
     const changed = JSON.stringify(savePayload(next, allowed, version, revision)) !== JSON.stringify(savePayload(model.draft.content ?? emptyDraft(), allowed, version, baseAssessment))
     changeDirty(changed)
@@ -123,7 +127,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   }
 
   function restoreLocal() {
-    if (!recoveryCandidate || !model || stale || !editable || externalBusy || !deliveryReady || model.overview.subscription_status !== 'ACTIVE' || !recoveryMatches(recoveryCandidate, version, allowed)) return
+    if (!recoveryCandidate || stale || !editable || externalBusy || !deliveryReady || model.overview.subscription_status !== 'ACTIVE' || !recoveryMatches(recoveryCandidate, version, allowed)) return
     setContent(identifyDraft(recoveryCandidate.content)); setAssessment(recoveryCandidate.assessment)
     trackLocal(recoveryCandidate.content, recoveryCandidate.assessment)
     setRecoveryCandidate(undefined); setNotice('recoveryRestored')
@@ -170,7 +174,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   }
 
   async function refreshAssessment() {
-    if (!model || lock.current || externalBusy || !onBegin()) return
+    if (lock.current || externalBusy || !onBegin()) return
     mutationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     lock.current = true; setBusy('assessment'); setDiagnostic(undefined)
     try {
@@ -188,7 +192,7 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
   }
 
   async function refreshDelivery() {
-    if (!model || lock.current || externalBusy || stale || !onBegin()) return
+    if (lock.current || externalBusy || stale || !onBegin()) return
     mutationOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     lock.current=true;setBusy('delivery');setError('');setDiagnostic(undefined);setNotice('')
     try {
@@ -212,9 +216,10 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
     else update({supplement:null},kind)
   }
 
-  async function mutate(action: 'save' | 'publish') {
-    if (lock.current || !model || !canWrite) return
-    if (action === 'publish' && (!canPublish || !window.confirm(t('dynamicProgram.confirmPublish', { services: selectedForPublish.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ') })))) return
+  async function mutate(action: 'save' | 'publish', requested: ProgramKind[] = []) {
+    if (lock.current || !canWrite) return
+    const confirmed = selectedForPublish.filter(kind => requested.includes(kind))
+    if (action === 'publish' && (!canPublish || !confirmed.length || confirmed.length !== requested.length)) return
     if (action === 'save') {
       if (assessmentMismatch) { setError('dynamicProgram.assessmentNeedsReview'); return }
       const found = validateEditableDraft(content, allowed)
@@ -232,27 +237,26 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
         if (!mounted.current) return
         confirmedDraft = saved
         setContent(identifyDraft(saved.content ?? emptyDraft(), content)); setValidated(false); setAssessment(saved.assessment_revision); setSummary(saved.summary); changeDirty(false)
-        setModel(old => old ? { ...old, draft: saved, overview: { ...old.overview, draft: { exists: true, draft_version: saved.draft_version, updated_at: saved.updated_at, has_unpublished_changes: true } } } : old)
+        setModel(old => ({ ...old, draft: saved, overview: { ...old.overview, draft: { exists: true, draft_version: saved.draft_version, updated_at: saved.updated_at, has_unpublished_changes: true } } }))
         setNotice('saved')
       } else {
-        const published = await api.publish(token, subscriptionId, model.overview.delivery.program_revision, version, { kinds: selectedForPublish, assessment_revision: model.draft.assessment_revision })
+        const published = await api.publish(token, subscriptionId, model.overview.delivery.program_revision, version, { kinds: confirmed, assessment_revision: model.draft.assessment_revision })
         if (!mounted.current) return
         setNotice('published')
-        setModel(old => old ? { ...old, overview: { ...old.overview, delivery: { ...old.overview.delivery, program_revision: published.program_revision, source: 'DYNAMIC',
-          services: [...old.overview.delivery.services.filter(d => !published.kinds.some(kind => kind === d.service)), ...published.kinds.map(service => ({ service, source: 'DYNAMIC' as const, program_revision: published.program_revision, published_at: published.published_at }))] }, draft: { ...old.overview.draft, unpublished_kinds: old.overview.draft.unpublished_kinds?.filter(kind=>!published.kinds.includes(kind)), has_unpublished_changes: old.overview.draft.unpublished_kinds?.some(kind=>!published.kinds.includes(kind)) ?? false } } } : old)
+        setModel(old => ({ ...old, overview: { ...old.overview, delivery: { ...old.overview.delivery, program_revision: published.program_revision, source: 'DYNAMIC',
+          services: [...old.overview.delivery.services.filter(d => !published.kinds.some(kind => kind === d.service)), ...published.kinds.map(service => ({ service, source: 'DYNAMIC' as const, program_revision: published.program_revision, published_at: published.published_at }))] }, draft: { ...old.overview.draft, unpublished_kinds: old.overview.draft.unpublished_kinds?.filter(kind=>!published.kinds.includes(kind)), has_unpublished_changes: old.overview.draft.unpublished_kinds?.some(kind=>!published.kinds.includes(kind)) ?? false } } }))
       }
       // A committed write must never be reported as failed solely because refetch failed.
       try {
         const overview = await onRefresh()
         if (!mounted.current) return
-        setModel(old => old ? { ...old, overview } : old)
+        setModel(old => ({ ...old, overview }))
         if (!draftMatchesOverview(confirmedDraft, overview)) { setStale(true); setError('dynamicProgram.conflict') }
       } catch (e) { if (mounted.current) { setStale(true); setError(dynamicError(e, 'loadError')); setDiagnostic(deliveryIssue('programAction',e)) } }
     } catch (e) { if (mounted.current) fail(e, action === 'save' ? 'saveError' : 'publishError') }
     finally { lock.current = false; if (mounted.current) setBusy(''); onEnd() }
   }
 
-  if (!model) return <section className="cw-card vg-stack">{error ? <div className="vg-line vg-error" role="alert">{t(error)}{diagnostic && <DeliveryIssues issues={[diagnostic]} includeSummary={false}/>}<Button variant="outline" disabled={externalBusy||!!busy} loading={busy==='reload'} onAction={reload}>{t('dynamicProgram.retry')}</Button></div> : <ProgramLoading><Skeleton className="h-12 rounded-xl"/><Skeleton className="h-44 rounded-2xl"/></ProgramLoading>}</section>
   const overview = model.overview
   const assessmentChanged = assessment !== (overview.assessment.available ? overview.assessment.revision : null)
   const n = (value: number) => programNumber(value, fa)
@@ -265,13 +269,8 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
     : canWrite && canPublish ? t('dynamicProgram.publishReadyServices', { services: selectedForPublish.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ') })
     : canWrite && version > 0 && !selectedForPublish.length ? t('dynamicProgram.noPendingSelectedServices') : ''
   const hasPreview = visibleKinds.some(kind => kind === 'WORKOUT' ? !!content.workout?.days.length : kind === 'NUTRITION' ? !!content.nutrition?.days.length : !!content.supplement?.items.length)
-  const tabCount = (kind: ProgramKind) => {
-    const count = kind === 'WORKOUT' ? content.workout?.days.length ?? 0 : kind === 'NUTRITION' ? content.nutrition?.days.length ?? 0 : content.supplement?.items.length ?? 0
-    return t(kind === 'SUPPLEMENT' ? 'dynamicProgram.supplementCount' : 'dynamicProgram.dayCount', { count, number: n(count) })
-  }
-  return <div className="cw-create-layout vg-page-enter dp-editor">
-    <section className="cw-card vg-stack dp-editor-main">
-      <div className="vg-line dp-builder-heading"><div><h2>{t('dynamicProgram.title')}</h2><p>{t('dynamicProgram.description')}</p></div><span className={'vg-status ' + (dirty || overview.draft.has_unpublished_changes ? 'is-missing' : version ? 'is-ready' : '')}>{t('dynamicProgram.' + draftStatus)}</span></div>
+  return <div className="vg-stack dp-editor">
+    <section className="vg-stack dp-editor-main">
       {recoveryCandidate && <div className="vg-inset vg-stack">
         <div role="status"><b>{t('dynamicProgram.recoveryTitle')}</b>
         <p>{t(recoveryMatches(recoveryCandidate, version, allowed) ? 'dynamicProgram.recoveryHint' : 'dynamicProgram.recoveryConflict')}</p></div>
@@ -282,32 +281,34 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
         {!recoveryMatches(recoveryCandidate, version, allowed) && recoveryCandidate.allowed.some(kind => allowed.includes(kind)) &&
           <DraftPreview unsaved content={recoveryCandidate.content} allowed={allowed.filter(kind => recoveryCandidate.allowed.includes(kind))}/>}
       </div>}
-      {!allowed.length ? <p className="vg-inset">{t('dynamicProgram.noKinds')}</p> : !visibleKinds.length ? <p className="vg-inset">{t('dynamicProgram.noStructuredSelection')}</p> : <>
-        <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}><SelectionRail value={active ?? ''}/>{visibleKinds.map(kind => <button key={kind} aria-label={t('dynamicProgram.' + kind)} type="button" aria-pressed={kind === active} aria-describedby={issues.some(i => i.path.startsWith(sectionKey[kind])) ? tabErrorId : undefined} disabled={!!busy||externalBusy} onClick={() => onSelectKind(kind)}><span><b>{t('dynamicProgram.' + kind)}</b><small>{tabCount(kind)}</small></span>{issues.some(i => i.path.startsWith(sectionKey[kind])) && <span className="text-danger-fg" aria-hidden="true"> !</span>}</button>)}</div>
-        {issues.length > 0 && <span id={tabErrorId} className="sr-only">{t('dynamicProgram.hasErrors')}</span>}
+      {!allowed.length ? <p className="vg-inset">{t('dynamicProgram.noKinds')}</p> : !visibleKinds.length ? <p className="vg-inset">{t('dynamicProgram.noStructuredSelection')}</p> : active &&
         <IssueContext.Provider value={issues}><fieldset className="dp-fieldset" aria-label={active ? t('dynamicProgram.' + active) : undefined}>
           {active === 'WORKOUT' && <WorkoutEditor dayNumber={workoutDay ?? content.workout?.days[0]?.day_number ?? 1} onDayChange={setWorkoutDay} request={focusRequest?.target?.kind==='WORKOUT'?focusRequest.target:undefined} onDismissRequest={()=>setFocusRequest(undefined)} token={token} section={content.workout} onChange={workout => update({ workout }, 'WORKOUT')} disabled={!canEdit}/>}
           {active === 'NUTRITION' && <NutritionEditor dayNumber={nutritionDay ?? content.nutrition?.days[0]?.day_number ?? 1} onDayChange={setNutritionDay} mealIndex={mealIndex} onMealChange={setMealIndex} request={focusRequest?.target?.kind==='NUTRITION'?focusRequest.target:undefined} onDismissRequest={()=>setFocusRequest(undefined)} token={token} section={content.nutrition} onChange={nutrition => update({ nutrition }, 'NUTRITION')} disabled={!canEdit}/>}
           {active === 'SUPPLEMENT' && <SupplementEditor request={focusRequest?.target?.kind==='SUPPLEMENT'?focusRequest.target:undefined} onDismissRequest={()=>setFocusRequest(undefined)} token={token} section={content.supplement} onChange={supplement => update({ supplement }, 'SUPPLEMENT')} disabled={!canEdit}/>}
-        </fieldset></IssueContext.Provider>
-        {hasPreview && <DraftPreview content={content} allowed={visibleKinds} editing={dirty || version === 0}/>}
-      </>}
+        </fieldset></IssueContext.Provider>}
     </section>
-    <aside className="vg-stack vg-side">
-      <section className="cw-card vg-stack">
-        <h2>{t('dynamicProgram.draft')}</h2>
-        <div className="vg-line"><span>{t('dynamicProgram.draftVersion', { number: n(version) })}</span><span>{t('dynamicProgram.revision', { number: n(overview.delivery.program_revision) })}</span></div>
-        <div className="vg-inset vg-stack">
+    <div className="dp-builder-tools">
+      <button type="button" className="vg-text-link" aria-expanded={detailsOpen} aria-controls={detailsId} onClick={()=>setDetailsOpen(open=>!open)}>
+        {t('dynamicProgram.draftInfo')} <span aria-hidden="true">{detailsOpen ? '−' : '+'}</span>
+      </button>
+      {hasPreview && <DraftPreview content={content} allowed={visibleKinds} active={active} editing={dirty || version === 0}/>}
+    </div>
+    <div className="dp-draft-details" id={detailsId} hidden={!detailsOpen}>
+      <div className="vg-line">
+        <b>{t('dynamicProgram.draftVersion', { number: n(version) })} · {t('dynamicProgram.revision', { number: n(overview.delivery.program_revision) })}</b>
+        <Button size="sm" variant="outline" onAction={reload} loading={busy==='reload'} disabled={!!busy||externalBusy}>{t('dynamicProgram.reload')}</Button>
+      </div>
+      <p>{t('dynamicProgram.draftScope')}</p>
+      {!assessmentChanged && !assessmentMismatch && <p>{assessment != null ? t('dynamicProgram.assessmentLinked', { number: n(assessment) }) : t('dynamicProgram.assessmentNone')}</p>}
+      {summary && !dirty && <DraftSummaryView summary={summary}/>}
+    </div>
+    {(assessmentChanged || assessmentMismatch) && <div className="vg-inset vg-stack">
           <b>{t('dynamicProgram.assessment')}</b>
           <p>{assessment != null ? t('dynamicProgram.assessmentLinked', { number: n(assessment) }) : t('dynamicProgram.assessmentNone')}</p>
           {assessmentMismatch && error !== 'dynamicProgram.assessmentNeedsReview' && <p className="dp-unknown">{t('dynamicProgram.assessmentNeedsReview')}</p>}
           {assessmentChanged && <Button variant="outline" size="sm" disabled={!canEdit} onClick={() => { const revision = overview.assessment.available ? overview.assessment.revision : null; setAssessment(revision); trackLocal(content, revision); setSummary(undefined); setNotice(''); if(!stale) setError('') }}>{t(overview.assessment.available ? 'dynamicProgram.assessmentUpdate' : 'dynamicProgram.assessmentUnlink')}</Button>}
-        </div>
-        <p className="vg-inset">{t('dynamicProgram.draftScope')}</p>
-        <div className="vg-checklist">{allowed.map(kind => {
-          const delivery = overview.delivery.services.find(d => d.service === kind)
-          return <div key={kind} className={delivery || publishable.includes(kind) ? 'is-ready' : ''}><span aria-hidden="true">{delivery || publishable.includes(kind) ? '✓' : '○'}</span><div><b>{t('dynamicProgram.' + kind)}</b><small>{delivery ? t('dynamicProgram.current') + ' · ' + t('dynamicProgram.' + delivery.source) + ' · ' + t('dynamicProgram.revision', { number: n(delivery.program_revision) }) : publishable.includes(kind) ? t('dynamicProgram.draft') : t('dynamicProgram.emptySection')}</small></div></div>
-        })}</div>
+    </div>}
         {fileDraftKinds.length>0 && <div className="vg-inset vg-stack dp-unknown"><p>{t('dynamicProgram.fileDraftPresent',{services:fileDraftKinds.map(kind=>t('dynamicProgram.'+kind)).join(fa?'، ':', ')})}</p>{fileDraftKinds.map(kind=><Button key={kind} variant="outline" size="sm" disabled={!canEdit} onClick={()=>clearStructuredSection(kind)}>{t('dynamicProgram.removeStructuredService',{service:t('dynamicProgram.'+kind)})}</Button>)}</div>}
         {(deliveryMismatch || !deliveryReady) && <div className="vg-inset vg-stack dp-unknown" role="alert"><p>{t(revisionMismatch?'dynamicProgram.deliveryChanged':'dynamicProgram.deliveryUnverified')}</p><Button variant="outline" loading={busy==='delivery'} disabled={!!busy||externalBusy||stale} onAction={refreshDelivery}>{t('dynamicProgram.refreshDelivery')}</Button></div>}
         {(!editable || overview.subscription_status !== 'ACTIVE') && <p>{t('dynamicProgram.readOnly')}</p>}
@@ -317,16 +318,49 @@ export default function CoachDynamicProgram({ token, subscriptionId, deliveryRev
           </button>
         </li>)}</ul>}</div>}
         {notice && <strong ref={noticeRef} tabIndex={-1} role="status" className="text-success-fg dp-result-notice">{t('dynamicProgram.' + notice)}</strong>}
-        <Button variant="outline" onAction={reload} loading={busy==='reload'} disabled={!!busy||externalBusy}>{t('dynamicProgram.reload')}</Button>
-      </section>
-      {summary && !dirty && <section className="cw-card"><DraftSummaryView summary={summary}/></section>}
-    </aside>
+    {!detailsOpen && (stale || error || deliveryMismatch) && <Button variant="outline" onAction={reload} loading={busy==='reload'} disabled={!!busy||externalBusy}>{t('dynamicProgram.reload')}</Button>}
     <div className="dp-draft-actions" role="group" aria-label={t('dynamicProgram.draftActions')}>
       <div className="dp-draft-action-status" role="status"><b>{t('dynamicProgram.' + draftStatus)}</b>{publishHint && <small id={publishHintId}>{publishHint}</small>}</div>
       <div className="dp-draft-action-buttons">
         <Button variant={dirty ? 'primary' : 'secondary'} disabled={!canWrite || !allowed.length || !dirty || assessmentMismatch} loading={busy === 'save'} onAction={() => mutate('save')}>{t('dynamicProgram.save')}</Button>
-        <Button variant={dirty ? 'secondary' : 'primary'} aria-describedby={publishHint ? publishHintId : undefined} disabled={!canWrite || !canPublish} loading={busy === 'publish'} onAction={() => mutate('publish')}>{t('dynamicProgram.publish')}</Button>
+        <Button variant={dirty ? 'secondary' : 'primary'} aria-describedby={publishHint ? publishHintId : undefined} disabled={!canWrite || !canPublish} loading={busy === 'publish'} onClick={() => setConfirming(true)}>{t('dynamicProgram.shortPublish')}</Button>
       </div>
     </div>
+    {confirming && canWrite && canPublish && <PublishDialog
+      athlete={athlete} available={selectedForPublish} overview={overview}
+      close={() => setConfirming(false)}
+      publish={selection => {setConfirming(false); void mutate('publish', selection)}}/>}
   </div>
+}
+
+function PublishDialog({ athlete, available, overview, close, publish }: {
+  athlete: string; available: ProgramKind[]; overview: ProgramOverview
+  close: () => void; publish: (selection: ProgramKind[]) => void
+}) {
+  const { t, i18n } = useTranslation()
+  const fa = isPersianLanguage(i18n)
+  const [selected, setSelected] = useState(available)
+  const names = selected.map(kind => t('dynamicProgram.' + kind)).join(fa ? '، ' : ', ')
+  return <ProgramDialog title={t('dynamicProgram.publishFor', { athlete })} onClose={close}
+    footer={<div className="dp-dialog-buttons">
+      <Button variant="outline" onClick={close}>{t('dynamicProgram.cancelPublish')}</Button>
+      <Button disabled={!selected.length} onClick={() => publish(selected)}>{t('dynamicProgram.confirmSelection')}</Button>
+    </div>}>
+    <div className="dp-publish-selection">
+      {available.length > 1 && <p>{t('dynamicProgram.selectToPublish')}</p>}
+      {available.map(kind => {
+        const previous = overview.delivery.services.find(row => row.service === kind)
+        const checked = selected.includes(kind)
+        return <label key={kind}>
+          {available.length > 1 && <input type="checkbox" checked={checked}
+            onChange={() => setSelected(checked ? selected.filter(value => value !== kind) : [...selected,kind])}/>}
+          <b>{t('dynamicProgram.' + kind)}</b>
+          <small>{previous
+            ? t('dynamicProgram.replacesRevision', {number: programNumber(previous.program_revision, fa)})
+            : t('dynamicProgram.firstPublication')}</small>
+        </label>
+      })}
+      <p role="status">{selected.length ? t('dynamicProgram.confirmPublish', {services: names}) : t('dynamicProgram.pickOne')}</p>
+    </div>
+  </ProgramDialog>
 }

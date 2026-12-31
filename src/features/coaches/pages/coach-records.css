@@ -1,0 +1,111 @@
+/* Coach directories share a baseline for identity, state and the next action. */
+.cw-content .vg-history-heading h1, .cw-content .cw-plans-heading h1, .vigo-roster-heading h1 {
+  font-size: clamp(20px,2.4vw,25px); line-height: 1.55; margin: 0; font-weight: 820;
+}
+.cw-canvas .cw-plans-heading { align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px }
+.cw-canvas .cw-plans-heading > .cw-btn { display: inline-flex; min-height: 42px }
+.cw-content .vg-program-detail-heading { margin-bottom: 8px; gap: 0 }
+.vg-records, .vg-program-directory { container: records / inline-size }
+.cw-content .vg-history-toolbar { border: 0; gap: 12px; padding-block: 4px 0 }
+.cr-tabs { display: flex; gap: 14px; max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none }
+.cw-canvas .cr-tabs button {
+  flex: none; display: flex; align-items: center; gap: 6px; min-height: 43px; padding: 4px 2px;
+  color: var(--foreground-secondary); border: none; background: transparent; font-size: 13px; font-weight: 650;
+}
+.cr-tabs :is(small,strong) { font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 650; color: var(--foreground-muted) }
+.cw-canvas .cr-tabs button[aria-pressed=true], .cr-tabs button[aria-pressed=true] :is(small,strong) { color: var(--brand); font-weight: 800 }
+.cw-content .vg-history-search { min-height: 40px; flex: 1 1 185px; max-width: 270px; background: var(--surface) }
+.cw-content .vg-history-search input { font-size: 13px }
+.cw-content .vg-sub-action { min-height: 39px; font-size: 12px; padding: 6px 10px }
+.cw-content .vg-sub-action.vg-sub-more { width: 39px; padding: 0; color: var(--foreground-secondary); border-color: transparent; background: transparent }
+.cw-content .vg-sub-action.vg-sub-more:is(:hover,[aria-expanded=true]) { background: var(--surface-muted); color: var(--foreground) }
+.cw-content :is(.cr-actions,.vigo-directory-action) .vg-sub-action.is-primary {
+  background: var(--success-surface); border-color: transparent; color: var(--success-foreground); white-space: normal; line-height: 1.65;
+}
+.cw-content :is(.cr-actions,.vigo-directory-action) .vg-sub-action.is-primary:hover:not(:disabled) { color: var(--on-brand); background: var(--brand) }
+.vg-records .vg-subscription-list, .vg-program-directory .vg-program-list { gap: 0; grid-template-columns: minmax(0,1fr) }
+.vg-records .vg-subscription-card[data-status-tone], .vg-program-directory .vg-program-row[data-status-tone] {
+  min-width: 0; transition: background-color .16s; border-bottom: 1px solid var(--border-default);
+}
+.vg-records .vg-subscription-card:last-child, .vg-program-directory .vg-program-row:last-child { border-bottom: 0 }
+.vg-records .vg-subscription-card:hover, .vg-program-directory .vg-program-row:hover { background-color: var(--surface-subtle) }
+.vg-records .vg-disclosure[data-open=false]:not(:has(form)) { display: none }
+.cr-grid {
+  display: grid; align-items: center; gap: 12px; padding: 12px;
+  grid-template-columns: minmax(0,1.42fr) minmax(0,1fr) minmax(0,.83fr) minmax(0,1.1fr) 184px;
+  font-size: 13px; line-height: 1.7; font-variant-numeric: tabular-nums;
+}
+.cr-grid > * { min-width: 0; overflow-wrap: anywhere }
+.cr-head { padding-block: 9px; background: var(--surface-subtle); border-radius: 10px; font-size: 12px; font-weight: 650; color: var(--foreground-secondary) }
+.cr-head > :last-child { text-align: center }
+.cr-person, .cr-actions, .cr-type > span, .cr-meta, .cr-services, .cr-services span { display: flex; align-items: center; gap: 6px }
+.cr-person { gap: 10px }
+.cr-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; font-size: 15px; background: var(--surface-muted); color: var(--foreground-secondary); font-weight: 780 }
+.cr-person > div { min-width: 0; text-align: start }
+.cr-person h3 { margin: 0 }
+.cr-person bdi { min-width: 0; overflow-wrap: anywhere }
+.cw-canvas .cr-person button { display: flex; align-items: center; gap: 5px; background: none; border: 0; padding: 0; font-size: 14px; font-weight: 780; text-align: start; color: var(--foreground) }
+.cr-person svg,.cr-type svg { flex: none; color: var(--foreground-muted); transition: transform .18s ease }
+.cr-person [aria-expanded=true] svg { transform: rotate(180deg) }
+.cw-canvas .cr-person button:hover { color: var(--brand) }
+.cr-person > div > span, .cr-type small, .cr-end small { font-size: 12px; color: var(--foreground-secondary); font-weight: 500 }
+.cr-person > div > span { display: block; text-align: match-parent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cr-type, .cr-end { font-weight: 620; font-size: 12px }
+.cr-type small { display: block; font-size: 12px }
+.cr-end small, .cr-compact { display: none }
+.cr-state .vg-status.vg-workflow-status { display: inline-flex; border: none; white-space: normal; padding: 4px 9px; border-radius: 8px; line-height: 1.65; font-size: 11.5px; font-weight: 700 }
+.cr-state .vg-status::before { flex: none }
+.cr-actions { gap: 4px; justify-content: flex-end }
+.cr-actions > button { flex: 1 }
+.cr-actions > button:only-child { flex: 0 1 141px; margin-inline-end: 43px }
+.cr-details { padding: 11px 15px; margin: 0 6px 12px; border-radius: 10px; background: var(--surface-subtle); font-size: 12px; color: var(--foreground-secondary) }
+.cr-meta,.cr-services { overflow-wrap: anywhere; flex-wrap: wrap; gap: 6px 20px; line-height: 1.8 }
+.cr-services,.cr-details .vg-end-dates { margin-top: 8px }
+.cr-services span[data-ready=true] { color: var(--success-foreground); font-weight: 700 }
+@container records (max-width: 800px) {
+  .cw-content .vg-history-search { flex-basis: 100%; max-width: none }
+  .cr-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr) 168px; gap: 10px; padding-inline: 8px }
+  .cr-head > :nth-child(2), .cr-type, .cr-actions .is-primary svg { display: none }
+  .cr-compact { display: inline }
+}
+@container records (max-width: 620px) {
+  .cr-head { display: none }
+  .cr-grid { padding: 14px 0; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: 'name status' 'date actions'; gap: 10px 6px }
+  .cr-person button { min-height: 30px }
+  .cr-person { grid-area: name; gap: 7px }
+  .cr-person > div > span { white-space: normal }
+  .cr-end { grid-area: date; display: flex; flex-wrap: wrap; gap: 1px 5px; font-size: 12px }
+  .cr-end small { display: block; font-size: 11px }
+  .cr-state { grid-area: status; justify-self: end; max-width: 125px }
+  .cr-actions { grid-area: actions; max-width: 170px; justify-self: end }
+  .cr-actions > button:only-child { margin: 0; flex: auto }
+  .cr-actions .vg-sub-action.is-primary { padding-inline: 8px; min-height: 42px }
+  .cr-tabs { gap: 13px }
+  .vg-records .vg-history-heading { gap: 6px }
+  .vg-records .vg-history-heading h1 { font-size: 18px }
+  .vg-records .vg-history-heading button { padding-inline: 11px; font-size: 12px }
+}
+@container records (max-width: 370px) {
+  .cr-avatar { display: none }
+  .cr-state { max-width: 110px }
+  .cr-actions { max-width: 146px }
+  .cr-state .vg-status.vg-workflow-status { font-size: 11px; padding-inline: 7px }
+}
+@media (prefers-reduced-motion: reduce) { .cr-person svg { transition: none } }
+.cw-plans-toolbar { flex-wrap: wrap; margin-bottom: 15px }
+@media (max-width: 760px) {
+  .cw-canvas .cw-plans-heading > .cw-btn { width: 100%; justify-content: center }
+  .cw-plans-toolbar .vg-history-search { max-width: none }
+}
+.vg-plan-editor .cw-card, .vg-plan-editor .vg-stack { border-radius: 16px; gap: 14px }
+.vg-plan-editor .cw-card h2 { display: flex; align-items: center; gap: 10px; font-size: 16px; line-height: 1.7 }
+.vg-plan-editor .vg-step { margin: 0; width: 26px; height: 26px; font-size: 13px; border-radius: 8px }
+.vg-plan-editor .vg-plan-services button { display: inline-flex; align-items: center; gap: 8px; min-height: 43px }
+.vg-plan-editor .vg-plan-services button::before { content: ''; width: 17px; height: 17px; border: 1px solid var(--border-strong); border-radius: 5px }
+.vg-plan-editor .vg-plan-services button[aria-pressed=true]::before { content: '✓'; color: var(--on-brand); display: grid; place-items: center; border-color: var(--brand); background: var(--brand); line-height: 1 }
+.vg-plan-save { position: sticky; bottom: 8px; z-index: 4; padding: 10px; background: var(--surface); border: 1px solid var(--border-default); border-radius: 14px }
+
+@media (max-width: 640px) and (pointer: coarse) {
+  .cw-content .vg-history-search input, .vigo-roster .vigo-roster-tools input, .cw-canvas .dp-field input { font-size: 16px }
+  .cw-content .vg-history-search input::placeholder, .vigo-roster .vigo-roster-tools input::placeholder { font-size: 12px }
+}

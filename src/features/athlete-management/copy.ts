@@ -1,7 +1,10 @@
 import type { i18n } from 'i18next'
 
 const en = {
-  programsEnrollment: 'Programs & enrollment',
+  subscriptionType: 'Subscription type', delivery: 'Delivered', earlyEnd: 'Ended early',
+  recordChanged: 'This action is no longer available. The record has changed.',
+  filters: 'Filters', inviteConfirm: 'Send an invitation to {{email}}?', athleteProfile: 'View athlete',
+  programs: 'Programs', programsEnrollment: 'Programs & enrollment',
   workspace: 'Coach workspace', management: 'Management', overview: 'Overview', athletes: 'Athletes', invitations: 'Invitations', archive: 'Archive',
   title: 'Athlete management', subtitle: 'Manage your roster, connected accounts, and athlete invitations in one place.',
   add: 'Add athlete', total: 'Total athletes', connected: 'Connected accounts', pending: 'Awaiting acceptance', manual: 'Added manually',
@@ -40,7 +43,10 @@ const en = {
   demo: 'Preview mode', demoHint: 'Sample data only. Changes reset on reload.', demoAccept: 'Try invitation acceptance', goBack: 'Back to roster', theme: 'Switch color theme', language: 'Switch to Persian', sampleCoach: 'Nima Rahimi', coach: 'Coach', demoOtp: 'Preview verification code: 012345', demoCode: 'Try A7K2P. Use sample values only.', resetFilters: 'Clear filters', noName: 'Unnamed athlete', receipt: 'Invitation ready',
 }
 const fa: Record<keyof typeof en, string> = {
-  programsEnrollment: 'برنامه‌ها و تخصیص پلن',
+  subscriptionType: 'نوع اشتراک', delivery: 'پیشرفت تحویل', earlyEnd: 'پایان زودهنگام',
+  recordChanged: 'وضعیت تغییر کرده و این کار دیگر امکان‌پذیر نیست.',
+  filters: 'فیلترها', inviteConfirm: 'دعوت‌نامه به {{email}} فرستاده شود؟', athleteProfile: 'مشاهده شاگرد',
+  programs: 'برنامه‌ها', programsEnrollment: 'برنامه‌ها و تخصیص پلن',
   workspace: 'فضای مربی', management: 'مدیریت', overview: 'نمای کلی', athletes: 'شاگردان', invitations: 'دعوت‌نامه‌ها', archive: 'آرشیو',
   title: 'مدیریت شاگردان', subtitle: 'فهرست شاگردان، حساب‌های متصل و دعوت‌نامه‌ها را یک‌جا مدیریت کنید.',
   add: 'افزودن شاگرد', total: 'کل شاگردان', connected: 'حساب‌های متصل', pending: 'در انتظار پذیرش', manual: 'ثبت دستی',

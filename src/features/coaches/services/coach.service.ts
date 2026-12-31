@@ -73,14 +73,14 @@ export function normalizeCoachProfile(data: unknown, fallbackCoachId = ''): Coac
 
 function toCoachProfilePayload(data: CoachProfileRequest): CoachProfileApiRequest {
   return {
-    display_name: data.display_name,
+    displayName: data.display_name,
     ...(data.headline !== undefined ? { headline: data.headline } : {}),
     bio: data.bio,
     specialties: data.specialties,
-    experience_years: data.experience_years,
+    experienceYears: data.experience_years,
     ...(data.certifications !== undefined ? { certifications: data.certifications } : {}),
-    ...(data.instagram_handle !== undefined ? { instagram_handle: data.instagram_handle } : {}),
-    ...(data.result_image_urls !== undefined ? { result_image_urls: data.result_image_urls } : {}),
+    ...(data.instagram_handle !== undefined ? { instagramHandle: data.instagram_handle } : {}),
+    ...(data.result_image_urls !== undefined ? { resultImageUrls: data.result_image_urls } : {}),
   }
 }
 
@@ -143,10 +143,14 @@ export const coachService = {
   },
 
 
-  async uploadMyProfileImage(accessToken: string, file: File): Promise<{ coach_id: number; profile_image_file_id: string; profile_image_url: string }> {
+  async uploadMyProfileImage(accessToken: string, file: File): Promise<{ coach_id?: number; profile_image_file_id: string; profile_image_url: string }> {
     const body = new FormData()
     body.append('file', file)
-    const response = await apiRequest<{ coach_id: number; profile_image_file_id: string; profile_image_url: string }>(
+    const response = await apiRequest<{
+      coach_id?: number; coachId?: number
+      profile_image_file_id?: string; profileImageFileId?: string
+      profile_image_url?: string; profileImageUrl?: string
+    }>(
       '/api/v1/coaches/me/profile-image',
       {
         method: 'POST',
@@ -154,10 +158,12 @@ export const coachService = {
         body,
       },
     )
-    if (!response?.success || !response.data?.profile_image_file_id || !response.data.profile_image_url) {
+    const fileId = response?.data?.profile_image_file_id ?? response?.data?.profileImageFileId
+    const url = response?.data?.profile_image_url ?? response?.data?.profileImageUrl
+    if (!response?.success || !fileId || !url) {
       throw new ApiError(null, 'INVALID_PROFILE_IMAGE_RESPONSE', 502, null)
     }
-    return response.data
+    return { coach_id: response.data.coach_id ?? response.data.coachId, profile_image_file_id: fileId, profile_image_url: url }
   },
 
   async linkMyProfileImage(accessToken: string, fileId: string): Promise<{ coach_id: number; profile_image_file_id: string }> {

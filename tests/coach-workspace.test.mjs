@@ -31,6 +31,7 @@ function render(path) {
           h(Routes, null,
             h(Route, { path: '/coach', element: h(Workspace, { isPreview: true }) },
               h(Route, { path: 'plans', element: h('div') }),
+              h(Route, { path: 'athletes', element: h('div') }),
               h(Route, { path: 'plans/new', element: h('div') }),
               h(Route, { path: 'delivery', element: h('div') }),
               h(Route, { path: 'subscriptions', element: h('div') }),
@@ -51,7 +52,7 @@ test('dashboard shortcuts are labeled and filtered coach views have one selected
   assert.equal((metrics.match(/<button type="button" aria-label=/g) ?? []).length, 4)
   for (const path of ['/coach/delivery?status=pending', '/coach/delivery?status=delivered', '/coach/subscriptions?status=active']) {
     const page = render(path)
-    const group = page.match(/class="vg-pills vg-filter-tabs"([\s\S]*?)<\/div>/)?.[1]
+    const group = page.match(/class="cr-tabs"([\s\S]*?)<\/div>/)?.[1]
     assert.ok(group, path)
     assert.equal((group.match(/aria-pressed="true"/g) ?? []).length, 1)
     assert.equal((page.match(/aria-current="page"/g) ?? []).length, 1)
@@ -73,6 +74,11 @@ test('direct coach assessment renders in the same shell and selects subscription
 test('current and archived plans use one sidebar entry and distinct tabs with counts', () => {
   const current = render('/coach/plans')
   const archived = render('/coach/plans?view=archived')
+  assert.match(current, /۱۵۰ هزار/)
+  assert.match(current, /۸۹ هزار/)
+  assert.match(archived, /۱۲۰ هزار/)
+  assert.match(current, /class="cw-plan-grid cw-plans-grid"/)
+
   for (const page of [current, archived]) {
     const aside = page.match(/<aside[^>]* class="cw-sidebar [\s\S]*?<\/aside>/)?.[0]
     assert.ok(aside)
@@ -188,6 +194,21 @@ test('explicit program actions open subscriptions; history is in a collapsed men
   assert.doesNotMatch(scoped,/data-program-link="true"/)
   assert.match(scoped,/<button[^>]*class="vg-sub-action is-primary"[^>]*>/)
   assert.doesNotMatch(scoped,/vg-sub-history-trigger/)
+})
+
+test('coach lists keep secondary metadata collapsed and offer a roster shortcut', () => {
+  for (const path of ['/coach/subscriptions', '/coach/delivery']) {
+    const page = render(path)
+    const details = [...page.matchAll(/class="cr-details" id="([^"]+)" hidden=""/g)]
+    assert.ok(details.length > 0)
+    for (const [,id] of details) assert.ok(page.includes('aria-expanded="false" aria-controls="' + id + '"'))
+    assert.match(page, /مشاهده شاگرد/)
+    assert.doesNotMatch(page, /athleteManagement:|dynamicProgram\.progress/)
+  }
+  assert.match(render('/coach/delivery?subscriptionId=101'), /مشاهده شاگرد/)
+  const history = render('/coach/athletes?view=invitations&athleteId=125')
+  assert.match(history, /class="vigo-roster-scope"/)
+  assert.match(history, /aria-pressed="true"[^>]*>[^<]*<svg[^>]*>.*?دعوت‌نامه‌ها/)
 })
 
 test('subscription delete accepts empty 204, uses the subscription ID and forwards server conflicts',async t=>{

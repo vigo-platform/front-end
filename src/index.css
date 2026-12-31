@@ -697,3 +697,7 @@ button:not(:disabled):active,[role='button']:not([aria-disabled='true']):active,
 .athlete-content::-webkit-scrollbar-corner,
 .cw-content::-webkit-scrollbar-corner,
 .admin-vigo-content::-webkit-scrollbar-corner { background: transparent; }
+
+input[type="number"] { appearance: textfield; -moz-appearance: textfield }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0 }

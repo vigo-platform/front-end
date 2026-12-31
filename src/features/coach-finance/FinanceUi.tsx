@@ -6,17 +6,18 @@ import { financeError } from './errors'
 import Button from '../../shared/components/ui/Button'
 import { Skeleton } from '../../shared/components/feedback'
 import { getUserErrorMessage } from '../../shared/api/user-error'
-import { exactRial, formatToman, chartPercent, financeDate } from './format'
+import { exactRial, chartPercent, financeDate } from './format'
 import type { Amount, Bucket, FinanceMeasures } from './types'
 
 import { type MoneyKey } from './types'
+import { formatPrice } from '../../shared/utils/money'
 export function Money({ value }: { value?: Amount }) {
   const { tr, language } = useFinanceCopy()
   if (value === undefined) return <>—</>
   let formatted: string
-  try { formatted = formatToman(value, language) }
+  try { formatted = formatPrice(exactRial(value), 'IRR', language) }
   catch { return <span>{tr('unavailableAmount')}</span> }
-  return <bdi>{formatted} {tr('toman')}</bdi>
+  return <bdi>{formatted}</bdi>
 }
 export function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return <section className="cf-panel"><div className="cf-panel-head"><h3>{title}</h3>{action}</div>{children}</section>
@@ -72,7 +73,7 @@ export function Trends({ buckets, keys }: { buckets: Bucket[]; keys: readonly Mo
   catch { return <p role="alert">{tr('unavailableAmount')}</p> }
   return <><div className="cf-legend">{keys.map((key,i) => <span key={key}><i className={'cf-series-' + i}/>{tr(key)}</span>)}</div>
     <div className="cf-chart-scroll" role="img" aria-label={tr('chart')}><div className="cf-chart" style={{ minWidth: Math.max(280, buckets.length * (keys.length>3 ? 50 : 38)) }} aria-hidden="true">
-      {buckets.map(bucket => <div className="cf-chart-group" key={bucket.start}><div className="cf-bars">{keys.map((key,i) => <div key={key} className={'cf-bar cf-series-' + i} title={tr(key)+': '+formatToman(value(bucket,key),language)} style={{ height: chartPercent(value(bucket,key),max)+'%' }}/>)}</div><small>{financeDate(bucket.start,language)}</small></div>)}
+      {buckets.map(bucket => <div className="cf-chart-group" key={bucket.start}><div className="cf-bars">{keys.map((key,i) => <div key={key} className={'cf-bar cf-series-' + i} title={tr(key)+': '+formatPrice(value(bucket,key), 'IRR', language)} style={{ height: chartPercent(value(bucket,key),max)+'%' }}/>)}</div><small>{financeDate(bucket.start,language)}</small></div>)}
     </div></div>
     <details className="cf-exact"><summary>{tr('showData')}</summary><div className="cf-table-scroll"><table><thead><tr><th>{tr('bucket')}</th>{keys.map(key => <th key={key}>{tr(key)}</th>)}<th>{tr('count')}</th></tr></thead><tbody>{buckets.map(bucket => <tr key={bucket.start}><td>{financeDate(bucket.start,language)}</td>{keys.map(key => <td key={key}><Money value={value(bucket,key)}/></td>)}<td>{new Intl.NumberFormat(language).format(bucket.count)}</td></tr>)}</tbody></table></div></details>
   </>

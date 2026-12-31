@@ -138,5 +138,9 @@ test('finance workspace starts on all payments and exposes all three translated 
   assert.match(markup,/aria-pressed="true"[^>]*>همه پرداخت‌ها/)
   assert.match(markup,/aria-pressed="false"[^>]*>پرداخت‌های ویگو/)
   assert.match(markup,/aria-pressed="false"[^>]*>پرداخت‌های دستی/)
+  const { Money } = await server.ssrLoadModule('/src/features/coach-finance/FinanceUi.tsx')
+  const price = renderToStaticMarkup(h(I18nextProvider, { i18n }, h(Money, { value: '35040000' })))
+  assert.equal(price, '<bdi>۳٬۵۰۴ هزار</bdi>')
+
 })
 test('finance translations remain symmetrical', () => assert.deepEqual(Object.keys(financeCopy.fa).sort(),Object.keys(financeCopy.en).sort()))

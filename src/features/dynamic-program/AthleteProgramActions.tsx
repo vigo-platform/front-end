@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../shared/api/client'
 import { Skeleton } from '../../shared/components/feedback'
 import ProgramLoading from './ProgramLoading'
@@ -13,7 +13,8 @@ import { dynamicProgramService } from './service'
 import { deliveryIssue, type DeliveryIssue } from './errors'
 import DeliveryIssues from './DeliveryIssues'
 import { currentDelivery } from './model'
-import { PublishedSectionDisclosure } from './SnapshotView'
+import { ServiceTabs, type ServiceTab } from './ProgramNavigation'
+import { SnapshotSectionView } from './SnapshotView'
 import type { AthleteDelivery } from './types'
 
 interface Props {
@@ -25,6 +26,21 @@ export default function AthleteProgramActions({ token, subscriptionId, revision,
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
   const serviceLabelId = useId()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const published = useRef<HTMLDivElement>(null)
+  const picked = new URLSearchParams(location.search).get('service')
+  function pick(service: string) {
+    const panel = published.current
+    const tabs = panel?.querySelector('.dp-service-tabs')
+    // A long workout may have been scrolled well past the start of its meal plan.
+    if (panel && tabs && tabs.getBoundingClientRect().top > panel.getBoundingClientRect().top + 2) {
+      panel.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    const query = new URLSearchParams(location.search)
+    query.set('service', service)
+    navigate({ search: query.toString(), hash: location.hash }, { replace: true, preventScrollReset: true, state: location.state })
+  }
   const [attempt, retry] = useState(0)
   const scope = JSON.stringify([token, subscriptionId, revision, attempt])
   const [state, setState] = useState<{ scope: string; deliveries?: AthleteDelivery[]; revision?: number; error?: DeliveryIssue }>()
@@ -55,19 +71,31 @@ export default function AthleteProgramActions({ token, subscriptionId, revision,
         throw error
       }
     }}/>
-    : inlineProgram && delivery.content ? <PublishedSectionDisclosure descriptionId={descriptionId} kind={delivery.service} section={delivery.content}/>
-      : <Link to={subscriptionPath(subscriptionId) + '#program-files'} className="inline-flex min-h-10 items-center rounded-xl border border-border-default bg-surface px-3 text-xs font-bold text-fg hover:bg-surface-muted">{t('dynamicProgram.show')} · {label(delivery.service)}</Link>
+    : inlineProgram && delivery.content ? <SnapshotSectionView kind={delivery.service} section={delivery.content}/>
+      : <Link to={subscriptionPath(subscriptionId) + '?service=' + encodeURIComponent(delivery.service) + '#program-files'} className="inline-flex min-h-10 items-center rounded-xl border border-border-default bg-surface px-3 text-xs font-bold text-fg hover:bg-surface-muted">{t('dynamicProgram.show')} · {label(delivery.service)}</Link>
 
-  return detailed ? <div className="space-y-3">
+  const tabs: ServiceTab[] = services.map(service => {
+    const delivery = currentDelivery(deliveries, service)
+    return {
+      service, tone: delivery ? 'done' : 'pending',
+      detail: !delivery ? t('athleteSubscriptions.notPublished') : delivery.source === 'FILE' ? t('dynamicProgram.FILE')
+        : t('dynamicProgram.revision', {number: delivery.program_revision.toLocaleString(fa ? 'fa-IR' : 'en-US')}),
+    }
+  })
+  const active = services.find(service => service === picked) ?? services.find(service => currentDelivery(deliveries,service)) ?? services[0]
+  return detailed ? <div className="dp-published-services" ref={published}>
     {revisionNotice}
-    {!deliveries.length && <div role="status" className="rounded-2xl bg-surface-muted p-4 text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t)}</div>}
-    <div className={'grid gap-3 ' + (inlineProgram ? '' : 'sm:grid-cols-2')}>
+    {!deliveries.length && <div role="status" className="rounded-xl bg-surface-muted p-3 text-sm text-fg-secondary">{phaseDescription(phase, t)}</div>}
+    {inlineProgram && <ServiceTabs items={tabs} value={active} select={pick}/>}
+    <div className={inlineProgram ? 'dp-service-content' : 'grid gap-3 sm:grid-cols-2'}>
       {services.map((service, index) => {
         const descriptionId = serviceLabelId + '-' + index
         const delivery = currentDelivery(deliveries, service)
-        return <article className="min-w-0 space-y-3 rounded-2xl border border-border-default bg-surface-subtle p-4" key={service} aria-labelledby={descriptionId}>
-          <div className="vg-line"><div className="min-w-0"><h3 id={descriptionId} className="font-bold text-fg">{label(service)}</h3><span className={delivery ? 'text-xs text-success-fg' : 'text-xs text-fg-muted'}>{delivery ? t('athleteSubscriptions.published') + ' · ' + t('dynamicProgram.' + delivery.source) : t('athleteSubscriptions.notPublished')}</span></div>
-            {delivery && <span className="vg-status is-ready">{t('dynamicProgram.revision', { number: delivery.program_revision.toLocaleString(fa ? 'fa-IR' : 'en-US') })}</span>}
+        return <article className="dp-service-panel" hidden={inlineProgram && active !== service} key={service} aria-labelledby={descriptionId}>
+          <div className={inlineProgram && delivery?.source === 'DYNAMIC' ? 'sr-only' : 'dp-publication-line'}>
+            <h3 id={descriptionId}>{label(service)}</h3>
+            {delivery ? <span>{t('athleteSubscriptions.published')} · {t('dynamicProgram.revision', { number: delivery.program_revision.toLocaleString(fa ? 'fa-IR' : 'en-US') })}</span>
+              : <span>{t('athleteSubscriptions.notPublished')}</span>}
           </div>
           {delivery && action(delivery, descriptionId)}
         </article>

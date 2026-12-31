@@ -1,3 +1,4 @@
+import { toAsciiDigits } from '../../shared/utils/verification-code'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, FilterSelect } from '../../shared/components/ui'
@@ -120,7 +121,7 @@ export default function CatalogMutationDialog({ token, kind, action, close, onSa
               'aria-describedby': fieldIssues.length ? id + '-error' : undefined,
             }
             const common = { ...control, required: field.required,
-              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(event.target.value)
+              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(field.type === 'number' ? toAsciiDigits(event.target.value).replace(/٫/g, '.') : event.target.value)
             }
             return <div key={field.key} className={'cw-field dp-field' + (field.type === 'textarea' ? ' dp-catalog-full' : '')} data-invalid={fieldIssues.length > 0}>
               <label htmlFor={id}>{label(field.label)}{field.required && <span className="dp-required" aria-hidden="true"> *</span>}</label>

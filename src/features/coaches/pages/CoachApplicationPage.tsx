@@ -1,3 +1,4 @@
+import { toLatinKeyboard, toAsciiDigits } from '../../../shared/utils/verification-code'
 import { isPersianLanguage } from '../../../shared/utils/language'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -176,7 +177,7 @@ function CoachApplicationPage() {
                   <Input
                     id="lookupToken"
                     value={lookupToken}
-                    onChange={(event) => setLookupToken(event.target.value)}
+                    onChange={(event) => setLookupToken(toLatinKeyboard(event.target.value))}
                     required
                     dir="ltr"
                     autoComplete="off"
@@ -327,8 +328,8 @@ function CoachApplicationPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Input id="firstName" label={t('common.firstName') + ' *'} value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
                     <Input id="lastName" label={t('common.lastName') + ' *'} value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" required maxLength={60} className={inputClass} labelClassName={labelClass} />
-                    <Input id="email" type="email" label={t('common.emailAddress') + ' *'} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required maxLength={254} dir="ltr" className={inputClass} labelClassName={labelClass} />
-                    <Input id="phone" type="tel" label={t('common.phoneNumber')} value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" inputMode="tel" maxLength={30} dir="ltr" placeholder={isPersian ? 'مثلاً 09121234567' : 'e.g. 09121234567'} className={inputClass} labelClassName={labelClass} />
+                    <Input id="email" type="email" label={t('common.emailAddress') + ' *'} value={email} onChange={(event) => setEmail(toLatinKeyboard(event.target.value))} autoComplete="email" required maxLength={254} dir="ltr" className={inputClass} labelClassName={labelClass} />
+                    <Input id="phone" type="tel" label={t('common.phoneNumber')} value={phone} onChange={(event) => setPhone(toAsciiDigits(event.target.value))} autoComplete="tel" inputMode="tel" maxLength={30} dir="ltr" placeholder={isPersian ? 'مثلاً 09121234567' : 'e.g. 09121234567'} className={inputClass} labelClassName={labelClass} />
                     <div className="sm:col-span-2">
                       <Input id="headline" label={t('ui.Professional headline')} value={headline} onChange={(event) => setHeadline(event.target.value)} maxLength={120} placeholder={t('ui.e.g. Strength and conditioning coach')} className={inputClass} labelClassName={labelClass} />
                     </div>
@@ -354,7 +355,7 @@ function CoachApplicationPage() {
                       <textarea id="bio" value={bio} onChange={(event) => setBio(event.target.value)} required minLength={20} maxLength={3000} rows={6} placeholder={t('ui.Tell athletes about your coaching approach and experience…')} className={inputClass + ' resize-y'} />
                       <p className="mt-2 text-xs text-fg-muted">{t('ui.Your bio must contain between 20 and 3000 characters.')}</p>
                     </div>
-                    <Input id="instagramHandle" label={t('ui.Instagram username')} value={instagramHandle} onChange={(event) => setInstagramHandle(event.target.value)} maxLength={31} placeholder="@username" dir="ltr" className={inputClass} labelClassName={labelClass} />
+                    <Input id="instagramHandle" label={t('ui.Instagram username')} value={instagramHandle} onChange={(event) => setInstagramHandle(toLatinKeyboard(event.target.value))} maxLength={31} placeholder="@username" dir="ltr" className={inputClass} labelClassName={labelClass} />
                   </div>
                 )}
 
@@ -363,7 +364,7 @@ function CoachApplicationPage() {
                     <div className="rounded-2xl border border-dashed border-border-default bg-surface-muted p-4">
                       <p className="text-sm font-semibold text-fg">{t('ui.Profile image file ID')}</p>
                       <p className="mt-1 text-xs leading-6 text-fg-muted">{t('ui.The application API accepts a previously uploaded file ID. Public file upload details are not currently documented.')}</p>
-                      <Input id="profileImageFileId" label={t('ui.File ID')} value={profileImageFileId} onChange={(event) => setProfileImageFileId(event.target.value)} dir="ltr" placeholder="UUID" className={inputClass + ' mt-2'} labelClassName={labelClass} />
+                      <Input id="profileImageFileId" label={t('ui.File ID')} value={profileImageFileId} onChange={(event) => setProfileImageFileId(toLatinKeyboard(event.target.value))} dir="ltr" placeholder="UUID" className={inputClass + ' mt-2'} labelClassName={labelClass} />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div><h3 className="text-sm font-bold text-fg">{t('ui.Certifications')}</h3><p className="mt-1 text-xs text-fg-muted">{t('ui.Add certificates that support your qualifications.')}</p></div>

@@ -1,0 +1,53 @@
+.dp-published-services { display: grid; min-width: 0; gap: 14px; grid-template-columns: minmax(0,1fr) }
+@media (min-height: 420px) {
+  .dp-published-services > .dp-service-tabs {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 4;
+    background: var(--surface);
+  }
+  .dp-published-services .dp-service-content :is(button,a) { scroll-margin-block-start: 88px }
+}
+.dp-publication-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px }
+.dp-publication-line h3 { font-weight: 780; color: var(--foreground); font-size: 15px }
+.dp-publication-line span { color: var(--foreground-muted); font-size: 12px }
+.dp-reader, .dp-service-content { min-width: 0; color: var(--foreground) }
+.dp-reader.vg-stack { gap: 14px }
+.dp-reader .dp-stats { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 20px; font-variant-numeric: tabular-nums }
+.dp-reader .dp-stats > div { background: transparent; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; border: 0 }
+.dp-reader .dp-stats dt { font-size: 12px }
+.dp-reader .dp-stats dd { margin: 0 }
+.dp-reader > .dp-stats, .dp-reader-day .dp-day-totals { background: var(--surface-subtle); padding: 10px 14px; border-radius: 11px }
+.dp-reader > .dp-stats > div { flex: 1 1 auto }
+.dp-reader .dp-reader-days { display: grid; min-width: 0; gap: 12px; grid-template-columns: minmax(0,1fr); align-items: start }
+.dp-reader-days[data-compare=true] { grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)) }
+.dp-reader .dp-reader-day { border: none; background: transparent; border-radius: 0; padding: 0; gap: 0; container: day / inline-size }
+.dp-reader-days[data-compare=true] .dp-reader-day { border: 1px solid var(--border-default); border-radius: 14px; padding: 14px }
+.dp-reader .dp-reader-day h3 { font-size: 16px; font-weight: 800; line-height: 1.65; margin: 0 }
+.dp-reader .dp-reader-item { border-radius: 0; background: none; padding: 14px 0; gap: 8px; border: none; border-top: 1px solid var(--border-default) }
+.dp-reader .dp-reader-day > .dp-reader-item:first-of-type { margin-top: 12px }
+.dp-reader .dp-reader-day > .dp-reader-item:last-child { padding-bottom: 0 }
+.dp-reader .dp-notes { line-height: 1.8; margin: 5px 0 0; color: var(--foreground-secondary); font-size: 13px }
+.dp-reader .dp-read-index { display: grid; flex: none; place-items: center; border-radius: 9px; background: var(--surface-muted); color: var(--foreground-secondary); height: 28px; min-width: 28px; font-weight: 750; font-size: 12px }
+.dp-reader .dp-exercise-heading > b { flex: 1 1 140px; font-size: 15px; font-weight: 760 }
+.dp-reader .dp-exercise-meta { gap: 10px; flex: 2 1 305px; justify-content: flex-end }
+.dp-reader .dp-exercise-meta > div { display: grid; gap: 3px; text-align: center; padding: 0; border: none; background: none; min-width: 62px }
+.dp-reader .dp-exercise-meta dt { font-size: 11px; white-space: normal }
+.dp-reader .dp-exercise-meta dd { font-size: 15px; color: var(--foreground) }
+.dp-reader .dp-exercise-reader .dp-notes { margin: 0; padding-inline-start: 38px }
+.dp-reader .dp-read-meal > .vg-line b { font-size: 15px; font-weight: 780 }
+.dp-reader .dp-read-meal .dp-reader-food { border-radius: 9px; background: var(--surface-subtle); padding: 9px 12px }
+.dp-reader .dp-reader-food .vg-line small { font-size: 13px; font-weight: 760; color: var(--foreground) }
+.dp-reader .dp-reader-food .dp-stats { margin-top: 4px; gap: 4px 14px }
+.dp-reader .dp-reader-food .dp-stats :is(dt,dd) { font-size: 11px; color: var(--foreground-muted) }
+.dp-reader .dp-meal-totals, .dp-reader .dp-day-totals { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px }
+.dp-reader .dp-day-totals { margin-top: 12px }
+.dp-reader .dp-read-supplement { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px }
+.dp-read-supplement > b { flex: 1 1 160px; font-size: 15px }
+.dp-read-supplement > .dp-stats { flex: 2 1 360px }
+.dp-read-supplement > .dp-notes { width: 100% }
+@container day (max-width: 498px) {
+  .dp-reader .dp-exercise-meta { flex-basis: 100%; justify-content: flex-start; gap: 9px 16px }
+  .dp-reader .dp-exercise-meta > div { text-align: start; min-width: 0 }
+  .dp-reader .dp-exercise-reader .dp-notes { padding-inline: 0 }
+}

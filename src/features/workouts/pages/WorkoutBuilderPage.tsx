@@ -1,3 +1,4 @@
+import LocalizedInput from '../../../shared/components/forms/LocalizedInput'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AppShell from '../../../shared/components/layout/AppShell'
@@ -200,7 +201,7 @@ function WorkoutBuilderPage() {
                             <span className="mb-1.5 block text-xs text-fg-secondary">
                               {t('ui.' + label)}
                             </span>
-                            <input
+                            <LocalizedInput
                               type="number"
                               min={min}
                               max={max}

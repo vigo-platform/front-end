@@ -1,3 +1,37 @@
+/**
+ * Prices arrive in their original currency units. IRR is displayed in thousands
+ * of toman (10,000 rial), with no rounding — even for large finance totals.
+ * Non-IRR currencies retain their own denomination.
+ */
+export function formatPrice(amount: number | string | bigint | null | undefined, currency: string | null | undefined, language: string): string {
+  if (amount == null) return '—'
+  const fa = language.toLowerCase().startsWith('fa')
+  const locale = fa ? 'fa-IR' : 'en-US'
+  const code = currency?.trim().toUpperCase()
+  const nf = new Intl.NumberFormat(locale)
+  if (code === 'IRR') {
+    if (typeof amount === 'number' && !Number.isSafeInteger(amount)) return '—'
+    if (!/^\d+$/.test(String(amount))) return '—'
+    const rial = BigInt(amount)
+    const whole = nf.format(rial / 10_000n)
+    const remainder = (rial % 10_000n).toString().padStart(4, '0').replace(/0+$/, '')
+    const decimal = nf.formatToParts(1.1).find(part => part.type === 'decimal')?.value ?? '.'
+    const fraction = remainder ? decimal + new Intl.NumberFormat(locale, {
+      useGrouping: false, minimumIntegerDigits: remainder.length,
+    }).format(Number(remainder)) : ''
+    return whole + fraction + (fa ? ' هزار' : ' thousand')
+  }
+  // Foreign prices must never be treated as rials or stripped of the currency code.
+  if (typeof amount === 'number' && (!Number.isFinite(amount) || amount < 0)) return '—'
+  const raw = String(amount)
+  if (!/^\d+(?:\.\d+)?$/.test(raw)) return '—'
+  const [whole, fraction] = raw.split('.')
+  const decimal = nf.formatToParts(1.1).find(part => part.type === 'decimal')?.value ?? '.'
+  const localFraction = fraction?.replace(/0+$/, '').replace(/\d/g, digit => nf.format(Number(digit)))
+  const formatted = nf.format(BigInt(whole)) + (localFraction ? decimal + localFraction : '')
+  return formatted + (code ? ' ' + code : '')
+}
+
 export function moneyDigits(value: string) {
   return value.replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)))
     .replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/\D/g, '')

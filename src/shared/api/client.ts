@@ -1,9 +1,10 @@
 import { getAppLanguage } from '../utils/language'
 import { isPersianLanguage } from '../utils/language'
-import { sendMultipart, type Transfer } from './upload'
+import { createMultipartTransfer, sendMultipart, type Transfer } from './upload'
 import type { ApiErrorPayload, ApiResponse } from './types'
 import i18n from '../../i18n'
 import { parseRetryAfter } from './error-codes'
+import { withSessionRecovery } from './session-recovery'
 
 const configuredBase = (import.meta.env.VITE_API_BASE_URL || 'https://api.vigoapp.ir').replace(/\/$/, '')
 // In local development route API calls through Vite's same-origin proxy so the
@@ -53,26 +54,31 @@ function requestHeaders(options: RequestOptions, hasJsonBody: boolean) {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
   const { body, onUploadProgress, ...init } = options
   if (body instanceof FormData) {
-    const { payload, status, retry } = await sendMultipart(API_BASE_URL + path, body, requestHeaders(options, false), init, onUploadProgress)
-    if (status < 200 || status >= 300 || (status !== 204 && !(payload as ApiResponse<T>)?.success))
-      throw localizedError(payload, status, retry)
-    return payload as ApiResponse<T>
+    const transfer = createMultipartTransfer(body, onUploadProgress)
+    try {
+      const { payload, status, retry } = await withSessionRecovery(requestHeaders(options, false), headers => sendMultipart(API_BASE_URL + path, body, headers, init, onUploadProgress, transfer), init.signal)
+      if (status < 200 || status >= 300 || (status !== 204 && !(payload as ApiResponse<T>)?.success))
+        throw localizedError(payload, status, retry)
+      transfer.report('done', 100)
+      return payload as ApiResponse<T>
+    } catch (error) {
+      transfer.report('failed')
+      throw error
+    }
   }
-  const response = await fetch(API_BASE_URL + path, {
-    ...init,
-    headers: requestHeaders(options, body !== undefined),
-    body: JSON.stringify(body),
-  })
+  const jsonBody = JSON.stringify(body)
+  const response = await withSessionRecovery(requestHeaders(options, body !== undefined), headers => fetch(API_BASE_URL + path, {
+    ...init, headers, body: jsonBody,
+  }), init.signal)
   const payload = await response.json().catch(() => null)
   if (!response.ok) throw localizedError(payload, response.status, response.headers.get('Retry-After'))
   return payload as ApiResponse<T>
 }
 
 export async function apiDownload(path: string, options: Omit<RequestOptions, 'body'> = {}): Promise<Blob> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: requestHeaders(options, false),
-  })
+  const response = await withSessionRecovery(requestHeaders(options, false), headers => fetch(`${API_BASE_URL}${path}`, {
+    ...options, headers,
+  }), options.signal)
 
   if (!response.ok) {
     const payload = await response.json().catch(() => null)

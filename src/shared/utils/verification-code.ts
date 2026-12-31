@@ -4,12 +4,22 @@ export function toAsciiDigits(value: string) {
   return value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) & 15))
 }
 
+const latinKeys = Object.fromEntries(
+  Array.from('ضصثقفغعهخحجچشسیبلاتنمکگظطزرذدپو').map((letter, i) => [letter, "qwertyuiop[]asdfghjkl;'zxcvbnm,"[i]])
+)
+
+/** Only for fields that require Latin characters, never passwords or free text. */
+export function toLatinKeyboard(value: string) {
+  return toAsciiDigits(value).replace(/ي/g, 'ی').replace(/ك/g, 'ک')
+    .replace(/[؀-ۿ]/g, char => latinKeys[char] ?? char)
+}
+
 export function isCompleteOtp(value: string) {
   return /^[0-9]{6}$/.test(value)
 }
 
 export function normalizeCode(raw: string, length = OTP_LENGTH, alphanumeric = false) {
-  const ascii = toAsciiDigits(raw)
+  const ascii = alphanumeric ? toLatinKeyboard(raw) : toAsciiDigits(raw)
   return (alphanumeric ? ascii.replace(/[^a-z0-9]/gi, '').toUpperCase() : ascii.replace(/[^0-9]/g, '')).slice(0, length)
 }
 

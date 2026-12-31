@@ -4,7 +4,7 @@ import OtpChannelSelector from './OtpChannelSelector'
 import type { OtpChannel } from '../types/auth-config.types'
 import { useTranslation } from 'react-i18next'
 import { AuthButton, AuthError, AuthHeading, AuthInput, AuthProgress } from './AuthControls'
-import { toAsciiDigits } from '../../../shared/utils/verification-code'
+import { toAsciiDigits, toLatinKeyboard } from '../../../shared/utils/verification-code'
 
 interface Props {
   channels: OtpChannel[]
@@ -31,7 +31,7 @@ export default function PasswordResetIdentifierStep({ channels, channel, onChann
         <AuthInput id="reset-identifier" label={t(isEmail ? 'common.emailAddress' : 'common.phoneNumber')}
           type={isEmail ? 'email' : 'tel'} inputMode={isEmail ? 'email' : 'tel'} autoComplete={isEmail ? 'email' : 'tel'}
           dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'} value={identifier}
-          onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
+          onChange={event => onIdentifierChange(isEmail ? toLatinKeyboard(event.target.value) : toAsciiDigits(event.target.value))}
           required disabled={isLoading} />
         <AuthError message={errorMessage} retrySeconds={retrySeconds} />
         <AuthButton type="submit" disabled={requestBlocked} loading={isLoading} loadingLabel={t('auth.sendingCode')}>{t('auth.sendVerificationCode')}</AuthButton>

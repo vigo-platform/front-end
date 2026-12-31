@@ -1,0 +1,28 @@
+.athlete-program-page { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; container: athlete-program / inline-size }
+.athlete-program-panel { min-width: 0; border-radius: 17px; padding: 18px 22px; background: var(--surface); border: 1px solid var(--border-default) }
+.athlete-program-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px }
+.athlete-program-header > div:first-child { flex: 1 1 205px; min-width: 0; overflow-wrap: anywhere }
+.athlete-program-header h1 { font-weight: 850; font-size: 22px; line-height: 1.6 }
+.athlete-program-header p, .athlete-program-facts dt { font-size: 12px; color: var(--foreground-muted) }
+.athlete-program-header .athlete-validity { flex: 1 1 190px; max-width: 340px; margin-inline-start: auto }
+.athlete-program-facts { margin-block: 14px 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(126px,100%),1fr)); gap: 10px 20px; font-size: 13px; overflow-wrap: anywhere }
+.athlete-program-page > section:first-child .athlete-program-facts { border-top: 1px solid var(--border-default); padding-top: 12px }
+.athlete-program-facts dd { font-weight: 720; margin-top: 3px; font-variant-numeric: tabular-nums }
+.athlete-program-context { display: grid; grid-template-columns: minmax(0,1.8fr) minmax(250px,1fr); gap: 14px }
+.athlete-registration > p, .athlete-registration > div { margin-top: 14px }
+.athlete-program-steps { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(130px,100%),1fr)); align-items: start; gap: 12px; margin-top: 18px }
+.athlete-program-steps li { display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; align-items: center }
+.athlete-program-steps li > span:first-child { font-size: 12px }
+.athlete-program-steps li > span:nth-child(2) { font-size: 13px }
+.athlete-program-steps li > span:last-child:not(:nth-child(2)) { grid-column: 2; font-size: 11px }
+.athlete-program-sheet { scroll-margin-block-start: 84px }
+@container athlete-program (max-width: 750px) {
+  .athlete-program-context { grid-template-columns: minmax(0,1fr) }
+  .athlete-program-header .athlete-validity { max-width: none }
+}
+@container athlete-program (max-width: 520px) {
+  .athlete-program-panel { padding: 14px }
+  .athlete-program-header h1 { font-size: 18px }
+  .athlete-program-facts { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 6px }
+  .athlete-program-header .athlete-validity { flex-basis: 100% }
+}

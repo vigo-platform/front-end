@@ -1,3 +1,4 @@
+import LocalizedInput from '../../../shared/components/forms/LocalizedInput'
 import { isPersianLanguage } from '../../../shared/utils/language'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,7 +10,7 @@ import { programErrorKey, programLabel } from '../utils/program'
 import SharedGuide, { DocumentPicker } from './SharedGuide'
 import MoneyInput from '../../../shared/components/forms/MoneyInput'
 import { FilterSelect } from '../../../shared/components/ui'
-import { parseMoneyInput, planDiscount, planPricePatch } from '../../../shared/utils/money'
+import { formatPrice, parseMoneyInput, planDiscount, planPricePatch } from '../../../shared/utils/money'
 
 const demo: CoachPlanFormOptions = {
   generalFields: [], features: [], includeOptions: ['WORKOUT','NUTRITION','SUPPLEMENT'].map((code,id)=>({id,code,label:code})),
@@ -100,7 +101,7 @@ export default function PlanEditor({token, preview, initial, previewSharedFile=f
       {field.helpText && <small id={controlId + '-help'}>{field.helpText}</small>}
     </div>
     return <label key={id} className="cw-field"><span>{label}</span>
-      <input required={required} type={valueType==='INTEGER'?'number':'text'} min={rules?.min} max={rules?.max} minLength={rules?.minLength} maxLength={rules?.maxLength}
+      <LocalizedInput required={required} type={valueType==='INTEGER'?'number':'text'} min={rules?.min} max={rules?.max} minLength={rules?.minLength} maxLength={rules?.maxLength}
         value={String(value)} onChange={e=>update(valueType==='INTEGER' && e.target.value ? Number(e.target.value) : e.target.value)}/>
       {field.helpText && <small>{field.helpText}</small>}
     </label>
@@ -156,33 +157,35 @@ export default function PlanEditor({token, preview, initial, previewSharedFile=f
     <button className="cw-btn cw-btn-secondary" disabled={uploading} onClick={()=>onSave(saved)}>{t('coachUi.planEditor.backToPlans')}</button>
   </section>
   if (!options && !locked) return failed ? <button className="cw-btn cw-btn-secondary" onClick={()=>{setFailed(false);retry(n=>n+1)}}>{t('coachUi.planEditor.formUnavailableRetry')}</button> : <Spinner/>
-  return <form className="cw-create-layout" onSubmit={submit}>
+  return <form className="cw-create-layout vg-plan-editor" onSubmit={submit}>
     <fieldset className="vg-stack" disabled={loading}>
       <section className="cw-card vg-stack">
-        <h2><span className="vg-step">1</span>{t('coachUi.planEditor.planDetails')}</h2>
+        <h2><span className="vg-step">{(1).toLocaleString(fa?'fa':'en')}</span>{t('coachUi.planEditor.planDetails')}</h2>
+        <div className="cw-form-grid">
         <label className="cw-field">{t('coachUi.planEditor.planTitle')}<input required minLength={3} maxLength={80} value={title} onChange={e=>setTitle(e.target.value)}/></label>
         <label className="cw-field">{t('coachUi.planEditor.summary')}<input maxLength={180} value={summary} onChange={e=>setSummary(e.target.value)}/></label>
+        </div>
         <label className="cw-field">{t('coachUi.planEditor.description')}<textarea maxLength={1500} value={description} onChange={e=>setDescription(e.target.value)}/></label>
         {!initial && <label className="vg-choice"><input type="checkbox" checked={privateOnly} onChange={e=>setPrivate(e.target.checked)}/><span>{t('coachUi.planEditor.privatePlan')}<small>{t('coachUi.planEditor.onlyForManualEnrollmentHiddenFromThe')}</small></span></label>}
       </section>
       <section className="cw-card vg-stack">
-        <h2><span className="vg-step">2</span>{t('coachUi.planEditor.priceAndTiming')}</h2>
+        <h2><span className="vg-step">{(2).toLocaleString(fa?'fa':'en')}</span>{t('coachUi.planEditor.priceAndTiming')}</h2>
         <div className="vg-price-editor">
           {initial && <label className="cw-field">{t('coachUi.planEditor.originalPriceBeforeDiscount')} ({currencyLabel})<MoneyInput required min={minPrice} value={referencePrice} onValueChange={setReferencePrice}/></label>}
           <label className="cw-field">{initial ? t('coachUi.planEditor.finalPrice') : t('coachUi.planEditor.planPrice')} ({currencyLabel})<MoneyInput required min={minPrice} max={basePrice ?? undefined} value={price} onValueChange={setPrice}/></label>
-          {initial && <div className="vg-discount"><span>{t('coachUi.planEditor.calculatedDiscount')}</span><strong>{discount ? `${discount.percent.toLocaleString(fa?'fa':'en')}${fa?'٪':'%'}` : '—'}</strong><small>{discount ? `${discount.amount.toLocaleString(fa?'fa':'en')} ${currencyLabel}` : '—'}</small></div>}
+          {initial && <div className="vg-discount"><span>{t('coachUi.planEditor.calculatedDiscount')}</span><strong>{discount ? `${discount.percent.toLocaleString(fa?'fa':'en')}${fa?'٪':'%'}` : '—'}</strong><small>{discount ? formatPrice(discount.amount, currency, i18n.language) : '—'}</small></div>}
         </div>
         {initial && <small>{t('coachUi.planEditor.theDiscountAmountAndPercentageUpdateAutomatically')}</small>}
         {invalidDiscount && <p className="vg-error" role="alert">{t('coachUi.planEditor.theFinalPriceCannotExceedTheOriginal')}</p>}
         <div className="cw-form-grid">
-          <label className="cw-field">{t('coachUi.planEditor.durationDays')}<input type="number" disabled={locked} required min={1} max={365} value={duration} onChange={e=>setDuration(e.target.value)}/></label>
-          <label className="cw-field">{t('coachUi.planEditor.deliveryDays')}<input type="number" min={0} value={delivery} onChange={e=>setDelivery(e.target.value)}/></label>
+          <label className="cw-field">{t('coachUi.planEditor.durationDays')}<LocalizedInput type="number" disabled={locked} required min={1} max={365} value={duration} onChange={e=>setDuration(e.target.value)}/></label>
+          <label className="cw-field">{t('coachUi.planEditor.deliveryDays')}<LocalizedInput type="number" min={0} value={delivery} onChange={e=>setDelivery(e.target.value)}/></label>
         </div>
       </section>
       <section className="cw-card vg-stack">
-        <h2><span className="vg-step">3</span>{t('coachUi.planEditor.servicesFeatures')}</h2>
+        <h2><span className="vg-step">{(3).toLocaleString(fa?'fa':'en')}</span>{t('coachUi.planEditor.servicesFeatures')}</h2>
         {locked ? <p>{t('coachUi.planEditor.durationAndServicesAreLockedAfterThe')}</p> : <>
-          <div className="vg-pills">{options?.includeOptions.map(o=><button type="button" key={o.code} aria-pressed={includes.includes(o.code)} onClick={()=>setIncludes(toggle(includes,o.code))}>{['WORKOUT','NUTRITION','SUPPLEMENT','PROGRAM','CHAT_SUPPORT'].includes(o.code) ? programLabel(o.code,t) : o.label}</button>)}</div>
+          <div className="vg-pills vg-plan-services">{options?.includeOptions.map(o=><button type="button" key={o.code} aria-pressed={includes.includes(o.code)} onClick={()=>setIncludes(toggle(includes,o.code))}>{['WORKOUT','NUTRITION','SUPPLEMENT','PROGRAM','CHAT_SUPPORT'].includes(o.code) ? programLabel(o.code,t) : o.label}</button>)}</div>
           {general.map(renderField)}
           {!!options?.features.length && <><b>{t('coachUi.planEditor.additionalFeatures')}</b>
             <div className="vg-pills">{options.features.map(f=><button type="button" key={f.id} disabled={fetching} aria-pressed={selected.includes(f.id)} onClick={()=>void pickFeature(f.id)}>{f.label}</button>)}{fetching && <Spinner size="sm"/>}</div>
@@ -199,7 +202,7 @@ export default function PlanEditor({token, preview, initial, previewSharedFile=f
       </section>
       {error && <p role="alert" className="vg-error">{t(error, { field: missingLabel })}</p>}
       {pendingGuide && <p role="status">{t('coachUi.planEditor.uploadTheSelectedFileOrClearThe')}</p>}
-      <div className="vg-line">
+      <div className="vg-line vg-plan-save">
         <button type="button" className="cw-btn cw-btn-secondary" disabled={uploading} onClick={onCancel}>{t('coachUi.planEditor.back')}</button>
         <LoadingButton type="submit" className="cw-btn cw-btn-primary" loading={loading} disabled={fetching||uploading||pendingGuide}>{initial?t('coachUi.planEditor.saveChanges'):withGuide?t('coachUi.planEditor.createUpload'):t('coachUi.planEditor.createPlan')}</LoadingButton>
       </div>
@@ -207,7 +210,7 @@ export default function PlanEditor({token, preview, initial, previewSharedFile=f
     <aside className="vg-side cw-card vg-stack">
       <small>{privateOnly?t('coachUi.planEditor.privatePlan'):t('coachUi.planEditor.publicPlan')}</small>
       <h2 className="wrap-anywhere">{title||t('coachUi.planEditor.planPreview')}</h2><p>{summary}</p>
-      <div className="vg-price-preview">{discount && discount.amount > 0 && <small><s>{basePrice?.toLocaleString(fa?'fa':'en')}</s> · {discount.percent.toLocaleString(fa?'fa':'en')}{fa?'٪':'%'} {t('coachUi.planEditor.off')}</small>}<strong>{finalPrice === null ? '—' : finalPrice.toLocaleString(fa?'fa':'en')} {currencyLabel} · {duration} {t('coachUi.planEditor.days')}</strong></div>
+      <div className="vg-price-preview">{discount && discount.amount > 0 && <small><s>{formatPrice(basePrice, currency, i18n.language)}</s> · {discount.percent.toLocaleString(fa?'fa':'en')}{fa?'٪':'%'} {t('coachUi.planEditor.off')}</small>}<strong>{formatPrice(finalPrice, currency, i18n.language)} · {duration} {t('coachUi.planEditor.days')}</strong></div>
       {includes.map(code=><div key={code} className="text-success-fg">✓ {programLabel(code,t)}</div>)}
       {withGuide && file && <small>{t('coachUi.planEditor.sharedGuide2')} · <bdi>{file.name}</bdi></small>}
     </aside>

@@ -31,16 +31,16 @@ export default function SubscriptionCard({ subscription: sub }: { subscription: 
     <div className="athlete-sub-card-head">
       <span className="athlete-sub-icon"><PlanIcon name={closed ? 'archive' : 'stack'} size={22}/></span>
       <div className="min-w-0 flex-1"><h3 dir="auto" className="break-words text-lg font-extrabold text-fg">{sub.planTitle}</h3><p className="mt-1 text-xs text-fg-muted">{t('athleteSubscriptions.subscription')} <bdi>#{sub.subscriptionId}</bdi> · {subscriptionSource(sub, t)}</p></div>
+      <SubscriptionStatus subscription={sub}/>
     </div>
-    <SubscriptionStatus subscription={sub}/>
-    <p className="text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t, sub.endReason)}</p>
-    {!!services.length && <div className="flex flex-wrap gap-1.5">{[...new Set(services)].map(service => <span key={service} className="rounded-lg bg-surface-muted px-2.5 py-1 text-xs text-fg-secondary">{programLabel(service,t)}</span>)}</div>}
+    {phase !== 'delivered' && <p className="text-sm leading-6 text-fg-secondary">{phaseDescription(phase, t, sub.endReason)}</p>}
+    {!!services.length && <div className="flex flex-wrap gap-x-4 gap-y-1">{[...new Set(services)].map(service => <span key={service} className="text-xs text-fg-secondary">{sub.publishedServices?.includes(service) && <span className="text-success-fg" aria-hidden="true">✓ </span>}{programLabel(service,t)}</span>)}</div>}
     <SubscriptionValidity subscription={sub}/>
     <div className="athlete-sub-dates">
       <div><span>{t('athleteSubscriptions.starts')}</span><b>{date(sub.startsAt)}</b></div>
       <div><span>{t(phase === 'expired' ? 'athleteSubscriptions.actualEnd' : 'athleteSubscriptions.detailValidUntil')}</span><b>{phase === 'expired' ? dateTime(sub.endedAt ?? sub.endsAt) : date(sub.endsAt)}</b></div>
       {phase === 'expired' && sub.scheduledEndsAt && <div className="col-span-2"><span>{t('athleteSubscriptions.scheduledEnd')}</span><b>{dateTime(sub.scheduledEndsAt)}</b></div>}
     </div>
-    <div className="athlete-sub-card-footer"><span>{t(phase==='basicInfo'?'basicInfo.open':'athleteDashboard.subscriptionDetails')}</span><span className={fa ? 'rotate-180' : ''}><PlanIcon name="arrow" size={18}/></span></div>
+    <div className="athlete-sub-card-footer"><span>{t(phase==='basicInfo'?'basicInfo.open':phase==='delivered'||phase==='preparing'&&sub.publishedServices?.length?'dynamicProgram.programView':'athleteDashboard.subscriptionDetails')}</span><span className={fa ? 'rotate-180' : ''}><PlanIcon name="arrow" size={18}/></span></div>
   </Link>
 }

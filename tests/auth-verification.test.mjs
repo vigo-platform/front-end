@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { codeEdit, isCompleteOtp, normalizeCode, pasteCode, shouldCompleteCode } from '../src/shared/utils/verification-code.ts'
+import { toLatinKeyboard, codeEdit, isCompleteOtp, normalizeCode, pasteCode, shouldCompleteCode } from '../src/shared/utils/verification-code.ts'
 
 test('Persian, Arabic and ASCII digits normalize without dropping leading zero', () => {
   assert.equal(normalizeCode('۰١2۳٤۵'), '012345')
@@ -40,4 +40,11 @@ test('auto-submit is triggered only when an actual edit completes the code', () 
 test('coach invitation input preserves letters and supports localized digits', () => {
   assert.equal(normalizeCode('jm۰a٣?', 5, true), 'JM0A3')
   assert.deepEqual(pasteCode('ABC', 'j۲m۵d', 2, 2, 5, true), { value: 'J2M5D', caret: 5 })
+})
+
+test('Latin-only fields map Persian keyboard positions and preserve ASCII and mixed digits', () => {
+  assert.equal(toLatinKeyboard('فثسف۱۲٣@لپشهم.زخپ'), 'test123@gmail.com')
+  assert.equal(toLatinKeyboard('Ali.Erfani_۰۱'), 'Ali.Erfani_01')
+  assert.equal(normalizeCode('شذز۴٥۶', 6, true), 'ABC456')
+  assert.equal(normalizeCode('شذز۴٥۶'), '456')
 })

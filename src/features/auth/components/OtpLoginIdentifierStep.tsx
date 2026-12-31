@@ -7,7 +7,7 @@ import { Icon } from '../../athlete-management/ui'
 import OtpChannelSelector from './OtpChannelSelector'
 import type { OtpChannel } from '../types/auth-config.types'
 import { AuthButton, AuthError, AuthHeading, AuthInput, AuthProgress } from './AuthControls'
-import { toAsciiDigits } from '../../../shared/utils/verification-code'
+import { toAsciiDigits, toLatinKeyboard } from '../../../shared/utils/verification-code'
 
 interface Props {
   channels: OtpChannel[]
@@ -55,7 +55,7 @@ export default function OtpLoginIdentifierStep({
           <AuthInput id="identifier" name="username" label={t(isEmail ? 'common.emailAddress' : 'common.phoneNumber')}
             type={isEmail ? 'email' : 'tel'} inputMode={isEmail ? 'email' : 'tel'} autoComplete="username"
             dir="ltr" placeholder={isEmail ? 'you@example.com' : '09123456789'}
-            value={identifier} onChange={event => onIdentifierChange(isEmail ? event.target.value : toAsciiDigits(event.target.value))}
+            value={identifier} onChange={event => onIdentifierChange(isEmail ? toLatinKeyboard(event.target.value) : toAsciiDigits(event.target.value))}
             required disabled={isLoading} />
           <AuthError message={configError || errorMessage} retrySeconds={retrySeconds} />
           <div className="auth-login-actions">

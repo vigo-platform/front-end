@@ -1,10 +1,11 @@
+import LocalizedInput from '../../../shared/components/forms/LocalizedInput'
 import SelectionRail from '../../../shared/components/ui/SelectionRail'
 import { basicErrorKey } from '../../basic-info/errors'
 import BasicInfoFields from '../../basic-info/BasicInfoFields'
 import BasicInfoHistory from '../../basic-info/BasicInfoHistory'
 import { basicInput, parseBasicInfo } from '../../basic-info/model'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import ActionMenu from './ActionMenu'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { LoadingButton, Spinner } from '../../../shared/components/feedback'
@@ -16,17 +17,17 @@ import { isPersianLanguage } from '../../../shared/utils/language'
 import { useAuth } from '../../auth/context/auth-context'
 import type { Athlete, AthleteApi } from '../../athlete-management/api'
 import { Modal } from '../../athlete-management/ui'
-import { dateText } from '../../athlete-management/utils'
+import { asciiDigits, dateText } from '../../athlete-management/utils'
 import { coachSubscriptionService as service, type Enrollment } from '../services/subscription.service'
 import { subscriptionFilesService as files } from '../../storage/services/subscription-files.service'
 import PrivateFileAction from '../../storage/components/PrivateFileAction'
 import { programLabel, programErrorKey } from '../utils/program'
-import { canEndSubscription, coachProgramAction, coachSubscriptionState, coachDisplayStatus, coachStatusTone, hasAssignmentOverlap, isLiveSubscription, isProgramDelivered } from '../utils/subscription-access'
+import { canEndSubscription, coachProgramAction, coachSubscriptionState, hasAssignmentOverlap, isLiveSubscription, isProgramDelivered } from '../utils/subscription-access'
 import type { CoachSubscription, ManagedCoachPlan } from '../types/coach.types'
 import { programFileTitle } from '../utils/program-file'
 import AnimatedDisclosure from './AnimatedDisclosure'
-import CoachStatus from './CoachStatus'
-import EndSubscriptionDialog, { SubscriptionEndDates } from './EndSubscriptionDialog'
+import CoachRecord, { AthleteShortcut, RecordHead } from './CoachRecord'
+import EndSubscriptionDialog from './EndSubscriptionDialog'
 
 type Props = {
   rosterId?:number; api:AthleteApi; plans:ManagedCoachPlan[]; items:CoachSubscription[]
@@ -153,7 +154,7 @@ function RosterTerms({rosterId,api,plans,go,onChange,onSelect,items,previewShare
         <div className="vg-enrollment-plan"><div><strong>{plan.title}</strong><p>{plan.summary || plan.description}</p></div><div className="vg-service-chips">{plan.includes.map(code=><span key={code}>{programLabel(code,t)}</span>)}</div></div>
         <div className="cw-form-grid three" key={planId}>
           <div className="cw-field-wrap"><div className="cw-field"><span>{t('coachWorkspace.copy.subscriptionsCopy017')}</span><JalaliDatePicker value={start} onChange={setStart} mode="datetime" persian={fa} ariaLabel={t('coachWorkspace.copy.subscriptionsCopy018')} placeholder={t('coachWorkspace.copy.subscriptionsCopy019')}/></div></div>
-          <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy020')}<input type="number" name="days" required min={1} max={365} value={days} onChange={e=>setDays(e.target.value)}/></label>
+          <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy020')}<LocalizedInput type="number" name="days" required min={1} max={365} value={days} onChange={e=>setDays(e.target.value)}/></label>
           <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy021')} ({plan.currency==='IRR'?t('coachWorkspace.copy.subscriptionsCopy022'):plan.currency})<MoneyInput required min={0} value={amount} onValueChange={setAmount}/></label>
         </div>
         <label className="cw-field">{t('coachWorkspace.copy.subscriptionsCopy023')}<textarea name="description" maxLength={2000}/></label>
@@ -218,56 +219,6 @@ function EditTerm({term,onChange,close,onBusyChange}:{term:CoachSubscription;onC
 }
 
 
-function SubscriptionMenu({ id, label, disabled, children }: { id:number; label:string; disabled:boolean; children:ReactNode }) {
-  const trigger=useRef<HTMLButtonElement>(null)
-  const menu=useRef<HTMLDivElement>(null)
-  const [popup,setPopup]=useState<{style:CSSProperties;dir:'rtl'|'ltr';placement:'above'|'below'}>()
-  const open=!!popup&&!disabled
-  function close(restore=false) {
-    setPopup(undefined)
-    if(restore) trigger.current?.focus({preventScroll:true})
-  }
-  function show() {
-    const element=trigger.current
-    if(!element||disabled)return
-    const rect=element.getBoundingClientRect()
-    const dir=getComputedStyle(element).direction==='rtl'?'rtl':'ltr'
-    const width=Math.min(192,window.innerWidth-16)
-    const left=Math.max(8,Math.min(dir==='rtl'?rect.left:rect.right-width,window.innerWidth-width-8))
-    const below=window.innerHeight-rect.bottom-14, above=rect.top-14
-    const upward=below<160&&above>below
-    setPopup({dir,placement:upward?'above':'below',style:{width,left,maxHeight:Math.max(40,upward?above:below),transformOrigin:upward?'bottom center':'top center',...(upward?{bottom:window.innerHeight-rect.top+6}:{top:rect.bottom+6})}})
-  }
-  useEffect(()=>{
-    if(!open)return
-    menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true})
-    const outside=(event:PointerEvent)=>{const target=event.target as Node;if(!menu.current?.contains(target)&&!trigger.current?.contains(target))setPopup(undefined)}
-    const dismiss=()=>setPopup(undefined)
-    const scroll=(event:Event)=>{if(!(event.target instanceof Node)||!menu.current?.contains(event.target))dismiss()}
-    document.addEventListener('pointerdown',outside)
-    window.addEventListener('resize',dismiss)
-    window.addEventListener('scroll',scroll,true)
-    return()=>{document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',dismiss);window.removeEventListener('scroll',scroll,true)}
-  },[open])
-  const content=<div ref={menu} id={'vg-sub-menu-'+id} hidden={!open} className="vg-sub-more-menu" data-placement={popup?.placement} role="group" aria-label={label} dir={popup?.dir} style={popup?.style}
-    onKeyDown={event=>{
-      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true)}
-      if(event.key==='ArrowDown'||event.key==='ArrowUp'){
-        event.preventDefault()
-        const buttons=Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')??[])
-        if(buttons.length)buttons[(buttons.indexOf(document.activeElement as HTMLButtonElement)+(event.key==='ArrowDown'?1:buttons.length-1)+buttons.length)%buttons.length]?.focus()
-      }
-    }} onBlur={event=>{if(!menu.current?.contains(event.relatedTarget)&&event.relatedTarget!==trigger.current)close()}}
-    onClick={event=>{if((event.target as HTMLElement).closest('button:not(:disabled)'))close(true)}}>{children}</div>
-  return <div className="vg-sub-more-anchor">
-    <button ref={trigger} type="button" className="vg-sub-action vg-sub-more" aria-label={label} aria-expanded={open} aria-controls={'vg-sub-menu-'+id} disabled={disabled}
-      onClick={()=>open?close():show()} onKeyDown={event=>{if(event.key==='ArrowDown'&&!open){event.preventDefault();show()}else if(event.key==='Escape'&&open){event.preventDefault();close(true)}}}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-    </button>
-    {open?createPortal(content,document.body):content}
-  </div>
-}
-
 export default function SubscriptionsPage(props:Props) {
   const location = useLocation()
   const {rosterId,items,onChange,onDelete,onSelect,go}=props
@@ -308,37 +259,35 @@ export default function SubscriptionsPage(props:Props) {
     return key==='all'||(key==='active'&&state==='ACTIVE')||(key==='scheduled'&&state==='SCHEDULED')||(key==='payment'&&state==='PENDING_PAYMENT')||(key==='closed'&&!['ACTIVE','SCHEDULED','PENDING_PAYMENT'].includes(state))
   }
   const filters=[['all',t('coachWorkspace.copy.subscriptionsCopy049')],['active',t('coachWorkspace.copy.subscriptionsCopy050')],['scheduled',t('coachWorkspace.copy.subscriptionsCopy051')],['closed',t('coachWorkspace.copy.subscriptionsCopy052')],['payment',t('coachWorkspace.copy.subscriptionsCopy053')]].filter(([key])=>key!=='payment'||filter==='payment'||scoped.some(s=>matches(s,key)))
-  const visible=scoped.filter(s=>matches(s,filter)&&(s.athlete_display_name+' '+s.plan_title+' '+s.subscription_id).toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>Number(isLiveSubscription(b))-Number(isLiveSubscription(a))||Date.parse(b.starts_at)-Date.parse(a.starts_at))
+  const visible=scoped.filter(s=>matches(s,filter)&&(s.athlete_display_name+' '+s.plan_title+' '+s.subscription_id).toLowerCase().includes(asciiDigits(query.trim()).toLowerCase())).sort((a,b)=>Number(isLiveSubscription(b))-Number(isLiveSubscription(a))||Date.parse(b.starts_at)-Date.parse(a.starts_at))
   return <div className="vg-stack vg-subscriptions-page">
     {rosterId && <RosterTerms key={rosterId} {...props} rosterId={rosterId}/>}
-    <section className="cw-card vg-subscription-history">
-      <div className="vg-history-heading"><div><h2>{rosterId?t('coachWorkspace.copy.subscriptionsCopy054'):t('coachWorkspace.copy.subscriptionsCopy055')}</h2><p>{scoped.length.toLocaleString(locale)} {t('coachWorkspace.copy.subscriptionsCopy056')}</p></div>{!rosterId&&<button type="button" className="cw-btn cw-btn-primary" onClick={()=>go('athletes')}><SubscriptionIcon name="plus"/>{t('coachWorkspace.copy.subscriptionsCopy057')}</button>}</div>
-      <div className="vg-history-toolbar"><div className="vg-pills vg-filter-tabs" role="group" aria-label={t('coachWorkspace.pageNames.subscriptions')}><SelectionRail value={filter}/>{filters.map(([key,label])=><button type="button" key={key} aria-pressed={key===filter} disabled={editBusy} onClick={()=>{setEditing(undefined);setParam('status',key)}}>{label} <small>{scoped.filter(s=>matches(s,key)).length.toLocaleString(locale)}</small></button>)}</div><label className="vg-history-search"><SubscriptionIcon name="search"/><input type="search" value={query} disabled={editBusy} aria-label={t('coachWorkspace.copy.subscriptionsCopy058')} placeholder={rosterId?t('coachWorkspace.copy.subscriptionsCopy059'):t('coachWorkspace.copy.subscriptionsCopy060')} onChange={e=>{setEditing(undefined);setParam('q',e.target.value)}}/></label></div>
+    <section className="cw-card vg-subscription-history vg-records">
+      <div className="vg-history-heading"><div>{rosterId?<h2>{t('coachWorkspace.copy.subscriptionsCopy054')}</h2>:<h1>{t('coachWorkspace.copy.subscriptionsCopy055')}</h1>}</div>{!rosterId&&<button type="button" className="cw-btn cw-btn-primary" onClick={()=>go('athletes')}><SubscriptionIcon name="plus"/>{t('coachWorkspace.copy.subscriptionsCopy057')}</button>}</div>
+      <div className="vg-history-toolbar"><div className="cr-tabs" role="group" aria-label={t('coachWorkspace.pageNames.subscriptions')}><SelectionRail value={filter} mode="underline"/>{filters.map(([key,label])=><button type="button" key={key} aria-pressed={key===filter} disabled={editBusy} onClick={()=>{setEditing(undefined);setParam('status',key)}}>{label} <small>{scoped.filter(s=>matches(s,key)).length.toLocaleString(locale)}</small></button>)}</div><label className="vg-history-search"><SubscriptionIcon name="search"/><input type="search" value={query} disabled={editBusy} aria-label={t('coachWorkspace.copy.subscriptionsCopy058')} placeholder={rosterId?t('coachWorkspace.copy.subscriptionsCopy059'):t('coachWorkspace.copy.subscriptionsCopy060')} onChange={e=>{setEditing(undefined);setParam('q',e.target.value)}}/></label></div>
       {endNotice&&<p className="vg-delete-notice" role="status">{t('coachUi.subscriptions.endSuccess')} {filter!=='all'&&filter!=='closed'&&<button type="button" className="vg-text-link" onClick={()=>setParam('status','closed')}>{t('coachWorkspace.copy.subscriptionsCopy052')}</button>}</p>}
       {deleteNotice&&<p className="vg-delete-notice" role="status">{t('coachUi.subscriptions.deleted')}</p>}
       <div className="vg-subscription-list" key={filter}>
+      {!!visible.length && <RecordHead/>}
       {visible.map(s=>{
         const state=coachSubscriptionState(s)
         const live=isLiveSubscription(s)
         const opened=editing===s.subscription_id
         const canEdit=s.source==='COACH_ASSIGNED'&&!['EXPIRED','CANCELLED'].includes(state)
         const hasRosterHistory=!rosterId&&!!s.roster_athlete_id
-        return <article key={s.subscription_id} className="vg-subscription-card" data-state={state} data-status-tone={coachStatusTone(coachDisplayStatus(s))}>
-          <div className="vg-sub-card-main"><div className="vg-sub-card-person">{!rosterId&&<span className="vg-athlete-avatar">{s.athlete_display_name?.[0]??'–'}</span>}<div><h3>{rosterId?s.plan_title:s.athlete_display_name}</h3><p>{!rosterId&&<>{s.plan_title} · </>}<bdi>#{s.subscription_id}</bdi>{s.source==='COACH_ASSIGNED'&&<> · {t('coachWorkspace.copy.subscriptionsCopy061')}</>}{s.source==='SITE_PURCHASE'&&<> · {t('coachWorkspace.copy.subscriptionsCopy062')}</>}</p></div></div><div className="vg-sub-card-badges"><CoachStatus status={state} endReason={s.end_reason} label={state==='ACTIVE'?t('coachWorkspace.copy.subscriptionsCopy063'):undefined}/>{state==='ACTIVE'&&s.workflow_status!==state&&<CoachStatus status={coachDisplayStatus(s)}/>}</div></div>
-          <div className="vg-sub-card-facts"><div><SubscriptionIcon name="calendar"/><span>{dateText(s.starts_at,locale)} <span className="vg-date-separator">{t('coachWorkspace.copy.subscriptionsCopy064')}</span> {dateText(s.ends_at,locale)}</span></div>{s.amount!=null&&<div className="vg-sub-amount">{s.amount.toLocaleString(locale)} {s.currency==='IRR'||!s.currency?t('coachWorkspace.copy.subscriptionsCopy065'):s.currency}</div>}</div>
-          <SubscriptionEndDates term={s}/>
-          <div className="vg-sub-card-bottom"><div className="vg-service-chips">{(s.required_services??[]).map(code=><span className={s.published_services?.includes(code)?'is-ready':''} key={code}>{programLabel(code,t)}</span>)}{s.program_revision>0&&<small className="vg-sub-version">{t('coachWorkspace.copy.subscriptionsCopy066')}{s.program_revision.toLocaleString(locale)}</small>}</div><div className="vg-sub-card-actions">
+        return <CoachRecord key={s.subscription_id} term={s} actions={<>
             <button type="button" className="vg-sub-action is-primary" disabled={editBusy} onClick={()=>onSelect(s.subscription_id)}><SubscriptionIcon name="file"/>{coachProgramAction(s,t)}</button>
-            {s.assessment_status==='SUBMITTED'&&live&&!isPreview&&<Link className="vg-sub-action" to={`/coach/subscriptions/${s.subscription_id}/assessment`} state={{assessmentReturnTo:location.pathname+location.search}}>{t('coachWorkspace.copy.subscriptionsCopy067')}</Link>}
-            {canEdit&&<button type="button" className="vg-sub-action" aria-expanded={opened} aria-controls={`vg-edit-${s.subscription_id}`} disabled={editBusy} onClick={()=>setEditing(opened?undefined:s.subscription_id)}><SubscriptionIcon name="edit"/>{opened?t('coachWorkspace.copy.subscriptionsCopy070'):t('coachWorkspace.copy.subscriptionsCopy071')}<span className="vg-action-chevron"><SubscriptionIcon name="chevron"/></span></button>}
-            <SubscriptionMenu id={s.subscription_id} label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} disabled={editBusy||deleteBusy||endBusy}>
+            <ActionMenu id={s.subscription_id} label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} disabled={editBusy||deleteBusy||endBusy}>
               {hasRosterHistory&&<button type="button" className="vg-sub-menu-action vg-sub-history-trigger" aria-label={`${t('coachWorkspace.copy.subscriptionsCopy068')}: ${s.athlete_display_name}`} onClick={()=>{setEditing(undefined);go('subscriptions','?athleteId='+s.roster_athlete_id)}}><SubscriptionIcon name="file"/>{t('coachWorkspace.copy.subscriptionsCopy069')}</button>}
+            {s.assessment_status==='SUBMITTED'&&live&&!isPreview&&<Link className="vg-sub-menu-action" to={`/coach/subscriptions/${s.subscription_id}/assessment`} state={{assessmentReturnTo:location.pathname+location.search}}><SubscriptionIcon name="file"/>{t('coachWorkspace.copy.subscriptionsCopy067')}</Link>}
+            {canEdit&&<button type="button" className="vg-sub-menu-action" aria-expanded={opened} aria-controls={`vg-edit-${s.subscription_id}`} disabled={editBusy} onClick={()=>setEditing(opened?undefined:s.subscription_id)}><SubscriptionIcon name="edit"/>{opened?t('coachWorkspace.copy.subscriptionsCopy070'):t('coachWorkspace.copy.subscriptionsCopy071')}</button>}
+            <AthleteShortcut athleteId={s.roster_athlete_id} onOpen={id => go('athletes', '?athleteId=' + id)}/>
             {canEndSubscription(s)&&<button type="button" className="vg-sub-menu-action is-end" disabled={editBusy||deleteBusy||endBusy} onClick={()=>{setEditing(undefined);setDeleteNotice(false);setEndNotice(false);setEndTarget(s)}}><SubscriptionIcon name="calendar"/>{t('coachUi.subscriptions.end')}</button>}
             <button type="button" className="vg-sub-menu-action is-delete" disabled={editBusy||deleteBusy||endBusy||state==='PENDING_PAYMENT'} title={state==='PENDING_PAYMENT'?t('coachUi.subscriptions.deletePaymentPending'):undefined} aria-label={state==='PENDING_PAYMENT'?t('coachUi.subscriptions.deletePaymentPending'):undefined} onClick={()=>{setEditing(undefined);setDeleteNotice(false);setEndNotice(false);setDeleteError('');setDeleteTarget(s)}}><SubscriptionIcon name="trash"/>{t('coachUi.subscriptions.delete')}</button>
-            </SubscriptionMenu>
-          </div></div>
+            </ActionMenu>
+          </>}>
           <AnimatedDisclosure open={opened} id={`vg-edit-${s.subscription_id}`}><EditTerm term={s} onChange={onChange} close={()=>setEditing(undefined)} onBusyChange={setEditBusy}/></AnimatedDisclosure>
-        </article>
+        </CoachRecord>
       })}
       {!visible.length&&<div className="vg-empty vg-history-empty"><SubscriptionIcon name="file"/><p>{t('coachWorkspace.copy.subscriptionsCopy072')}</p>{query&&<button className="vg-text-link" type="button" onClick={()=>setParam('q','')}>{t('coachWorkspace.copy.subscriptionsCopy073')}</button>}</div>}
       </div>

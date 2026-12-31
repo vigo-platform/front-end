@@ -14,8 +14,7 @@ export function listenToUploads(receive: (value: Transfer) => void) {
   return () => window.removeEventListener(event, handler)
 }
 
-// Fetch does not expose multipart upload progress. Preserve the browser's boundary and report actual bytes.
-export function sendMultipart(url: string, body: FormData, headers: Headers, options: RequestInit, onProgress?: (transfer: Transfer) => void) {
+export function createMultipartTransfer(body: FormData, onProgress?: (transfer: Transfer) => void) {
   const part = body.get('file')
   const file = part instanceof File ? part : null
   const transfer: Transfer = { id: ++sequence, name: file?.name ?? '', size: file?.size ?? 0, percent: 0, state: 'sending' }
@@ -24,6 +23,12 @@ export function sendMultipart(url: string, body: FormData, headers: Headers, opt
     window.dispatchEvent(new CustomEvent(event, { detail: { ...transfer } }))
     onProgress?.({ ...transfer })
   }
+  return { report, transfer }
+}
+
+// Fetch does not expose multipart upload progress. Preserve the browser's boundary and report actual bytes.
+export function sendMultipart(url: string, body: FormData, headers: Headers, options: RequestInit, onProgress?: (transfer: Transfer) => void, lifecycle?: ReturnType<typeof createMultipartTransfer>) {
+  const { report, transfer } = lifecycle ?? createMultipartTransfer(body, onProgress)
   return new Promise<{payload: unknown; status: number; retry: string | null}>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     const abort = () => xhr.abort()
@@ -40,16 +45,16 @@ export function sendMultipart(url: string, body: FormData, headers: Headers, opt
     xhr.upload.onload = () => report('processing', 100)
     xhr.onload = () => {
       const ok = xhr.status >= 200 && xhr.status < 300 && (xhr.status === 204 || xhr.response?.success === true)
-      report(ok ? 'done' : 'failed', ok ? 100 : transfer.percent)
+      if (!lifecycle) report(ok ? 'done' : 'failed', ok ? 100 : transfer.percent)
       resolve({ payload: xhr.response, status: xhr.status, retry: xhr.getResponseHeader('Retry-After') })
     }
     xhr.onerror = xhr.onabort = xhr.ontimeout = () => {
-      report('failed')
+      if (!lifecycle) report('failed')
       reject(options.signal?.reason ?? new TypeError('Upload interrupted'))
     }
     xhr.onloadend = () => options.signal?.removeEventListener('abort', abort)
     options.signal?.addEventListener('abort', abort, { once: true })
-    report('sending')
+    report('sending', 0)
     xhr.send(body)
   })
 }

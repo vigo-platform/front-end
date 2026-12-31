@@ -18,10 +18,10 @@ const { ThemeContext } = await server.ssrLoadModule('/src/shared/theme/ThemeCont
 const { default: productionI18n } = await server.ssrLoadModule('/src/i18n.ts')
 const i18n = createInstance()
 await i18n.init({ lng: 'en', resources: productionI18n.store.data, fallbackLng: false, interpolation: { escapeValue: false } })
-function render(isAuthenticated, role = 'ATHLETE', path = '/', isInitializing = false) {
+function render(isAuthenticated, role = 'ATHLETE', path = '/', isInitializing = false, coachProfile = undefined) {
   return renderToStaticMarkup(createElement(I18nextProvider, { i18n },
     createElement(ThemeContext.Provider, { value: { theme: 'dark', resolvedTheme: 'dark', setTheme() {} } },
-      createElement(AuthContext.Provider, { value: { isAuthenticated, isInitializing, user: isAuthenticated ? { display_name: 'Taha', role, avatar_url: 'https://cdn.example.test/photo.png' } : null } },
+      createElement(AuthContext.Provider, { value: { isAuthenticated, isInitializing, coachProfile, user: isAuthenticated ? { display_name: 'Taha', role, avatar_url: 'https://cdn.example.test/photo.png' } : null } },
         createElement(MemoryRouter, { initialEntries: [path] }, createElement(Landing))))))
 }
 
@@ -35,6 +35,16 @@ test('signed in visitors still see the landing site, with a dashboard entry inst
     assert.doesNotMatch(html, /href="\/(login|register|coaches\/apply)"/)
   }
 })
+
+test('public coach identity uses the professional name and resolved image from the dashboard', () => {
+  const html = render(true, 'COACH', '/', false, { display_name: 'Professional Coach', avatar_url: 'https://cdn.example.test/coach.png' })
+  const account = html.match(/class="nav-dashboard"[\s\S]*?<\/a>/)?.[0]
+  assert.ok(account)
+  assert.match(account, /Professional Coach/)
+  assert.match(account, /https:\/\/cdn.example.test\/coach.png/)
+  assert.doesNotMatch(account, /Taha/)
+})
+
 test('anonymous visitors keep registration and login links', () => {
   const html = render(false)
   assert.match(html, /href="\/login"/)

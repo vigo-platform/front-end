@@ -7,6 +7,7 @@ import { AuthContext, type AuthContextValue } from '../../src/features/auth/cont
 import i18n from '../../src/i18n'
 import '../../src/index.css'
 import '../../src/features/coaches/pages/coach-workspace.css'
+import '../../src/features/coaches/pages/coach-records.css'
 import SubscriptionsPage from '../../src/features/coaches/components/SubscriptionsPage'
 import { createAthleteApi, type Athlete } from '../../src/features/athlete-management/api'
 import { previewEndSubscription } from '../../src/features/coaches/utils/subscription-access'

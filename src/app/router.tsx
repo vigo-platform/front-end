@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import Spinner from '../shared/components/feedback/Spinner'
 import PreviewWorkspaceRoute from '../features/auth/components/PreviewWorkspaceRoute'
 import RouteLoadingFallback from '../shared/components/feedback/RouteLoadingFallback'
+import NotificationsProvider from '../features/notifications/NotificationsProvider'
 import NotFoundPage from '../shared/pages/NotFoundPage'
 
 // Keep route screens in separate chunks and download each screen only when needed.
@@ -62,10 +63,13 @@ function DashboardRedirect() {
 
 function AppRouter() {
   const athleteSelection = useRef<string | null>(null)
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  const workspace = /^\/(athlete|coach|admin)(?:\/|$)/.test(pathname)
   return (
     <AthleteSelectionContext.Provider value={athleteSelection}>
       <Suspense fallback={<RouteLoadingFallback />}>
-        <RouteScreens />
+        <NotificationsProvider key={user?.user_id ?? 'guest'} enabled={workspace}><RouteScreens /></NotificationsProvider>
       </Suspense>
     </AthleteSelectionContext.Provider>
   )

@@ -1,4 +1,3 @@
-import SelectionRail from '../../shared/components/ui/SelectionRail'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
@@ -70,16 +69,12 @@ export default function RevisionHistory({ token, subscriptionId, revision, canDo
 }
 
 /** A service can remain on an older revision after another service is updated. */
-export function CurrentStructuredProgram({ token, subscriptionId, deliveries }: {token:string; subscriptionId:number; deliveries:ServiceDelivery[]}) {
-  const {t,i18n}=useTranslation()
-  const fa=isPersianLanguage(i18n)
-  const [selected,setSelected]=useState<string>()
-  const rows=deliveries.filter(row=>row.source==='DYNAMIC'&&['WORKOUT','NUTRITION','SUPPLEMENT'].includes(row.service))
-  const active=rows.find(row=>row.service===selected)??rows[0]
-  if(!active)return null
-  return <section className="cw-card vg-stack dp-current-program">
-    <div className="vg-line"><h2>{t('dynamicProgram.current')}</h2><span className="vg-status is-ready">{t('dynamicProgram.revision',{number:active.program_revision.toLocaleString(fa?'fa-IR':'en-US')})}</span></div>
-    <div className="vg-pills dp-editor-tabs" role="group" aria-label={t('dynamicProgram.selectService')}><SelectionRail value={active.service}/>{rows.map(row=><button type="button" key={row.service} aria-pressed={row.service===active.service} onClick={()=>setSelected(row.service)}>{t('dynamicProgram.'+row.service)}</button>)}</div>
+export function CurrentStructuredProgram({ token, subscriptionId, deliveries, service }: {
+  token: string; subscriptionId: number; deliveries: ServiceDelivery[]; service: string
+}) {
+  const active = deliveries.find(row => row.source === 'DYNAMIC' && row.service === service)
+  if (!active) return null
+  return <section className="dp-current-program">
     <RevisionContent token={token} subscriptionId={subscriptionId} revision={active.program_revision} service={active.service} canDownload={false}/>
   </section>
 }

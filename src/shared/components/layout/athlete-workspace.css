@@ -82,3 +82,12 @@
 :root[data-theme='dark'] .athlete-welcome-track { color: #aeb8c2; opacity: .14; }
 :root[data-theme='dark'] .athlete-detail-hero { background: linear-gradient(115deg, var(--surface-subtle), var(--surface-muted)); }
 :root[data-theme='dark'] .athlete-sub-icon { background: var(--surface-muted); color: var(--brand); }
+
+.athlete-subscriptions-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,390px),1fr)); gap: 12px }
+.athlete-subscriptions-list .athlete-sub-card { gap: 12px; padding: 16px 18px; border-radius: 16px }
+.athlete-subscriptions-list .athlete-sub-card-head { flex-wrap: wrap; gap: 10px }
+.athlete-subscriptions-list .athlete-sub-card-head > div:first-of-type { flex: 1 1 150px }
+.athlete-subscriptions-list .athlete-sub-icon { width: 40px; height: 40px; border-radius: 12px }
+.athlete-subscriptions-list .athlete-sub-dates { background: transparent; padding: 0 }
+.athlete-subscriptions-list .athlete-sub-card-footer { border-top: 1px solid var(--border-default); padding-top: 10px }
+.athlete-subscriptions-list .athlete-sub-card:hover { transform: none; box-shadow: none; border-color: var(--brand) }

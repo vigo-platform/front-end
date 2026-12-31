@@ -56,3 +56,38 @@
 @media(max-width:640px){.bi-panel{padding:16px;gap:16px;border-radius:20px}.bi-fields:not([data-compact]){grid-template-columns:1fr}.bi-values{gap:6px}.bi-values>div{padding:10px}.bi-values b{font-size:1.15rem}.bi-values small{display:block}.bi-chart{height:190px}.bi-history-number b{font-size:2rem}}
 
 .bi-history-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Keep measurements together when the editor narrows beside the navigation. */
+.bi-panel.bi-measurements { container: measurements / inline-size; gap: 14px; padding: 16px 18px; border-radius: 16px }
+.bi-measurements .bi-heading { align-items: center }
+.bi-measurements .bi-heading h2 { font-size: 15px; line-height: 1.7 }
+.bi-measurements .bi-heading p { font-size: 12px; margin: 0; line-height: 1.6 }
+.bi-measurements:has(.bi-values) { display: flex; flex-wrap: wrap; align-items: center; padding-block: 13px }
+.bi-measurements .bi-values { flex: 1 1 330px; gap: 0; min-width: 0; background: var(--surface-subtle); padding-block: 9px; border-radius: 12px }
+.bi-measurements .bi-values > div { background: none; padding: 0 14px; border-radius: 0 }
+.bi-measurements .bi-values > div + div { border-inline-start: 1px solid var(--border-default) }
+.bi-measurements .bi-values dt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 580; color: var(--foreground-secondary) }
+.bi-measurements .bi-values svg { color: var(--brand) }
+.bi-measurements .bi-values dd { margin: 2px 0 0; font-size: 12px }
+.bi-measurements .bi-values b { font-size: 17px; font-weight: 780; overflow-wrap: anywhere }
+.bi-measurements .bi-values small { font-size: 11px }
+.bi-measurements > .bi-success { flex-basis: 100% }
+.bi-measurements .bi-form { gap: 12px }
+.bi-measurements .bi-form > p { margin: 0 }
+.bi-measurements .bi-field input { font-size: 16px; font-variant-numeric: tabular-nums }
+@container measurements (max-width: 660px) {
+  .bi-measurements:has(.bi-values) .bi-heading { flex: 1; min-width: 130px }
+  .bi-measurements > .bi-values { order: 2; flex: 1 1 100% }
+  .bi-measurements > .bi-actions { margin-inline-start: auto }
+  .bi-measurements > .bi-success { order: 3 }
+  .bi-measurements .bi-values > div { padding: 0 8px }
+}
+@container measurements (max-width: 410px) {
+  .bi-measurements .bi-values dt,.bi-measurements .bi-values dd { text-align: center; justify-content: center }
+  .bi-measurements .bi-values small { display: block; font-size: 10px }
+  .bi-measurements .bi-values > div { padding: 0 4px }
+  .bi-measurements .bi-values b { font-size: 16px }
+  .bi-measurements .bi-fields { grid-template-columns: 1fr }
+  .bi-measurements .bi-field { grid-template-columns: minmax(0,1fr) minmax(0,1.9fr); align-items: center }
+  .bi-measurements .bi-field > small { grid-column: 2 }
+}

@@ -1,3 +1,4 @@
+import { formatPrice } from '../../../shared/utils/money'
 import { isPersianLanguage } from '../../../shared/utils/language'
 import PaginatedContent from '../../../shared/pagination/PaginatedContent'
 import Pagination from '../../../shared/pagination/Pagination'
@@ -365,14 +366,7 @@ function CoachPhoto({ coach, className, priority = false }: { coach: CoachProfil
 
 function Money({ price, compare, locale, currency, large }: { price?: number | null; compare?: number | null; locale: string; currency?: string | null; large?: boolean }) {
   const { t } = useTranslation()
-  function format(value: number) {
-    const code = currency?.toUpperCase()
-    const formatted = new Intl.NumberFormat(locale).format(value)
-    if (!code) return formatted
-    if (code === 'IRR') return `${formatted} ${t('common.irr')}`
-    try { return new Intl.NumberFormat(locale, { style: 'currency', currency: code, currencyDisplay: 'code' }).format(value) }
-    catch { return `${formatted} ${code}` }
-  }
+  const format = (value: number) => formatPrice(value, currency || 'IRR', locale)
   if (typeof price !== 'number' || !Number.isFinite(price)) return <span className="text-sm">{t('publicCoaches.priceUnavailable')}</span>
   return <div className="flex flex-wrap items-baseline gap-x-2"><strong className={`font-extrabold break-words ${large ? 'text-3xl leading-tight sm:text-4xl' : 'text-base'}`}>{format(price)}</strong>{typeof compare === 'number' && compare > price && <del className="text-sm">{format(compare)}</del>}</div>
 }
@@ -405,7 +399,6 @@ function DirectoryCoachCard({ coach, locale, coachesPath, priorityImage }: { coa
   const name = coach.displayName?.trim() || t('publicCoaches.vigoCoach')
   const price = coach.price ?? coach.minPlanPrice
   const currency = coach.currency?.toUpperCase()
-  const currencyLabel = currency === 'IRR' ? t('common.irr') : currency
 
   return (
     <Link to={`${coachesPath}/${coach.coachId}`} className="coach-card" aria-label={`${t('common.viewProfile')}: ${name}`}>
@@ -431,7 +424,7 @@ function DirectoryCoachCard({ coach, locale, coachesPath, priorityImage }: { coa
           <div className="coach-price">
             {price != null ? <>
               <small>{t('common.startingFrom')}</small>
-              <strong>{formatNumber(price, locale)}{currencyLabel ? ` ${currencyLabel}` : ''}</strong>
+              <strong>{formatPrice(price, currency || 'IRR', locale)}</strong>
             </> : <strong>{t('publicCoaches.priceNotListed')}</strong>}
           </div>
           <span className="coach-card-link">{t('common.viewProfile')}<Icon name="right" /></span>

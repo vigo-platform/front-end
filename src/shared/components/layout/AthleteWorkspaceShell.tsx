@@ -6,6 +6,8 @@ import { AthleteSelectionContext } from './athlete-navigation'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../../features/auth/context/auth-context'
+import { NotificationBell } from '../../../features/notifications/components/NotificationCenter'
+import { getAvatarUrl } from '../../../features/coaches/utils/avatar'
 import LoadingButton from '../feedback/LoadingButton'
 import './athlete-workspace.css'
 
@@ -38,7 +40,7 @@ function Avatar({ url, name }: { url?: string | null; name: string }) {
     : name.trim().slice(0, 1).toUpperCase() || 'V'}</span>
 }
 
-export default function AthleteWorkspaceShell({ children, active = 'overview', unread }: { children: ReactNode; active?: Section; unread?: number }) {
+export default function AthleteWorkspaceShell({ children, active = 'overview' }: { children: ReactNode; active?: Section }) {
   const { t, i18n } = useTranslation()
   const { isPreview, user, signOut } = useAuth()
   const navigate = useNavigate()
@@ -56,7 +58,6 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
     { key: 'files', label: 'athleteDashboard.myFiles', icon: 'file' },
     { key: 'orders', label: 'navigation.orders', icon: 'purchase' },
     { key: 'coaches', label: 'navigation.discoverCoaches', icon: 'coach' },
-    { key: 'notifications', label: 'athleteDashboard.notifications', icon: 'bell' },
     { key: 'profile', label: 'athleteDashboard.profile', icon: 'user' },
     { key: 'settings', label: 'navigation.settings', icon: 'settings' },
   ]
@@ -76,7 +77,6 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
       className={`athlete-nav-item ${item.key === active ? 'active' : ''}`}>
       <span className="athlete-nav-icon"><Glyph type={item.icon}/></span>
       <span className="athlete-nav-label">{t(item.label)}</span>
-      {item.key === 'notifications' && !!unread && <b className="athlete-nav-count">{unread.toLocaleString(isFa ? 'fa-IR' : 'en-US')}</b>}
     </Link>
   )
 
@@ -94,16 +94,16 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
           <nav aria-label={t('navigation.main')} className="athlete-nav">
             <div className="athlete-nav-rows">
               <small>{t('navigation.main')}</small>
-              {nav.slice(0, 6).map(navLink)}
+              {nav.slice(0, 5).map(navLink)}
               <Link to="/" className="athlete-nav-item" onClick={drawer ? closeDrawer : undefined}><span className="athlete-nav-icon"><Glyph type="globe"/></span><span className="athlete-nav-label">{t('athleteDashboard.vigoWebsite')}</span></Link>
               <small className="athlete-nav-account-label">{t('workspace.account')}</small>
-              {nav.slice(6).map(navLink)}
+              {nav.slice(5).map(navLink)}
               <SelectionRail value={active} mode="sidebar" previousRef={lastSection} />
             </div>
           </nav>
           <div className="athlete-sidebar-bottom">
             <Link to={root + '/profile'} className="athlete-sidebar-account" onClick={drawer ? closeDrawer : undefined}>
-              <Avatar url={user?.avatar_url} name={displayName}/>
+              <Avatar url={getAvatarUrl(user?.avatar_url)} name={displayName}/>
               <div><b title={displayName}>{displayName}</b><small>{t('workspace.athleteAccount')}</small></div>
             </Link>
             <LoadingButton className="athlete-logout" onAction={handleSignOut}>
@@ -115,10 +115,10 @@ export default function AthleteWorkspaceShell({ children, active = 'overview', u
         <div className="athlete-main" inert={drawer}>
           <header className="athlete-topbar">
             <button type="button" ref={menuRef} className="athlete-menu" onClick={openDrawer} aria-label={t('athleteDashboard.openMenu')} aria-controls="athlete-workspace-navigation" aria-expanded={drawer}><Glyph type="menu"/></button>
-            <div className="athlete-top-title"><small>{t('athleteDashboard.brand')}</small><b key={active}>{t(nav.find(item => item.key === active)!.label)}</b></div>
+            <div className="athlete-top-title"><small>{t('athleteDashboard.brand')}</small><b key={active}>{t(active === 'notifications' ? 'athleteDashboard.notifications' : nav.find(item => item.key === active)!.label)}</b></div>
             <div className="athlete-top-actions">
-              <Link to={root + '/notifications'} aria-label={t('athleteDashboard.notifications')} className="athlete-top-icon"><Glyph type="bell"/>{!!unread && <span className="athlete-notification-dot"/>}</Link>
-              <Link to={root + '/profile'} aria-label={t('athleteDashboard.profile')} className="athlete-top-user"><Avatar name={displayName} url={user?.avatar_url}/><b>{displayName}</b></Link>
+              <NotificationBell active={active === 'notifications'}/>
+              <Link to={root + '/profile'} aria-label={t('athleteDashboard.profile')} className="athlete-top-user"><Avatar name={displayName} url={getAvatarUrl(user?.avatar_url)}/><b>{displayName}</b></Link>
             </div>
           </header>
           <main className="athlete-content" ref={contentRef}>{children}<footer className="athlete-footer">Vigo · {t('athleteDashboard.brand')}</footer></main>

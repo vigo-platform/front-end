@@ -1,3 +1,4 @@
+import AccountAvatar from '../../../shared/components/ui/AccountAvatar'
 import SelectionRail from '../../../shared/components/ui/SelectionRail'
 import { useWorkspaceDrawer, useWorkspaceTransition } from '../../../shared/components/layout/useWorkspaceNavigation'
 import LanguageSwitcher from '../../../shared/components/LanguageSwitcher'
@@ -14,11 +15,11 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/context/auth-context'
 import { useTheme } from '../../../shared/theme/useTheme'
 import { adminService } from '../services/admin.service'
-import { previewAdmin, previewAdminUsers, previewCoachApplications, previewAdminFiles, previewAdminNotifications, makePreviewPage } from '../data/admin.mock'
+import { previewAdmin, previewAdminUsers, previewCoachApplications, previewAdminFiles, makePreviewPage } from '../data/admin.mock'
 import type { AdminCoachApplication, AdminPage, AdminUser, CoachApplicationStatus } from '../types/admin.types'
 import type { UserRole, UserStatus } from '../../athlete-workouts/types/user.types'
 import { userService } from '../../athlete-workouts/services/user.service'
-import { notificationService, type AthleteNotification } from '../../athlete-workouts/services/notification.service'
+import { NotificationBell, NotificationCenter } from '../../notifications/components/NotificationCenter'
 import { storageService } from '../../storage/services/storage.service'
 import type { StoredFile } from '../../storage/types/storage.types'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
@@ -102,10 +103,8 @@ function AdminDashboardPage() {
   const [detailLoading, setDetailLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [busyAction, setBusyAction] = useState<'approve' | 'reject' | null>(null)
-  const [loading, setLoading] = useState(false)
   const [totalUsers, setTotalUsers] = useState(preview ? previewAdminUsers.length : 0)
   const [pendingCount, setPendingCount] = useState(preview ? previewCoachApplications.filter(x => x.status === 'PENDING').length : 0)
-  const [notifications, setNotifications] = useState<AthleteNotification[]>(preview ? previewAdminNotifications : [])
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof userService.getMe>> | null>(() => (preview ? previewAdmin : user ?? null))
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
@@ -187,12 +186,7 @@ function AdminDashboardPage() {
     if (!accessToken || preview) return
     let alive = true
     const loadPage = async () => {
-    if (page === 'notifications') {
-      setLoading(true)
-      notificationService.list(accessToken, 0, 50)
-        .then(result => { if (alive) setNotifications(result.items ?? []) }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadData')) })
-        .finally(() => { if (alive) setLoading(false) })
-    } else if (page === 'profile') {
+    if (page === 'profile') {
       setProfileLoading(true)
       userService.getMe(accessToken).then(result => { if (alive) { setProfile(result); if (typeof updateUser === 'function') updateUser(result) } }).catch(e => { if (alive) setError(getUserErrorMessage(e, t, 'errors.loadProfile')) }).finally(() => { if (alive) setProfileLoading(false) })
     }
@@ -201,7 +195,6 @@ function AdminDashboardPage() {
     return () => { alive = false }
   }, [accessToken, preview, page, t, updateUser])
 
-  const unread = notifications.filter(n => !n.read_at).length
 
   async function openUser(item: AdminUser) {
     setSelectedIsCoach(false); setSelectedApplication(null); setSelectedUser(null)
@@ -296,21 +289,10 @@ function AdminDashboardPage() {
       setProfile(updated as NonNullable<typeof profile>)
       if (typeof updateUser === 'function' && updated && 'role' in updated) updateUser(updated as Parameters<typeof updateUser>[0])
       setNotice(t('adminDashboard.copy.profileDetailsWereSavedSuccessfully_008'))
-    } catch (e) {
-      setError(getUserErrorMessage(e, t, 'errors.saveProfile'))
-      throw e
     } finally {
       setProfileSaving(false)
     }
   }
-  async function markRead(item: AthleteNotification) {
-    if (!accessToken || !item.id || item.read_at) return
-    try {
-      if (!preview) await notificationService.markRead(accessToken, item.id)
-      setNotifications(old => old.map(n => n.id === item.id ? { ...n, read_at: new Date().toISOString() } : n))
-    } catch (e) { setError(getUserErrorMessage(e, t, 'errors.action')) }
-  }
-  async function markAllRead() { for (const n of notifications.filter(x => !x.read_at)) await markRead(n) }
   async function download(file: StoredFile) {
     if (!accessToken) return
     if (preview) {
@@ -336,7 +318,7 @@ function AdminDashboardPage() {
           <nav className="admin-vigo-nav" aria-label={t('navigation.main')}>
             <SelectionRail value={page} mode="sidebar" />
             <p className="admin-nav-caption">{t('adminDashboard.copy.workspace_013')}</p>
-            {nav.slice(0, 6).map(key => <button key={key} aria-current={page === key ? 'page' : undefined} className={page === key ? 'active' : ''} onClick={() => changePage(key)}><Icon name={key === 'dashboard' ? 'grid' : key === 'users' ? 'users' : key === 'coaches' || key === 'applications' ? 'award' : key === 'files' ? 'file' : 'bell'}/><span>{t('adminDashboard.nav.' + key)}</span>{key === 'applications' && pendingCount > 0 ? <i>{fmt(pendingCount, lang)}</i> : key === 'notifications' && unread > 0 ? <i>{fmt(unread, lang)}</i> : null}</button>)}
+            {nav.slice(0, 5).map(key => <button key={key} aria-current={page === key ? 'page' : undefined} className={page === key ? 'active' : ''} onClick={() => changePage(key)}><Icon name={key === 'dashboard' ? 'grid' : key === 'users' ? 'users' : key === 'coaches' || key === 'applications' ? 'award' : key === 'files' ? 'file' : 'bell'}/><span>{t('adminDashboard.nav.' + key)}</span>{key === 'applications' && pendingCount > 0 ? <i>{fmt(pendingCount, lang)}</i> : null}</button>)}
             {preview && <button onClick={() => navigate('/_preview/admin/orders')}><Icon name="file"/><span>{t('adminDashboard.copy.platformOrders_014')}</span></button>}
             <p className="admin-nav-caption account-caption">{t('adminDashboard.copy.account_015')}</p>
             <button onClick={() => navigate('/')}><Icon name="globe"/><span>{t('adminDashboard.copy.vigoWebsite_016')}</span></button><button aria-current={page === 'profile' ? 'page' : undefined} className={page === 'profile' ? 'active' : ''} onClick={() => changePage('profile')}><Icon name="user"/><span>{t('adminDashboard.nav.profile')}</span></button><button aria-current={page === 'settings' ? 'page' : undefined} className={page === 'settings' ? 'active' : ''} onClick={() => changePage('settings')}><Icon name="settings"/><span>{t('adminDashboard.nav.settings')}</span></button></nav>
@@ -350,8 +332,8 @@ function AdminDashboardPage() {
             <div className="workspace-title"><small>{t('adminDashboard.copy.adminWorkspace_011')}</small><b key={page}>{heading}</b></div>
             <div className="admin-top-search"><Icon name="search"/><input key={page === 'users' ? 'search' : 'idle'} defaultValue={page === 'users' ? userQuery : ''} aria-label={t('adminDashboard.copy.searchDashboard_022')} placeholder={t('adminDashboard.copy.searchDashboard_022')} onKeyDown={e => { if (e.key === 'Enter') { setUserQuery(e.currentTarget.value); setEffectiveQuery(e.currentTarget.value.trim()); setRole(''); setStatus(''); changePage('users') } }}/></div>
             <div className="admin-top-actions">
-              <button className="admin-icon-btn admin-top-bell" onClick={() => changePage('notifications')} aria-label={t('adminDashboard.copy.notifications_023')}><Icon name="bell"/>{unread > 0 && <i>{unread}</i>}</button>
-              <button className="admin-profile-chip" onClick={() => changePage('profile')}><span className="admin-avatar">{(user?.display_name || 'A').slice(0, 1)}</span><span><b>{user?.display_name || (t('adminDashboard.copy.administrator_024'))}</b><small>{t('adminDashboard.copy.administrator_024')}</small></span></button>
+              <NotificationBell active={page === 'notifications'} onViewAll={() => changePage('notifications')}/>
+              <button className="admin-profile-chip" onClick={() => changePage('profile')}><AccountAvatar className="admin-avatar" name={user?.display_name} url={user?.avatar_url}/><span><b>{user?.display_name || (t('adminDashboard.copy.administrator_024'))}</b><small>{t('adminDashboard.copy.administrator_024')}</small></span></button>
             </div>
           </header>
           <main className="admin-vigo-content" ref={contentRef}>
@@ -363,7 +345,7 @@ function AdminDashboardPage() {
             {page === 'applications' && <AdminApplicationsPanel rows={displayApplications.content} loading={applicationsPager.loading} hasData={!!applicationsPager.data} status={applicationStatus} pagination={controls(applicationsPager)} onStatusChange={setApplicationStatus} onSelect={item => void openApplication(item)} busyAction={busyAction} onReview={(item, action) => void reviewApplication(item, action)} busyId={busyId}/>}
             {page === 'coaches' && <><CoachesView lang={lang} rows={coachesPager.data?.content ?? []} loading={coachesPager.loading && !coachesPager.data} hasData={!!coachesPager.data} pagination={controls(coachesPager)} onSelect={item => void openCoach(item)} busyId={busyId} busyAction={busyAction} onReview={(item, action) => void reviewCoach(item, action)}/></>}
             {page === 'files' && <><FilesView lang={lang} rows={filesPager.data?.content ?? []} loading={filesPager.loading && !filesPager.data} hasData={!!filesPager.data} pagination={controls(filesPager)} onDownload={download}/></>}
-            {page === 'notifications' && <NotificationsView lang={lang} rows={notifications} loading={loading} onRead={markRead} onReadAll={markAllRead}/>}
+            {page === 'notifications' && <NotificationCenter/>}
             {page === 'profile' && <ProfileView key={`${profile?.user_id ?? ''}:${profile?.updated_at ?? ''}`} lang={lang} profile={profile} loading={profileLoading} saving={profileSaving} onSave={saveOwnProfile}/>}
             {page === 'settings' && <SettingsView theme={theme} setTheme={setTheme}/>}
             <footer className="admin-vigo-footer"><span>{t('adminDashboard.copy.vIGO_010')} · {t('adminDashboard.copy.adminWorkspace_011')}</span><span>{preview ? (t('adminDashboard.copy.previewData_029')) : (t('adminDashboard.copy.vigoPlatform_030'))}</span></footer>
@@ -405,10 +387,6 @@ function FilesView({ lang, rows, loading, hasData, pagination, onDownload }: { l
   const { t } = useTranslation()
   return <section className="admin-panel admin-list-panel"><PanelTitle title={t('adminDashboard.copy.platformFiles_063')}/><PaginatedContent page={pagination.page} pendingPage={pagination.pendingPage} hasData={hasData} table={rows.length > 0}>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? <div className="admin-table-wrap"><table className="admin-table vigo-admin-paged-table"><colgroup><col style={{width:'27%'}}/><col style={{width:'14%'}}/><col style={{width:'20%'}}/><col style={{width:'10%'}}/><col style={{width:'17%'}}/><col style={{width:'12%'}}/></colgroup><thead><tr>{[t('adminDashboard.tables.filesTable.file'), t('adminDashboard.tables.filesTable.category'), t('adminDashboard.tables.filesTable.coachId'), t('adminDashboard.tables.filesTable.version'), t('adminDashboard.tables.filesTable.updated'), t('adminDashboard.tables.filesTable.actions')].map(x => <th scope="col" key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(file => <tr key={file.file_id}><td><b>{file.title}</b><small>{file.file_id}</small></td><td>{file.category}</td><td>{file.coach_id}</td><td>v{file.latest_version}</td><td>{dateLabel(file.updated_at, lang)}</td><td><LoadingButton className="admin-table-action" onAction={() => onDownload(file)}><Icon name="download" size={15}/>{t('adminDashboard.copy.download_064')}</LoadingButton></td></tr>)}</tbody></table></div> : pagination.error && !hasData ? null : <div className="admin-empty-inline">{t('adminDashboard.copy.noFilesAvailable_065')}</div>}</PaginatedContent><Pagination {...pagination} className="mt-3 border-t border-border-default"/></section>
 }
-function NotificationsView({ lang, rows, loading, onRead, onReadAll }: { lang: 'fa'|'en'; rows: AthleteNotification[]; loading: boolean; onRead: (item: AthleteNotification) => Promise<void>; onReadAll: () => Promise<void> }) {
-  const { t } = useTranslation()
-  return <section className="admin-panel admin-notifications"><PanelTitle title={t('adminDashboard.copy.notificationCenter_066')} action={<LoadingButton className="admin-primary-btn" onAction={onReadAll}><Icon name="check"/>{t('adminDashboard.copy.markAllRead_067')}</LoadingButton>}/>{loading ? <div className="admin-loading"><Spinner size="lg"/></div> : rows.length ? rows.map(item => <article className={'admin-notification-row ' + (!item.read_at ? 'is-unread' : '')} key={item.id}><span className="notification-icon"><Icon name="bell"/></span><div><b>{item.title}</b><p>{item.body}</p><small>{dateLabel(item.created_at, lang)}</small></div>{!item.read_at && <LoadingButton className="admin-table-action" onAction={() => onRead(item)}>{t('adminDashboard.copy.markRead_068')}</LoadingButton>}</article>) : <div className="admin-empty-inline">{t('adminDashboard.copy.noNotificationsYet_069')}</div>}</section>
-}
 function ProfileView({ lang, profile, loading, saving, onSave }: { lang: 'fa'|'en'; profile: Awaited<ReturnType<typeof userService.getMe>> | null; loading: boolean; saving: boolean; onSave: (data: UpdateProfileRequest) => Promise<void> }) {
   const { t } = useTranslation()
   const fa = lang === 'fa'
@@ -441,7 +419,7 @@ function ProfileView({ lang, profile, loading, saving, onSave }: { lang: 'fa'|'e
     const cleanAvatar = avatarUrl.trim()
     const nextErrors: { name?: string; avatarUrl?: string; birthDate?: string } = {}
     if (cleanName.length < 2 || cleanName.length > 60) nextErrors.name = t('adminDashboard.copy.nameMustBeBetween2And60Characters_077')
-    if (cleanAvatar && !isHttpsUrl(cleanAvatar)) nextErrors.avatarUrl = t('adminDashboard.copy.enterAValidHTTPSImageURL_078')
+    if (cleanAvatar && cleanAvatar !== profile?.avatar_url && !isHttpsUrl(cleanAvatar)) nextErrors.avatarUrl = t('adminDashboard.copy.enterAValidHTTPSImageURL_078')
     if (birthDate) {
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate)
       const parsed = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12) : null
@@ -454,7 +432,7 @@ function ProfileView({ lang, profile, loading, saving, onSave }: { lang: 'fa'|'e
     try {
       await onSave({
         display_name: cleanName,
-        avatar_url: cleanAvatar || null,
+        ...(cleanAvatar || profile?.avatar_url ? { avatar_url: cleanAvatar || null } : {}),
         birth_date: birthDate || null,
         gender: (gender || null) as 'MALE' | 'FEMALE' | 'OTHER' | null,
       })
@@ -469,23 +447,23 @@ function ProfileView({ lang, profile, loading, saving, onSave }: { lang: 'fa'|'e
   return <div className="admin-profile-layout">
     <section className="admin-panel admin-profile-card">
       <div className="profile-cover"/>
-      {!editing && profile?.avatar_url ? <img className="profile-big-avatar" src={profile.avatar_url} alt="" /> : <span className="profile-big-avatar">{(profile?.display_name || 'A').slice(0,1)}</span>}
-      <h2>{profile?.display_name || '—'}</h2>
+      <AccountAvatar className="profile-big-avatar" name={editing ? name : profile?.display_name} url={editing && avatarUrl !== profile?.avatar_url ? (isHttpsUrl(avatarUrl) ? avatarUrl : null) : profile?.avatar_url}/>
+      <h2>{(editing ? name : profile?.display_name) || '—'}</h2>
       <p>{profile?.email || '—'}</p>
       <Badge tone="success">{profile?.status ? statusLabel : (t('adminDashboard.copy.administrator_080'))}</Badge>
       <div className="profile-meta"><span><small>{t('adminDashboard.copy.role_081')}</small><b>{roleLabel}</b></span><span><small>{t('adminDashboard.copy.status_082')}</small><b>{statusLabel}</b></span></div>
-      {!editing && <div className="admin-profile-actions"><button type="button" className="admin-primary-btn" onClick={startEditing}>{t('adminDashboard.copy.editProfile_083')}</button></div>}
+      {!editing && <div className="admin-profile-actions"><button type="button" className="admin-primary-btn" disabled={loading} onClick={startEditing}>{t('adminDashboard.copy.editProfile_083')}</button></div>}
     </section>
     <section className="admin-panel admin-profile-details">
       <PanelTitle title={t('adminDashboard.copy.accountInformation_084')}/>
       {loading ? <div className="admin-loading"><Spinner size="lg"/></div> : editing ? (
         <form onSubmit={submit} className="admin-profile-form" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <fieldset disabled={saving} className="grid min-w-0 gap-4 sm:grid-cols-2">
             <label className="admin-field"><span>{t('adminDashboard.copy.displayName_085')}</span><input className={inputClass} value={name} onChange={e => setName(e.target.value)} maxLength={60} aria-invalid={!!errors.name}/>{errors.name && <small className="admin-field-error" role="alert">{errors.name}</small>}</label>
             <label className="admin-field"><span>{t('adminDashboard.copy.profileImageURL_086')}</span><input className={inputClass} dir="ltr" type="url" value={avatarUrl} onChange={e => setAvatarUrl(e.target.value)} placeholder="https://example.com/avatar.jpg" aria-invalid={!!errors.avatarUrl}/>{errors.avatarUrl && <small className="admin-field-error" role="alert">{errors.avatarUrl}</small>}</label>
             <div className="admin-field"><span>{t('adminDashboard.copy.dateOfBirth_087')}</span><JalaliDatePicker value={birthDate} onChange={setBirthDate} mode="date" persian={fa} ariaLabel={t('adminDashboard.copy.dateOfBirth_087')} placeholder={t('adminDashboard.copy.selectDateOfBirth_088')} invalid={!!errors.birthDate}/>{errors.birthDate && <small className="admin-field-error" role="alert">{errors.birthDate}</small>}</div>
             <label className="admin-field"><span>{t('adminDashboard.copy.gender_089')}</span><select className={inputClass} value={gender} onChange={e => setGender(e.target.value as typeof gender)}><option value="">{t('adminDashboard.copy.notSet_073')}</option><option value="MALE">{t('adminDashboard.copy.male_070')}</option><option value="FEMALE">{t('adminDashboard.copy.female_071')}</option><option value="OTHER">{t('adminDashboard.copy.other_072')}</option></select></label>
-          </div>
+          </fieldset>
           <div className="admin-hint">{t('adminDashboard.copy.emailPhoneRoleAndAccountStatusCannotBeEditedHere_090')}</div>
           {formError && <div className="admin-alert alert-error" role="alert">{formError}</div>}
           <div className="admin-profile-form-buttons">

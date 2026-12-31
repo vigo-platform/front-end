@@ -8,6 +8,7 @@ import { apiRequest } from '../../src/shared/api/client'
 import i18n from '../../src/i18n'
 import '../../src/index.css'
 import '../../src/features/coaches/pages/coach-workspace.css'
+import '../../src/features/coaches/pages/coach-records.css'
 
 const params = new URLSearchParams(location.search)
 const fa = params.has('fa')
@@ -18,7 +19,8 @@ await i18n.changeLanguage(fa ? 'fa' : 'en')
 const roster = createAthleteApi(apiRequest, 'mock-coach')
 export function DirectoryFixture() {
   const [view, setView] = useState<View>('athletes')
-  return <CoachAthleteManager api={roster} view={view} onViewChange={setView} showHeading={false} onOpenPrograms={() => undefined}/>
+  const [selectedId, setSelectedId] = useState<number>()
+  return <CoachAthleteManager api={roster} view={view} selectedId={selectedId} onViewChange={(tab, id) => { setView(tab); setSelectedId(id) }} showHeading={false} onOpenPrograms={() => undefined}/>
 }
 createRoot(document.getElementById('root')!).render(
   <main className="cw-canvas" dir={fa ? 'rtl' : 'ltr'} data-theme={params.has('dark') ? 'dark' : 'light'}>

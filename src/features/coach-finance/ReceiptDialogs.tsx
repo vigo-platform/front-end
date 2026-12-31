@@ -1,3 +1,4 @@
+import { toAsciiDigits } from '../../shared/utils/verification-code'
 import { useRef, useState, type FormEvent } from 'react'
 import { Modal } from '../athlete-management/ui'
 import type { Athlete, AthleteApi } from '../athlete-management/api'
@@ -57,7 +58,7 @@ export function AddReceiptDialog({ api, roster, initial, close, saved }: { api: 
   return <Modal title={tr('add')} closeDisabled={command.busy || command.uncertain} close={() => { if (!command.inFlight.current && !command.uncertain) close() }}><form className="cf-dialog-form" onSubmit={submit}>
     <p className="cf-muted">{tr('manualOnlyHint')}</p>
     <AthletePicker api={roster} selected={athlete} onSelect={setAthlete} activeOnly disabled={locked}/>
-    <Field label={tr('amount')}><input dir="ltr" inputMode="decimal" value={amount} maxLength={24} onChange={e => setAmount(e.target.value)} required disabled={locked}/></Field>
+    <Field label={tr('amountInput')}><input dir="ltr" inputMode="decimal" value={amount} maxLength={24} onChange={e => setAmount(toAsciiDigits(e.target.value).replace(/٫/g, '.'))} required disabled={locked}/></Field>
     <FinanceFilter label={tr('method')} value={method} onChange={value => setMethod(value as PaymentMethod)} options={paymentMethods.map(m => ({ value: m, label: tr(m) }))} disabled={locked}/>
     <Field label={tr('paidAt')}><JalaliDatePicker value={paidAt} onChange={setPaidAt} mode="datetime" ariaLabel={tr('paidAt')} className="cf-date-picker" disabled={locked}/></Field>
     <Field label={tr('note')}><textarea value={note} onChange={e => setNote(e.target.value)} maxLength={500} disabled={locked}/></Field>

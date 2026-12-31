@@ -9,13 +9,13 @@ import { useAuth } from '../../auth/context/auth-context'
 import AccountSecuritySettings from '../../auth/components/AccountSecuritySettings'
 import { getUserErrorMessage } from '../../../shared/api/user-error'
 import { userService } from '../services/user.service'
-import { notificationService, type AthleteNotification } from '../services/notification.service'
+import { useNotifications } from '../../notifications/notification-context'
+import { NotificationCenter } from '../../notifications/components/NotificationCenter'
 import { purchaseService } from '../../purchases/services/purchase.service'
 import { previewSubscriptions } from '../../purchases/utils/preview-subscriptions'
 import type { UserProfile, UpdateProfileRequest } from '../types/user.types'
 import AthleteOverview from '../components/AthleteOverview'
 import AthleteSubscriptionFiles from '../components/AthleteSubscriptionFiles'
-import AthleteNotificationsPanel from '../components/AthleteNotificationsPanel'
 import AthleteProfilePanel from '../components/AthleteProfilePanel'
 import Spinner from '../../../shared/components/feedback/Spinner'
 import { useTheme } from '../../../shared/theme/useTheme'
@@ -41,26 +41,6 @@ function makePreviewProfile(t: TFunction): UserProfile {
   }
 }
 
-function makePreviewNotifications(t: TFunction): AthleteNotification[] {
-  const now = Date.now()
-  return [
-    {
-      id: 'preview-note-1',
-      title: t('athleteDashboard.previewNotificationOneTitle'),
-      body: t('athleteDashboard.previewNotificationOneBody'),
-      created_at: new Date(now - 86400000).toISOString(),
-      read_at: null,
-    },
-    {
-      id: 'preview-note-2',
-      title: t('athleteDashboard.previewNotificationTwoTitle'),
-      body: t('athleteDashboard.previewNotificationTwoBody'),
-      created_at: new Date(now - 2 * 86400000).toISOString(),
-      read_at: new Date(now - 86400000).toISOString(),
-    },
-  ]
-}
-
 export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const { accessToken, user, updateUser } = useAuth()
   const { t } = useTranslation()
@@ -78,50 +58,33 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           ? 'settings'
           : 'overview'
 
-  const [profile, setProfile] = useState<UserProfile | null>(() => (isPreview ? makePreviewProfile(t) : user))
-  const [notifications, setNotifications] = useState<AthleteNotification[]>(() => (isPreview ? makePreviewNotifications(t) : []))
-  const [unreadCount, setUnreadCount] = useState(isPreview ? 1 : 0)
-  const [loading, setLoading] = useState(false)
+  const [profile, setProfile] = useState<UserProfile | null>(() => (user ?? (isPreview ? makePreviewProfile(t) : null)))
+  const { items: notifications, unread: unreadCount } = useNotifications()
+  const [loading, setLoading] = useState(section === 'profile' && !isPreview && !!accessToken)
   const [profileSaving, setProfileSaving] = useState(false)
-  const [readingNotificationId, setReadingNotificationId] = useState<string | null>(null)
   const [error, setError] = useState<{ cause: unknown; key: string } | null>(null)
 
-  const loadDashboard = useCallback(async () => {
-    if (isPreview) return
-    if (!accessToken) return
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const [currentUser, notificationPage, unread] = await Promise.allSettled([
-        section === 'settings' ? Promise.resolve(null) : userService.getMe(accessToken),
-        notificationService.list(accessToken, 0, 20),
-        notificationService.unreadCount(accessToken),
-      ])
-
-      if (currentUser.status === 'fulfilled' && currentUser.value) {
-        setProfile(currentUser.value)
-        if (typeof updateUser === 'function') updateUser(currentUser.value)
-      }
-      if (notificationPage.status === 'fulfilled') setNotifications(notificationPage.value.items ?? [])
-      if (unread.status === 'fulfilled') setUnreadCount(unread.value)
-      // A failure in notifications must not block subscription file access.
-      if (currentUser.status === 'rejected') setError({ cause: currentUser.reason, key: 'errors.action' })
-      else if (section === 'notifications' && notificationPage.status === 'rejected') setError({ cause: notificationPage.reason, key: 'errors.action' })
-    } catch (requestError) {
-      setError({ cause: requestError, key: 'errors.action' })
-    } finally {
-      setLoading(false)
-    }
-  }, [accessToken, isPreview, updateUser, section])
-
   useEffect(() => {
-    const task = Promise.resolve().then(loadDashboard)
-    return () => {
-      void task
+    if (isPreview || !accessToken || section !== 'profile') return
+    let active = true
+    const loadProfile = async () => {
+      if (!active) return
+      setLoading(true)
+      setError(null)
+      try {
+        const currentUser = await userService.getMe(accessToken)
+        if (!active) return
+        setProfile(currentUser)
+        updateUser(currentUser)
+      } catch (requestError) {
+        if (active) setError({ cause: requestError, key: 'errors.loadProfile' })
+      } finally {
+        if (active) setLoading(false)
+      }
     }
-  }, [loadDashboard])
+    void Promise.resolve().then(loadProfile)
+    return () => { active = false }
+  }, [accessToken, isPreview, updateUser, section])
 
   const loadSubscriptions = useCallback(async (page: number, signal: AbortSignal) => {
     if (isPreview) {
@@ -136,29 +99,6 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
   const subscriptionLoading = subscriptionsPager.loading
   const subscriptionError = subscriptionsPager.error ? getUserErrorMessage(subscriptionsPager.error, t, 'errors.action') : ''
 
-
-  const markNotificationAsRead = async (id: string) => {
-    if (!accessToken) return
-
-    setReadingNotificationId(id)
-
-    try {
-      if (!isPreview) await notificationService.markRead(accessToken, id)
-      setNotifications((current) =>
-        current.map((notification) =>
-          notification.id === id
-            ? { ...notification, read_at: new Date().toISOString() }
-            : notification,
-        ),
-      )
-      if (!isPreview) setUnreadCount(await notificationService.unreadCount(accessToken))
-      else setUnreadCount(current => Math.max(0, current - 1))
-    } catch (requestError) {
-      setError({ cause: requestError, key: 'errors.action' })
-    } finally {
-      setReadingNotificationId(null)
-    }
-  }
 
   const saveProfile = async (data: UpdateProfileRequest) => {
     setError(null)
@@ -177,23 +117,13 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
       const updatedProfile = await userService.updateMe(accessToken, data)
       setProfile(updatedProfile)
       if (typeof updateUser === 'function') updateUser(updatedProfile)
-    } catch (requestError) {
-      setError({ cause: requestError, key: 'errors.saveProfile' })
-      throw requestError
     } finally {
       setProfileSaving(false)
     }
   }
 
-  // Demo copy is presentation data: relabel it without resetting read state.
-  const visibleNotifications = isPreview ? notifications.map(item => ({
-    ...item,
-    title: t(item.id === 'preview-note-1' ? 'athleteDashboard.previewNotificationOneTitle' : 'athleteDashboard.previewNotificationTwoTitle'),
-    body: t(item.id === 'preview-note-1' ? 'athleteDashboard.previewNotificationOneBody' : 'athleteDashboard.previewNotificationTwoBody'),
-  })) : notifications
-
   return (
-    <AthleteWorkspaceShell active={section} unread={unreadCount}>
+    <AthleteWorkspaceShell active={section}>
       <div className="mx-auto w-full max-w-[1536px] space-y-5">
         {section !== 'overview' && <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -210,7 +140,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           </div>
         </header>}
 
-        {error && (
+        {section === 'profile' && error && (
           <p
             role="alert"
             className="rounded-xl border border-border-default p-3 text-sm text-danger-fg"
@@ -219,7 +149,7 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
           </p>
         )}
 
-        {loading && !profile && !isPreview ? (
+        {loading && section === 'profile' && !isPreview ? (
           <div className="flex min-h-48 items-center justify-center">
             <Spinner size="lg" />
           </div>
@@ -240,16 +170,11 @@ export default function AthleteDashboardPage({ isPreview = false }: Props) {
             </div>
           </section>
         ) : section === 'overview' ? (
-          <AthleteOverview name={profile?.display_name} unread={unreadCount} notifications={visibleNotifications}/>
+          <AthleteOverview name={profile?.display_name} unread={unreadCount} notifications={notifications}/>
         ) : section === 'files' ? (
           <AthleteSubscriptionFiles subscriptions={subscriptions} page={subscriptionsPager.page} totalPages={subscriptionsPager.totalPages} range={subscriptionsPager.range} loading={subscriptionLoading} pendingPage={subscriptionsPager.pendingPage} hasData={!!subscriptionsPager.data} error={subscriptionError} onPageChange={subscriptionsPager.goTo} onRefresh={() => subscriptionsPager.refresh()} onRetry={subscriptionsPager.retry} />
         ) : section === 'notifications' ? (
-          <AthleteNotificationsPanel
-            items={visibleNotifications}
-            token={accessToken}
-            onRead={markNotificationAsRead}
-            busyId={readingNotificationId}
-          />
+          <NotificationCenter/>
         ) : (
           <AthleteProfilePanel
             key={`${profile?.user_id ?? ''}:${profile?.updated_at ?? ''}`}

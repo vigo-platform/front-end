@@ -1,24 +1,16 @@
 import { useAuth } from '../../../features/auth/context/auth-context'
+import AccountAvatar from '../ui/AccountAvatar'
+import { NotificationBell } from '../../../features/notifications/components/NotificationCenter'
 import { useTranslation } from 'react-i18next'
 
 interface TopBarProps {
   title: string
 }
 
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-}
-
 function TopBar({ title }: TopBarProps) {
-  const { user } = useAuth()
+  const { user, coachProfile } = useAuth()
   const { t } = useTranslation()
-  const displayName = user?.display_name || user?.email || t('workspace.memberName')
-  const initials = getInitials(user?.display_name || user?.email || 'V')
+  const displayName = (user?.role === 'COACH' ? coachProfile?.display_name : undefined) || user?.display_name || user?.email || t('workspace.memberName')
   const roleLabel = user?.role === 'ADMIN'
     ? t('workspace.administrator')
     : user?.role === 'COACH'
@@ -35,17 +27,12 @@ function TopBar({ title }: TopBarProps) {
       </div>
 
       <div className="flex items-center gap-3">
+        <NotificationBell/>
         <div className="hidden text-right sm:block">
           <p className="max-w-40 truncate text-[10px] font-semibold text-fg">{displayName}</p>
           <p className="mt-0.5 text-[9px] text-fg-muted">{roleLabel}</p>
         </div>
-        {user?.avatar_url ? (
-          <img src={user.avatar_url} alt="" className="h-8 w-8 rounded-full border border-border-default object-cover" />
-        ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-muted text-[9px] font-bold text-fg-secondary">
-            {initials || 'V'}
-          </span>
-        )}
+        <AccountAvatar className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full border border-border-default bg-surface-muted text-[10px] font-bold text-fg-secondary" name={displayName} url={(user?.role === 'COACH' ? coachProfile?.avatar_url : undefined) || user?.avatar_url}/>
       </div>
     </header>
   )

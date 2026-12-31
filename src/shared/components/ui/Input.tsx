@@ -1,3 +1,4 @@
+import LocalizedInput from '../forms/LocalizedInput'
 import { useId, type InputHTMLAttributes } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -35,7 +36,7 @@ function Input({
         </label>
       )}
 
-      <input
+      <LocalizedInput
         {...props}
         id={inputId}
         aria-invalid={Boolean(error)}

@@ -30,9 +30,9 @@ export function normalizeUserProfile(data: unknown): UserProfile {
 
 function toApiProfile(data: UpdateProfileRequest) {
   return {
-    display_name: data.display_name,
-    ...(data.avatar_url !== undefined ? { avatar_url: data.avatar_url } : {}),
-    ...(data.birth_date !== undefined ? { birth_date: data.birth_date } : {}),
+    displayName: data.display_name,
+    ...(data.avatar_url !== undefined ? { avatarUrl: data.avatar_url } : {}),
+    ...(data.birth_date !== undefined ? { birthDate: data.birth_date } : {}),
     ...(data.gender !== undefined ? { gender: data.gender } : {}),
   }
 }
@@ -40,7 +40,7 @@ function toApiProfile(data: UpdateProfileRequest) {
 export function isHttpsUrl(value: string): boolean {
   try {
     const url = new URL(value.trim())
-    return url.protocol === 'https:' && !!url.hostname
+    return url.protocol === 'https:' && /^https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?(\/\S*)?$/.test(value.trim()) && value.trim().length <= 500 && !!url.hostname
   } catch {
     return false
   }

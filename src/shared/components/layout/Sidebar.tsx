@@ -1,27 +1,18 @@
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
+import AccountAvatar from '../ui/AccountAvatar'
 import SelectionRail from '../ui/SelectionRail'
 import { useAuth } from '../../../features/auth/context/auth-context'
 import { getNavigationItems } from '../../../app/config/navigation'
 import { useTranslation } from 'react-i18next'
 
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-}
-
 function Sidebar() {
-  const { signOut, user, isPreview } = useAuth()
+  const { signOut, user, isPreview, coachProfile } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const navigationItems = getNavigationItems(user?.role, isPreview)
   const workspacePath = isPreview ? `/_preview/${user?.role === 'ADMIN' ? 'admin' : user?.role === 'COACH' ? 'coach' : 'athlete'}` : '/dashboard'
-  const displayName = user?.display_name || user?.email || t('workspace.memberName')
-  const initials = getInitials(user?.display_name || user?.email || 'V')
+  const displayName = (user?.role === 'COACH' ? coachProfile?.display_name : undefined) || user?.display_name || user?.email || t('workspace.memberName')
   const workspaceLabel = user?.role === 'ADMIN'
     ? t('workspace.admin')
     : user?.role === 'COACH'
@@ -82,13 +73,7 @@ function Sidebar() {
 
       <div className="mt-auto border-t border-sidebar-fg/10 pt-5">
         <div className="flex min-w-0 items-center gap-3 px-1">
-          {user?.avatar_url ? (
-            <img src={user.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sidebar-fg/15 text-[10px] font-bold text-sidebar-fg">
-              {initials || 'V'}
-            </span>
-          )}
+          <AccountAvatar className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-sidebar-fg/15 text-[10px] font-bold text-sidebar-fg" name={displayName} url={(user?.role === 'COACH' ? coachProfile?.avatar_url : undefined) || user?.avatar_url}/>
           <div className="min-w-0">
             <p className="truncate text-[11px] font-semibold text-sidebar-fg">{displayName}</p>
             <p className="mt-0.5 text-[10px] capitalize text-sidebar-muted">

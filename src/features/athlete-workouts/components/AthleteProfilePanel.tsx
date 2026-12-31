@@ -1,10 +1,13 @@
+import { toLatinKeyboard } from '../../../shared/utils/verification-code'
 import LoadingButton from '../../../shared/components/feedback/LoadingButton'
 import JalaliDatePicker from '../../../shared/components/ui/JalaliDatePicker'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isHttpsUrl } from '../services/user.service'
 import { isPersianLanguage } from '../../../shared/utils/language'
-import { formatDateValue } from '../../../shared/utils/date'
+import AccountAvatar from '../../../shared/components/ui/AccountAvatar'
+import { getUserErrorMessage } from '../../../shared/api/user-error'
+import { formatDateValue, parseDisplayDate } from '../../../shared/utils/date'
 import type { UserProfile, UpdateProfileRequest, Gender, UserRole, UserStatus } from '../types/user.types'
 
 type Props = {
@@ -63,18 +66,19 @@ function Field({
 }
 
 const inputClass =
-  'h-12 w-full rounded-2xl border border-border-default bg-surface px-4 text-sm text-fg shadow-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-[var(--focus-ring)]'
+  'h-12 w-full rounded-2xl border border-border-default bg-surface px-4 text-base sm:text-sm text-fg shadow-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-[var(--focus-ring)]'
 
 export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
   const { t, i18n } = useTranslation()
   const persian = isPersianLanguage(i18n)
   const [editing, setEditing] = useState(false)
+  const saving = useRef(false)
   const [name, setName] = useState(profile?.display_name ?? '')
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url ?? '')
   const [birthDate, setBirthDate] = useState(profile?.birth_date ?? '')
   const [gender, setGender] = useState<Gender | ''>(profile?.gender ?? '')
-  const [fieldErrors, setFieldErrors] = useState<{ name?: string; avatarUrl?: string }>({})
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; avatarUrl?: string; birthDate?: string }>({})
+  const [formError, setFormError] = useState('')
 
   const startEditing = () => {
     setName(profile?.display_name ?? '')
@@ -82,38 +86,49 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
     setBirthDate(profile?.birth_date ?? '')
     setGender(profile?.gender ?? '')
     setFieldErrors({})
-    setFailedAvatarUrl('')
+    setFormError('')
     setEditing(true)
   }
 
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (busy) return
+    if (busy || saving.current) return
     const trimmedName = name.trim()
     const trimmedAvatarUrl = avatarUrl.trim()
-    const errors: { name?: string; avatarUrl?: string } = {}
+    const errors: { name?: string; avatarUrl?: string; birthDate?: string } = {}
     if (trimmedName.length < 2 || trimmedName.length > 60) {
       errors.name = t('athleteProfilePanel.nameError')
     }
-    if (trimmedAvatarUrl && !isHttpsUrl(trimmedAvatarUrl)) {
+    if (trimmedAvatarUrl && trimmedAvatarUrl !== profile?.avatar_url && !isHttpsUrl(trimmedAvatarUrl)) {
       errors.avatarUrl = t('athleteProfilePanel.profileImageUrlError')
     }
+    if (birthDate) {
+      const parsed = parseDisplayDate(birthDate)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || !parsed || parsed > new Date()) errors.birthDate = t('coachWorkspace.copy.invalidBirthDate')
+    }
     setFieldErrors(errors)
-    if (errors.name || errors.avatarUrl) return
+    if (Object.keys(errors).length) return
+    setFormError('')
+    saving.current = true
     try {
       await onSave({
         display_name: trimmedName,
-        avatar_url: trimmedAvatarUrl || null,
+        ...(trimmedAvatarUrl || profile?.avatar_url ? { avatar_url: trimmedAvatarUrl || null } : {}),
         birth_date: birthDate || null,
         gender: gender || null,
       })
       setEditing(false)
-    } catch {
-      // The parent displays the API error; keep the form open so values are not lost.
+    } catch (error) {
+      setFormError(getUserErrorMessage(error, t, 'errors.saveProfile'))
+    } finally {
+      saving.current = false
     }
   }
 
-  const previewAvatar = isHttpsUrl(avatarUrl) && failedAvatarUrl !== avatarUrl.trim() ? avatarUrl.trim() : ''
+  const previewAvatar = avatarUrl === profile?.avatar_url || isHttpsUrl(avatarUrl) ? avatarUrl.trim() : ''
+  const changed = name.trim() !== (profile?.display_name ?? '').trim()
+    || avatarUrl.trim() !== (profile?.avatar_url ?? '') || birthDate !== (profile?.birth_date ?? '')
+    || gender !== (profile?.gender ?? '')
 
   const genderOptions: { value: Gender | ''; label: string }[] = [
     { value: '', label: t('athleteProfilePanel.notSet') },
@@ -124,7 +139,7 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
 
   return (
     <section className="overflow-visible rounded-2xl border border-border-default bg-surface p-5 sm:p-6">
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-fg">{t('athleteProfilePanel.accountInformation')}</h2>
         </div>
@@ -141,8 +156,12 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
       </div>
 
       {editing ? (
-        <form onSubmit={handleSave} className="space-y-6" noValidate>
-          <div className="grid gap-5 sm:grid-cols-2">
+        <form onSubmit={handleSave} className="space-y-5" noValidate>
+          <div className="flex items-center gap-4 rounded-2xl border border-border-default bg-surface-subtle p-4">
+            <AccountAvatar className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-border-default bg-surface-muted text-xl font-bold text-brand" name={name} url={previewAvatar}/>
+            <div className="min-w-0"><b className="block break-words text-base">{name || t('athleteProfilePanel.nameNotSet')}</b><p className="mt-1 break-all text-xs text-fg-muted">{profile?.email || '—'}</p></div>
+          </div>
+          <fieldset disabled={busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
             <Field label={t('athleteProfilePanel.displayName')} error={fieldErrors.name}>
               <input
                 required
@@ -163,25 +182,12 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
               hint={t('athleteProfilePanel.profileImageUrlHint')}
               error={fieldErrors.avatarUrl}
             >
-              <div className="flex items-center gap-3">
-                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-border-default bg-surface-muted text-sm font-bold text-brand">
-                  {previewAvatar ? (
-                    <img
-                      src={previewAvatar}
-                      alt=""
-                      className="h-full w-full object-cover"
-                      onError={() => setFailedAvatarUrl(avatarUrl.trim())}
-                    />
-                  ) : (
-                    name.trim().slice(0, 1) || '—'
-                  )}
-                </span>
                 <input
                   type="url"
                   inputMode="url"
                   value={avatarUrl}
                   onChange={(event) => {
-                    setAvatarUrl(event.target.value)
+                    setAvatarUrl(event.target.value.replace(/^(?:[^/]+:\/\/)?[^/?#]+/, host => toLatinKeyboard(host)))
                     if (fieldErrors.avatarUrl) setFieldErrors((current) => ({ ...current, avatarUrl: undefined }))
                   }}
                   className={`${inputClass} min-w-0 flex-1 ${fieldErrors.avatarUrl ? 'border-danger-border focus:border-danger-fg' : ''}`}
@@ -190,17 +196,20 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
                   maxLength={500}
                   dir="ltr"
                 />
-              </div>
             </Field>
-            <Field label={t('athleteProfilePanel.dateOfBirth')}>
+            <Field label={t('athleteProfilePanel.dateOfBirth')} error={fieldErrors.birthDate}>
               <JalaliDatePicker
                 value={birthDate}
-                onChange={setBirthDate}
+                onChange={value => {
+                  setBirthDate(value)
+                  if (fieldErrors.birthDate) setFieldErrors(current => ({ ...current, birthDate: undefined }))
+                }}
                 mode="date"
                 persian={persian}
                 size="lg"
                 ariaLabel={t('athleteProfilePanel.chooseDateOfBirth')}
                 placeholder={t('athleteProfilePanel.chooseDate')}
+                invalid={!!fieldErrors.birthDate}
               />
             </Field>
             <Field label={t('athleteProfilePanel.genderLabel')}>
@@ -217,7 +226,8 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
                 ))}
               </select>
             </Field>
-          </div>
+          </fieldset>
+          {formError && <p role="alert" className="rounded-xl border border-danger-border bg-danger-surface p-3 text-sm text-danger-fg">{formError}</p>}
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-default pt-5">
             <button
               type="button"
@@ -232,6 +242,7 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
             </button>
             <LoadingButton
               type="submit"
+              disabled={!changed}
               loading={busy}
               className="h-11 rounded-xl bg-brand px-6 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -241,14 +252,8 @@ export default function AthleteProfilePanel({ profile, onSave, busy }: Props) {
         </form>
       ) : (
         <>
-          <div className="mb-7 flex flex-wrap items-center gap-4 rounded-2xl border border-success-border bg-success-surface p-4 sm:p-5">
-            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface text-xl font-bold text-brand">
-              {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
-              ) : (
-                profile?.display_name?.slice(0, 1) ?? '—'
-              )}
-            </div>
+          <div className="mb-7 flex flex-wrap items-center gap-4 rounded-2xl border border-border-default bg-surface-subtle p-4 sm:p-5">
+            <AccountAvatar className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface text-xl font-bold text-brand" name={profile?.display_name} url={profile?.avatar_url}/>
             <div className="min-w-0">
               <h2 className="break-words text-lg font-bold">{profile?.display_name || t('athleteProfilePanel.nameNotSet')}</h2>
               <p className="mt-1 break-all text-sm text-fg-muted">{profile?.email || '—'}</p>

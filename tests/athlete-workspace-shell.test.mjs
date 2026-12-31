@@ -10,6 +10,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false, 
 after(() => server.close())
 const { default: Shell } = await server.ssrLoadModule('/src/shared/components/layout/AthleteWorkspaceShell.tsx')
 const { default: Profile } = await server.ssrLoadModule('/src/features/athlete-workouts/components/AthleteProfilePanel.tsx')
+const { NotificationContext } = await server.ssrLoadModule('/src/features/notifications/notification-context.ts')
 const { AuthContext } = await server.ssrLoadModule('/src/features/auth/context/auth-context.ts')
 const { default: i18n } = await server.ssrLoadModule('/src/i18n.ts')
 
@@ -19,7 +20,7 @@ function render({ preview = false, active = 'subscriptions', withProfile = false
   return renderToStaticMarkup(h(I18nextProvider, { i18n },
     h(AuthContext.Provider, { value: { user, accessToken: 'token', isPreview: preview, signOut: async () => {} } },
       h(MemoryRouter, { initialEntries: [root + '/subscriptions'] },
-        h(Shell, { active, unread: 2 }, withProfile ? h(Profile, { profile: user, onSave: async () => {}, busy: false }) : h('h1', null, 'Page'))
+        h(NotificationContext.Provider, { value: { items: [], unread: 2, loading: false, busy: false, error: '', hasMore: false } }, h(Shell, { active }, withProfile ? h(Profile, { profile: user, onSave: async () => {}, busy: false }) : h('h1', null, 'Page')))
       )
     )
   ))
@@ -35,7 +36,10 @@ test('athlete navigation prioritizes subscriptions and programs; logout is alway
   assert.match(aside, /athlete-sidebar-bottom[\s\S]*athlete-sidebar-account[\s\S]*athlete-logout[\s\S]*Sign out/)
   assert.equal((markup.match(/Sign out/g) ?? []).length, 1)
   assert.match(markup, /aria-controls="athlete-workspace-navigation" aria-expanded="false"/)
-  assert.match(markup, /athlete-nav-count[^>]*>2</)
+  assert.doesNotMatch(aside, /href="\/athlete\/notifications"/)
+  assert.match(markup, /vg-note-count[^>]*>2</)
+  assert.match(markup, /aria-haspopup="dialog"/)
+  assert.match(markup, /View all notifications/)
 })
 
 test('Persian preview is RTL, retains preview routes and uses safe return instead of real logout', async () => {

@@ -1,3 +1,4 @@
+import LocalizedInput from '../../shared/components/forms/LocalizedInput'
 import { useContext, useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterSelect } from '../../shared/components/ui'
@@ -18,7 +19,7 @@ export function Field({ label, path, required = false, hint, children }: { label
     <label htmlFor={id}>{t('dynamicProgram.' + label)}{required && <span aria-hidden="true" className="dp-required"> *</span>}</label>
     {children({ id, 'aria-invalid': issues.length ? true : undefined, 'aria-describedby': describedBy || undefined })}
     {hint && <small id={id + '-hint'}>{t('dynamicProgram.' + hint)}</small>}
-    {issues.length > 0 && <div id={id + '-errors'}>{issues.map((i, index) => <small className="cw-field-error" key={index}>{t('dynamicProgram.' + i.code, { defaultValue: t('dynamicProgram.unknownIssue') })}</small>)}</div>}
+    {issues.length > 0 && <div id={id + '-errors'}>{issues.map((i, index) => <small className="cw-field-error" key={index}>{t('dynamicProgram.' + (i.code === 'REQUIRED' && path.endsWith('.duration_seconds') ? 'repsOrDuration' : i.code), { defaultValue: t('dynamicProgram.unknownIssue') })}</small>)}</div>}
   </div>
 }
 export function TextField({ label, path, value, onChange, max = 120, multiline = false, required = false }: { label: string; path: string; value?: string | null; onChange: (value: string) => void; max?: number; multiline?: boolean; required?: boolean }) {
@@ -27,7 +28,7 @@ export function TextField({ label, path, value, onChange, max = 120, multiline =
     : <input {...props} dir="auto" required={required} type="text" maxLength={max} value={value ?? ''} onChange={e => onChange(e.target.value)}/>}</Field>
 }
 export function NumberField({ label, path, value, onChange, min, max, step = 1, required = false, hint }: { label: string; path: string; value?: number | null; onChange: (value: number | null) => void; min: number; max: number; step?: number; required?: boolean; hint?: string }) {
-  return <Field label={label} path={path} required={required} hint={hint}>{props => <input {...props} required={required} type="number" dir="ltr" inputMode={step < 1 ? 'decimal' : 'numeric'} min={min} max={max} step={step} value={value ?? ''} onChange={e => onChange(e.target.value === '' || !Number.isFinite(e.target.valueAsNumber) ? null : e.target.valueAsNumber)}/>}</Field>
+  return <Field label={label} path={path} required={required} hint={hint}>{props => <LocalizedInput {...props} required={required} type="number" dir="ltr" inputMode={step < 1 ? 'decimal' : 'numeric'} min={min} max={max} step={step} value={value ?? ''} onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))}/>}</Field>
 }
 export function Choice({ label, path, value, options, onChange, disabled }: { label: string; path: string; value: string; options: string[]; onChange: (value: string) => void; disabled: boolean }) {
   const { t } = useTranslation()
@@ -41,7 +42,7 @@ export function MealTime({ path, value, disabled, onChange }: { path: string; va
     const value = String(number).padStart(2, '0')
     return { value, label: isPersianLanguage(i18n) ? toPersianDigits(value) : value }
   })
-  return <Field label="time" path={path}>{props => <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+  return <Field label="time" path={path}>{props => <div dir="ltr" className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
     <FilterSelect compact {...props} label={t('dynamicProgram.timeHour')} disabled={disabled} value={hour}
       options={[{ value: '', label: t('dynamicProgram.timeUnset') }, ...choices(24)]}
       onChange={next => onChange(next ? next + ':' + (minute || '00') : '')}/>

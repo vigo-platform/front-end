@@ -25,7 +25,7 @@ const keys = [
 ]
 
 test('coach workspace plan and settings UI no longer uses local bilingual helpers', () => {
-  const plans = page.slice(page.indexOf('function PlansPage'), page.indexOf('function NotificationsPage'))
+  const plans = page.slice(page.indexOf('function PlansPage'), page.indexOf('function SettingsPage'))
   const settings = page.slice(page.indexOf('function SettingsPage'))
   assert.doesNotMatch(plans, /\btr\s*\(/)
   assert.doesNotMatch(settings, /\btranslate\s*\(/)
