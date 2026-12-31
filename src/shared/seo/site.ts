@@ -8,9 +8,11 @@ export const DEFAULT_OG_IMAGE_ALT_EN = 'Vigo — focus on coaching, leave the re
 
 /** Must stay aligned with the first hero slide and its responsive candidates. */
 export const HOME_HERO_PRELOAD = {
-  href: '/images/hero/gym-960.avif',
-  srcSet: [480, 640, 960, 1440, 1600].map(width => `/images/hero/gym-${width}.avif ${width}w`).join(', '),
-  sizes: '(max-width: 760px) calc(100vw - max(36px, 7vw)), min(calc(100vw - clamp(36px, 7vw, 112px)), 1320px)',
+  href: '/images/hero/slider-gym-960.avif',
+  srcSet: [480, 640, 960, 1440].map(width => `/images/hero/slider-gym-${width}.avif ${width}w`).join(', '),
+  // The square image covers the taller dimension on narrow phones, not
+  // merely the element width; preload the matching resolution.
+  sizes: '(max-width: 900px) max(calc(100vw - clamp(36px, 7vw, 112px)), clamp(540px, min(155vw, 83svh), 730px)), min(calc(100vw - clamp(36px, 7vw, 112px)), 1320px)',
   type: 'image/avif',
   fetchPriority: 'high' as const,
 }

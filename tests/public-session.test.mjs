@@ -61,11 +61,13 @@ test('hero controls expose the original three labels and one shared countdown in
     ]) {
       await i18n.changeLanguage(language)
       const html = render(false)
-      const pager = html.match(/<div class="hero-pager-track" data-active-index="0">([\s\S]*?)<\/div>/)?.[1]
+      const pager = html.match(/<div class="hero-pager-track" data-active-index="0"[^>]*>([\s\S]*?)<\/div>/)?.[1]
       assert.ok(pager)
       assert.deepEqual(Array.from(pager.matchAll(/class="hero-tab-label">([^<]+)</g), match => match[1]), labels)
       assert.deepEqual(Array.from(pager.matchAll(/aria-pressed="(true|false)"/g), match => match[1]), ['true', 'false', 'false'])
-      assert.equal((pager.match(/class="hero-progress-fill"/g) ?? []).length, 1)
+      // One desktop capsule and three fixed phone dots share the rail clock.
+      assert.equal((pager.match(/class="hero-progress-fill"/g) ?? []).length, 4)
+      assert.equal((pager.match(/class="hero-mobile-mark"/g) ?? []).length, 3)
       assert.doesNotMatch(html, /hero-count|data-slot="(?:start|center|end)"/)
     }
   } finally {
@@ -162,7 +164,7 @@ test('the landing carousel uses responsive, people-free photos with one active i
   const photos = html.match(/<div class="hero-photos">([\s\S]*?)<\/div>/)?.[1]
   assert.ok(photos)
   assert.equal((photos.match(/<source type="image\/avif"/g) ?? []).length, 3)
-  for (const name of ['gym', 'bar', 'kit']) assert.ok(photos.includes('/images/hero/' + name + '-960.avif'))
+  for (const name of ['slider-gym', 'slider-bar', 'slider-coach']) assert.ok(photos.includes('/images/hero/' + name + '-960.avif'))
   assert.doesNotMatch(html, /coach-planning|coaching\.webp|strength\.webp|training-feedback/)
   assert.equal((photos.match(/class="hero-art"/g) ?? []).length, 3)
   assert.equal((photos.match(/class="hero-art" data-active="true"/g) ?? []).length, 1)

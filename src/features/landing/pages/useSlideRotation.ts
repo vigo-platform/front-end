@@ -3,7 +3,9 @@ import { resetSlideClock, SLIDE_DURATION, startSlideCountdown } from './slideCou
 
 export function useSlideRotation(index: number, advance: () => void) {
   const carouselRef = useRef<HTMLElement>(null)
-  const progressRef = useRef<HTMLSpanElement>(null)
+  // Both desktop's travelling capsule and the compact mobile markers read
+  // one clock from the rail, regardless of which button is selected.
+  const progressRef = useRef<HTMLDivElement>(null)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [actionFocused, setActionFocused] = useState(false)
   const [interacting, setInteracting] = useState(false)

@@ -151,7 +151,8 @@ test('index.html references real brand icons, absolute OG metadata and aligned L
   assert.match(html, /name="robots" content="noindex,nofollow"/)
   assert.ok(!html.includes('rel="canonical"'), 'private SPA shell must not carry home metadata')
   assert.ok(HERO_LCP_PRELOAD.imagesrcset.includes('1440w'))
-  assert.ok(HERO_LCP_PRELOAD.imagesizes.includes('760px'))
+  assert.ok(HERO_LCP_PRELOAD.imagesizes.includes('900px'))
+  assert.ok(HERO_LCP_PRELOAD.imagesizes.includes('clamp(540px, min(155vw, 83svh), 730px)'))
 
   assert.deepEqual(pngSize('public/apple-touch-icon.png'), [180, 180])
   assert.deepEqual(pngSize('public/icon-192.png'), [192, 192])
