@@ -38,7 +38,7 @@ test('normalizes the proposed analytics pagination and existing roster-style pag
 })
 // Keep the full backend handoff response executable as a contract fixture.
 const contract = readFileSync(new URL('../docs/coach-accounting-integration.md', import.meta.url), 'utf8')
-const example = JSON.parse(contract.match(/```json\n([\s\S]*?)\n```/)[1]).data
+const example = JSON.parse(contract.match(/```json\r?\n([\s\S]*?)\r?\n```/)[1]).data
 const query = {...dateRange('2026-12-29','2026-12-29'),source:'ALL',granularity:'DAY',page:0,size:20,athletePage:0,athleteSize:20}
 const manual = example.payments.items.find(row=>row.source==='MANUAL'&&row.status==='RECORDED')
 function filtered(source, rows, amounts, request=query) {
@@ -140,3 +140,91 @@ test('finance workspace starts on all payments and exposes all three translated 
   assert.match(markup,/aria-pressed="false"[^>]*>پرداخت‌های دستی/)
 })
 test('finance translations remain symmetrical', () => assert.deepEqual(Object.keys(financeCopy.fa).sort(),Object.keys(financeCopy.en).sort()))
+
+
+test('create replay accepts a previously reversed receipt', async t => {
+  const body = {
+    coachAthleteId: manual.coachAthleteId,
+    amount: Number(manual.amount),
+    currency: 'IRR',
+    method: manual.method,
+    paidAt: manual.paidAt,
+    idempotencyKey: '07c4cf5d-49ff-45d2-8e02-bb4d04e3df9e'
+  }
+
+  const reversed = {
+    ...manual,
+    status: 'REVERSED',
+    reversedAt: '2026-12-29T13:10:00Z',
+    reversalReason: 'Duplicate entry'
+  }
+
+  let response = manual
+  const fetchMock = t.mock.method(globalThis, 'fetch',
+    async () => new Response(
+      JSON.stringify({ success: true, data: response }),
+      { status: 200 }
+    )
+  )
+
+  const api = createFinanceApi('coach-token')
+
+  const first = await api.create(body)
+  assert.equal(first.status, 'RECORDED')
+
+  response = reversed
+  const replay = await api.create(body)
+
+  assert.equal(replay.id, first.id)
+  assert.equal(replay.status, 'REVERSED')
+  assert.equal(replay.reversedAt, reversed.reversedAt)
+
+  const calls = fetchMock.mock.calls
+  assert.equal(calls.length, 2)
+  assert.deepEqual(
+    JSON.parse(calls[0].arguments[1].body),
+    JSON.parse(calls[1].arguments[1].body)
+  )
+})
+
+
+test('create replay still rejects invalid or mismatched receipts', async t => {
+  const body = {
+    coachAthleteId: manual.coachAthleteId,
+    amount: Number(manual.amount),
+    currency: 'IRR',
+    method: manual.method,
+    paidAt: manual.paidAt,
+    idempotencyKey: '07c4cf5d-49ff-45d2-8e02-bb4d04e3df9e'
+  }
+
+  let response = manual
+
+  t.mock.method(globalThis, 'fetch', async () =>
+    new Response(
+      JSON.stringify({ success: true, data: response }),
+      { status: 200 }
+    )
+  )
+
+  const api = createFinanceApi('coach-token')
+
+  const invalidRows = [
+    { ...manual, status: 'REVERSED', reversedAt: null },
+    { ...manual, status: 'UNKNOWN' },
+    { ...manual, coachAthleteId: body.coachAthleteId + 1 },
+    { ...manual, amount: String(body.amount + 1) },
+    { ...manual, currency: 'USD' },
+    { ...manual, method: 'CHECKOUT' },
+    { ...manual, paidAt: '2020-01-01T00:00:00Z' },
+    example.payments.items.find(row => row.source === 'VIGO')
+  ]
+
+  for (const row of invalidRows) {
+    response = row
+    await assert.rejects(
+      () => api.create(body),
+      { code: 'INVALID_FINANCE_RESPONSE' }
+    )
+  }
+})

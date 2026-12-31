@@ -12,20 +12,20 @@ import JalaliDatePicker from '../../shared/components/ui/JalaliDatePicker'
 import type { FinanceApi } from './service'
 
 /** One UUID per logical payload, preserved on retry of the same operation. */
-function useReceiptCommand(onSuccess: () => void) {
+function useReceiptCommand(onSuccess: (receipt: Receipt) => void) {
   const keys = useRef(new Map<string, string>())
   const inFlight = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
   const [uncertain, setUncertain] = useState(false)
-  async function run<T extends object>(payload: T, send: (body: T & { idempotencyKey: string }) => Promise<unknown>) {
+  async function run<T extends object>(payload: T, send: (body: T & { idempotencyKey: string }) => Promise<Receipt>) {
     if (inFlight.current) return
     const signature = JSON.stringify(payload)
     const key = keys.current.get(signature) ?? crypto.randomUUID()
     keys.current.set(signature, key)
     inFlight.current = true
     setBusy(true); setError(undefined)
-    try { await send({ ...payload, idempotencyKey: key }); onSuccess() }
+    try { const receipt = await send({ ...payload, idempotencyKey: key }); onSuccess(receipt) }
     catch (cause) {
       const knownRejected = cause instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(cause.status)
       setUncertain(previous => previous || !knownRejected)
@@ -34,7 +34,7 @@ function useReceiptCommand(onSuccess: () => void) {
   }
   return { busy, error, uncertain, run, inFlight }
 }
-export function AddReceiptDialog({ api, roster, initial, close, saved }: { api: FinanceApi; roster: AthleteApi; initial: Athlete | null; close: () => void; saved: () => void }) {
+export function AddReceiptDialog({ api, roster, initial, close, saved }: { api: FinanceApi; roster: AthleteApi; initial: Athlete | null; close: () => void; saved: (receipt: Receipt) => void }) {
   const { tr } = useFinanceCopy()
   const [athlete, setAthlete] = useState(initial?.archived ? null : initial)
   const [amount, setAmount] = useState('')

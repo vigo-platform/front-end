@@ -69,7 +69,7 @@ export function FinanceWorkspace({ api, roster, initial = null }: { api: Finance
       <div className="cf-tabs" role="group" aria-label={tr('source')}><SelectionRail value={source}/>{sources.map(s=><button type="button" key={s} aria-pressed={source===s} onClick={()=>{if(source!==s){setSource(s);setMethod('');setStatus('');setKind('')}}}>{tr(s)}</button>)}</div>
     </div>
     {filters&&<FinanceReportPanel key={JSON.stringify([filters,revision])} api={api} filters={filters} selected={selected} onReverse={setDialog}/>}
-    {dialog === 'add' && <AddReceiptDialog api={api} roster={roster} initial={selected} close={()=>setDialog(null)} saved={()=>saved('saved')}/>}
+    {dialog === 'add' && <AddReceiptDialog api={api} roster={roster} initial={selected} close={()=>setDialog(null)} saved={receipt=>saved(receipt.status==='REVERSED'?'alreadyReversed':'saved')}/>}
     {dialog && dialog !== 'add' && <ReverseReceiptDialog api={api} receipt={dialog} close={()=>setDialog(null)} saved={()=>saved('reversed')}/>}
   </div>
 }
