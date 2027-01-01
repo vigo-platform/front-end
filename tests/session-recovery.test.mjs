@@ -84,6 +84,19 @@ test('logout while a refresh is pending cannot restore the old session or retry 
   assert.equal(sessionRecovery.currentToken(), 'different-account')
 })
 
+test('detaching a temporarily unreachable session keeps persisted credentials and rejects late refresh results', async () => {
+  let resolveRefresh
+  const changes = []
+  sessionRecovery.start(original, () => new Promise(resolve => { resolveRefresh = resolve }), next => changes.push(next))
+  const pending = sessionRecovery.recover(original.accessToken)
+  await new Promise(resolve => setImmediate(resolve))
+  sessionRecovery.detach()
+  resolveRefresh(rotated)
+  assert.equal(await pending, null)
+  assert.equal(sessionRecovery.currentToken(), null)
+  assert.deepEqual(changes, [])
+})
+
 test('cross-tab adoption compares the access JWT session id rather than the account id', () => {
   const jwt = claims => 'header.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.signature'
   const first = jwt({ sid: 'a', sub: '1', token_use: 'access', jti: '1' })

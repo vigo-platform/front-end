@@ -41,8 +41,8 @@ export const authService = {
   completeSignup(data: SignupCompleteRequest) {
     return apiRequest<RegisteredAccount>(`${AUTH_BASE}/register/complete`, { method: 'POST', body: data })
   },
-  refreshToken(data: RefreshTokenRequest) {
-    return apiRequest<RefreshTokenResponse>(`${AUTH_BASE}/refresh`, { method: 'POST', body: data })
+  refreshToken(data: RefreshTokenRequest, signal?: AbortSignal) {
+    return apiRequest<RefreshTokenResponse>(`${AUTH_BASE}/refresh`, { method: 'POST', body: data, signal })
   },
   logout(accessToken: string) {
     return apiRequest<null>(`${AUTH_BASE}/logout`, { method: 'POST', headers: bearer(accessToken) })

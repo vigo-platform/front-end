@@ -154,10 +154,11 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
               <span className="nav-user-text"><strong>{name}</strong><small className="nav-dashboard-full">{dashboardLabel}</small><small className="nav-dashboard-short">{t('navigation.dashboard')}</small></span>
               <ArrowIcon diagonal />
             </Link>
-          </div> : !isInitializing && <div className="nav-account">
+          </div> : <div className="nav-account" data-initializing={isInitializing || undefined}>
             <Link className="nav-login" to="/login">{t('common.signIn')}</Link>
             <Link className="sport-button" to="/register">{t('ui.Get started')} <ArrowIcon diagonal /></Link>
           </div>}
+          {isInitializing && !isAuthenticated && <span className="nav-session-pending" role="status">{t('ui.Restoring your session...')}</span>}
           <button type="button" className="nav-menu" aria-controls={menuId} aria-expanded={menuOpen}
             aria-haspopup="dialog" aria-label={t('ui.Open navigation menu') + ' · ' + currentLabel} onClick={openMenu}>
             <span className="nav-menu-bars" aria-hidden="true"><i /><i /><i /></span>
@@ -200,12 +201,13 @@ function PublicNavbar({ homePath = '/', dashboardPath }: PublicNavbarProps) {
               {accountAvatar()}
               <span className="nav-sheet-account-text"><strong>{dashboardLabel}</strong><small>{name}</small></span>
             </Link>
-          ) : !isInitializing && (
-            <div className="nav-sheet-auth">
+          ) : (
+            <div className="nav-sheet-auth" data-initializing={isInitializing || undefined}>
               <Link to="/register" className="sport-button" onClick={closeMenu}>{t('ui.Get started')}</Link>
               <Link to="/login" className="nav-sheet-login" onClick={closeMenu}>{t('common.signIn')}</Link>
             </div>
           )}
+          {isInitializing && !isAuthenticated && <span className="nav-session-pending nav-sheet-pending" role="status">{t('ui.Restoring your session...')}</span>}
 
           <div className="nav-sheet-preferences">
             <div className="nav-sheet-preference">

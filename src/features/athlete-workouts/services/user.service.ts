@@ -47,19 +47,24 @@ export function isHttpsUrl(value: string): boolean {
 }
 
 export const userService = {
-  async getMe(accessToken: string): Promise<UserProfile> {
+  async getMe(accessToken: string, signal?: AbortSignal): Promise<UserProfile> {
     for (let attempt = 0; ; attempt += 1) {
       try {
         const response = await apiRequest<unknown>('/api/v1/users/me', {
           method: 'GET',
           cache: 'no-store',
+          ...(signal ? { signal } : {}),
           headers: { Authorization: `Bearer ${accessToken}` },
         })
-        return normalizeUserProfile(response.data)
+        if (response?.success !== true || !response.data) throw new ApiError(null, response?.code ?? 'INVALID_PROFILE_RESPONSE', 200, null)
+        const profile = normalizeUserProfile(response.data)
+        if (!profile.user_id) throw new ApiError(null, 'INVALID_PROFILE_RESPONSE', 200, null)
+        return profile
       } catch (error) {
         // User profiles are provisioned asynchronously after UserRegistered.
-        if (!(error instanceof ApiError) || error.code !== 'PROFILE_NOT_READY' || attempt >= 2) throw error
+        if (signal?.aborted || !(error instanceof ApiError) || error.code !== 'PROFILE_NOT_READY' || attempt >= 2) throw error
         await new Promise(resolve => setTimeout(resolve, 2000))
+        signal?.throwIfAborted()
       }
     }
   },

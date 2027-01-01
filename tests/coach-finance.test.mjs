@@ -121,7 +121,8 @@ test('report and independent series accept new shared filters, sorting and spars
   for(const [,options] of calls.slice(0,4)) {
     assert.equal(options.method,'GET');assert.equal(options.body,undefined);assert.equal(options.headers.get('Authorization'),'Bearer coach-token');assert.equal(options.cache,'no-store')
   }
-  assert.equal(calls[0][1].signal,controller.signal)
+  // The HTTP client composes caller cancellation with its own deadline.
+  assert.ok(calls[0][1].signal instanceof AbortSignal)
   for(const key of ['manualType','coachAthleteId','planId','method','status','paymentSort','athleteSort']) assert.equal(url(1).searchParams.get(key),String(assignmentQuery[key]))
   assert.equal(url(1).searchParams.has('athleteId'),false)
   assert.equal(url(2).searchParams.get('page'),'5')
@@ -185,3 +186,25 @@ test('finance starts on an accessible source dropdown and displays exact thousan
   assert.match(form,/نمایش در سوابق/)
 })
 test('finance translations remain symmetrical',()=>assert.deepEqual(Object.keys(financeCopy.fa).sort(),Object.keys(financeCopy.en).sort()))
+
+test('every summary metric has an accessible localized explanation, including collapsed metrics', async()=>{
+  const {Totals}=await server.ssrLoadModule('/src/features/coach-finance/FinanceUi.tsx')
+  const {moneyKeys,countKeys}=await server.ssrLoadModule('/src/features/coach-finance/types.ts')
+  const {default:i18n}=await server.ssrLoadModule('/src/i18n.ts')
+  for (const language of ['fa','en']) {
+    await i18n.changeLanguage(language)
+    const markup=renderToStaticMarkup(h(I18nextProvider,{i18n},h(Totals,{values:example.summary})))
+    const keys=[...moneyKeys,...countKeys]
+    assert.equal((markup.match(/class="cf-metric-help"/g)??[]).length,keys.length)
+    for (const key of keys) {
+      const help=financeCopy[language]['help_'+key]
+      assert.ok(help,`Missing explanation: ${language}/${key}`)
+      assert.ok(markup.includes(help),`Unrendered explanation: ${language}/${key}`)
+    }
+    const descriptions=[...markup.matchAll(/aria-describedby="([^"]+)"/g)].map(match=>match[1])
+    assert.equal(new Set(descriptions).size,keys.length)
+    for (const description of descriptions) assert.ok(markup.includes(`id="${description}" hidden`))
+    assert.match(markup,/class="cf-summary-toggle" aria-expanded="false" aria-controls=/)
+    assert.match(markup,/class="cf-extra-metrics" hidden/)
+  }
+})

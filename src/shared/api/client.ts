@@ -5,6 +5,7 @@ import type { ApiErrorPayload, ApiResponse } from './types'
 import i18n from '../../i18n'
 import { parseRetryAfter } from './error-codes'
 import { withSessionRecovery } from './session-recovery'
+import { JSON_REQUEST_TIMEOUT_MS, SESSION_REQUEST_TIMEOUT_MS, withDeadline } from './deadline'
 
 const configuredBase = (import.meta.env.VITE_API_BASE_URL || 'https://api.vigoapp.ir').replace(/\/$/, '')
 // In local development route API calls through Vite's same-origin proxy so the
@@ -67,12 +68,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
   }
   const jsonBody = JSON.stringify(body)
-  const response = await withSessionRecovery(requestHeaders(options, body !== undefined), headers => fetch(API_BASE_URL + path, {
-    ...init, headers, body: jsonBody,
-  }), init.signal)
-  const payload = await response.json().catch(() => null)
-  if (!response.ok) throw localizedError(payload, response.status, response.headers.get('Retry-After'))
-  return payload as ApiResponse<T>
+  return withDeadline(async signal => {
+    const response = await withSessionRecovery(requestHeaders(options, body !== undefined), headers => fetch(API_BASE_URL + path, {
+      ...init, headers, body: jsonBody, signal,
+    }), signal)
+    const payload = await response.json().catch(() => null)
+    signal.throwIfAborted()
+    if (!response.ok) throw localizedError(payload, response.status, response.headers.get('Retry-After'))
+    return payload as ApiResponse<T>
+  }, path.startsWith('/api/v1/auth/') ? SESSION_REQUEST_TIMEOUT_MS : JSON_REQUEST_TIMEOUT_MS, init.signal)
 }
 
 export async function apiDownload(path: string, options: Omit<RequestOptions, 'body'> = {}): Promise<Blob> {

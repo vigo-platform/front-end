@@ -47,6 +47,14 @@ export function initialCatalogValues(kind: CatalogKind, item?: CatalogItem): Cat
   ]))
 }
 
+/** Local keyboards may produce a decimal point, Arabic decimal mark, slash or comma.
+ * Don't treat an ambiguous comma-separated thousands value as a decimal. */
+export function normalizeCatalogDecimal(raw: string) {
+  const ascii = toAsciiDigits(raw).trim()
+  if (/[،,]\d{3,}$/.test(ascii)) return ascii
+  return ascii.replace(/[٫/،,]/g, '.')
+}
+
 export function parseCatalogValues(kind: CatalogKind, values: CatalogValues, original?: CatalogItem): { body: CatalogWrite; issues: ProgramIssue[] } {
   const body: CatalogWrite = {}
   const issues: ProgramIssue[] = []
@@ -59,7 +67,7 @@ export function parseCatalogValues(kind: CatalogKind, values: CatalogValues, ori
     } else if (field.type === 'choice') {
       if (!field.options.includes(raw)) code = 'UNKNOWN_VALUE'
     } else if (field.type === 'number') {
-      const normalized = toAsciiDigits(raw).replace(/٫/g, '.')
+      const normalized = normalizeCatalogDecimal(raw)
       if (!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) code = 'INVALID_FORMAT'
       else {
         value = Number(normalized)

@@ -148,6 +148,12 @@ html:has(.public-site) { scrollbar-gutter: stable; }
 }
 .nav-preferences button:hover { color: var(--foreground); background: var(--surface-muted); border-color: var(--border-strong); }
 .nav-account { display: flex; align-items: center; gap: 14px; padding-inline-start: 12px; border-inline-start: 1px solid var(--border-default); }
+/* The public HTML is immediately useful for guests, while stored sessions show
+   a neutral status until the server has actually validated their credentials. */
+.nav-session-pending { display: none; color: var(--foreground-secondary); font-size: 12px; }
+html[data-vigo-session='stored'] :is(.nav-account,.nav-sheet-auth)[data-initializing] { display: none; }
+html[data-vigo-session='stored'] .nav-session-pending { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 600px) { .nav-actions .nav-session-pending { max-width: 120px; line-height: 1.4; } }
 .nav-login { padding: 8px 4px; white-space: nowrap; font-weight: 750; color: var(--foreground-secondary); }
 .nav-login:hover { color: var(--accent-ink); }
 .nav-menu, .nav-dashboard-short { display: none; }

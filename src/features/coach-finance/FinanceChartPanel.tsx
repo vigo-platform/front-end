@@ -70,11 +70,11 @@ export function FinanceChartPanel({api,filters,series,settings,onSettings}: {api
   const [advanced,setAdvanced]=useState(false)
   const isDefault = Object.keys(defaultChartSettings).every(key=>settings[key as keyof ChartSettings]===defaultChartSettings[key as keyof ChartSettings])
   const update = <K extends keyof ChartSettings,>(key:K,value:ChartSettings[K])=>onSettings({...settings,[key]:value})
-  return <Panel title={tr('report')} action={<button type="button" className="cf-icon-button" aria-label={tr('chartSettings')} title={tr('chartSettings')} aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}><FinanceIcon name="filter"/></button>}>
-    <div className="cf-chart-filters">
+  return <Panel className="cf-chart-panel" title={tr('report')} action={<div className="cf-chart-toolbar">
       <FinanceFilter label={tr('metric')} value={metric} onChange={v=>setMetric(v as Metric)} options={Object.keys(metricKeys).map(value=>({value,label:tr(value)}))}/>
       <FinanceFilter label={tr('granularity')} value={settings.granularity} onChange={v=>update('granularity',v as ChartSettings['granularity'])} options={granularities.map(value=>({value,label:tr(value)}))}/>
-    </div>
+      <button type="button" className="cf-icon-button" aria-label={tr('chartSettings')} title={tr('chartSettings')} aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}><FinanceIcon name="filter" size={17}/></button>
+    </div>}>
     {advanced&&<div className="cf-chart-advanced">
       <FinanceFilter label={tr('timezone')} value={settings.timezone} onChange={v=>update('timezone',v)} options={timezones.map(value=>({value,label:value}))}/>
       {settings.granularity==='WEEK'&&<FinanceFilter label={tr('weekStartsOn')} value={settings.weekStartsOn} onChange={v=>update('weekStartsOn',v as ChartSettings['weekStartsOn'])} options={weekDays.map(value=>({value,label:tr(value)}))}/>}

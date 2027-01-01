@@ -521,6 +521,23 @@ test('personal catalog forms enforce backend ranges, nullable fields and PATCH-o
   assert.equal(parseCatalogValues('supplements', { name_fa: 'مکمل', category: 'OTHER', default_unit: 'SERVING' }).issues[0].code, 'UNKNOWN_VALUE')
 })
 
+test('food catalog accepts decimal keyboard variants without rounding or confusing thousands', async () => {
+  const { parseCatalogValues, initialCatalogValues, validCatalogWriteResult } = await load('catalog-model.ts')
+  const base = { name_fa: 'غذا', name_en: 'Food', category: 'OTHER', serving_label: '30 g', serving_grams: '۳۰٫۲۵', kcal: '۱۷۴', protein_g: '۶٫۴', carb_g: '6.1', fat_g: '۱۵', fiber_g: '۳٫۵' }
+  const expected = { name_fa: 'غذا', name_en: 'Food', category: 'OTHER', serving_label: '30 g', serving_grams: 30.25, kcal: 174, protein_g: 6.4, carb_g: 6.1, fat_g: 15, fiber_g: 3.5 }
+  for (const [protein_g, carb_g, fiber_g] of [['۶٫۴','٦٫١','۳٫۵'], ['6.4','6.1','3.5'], ['۶/۴','6,1','۳،۵'], ['6,40','۶٫۱۰','٣/٥']]) {
+    assert.deepEqual(parseCatalogValues('foods', { ...base, protein_g, carb_g, fiber_g }), { body: expected, issues: [] })
+  }
+  const item = { id: 5, owner: 'OWN', scope: 'COACH', ...expected }
+  assert.ok(validCatalogWriteResult('foods', item))
+  assert.deepEqual(parseCatalogValues('foods', { ...initialCatalogValues('foods', item), protein_g: '۶/۴' }, item), { body: {}, issues: [] })
+  assert.deepEqual(parseCatalogValues('foods', { ...initialCatalogValues('foods', item), protein_g: '۶/۵' }, item), { body: { protein_g: 6.5 }, issues: [] })
+  for (const protein_g of ['6.45', '6/4/2', '1,000', '۱٬۰۰۰', '۶٫۴٫۱', '6e1']) {
+    assert.deepEqual(parseCatalogValues('foods', { ...base, protein_g }).issues, [{ path: 'protein_g', code: 'INVALID_FORMAT' }])
+  }
+  assert.deepEqual(parseCatalogValues('foods', { ...base, fiber_g: '' }).body.fiber_g, null)
+})
+
 test('personal catalog CRUD matches all nine routes and never sends owner fields', async () => {
   const { initialCatalogValues, parseCatalogValues } = await load('catalog-model.ts')
   const own = { owner: 'OWN', scope: 'COACH' }
@@ -597,19 +614,31 @@ test('personal catalog pagination scans all server pages, caches the filtered re
   await assert.rejects(aborting(0, controller.signal), { name: 'AbortError' })
 })
 
-test('catalog cards distinguish personal editable and public read-only rows in both languages', async () => {
+test('all catalog cards use the shared overflow menu for personal mutations and keep public rows read-only', async () => {
   const { CatalogRow } = await load('CatalogPicker.tsx')
   for (const language of ['en', 'fa']) {
     const label = key => dynamicProgramCopy[language][key] ?? key
-    const render = owner => renderToStaticMarkup(h(CatalogRow, {
+    const render = (owner, kind, disabled = false, pick) => renderToStaticMarkup(h(CatalogRow, {
       item: { id: 19, owner, scope: owner === 'OWN' ? 'COACH' : 'GLOBAL', name_fa: 'غذا', name_en: 'Food', category: 'OTHER', serving_label: '100 g', serving_grams: 100, kcal: 120, protein_g: 4, carb_g: 20, fat_g: 2.7 },
-      kind: 'foods', id: 'item-19', label, fa: language === 'fa', disabled: false, onEdit() {}, onDelete() {},
+      kind, id: 'item-19', label, fa: language === 'fa', disabled, pick, onEdit() {}, onDelete() {},
     }))
-    assert.ok(render('OWN').includes(label('catalogEditAction')))
-    assert.ok(render('OWN').includes(label('catalogDelete')))
-    assert.ok(!render('GLOBAL').includes(label('catalogEditAction')))
-    assert.ok(!render('GLOBAL').includes(label('catalogDelete')))
-    assert.ok(render('GLOBAL').includes(label('catalogPerServing')))
+    for (const kind of ['exercises', 'foods', 'supplements']) {
+      const personal = render('OWN', kind)
+      assert.match(personal, /class="vg-glass-trigger".*aria-expanded="false"/)
+      assert.ok(personal.includes(label('catalogMoreActions')))
+      assert.ok(personal.includes(label('catalogEditAction')))
+      assert.ok(personal.includes(label('catalogDelete')))
+      assert.match(personal, /class="vg-sub-menu-action is-delete"/)
+      assert.doesNotMatch(personal, /dp-catalog-row-actions/)
+      assert.match(render('OWN', kind, true), /class="vg-glass-trigger"[^>]*disabled=""/)
+      const shared = render('GLOBAL', kind)
+      assert.doesNotMatch(shared, /vg-glass-trigger|vg-sub-menu-action/)
+      assert.ok(!shared.includes(label('catalogEditAction')))
+      assert.ok(!shared.includes(label('catalogDelete')))
+      assert.match(render('GLOBAL', kind, false, () => {}), /dp-catalog-row-actions/)
+      assert.match(render('OWN', kind, false, () => {}), /dp-catalog-row-actions/)
+    }
+    assert.ok(render('GLOBAL', 'foods').includes(label('catalogPerServing')))
   }
 })
 

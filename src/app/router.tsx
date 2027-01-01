@@ -19,11 +19,7 @@ const ExerciseLibraryPage = lazy(() => import('../features/workouts/pages/Exerci
 const WorkoutBuilderPage = lazy(() => import('../features/workouts/pages/WorkoutBuilderPage'))
 const CoachWorkoutsPage = lazy(() => import('../features/workouts/pages/CoachWorkoutsPage'))
 const AthleteDashboardPage = lazy(() => import('../features/athlete-workouts/pages/AthleteDashboardPage'))
-import CoachDirectoryPage from '../features/coaches/pages/CoachDirectoryPage'
-import CoachProfilePage from '../features/coaches/pages/CoachProfilePage'
-import CoachPlanDetailPage from '../features/coaches/pages/CoachPlanDetailPage'
-import CoachApplicationPage from '../features/coaches/pages/CoachApplicationPage'
-import GuidePage from '../features/landing/pages/GuidePage'
+import { CoachDirectoryPage, CoachProfilePage, CoachPlanDetailPage, CoachApplicationPage, GuidePage } from './public-routes'
 import PublicLandingPage from '../features/landing/pages/PublicLandingPage'
 const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'))
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage'))
@@ -69,7 +65,7 @@ function AppRouter() {
   return (
     <AthleteSelectionContext.Provider value={athleteSelection}>
       <Suspense fallback={<RouteLoadingFallback />}>
-        <NotificationsProvider key={user?.user_id ?? 'guest'} enabled={workspace}><RouteScreens /></NotificationsProvider>
+        <NotificationsProvider key={workspace ? user?.user_id ?? 'guest' : 'public'} enabled={workspace}><RouteScreens /></NotificationsProvider>
       </Suspense>
     </AthleteSelectionContext.Provider>
   )

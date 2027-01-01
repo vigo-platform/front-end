@@ -5,6 +5,7 @@ import { renderSeoHead, type WriteSeoOptions } from './shared/seo/head'
 import { SeoCaptureContext } from './shared/seo/seo-capture'
 import type { PublicPageData } from './shared/ssr/public-data'
 import i18n from './i18n'
+import { preloadPublicRoute } from './app/public-routes'
 
 export { normalizeCoachProfile } from './features/coaches/services/coach.service'
 export { SITE_URL, getRoutePolicy } from './shared/seo/site'
@@ -12,6 +13,7 @@ export { SITE_URL, getRoutePolicy } from './shared/seo/site'
 export async function renderDocument(template: string, location: string, data: PublicPageData) {
   // The canonical public version is Persian; no request-specific i18n mutations on the server.
   if (!i18n.isInitialized) throw new Error('Public translations not initialized')
+  await preloadPublicRoute(location)
   let seo: (WriteSeoOptions & { locale: string }) | undefined
   const body = renderToString(
     <SeoCaptureContext.Provider value={props => { seo = props }}>

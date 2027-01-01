@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: { manifest: true },
     server: {
       host: env.VITE_BASE_APPLICATION_SERVER,
       port: Number(env.VITE_BASE_APPLICATION_PORT) || 5173,

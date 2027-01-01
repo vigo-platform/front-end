@@ -112,7 +112,8 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const athleteQuery = new URLSearchParams(location.search).get('view')
   const athleteView: AthleteView = athleteQuery === 'invitations' || athleteQuery === 'archive' ? athleteQuery : 'athletes'
   const { drawer, openDrawer, closeDrawer, menuRef, sidebarRef } = useWorkspaceDrawer()
-  const [profile, setProfile] = useState<CoachProfile | null>(preview ? previewCoachProfile : coachProfile ?? null)
+  const [loadedProfile, setProfile] = useState<CoachProfile | null>(preview ? previewCoachProfile : null)
+  const profile = loadedProfile ?? coachProfile ?? null
   const accountUser = user ?? (preview ? previewCoach : null)
   const account: UserProfile = {
     displayName: accountUser?.display_name, email: accountUser?.email,
@@ -188,7 +189,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
     const load = async () => {
       setError(null)
       const results = await Promise.allSettled([
-        page === 'profile' || page === 'files' || page === 'dashboard' ? coachService.getMyProfile(accessToken) : null,
+        page === 'profile' || page === 'files' ? coachService.getMyProfile(accessToken) : null,
         needsPlans ? (page==='plans' ? planService.getMyPlansWithRecommendations(accessToken) : planService.getMyPlans(accessToken)) : [],
         needsTerms ? coachSubscriptionService.getAllMySubscriptions(accessToken,rosterId) : [],
         page === 'profile' ? userService.getMe(accessToken) : null,

@@ -11,9 +11,11 @@ import { renderDocument, normalizeCoachProfile, getRoutePolicy, SITE_URL } from 
 import { createPublicApi } from './public-api.mjs'
 import { createSitemap } from './sitemap.mjs'
 import { buildRobotsTxt } from '../scripts/seo-sitemap.mjs'
+import { withPublicAssets } from './public-assets.mjs'
 
 const ROOT = fileURLToPath(new URL('../dist/', import.meta.url))
 const shell = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8')
+const manifest = JSON.parse(await fs.readFile(path.join(ROOT, '.vite/manifest.json'), 'utf8'))
 const staticHtml = new Map()
 for (const [pathname, filename] of staticPages) {
   staticHtml.set(pathname, await fs.readFile(new URL('../dist-server/static/' + filename, import.meta.url), 'utf8'))
@@ -114,7 +116,7 @@ async function publicPage(req,res,url,canonical) {
     data.error = data.status === 404 ? missing : unavailable
     if (data.status === 503) console.warn('[ssr]', canonical, error.message)
   }
-  send(req,res,data.status,await renderDocument(shell, location, data), 'text/html; charset=utf-8','no-store',data.status === 503 ? { 'Retry-After':'60' } : {})
+  send(req,res,data.status,await renderDocument(withPublicAssets(shell, location, manifest), location, data), 'text/html; charset=utf-8','no-store',data.status === 503 ? { 'Retry-After':'60' } : {})
 }
 const server = http.createServer(async (req,res) => {
   try {
@@ -141,7 +143,7 @@ const server = http.createServer(async (req,res) => {
     if (policy.kind === 'auth' || policy.kind === 'private') return send(req,res,200,shell,'text/html; charset=utf-8','no-store',{'X-Robots-Tag':'noindex'})
     // Unknown URLs and malformed coach IDs receive an actual HTTP 404.
     const location = url.pathname
-    return send(req,res,404,await renderDocument(shell,location,{path:location,status:404}), 'text/html; charset=utf-8','no-store',{'X-Robots-Tag':'noindex'})
+    return send(req,res,404,await renderDocument(withPublicAssets(shell, location, manifest),location,{path:location,status:404}), 'text/html; charset=utf-8','no-store',{'X-Robots-Tag':'noindex'})
   } catch (error) {
     console.error('[server]',error.message)
     if (!res.headersSent) send(req,res,503,'Service temporarily unavailable','text/plain; charset=utf-8','no-store',{ 'Retry-After':'60' })

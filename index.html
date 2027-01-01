@@ -20,6 +20,9 @@
             document.documentElement.dir = 'ltr';
           }
           document.documentElement.dataset.themePreference = preference;
+          if (localStorage.getItem('vigo.accessToken') && localStorage.getItem('vigo.refreshToken')) {
+            document.documentElement.dataset.vigoSession = 'stored';
+          }
         } catch {
           document.documentElement.dataset.theme = 'light';
           document.documentElement.dataset.themePreference = 'light';

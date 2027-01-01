@@ -130,6 +130,10 @@ export function glassMenuGeometry(rect: GlassAnchor, viewport: GlassViewport, na
   const maxHeight = Math.max(1, Math.floor(Math.min(420, room) * ratio) / ratio)
   const height = Math.min(desired, maxHeight)
   const top = clamp(snap(overlap ? centerY - height / 2 : up ? aboveBottom - height : belowTop), minY, maxY - height)
-  return { visible, width, left, top, height, maxHeight, up, overlap, scroll: naturalHeight > height + .5,
-    originX: clamp(centerX - left, 0, width), originY: clamp(centerY - top, -34, height + 34) }
+  // Scale from the panel edge facing the trigger, not from the trigger center.
+  // Use the resolved alignment (including viewport flips/clamps) on both axes.
+  const travel = width - rect.width
+  const originX = travel > 0 ? width * clamp((rect.left - left) / travel, 0, 1) : clamp(centerX - left, 0, width)
+  const originY = overlap ? clamp(centerY - top, 0, height) : up ? height : 0
+  return { visible, width, left, top, height, maxHeight, up, overlap, scroll: naturalHeight > height + .5, originX, originY }
 }

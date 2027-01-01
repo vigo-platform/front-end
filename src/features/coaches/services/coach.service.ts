@@ -84,6 +84,10 @@ function toCoachProfilePayload(data: CoachProfileRequest): CoachProfileApiReques
   }
 }
 
+// The header and coach workspace often mount together after sign-in. Share the
+// same in-flight read without caching it across edits or sessions.
+const pendingMyProfiles = new Map<string, Promise<CoachProfile>>()
+
 export const coachService = {
   async search(params: CoachDirectoryQuery = {}, signal?: AbortSignal): Promise<CoachDirectoryPage> {
     const query = new URLSearchParams()
@@ -118,19 +122,25 @@ export const coachService = {
     return normalizeCoachProfile(response.data)
   },
 
-  async getMyProfile(accessToken: string): Promise<CoachProfile> {
-    const response = await apiRequest<unknown>('/api/v1/coaches/me', {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    const own = normalizeCoachProfile(response.data)
-    if (own.status === 'APPROVED' && own.coach_id) {
-      try {
-        const card = await coachService.getProfile(own.coach_id)
-        return { ...own, avatar_url: card.avatar_url ?? own.avatar_url }
-      } catch { /* The private profile is still usable if public image resolution fails. */ }
-    }
-    return own
+  getMyProfile(accessToken: string): Promise<CoachProfile> {
+    const pending = pendingMyProfiles.get(accessToken)
+    if (pending) return pending
+    const request = (async () => {
+      const response = await apiRequest<unknown>('/api/v1/coaches/me', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      const own = normalizeCoachProfile(response.data)
+      if (own.status === 'APPROVED' && own.coach_id) {
+        try {
+          const card = await coachService.getProfile(own.coach_id)
+          return { ...own, avatar_url: card.avatar_url ?? own.avatar_url }
+        } catch { /* The private profile is still usable if public image resolution fails. */ }
+      }
+      return own
+    })().finally(() => pendingMyProfiles.delete(accessToken))
+    pendingMyProfiles.set(accessToken, request)
+    return request
   },
 
   async updateMyProfile(accessToken: string, data: CoachProfileRequest): Promise<CoachProfile> {

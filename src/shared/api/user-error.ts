@@ -7,6 +7,7 @@ export function getUserErrorKey(error: unknown, fallbackKey: string): string {
   if (error instanceof ApiError) {
     return (error.code === 'INVALID_REQUEST' ? authValidationErrorKey(error.data) : null) ?? errorTranslationKey(error.code, error.status, fallbackKey)
   }
+  if (error instanceof Error && error.name === 'TimeoutError') return 'errors.requestTimeout'
   if (error instanceof TypeError) return 'errors.connection'
   return fallbackKey
 }

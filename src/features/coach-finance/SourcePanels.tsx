@@ -98,7 +98,7 @@ export function FinanceReportPanel({ api, filters, selected, onReverse, chartSet
         <ReportTable page={report.byAthlete} disabled={result.loading} pendingPage={result.loading&&pages.athletePage!==report.byAthlete.page?pages.athletePage:null}
           onPageChange={athletePage=>setPages({page:report.payments.page,athletePage})}
           headers={['athlete','totalReceivedAmount','planAssignmentAmount','manualNetAmount','vigoRealAmount','count'].map(key=>tr(key))}
-          render={row=><tr key={row.coachAthleteId===null?'account:'+row.athleteId:'roster:'+row.coachAthleteId}><td><PersonName row={row} selected={selected}/></td>{(['totalReceivedAmount','planAssignmentAmount','manualNetAmount','vigoRealAmount'] as const).map(key=><td key={key}><Money value={row[key]}/></td>)}<td>{number.format(row.count)}</td></tr>}/>
+          render={row=><tr key={row.coachAthleteId===null?'account:'+row.athleteId:'roster:'+row.coachAthleteId}><td className="cf-athlete-name"><strong><PersonName row={row} selected={selected}/></strong></td>{(['totalReceivedAmount','planAssignmentAmount','manualNetAmount','vigoRealAmount'] as const).map(key=><td key={key} className={key==='totalReceivedAmount'?'cf-athlete-received':undefined} data-label={tr(key)}><Money value={row[key]}/></td>)}<td data-label={tr('count')}>{number.format(row.count)}</td></tr>}/>
       </Panel>
       {detail&&<PaymentDetails row={detail} selected={selected} close={()=>setDetailKey(undefined)} onReverse={onReverse} onOpenSubscription={onOpenSubscription}/>}
     </>}

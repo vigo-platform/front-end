@@ -8,6 +8,7 @@ import PaginatedContent from '../../shared/pagination/PaginatedContent'
 import { usePaginatedQuery } from '../../shared/pagination/usePaginatedQuery'
 import { isPersianLanguage } from '../../shared/utils/language'
 import AnimatedDisclosure from '../coaches/components/AnimatedDisclosure'
+import ActionMenu, { ActionMenuIcon } from '../coaches/components/ActionMenu'
 import { dynamicProgramService } from './service'
 import { dynamicError } from './errors'
 import { catalogName, programNumber } from './model'
@@ -34,8 +35,8 @@ export function CatalogRow({ item, kind, id, label, fa, disabled, pick, onEdit, 
   const otherName = [item.name_fa, item.name_en, item.name].find(value => value && value !== name)
   const n = (value: number | null | undefined) => value == null ? '—' : programNumber(value, fa)
   const macros = [
-    ['kcal', item.kcal], ['protein', item.protein_g], ['carbs', item.carb_g], ['fat', item.fat_g],
-    ...(item.fiber_g == null ? [] : [['fiber', item.fiber_g]] as const),
+    ['kcal', item.kcal], ['catalogProteinShort', item.protein_g], ['catalogCarbsShort', item.carb_g], ['catalogFatShort', item.fat_g],
+    ...(item.fiber_g == null ? [] : [['catalogFiberShort', item.fiber_g]] as const),
   ] as const
   return <article className="dp-catalog-row" data-catalog-owner={item.owner}>
     <div className="dp-catalog-row-head">
@@ -44,7 +45,13 @@ export function CatalogRow({ item, kind, id, label, fa, disabled, pick, onEdit, 
         <b dir="auto" id={id}>{name}</b>
         {otherName && <small dir="auto">{otherName}</small>}
       </div>
-      <Badge variant={personal ? 'success' : 'neutral'}>{personal ? <Icon name="user" size={13}/> : <CatalogIcon name="lock" size={13}/>} {label(personal ? 'own' : 'global')}</Badge>
+      <div className="dp-catalog-row-tools">
+        <Badge className="dp-catalog-owner" variant={personal ? 'success' : 'neutral'}>{personal ? <Icon name="user" size={13}/> : <CatalogIcon name="lock" size={13}/>} {label(personal ? 'own' : 'global')}</Badge>
+        {personal && <ActionMenu triggerId={id + '-actions'} label={`${label('catalogMoreActions')}: ${name}`} tooltip={label('catalogMoreActions')} disabled={disabled}>
+          <button type="button" className="vg-sub-menu-action" disabled={disabled} onClick={onEdit}><ActionMenuIcon name="edit"/><span>{label('catalogEditAction')}</span></button>
+          <button type="button" className="vg-sub-menu-action is-delete" disabled={disabled} onClick={onDelete}><ActionMenuIcon name="delete"/><span>{label('catalogDelete')}</span></button>
+        </ActionMenu>}
+      </div>
     </div>
     <div className="dp-catalog-details">
       <div className="dp-catalog-meta">
@@ -56,18 +63,14 @@ export function CatalogRow({ item, kind, id, label, fa, disabled, pick, onEdit, 
       {kind === 'foods' && <div className="dp-catalog-nutrition">
         <div className="dp-catalog-serving"><small>{label('catalogPerServing')}</small><strong><bdi>{item.serving_label}</bdi>{item.serving_grams != null && <> · <bdi>{n(item.serving_grams)}</bdi> {label('GRAM')}</>}</strong></div>
         <dl className="dp-catalog-macros">
-          {macros.map(([key, value]) => <div key={key}><dt>{label(key)}</dt><dd><bdi>{n(value)}</bdi></dd></div>)}
+          {macros.map(([key, value]) => <div key={key}><dt>{label(key)}</dt><dd><bdi>{n(value)}</bdi>{key !== 'kcal' && value != null && <small>{label('catalogGramShort')}</small>}</dd></div>)}
         </dl>
       </div>}
       {kind === 'exercises' && item.description && <small className="dp-notes" dir="auto">{item.description}</small>}
       {kind === 'supplements' && item.default_note && <small className="dp-notes" dir="auto">{item.default_note}</small>}
     </div>
-    {(personal || pick) && <div className="dp-catalog-actions dp-catalog-row-actions">
-      {personal && <>
-        <Button size="sm" variant="outline" aria-describedby={id} disabled={disabled} onClick={onEdit}><PlanIcon name="edit" size={15}/>{label('catalogEditAction')}</Button>
-        <Button size="sm" variant="ghost" className="dp-catalog-delete-button" aria-describedby={id} disabled={disabled} onClick={onDelete}><CatalogIcon name="trash" size={16}/>{label('catalogDelete')}</Button>
-      </>}
-      {pick && <Button size="sm" variant="primary" aria-describedby={id} disabled={disabled} onClick={() => pick(item)}><PlanIcon name="plus" size={15}/>{label('add')}</Button>}
+    {pick && <div className="dp-catalog-actions dp-catalog-row-actions">
+      <Button size="sm" variant="primary" aria-describedby={id} disabled={disabled} onClick={() => pick(item)}><PlanIcon name="plus" size={15}/>{label('add')}</Button>
     </div>}
   </article>
 }
@@ -188,7 +191,7 @@ export default function CatalogPicker({ token, kind, label, disabled, onPick }: 
     })
   }
   return <div className="vg-stack" ref={root} data-row-add-root onKeyDown={event => {
-    if (open && event.key === 'Escape' && !(event.target instanceof Element && event.target.closest('dialog'))) { event.preventDefault(); event.stopPropagation(); close() }
+    if (open && event.key === 'Escape' && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('dialog'))) { event.preventDefault(); event.stopPropagation(); close() }
   }}>
     <Button data-catalog-trigger variant="outline" disabled={disabled} aria-expanded={open} aria-controls={id} onClick={() => open ? close() : setOpen(true)}>{open ? '−' : '+'} {label}</Button>
     <AnimatedDisclosure open={open} id={id}><CatalogBrowser token={token} kind={kind} disabled={disabled || !open} pick={item => { if (!disabled && open) { const path = onPick(item); close(typeof path === 'string' ? path : undefined) } }} close={() => close()}/></AnimatedDisclosure>

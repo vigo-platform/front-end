@@ -1,3 +1,5 @@
+import { waitForSignal } from './deadline.ts'
+
 // A session owns its tokens for its lifetime, including requests already in flight.
 type Tokens = { accessToken: string; refreshToken: string }
 type Session = {
@@ -19,6 +21,12 @@ export function createSessionRecovery() {
     const session = current
     current = null
     session?.onChange(null)
+  }
+
+  // A temporarily unreachable profile must not invalidate persisted credentials.
+  // Drop only the in-memory session so stale in-flight work cannot authenticate.
+  function detach() {
+    current = null
   }
 
   function owns(token: string | null | undefined) {
@@ -62,7 +70,7 @@ export function createSessionRecovery() {
     if (current?.tokens.accessToken === token) clear()
   }
 
-  return { start, clear, owns, latest, recover, reject, currentToken: () => current?.tokens.accessToken ?? null }
+  return { start, clear, detach, owns, latest, recover, reject, currentToken: () => current?.tokens.accessToken ?? null }
 }
 
 export const sessionRecovery = createSessionRecovery()
@@ -83,7 +91,7 @@ export async function withSessionRecovery<T extends { status: number }>(
   const response = await send(headers)
   if (response.status !== 401 || signal?.aborted) return response
 
-  const refreshed = await sessionRecovery.recover(token)
+  const refreshed = await waitForSignal(sessionRecovery.recover(token), signal)
   if (!refreshed || !sessionRecovery.owns(refreshed)) return response
   signal?.throwIfAborted()
   const retryHeaders = new Headers(headers)

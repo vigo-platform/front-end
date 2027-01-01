@@ -1,4 +1,3 @@
-import { toAsciiDigits } from '../../shared/utils/verification-code'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, FilterSelect } from '../../shared/components/ui'
@@ -121,14 +120,16 @@ export default function CatalogMutationDialog({ token, kind, action, close, onSa
               'aria-describedby': fieldIssues.length ? id + '-error' : undefined,
             }
             const common = { ...control, required: field.required,
-              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(field.type === 'number' ? toAsciiDigits(event.target.value).replace(/٫/g, '.') : event.target.value)
+              // Keep the text (including a trailing decimal separator) intact during
+              // editing; the shared parser normalizes it only for validation/submit.
+              onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(event.target.value)
             }
             return <div key={field.key} className={'cw-field dp-field' + (field.type === 'textarea' ? ' dp-catalog-full' : '')} data-invalid={fieldIssues.length > 0}>
               <label htmlFor={id}>{label(field.label)}{field.required && <span className="dp-required" aria-hidden="true"> *</span>}</label>
               {field.type === 'choice' ? <FilterSelect {...control} label={label(field.label)} disabled={busy || blocked} onChange={update}
                 options={[{ value: '', label: label('catalogSelect') }, ...field.options.map(value => ({ value, label: label(catalogCategoryLabel(value)) }))]}/>
                 : field.type === 'textarea' ? <textarea {...common} rows={3} dir="auto" maxLength={field.max}/>
-                : field.type === 'number' ? <input {...common} type="text" inputMode="decimal" dir="ltr" maxLength={24}/>
+                : field.type === 'number' ? <input {...common} type="text" inputMode="decimal" dir="ltr" autoComplete="off" spellCheck={false} placeholder={field.scale === 2 ? '0.00' : '0.0'} maxLength={24}/>
                 : <input {...common} type="text" dir="auto" maxLength={field.max}/>}
               {!!fieldIssues.length && <div id={id + '-error'}>{fieldIssues.map((issue, i) => <small className="cw-field-error" key={i}>{t('dynamicProgram.' + issue.code, { defaultValue: label('unknownIssue') })}</small>)}</div>}
             </div>

@@ -374,10 +374,20 @@
 }
 .hero-description:lang(en) { line-height: 1.7; }
 .hero-actions {
+  --hero-cta-spring: cubic-bezier(.16, 1.18, .32, 1);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin-block-start: 30px;
   pointer-events: none;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .hero-actions {
+    /* A damped spring: one small overshoot, a soft return and a flat tail.
+       Keep it a transition so switching slides can reverse from the live pose. */
+    --hero-cta-spring: linear(0, .097, .317, .570, .798, .970, 1.078, 1.128,
+      1.136, 1.116, 1.083, 1.049, 1.020, .999, .986, .982, .982, .984,
+      .988, .991, .994, .997, .999, 1, 1);
+  }
 }
 .hero-action-set {
   grid-area: 1 / 1;
@@ -390,27 +400,45 @@
 }
 .hero-action-set[data-active='true'] { z-index: 1; }
 .hero-cta-motion {
+  --hero-cta-stagger: 0ms;
   min-width: 0;
   max-width: 100%;
   visibility: hidden;
   opacity: 0;
-  transform: translateY(12px) scale(.97);
+  /* Keep the same composited surface when the transition settles at its
+     identity transform; dropping the layer can snap fractional pixels. */
+  will-change: transform, opacity;
+  transform: translate3d(0, 20px, 0) scale(.94, .9);
   transform-origin: center;
   transition: opacity .2s ease, transform .26s cubic-bezier(.4, 0, .25, 1), visibility 0s linear .26s;
 }
+.hero-cta-motion + .hero-cta-motion { --hero-cta-stagger: 85ms; }
 .hero-action-set[data-exiting='true'][data-active='false'] .hero-cta-motion {
-  transform: translateY(-5px) scale(.975);
+  transform: translate3d(0, -5px, 0) scale(.975);
 }
 .hero-action-set[data-ready='true'] .hero-cta-motion {
   visibility: visible;
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
   pointer-events: auto;
-  transition: opacity .36s ease-out, transform .52s cubic-bezier(.2, .75, .25, 1), visibility 0s;
+  transition: opacity .42s ease-out, transform .72s var(--hero-cta-spring), visibility 0s;
+  transition-delay: var(--hero-cta-stagger), var(--hero-cta-stagger), 0s;
 }
-.hero-action-set[data-ready='true'] .hero-cta-motion + .hero-cta-motion { transition-delay: 75ms, 75ms, 0s; }
+/* The icon well follows the button with a small independent spring.
+   Keep the SVG itself free for its existing hover and RTL feedback. */
+.hero-cta-motion .hero-cta-end {
+  will-change: transform;
+  transform: translate3d(0, 3px, 0) scale(.84);
+  transition: transform .24s cubic-bezier(.4, 0, .25, 1);
+}
+.hero-action-set[data-ready='true'] .hero-cta-end {
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform .60s var(--hero-cta-spring);
+  transition-delay: calc(var(--hero-cta-stagger) + 60ms);
+}
 @media (scripting: none) {
-  .hero-action-set[data-active='true'] .hero-cta-motion { visibility: visible; opacity: 1; transform: none; filter: none; pointer-events: auto; }
+  .hero-action-set[data-active='true'] .hero-cta-motion { visibility: visible; opacity: 1; transform: none; will-change: auto; filter: none; pointer-events: auto; }
+  .hero-action-set[data-active='true'] .hero-cta-end { transform: none; transition: none; will-change: auto; }
 }
 .vigo-home .sport-button, .vigo-guide .sport-button { border-radius: 14px; }
 .sport-button.secondary {
@@ -1399,7 +1427,7 @@
     gap: 10px;
   }
   .hero-cta-motion { display: flex; width: 100%; }
-  .hero-action-set[data-exiting='true'][data-active='false'] .hero-cta-motion { transform: translateY(-4px) scale(.985); }
+  .hero-action-set[data-exiting='true'][data-active='false'] .hero-cta-motion { transform: translate3d(0, -4px, 0) scale(.985); }
   .sport-hero .hero-actions .sport-button {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1440,8 +1468,9 @@
   .sport-hero .hero-art, .sport-hero[data-changed='true'] .hero-art[data-active],
   .sport-hero .hero-dock .hero-pager button, .sport-hero .hero-dock .hero-pager button::after,
   .sport-hero .hero-tab-label { transition: none; }
-  .hero-cta-motion { transition: none; }
+  .hero-cta-motion { transition: none; will-change: auto; }
   .hero-action-set[data-active='true'] .hero-cta-motion { visibility: visible; opacity: 1; transform: none; filter: none; pointer-events: auto; transition: none; }
+  .hero-cta-motion .hero-cta-end, .hero-action-set[data-ready='true'] .hero-cta-end { transform: none; transition: none; will-change: auto; }
   .sport-hero .hero-actions .sport-button, .sport-hero .hero-cta-end svg { transition: none; }
   .sport-hero .hero-actions .sport-button:is(:hover, :active), .sport-hero .hero-actions .sport-button:hover .hero-cta-end svg { transform: none; }
   .hero-arrows button:is(:hover, :active) { transform: none; }

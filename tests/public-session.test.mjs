@@ -241,7 +241,10 @@ test('the mobile menu marks the current route and preserves the authenticated st
   assert.match(content, /class="nav-sheet-account" href="\/dashboard"/)
   assert.match(content, /Taha/)
   assert.doesNotMatch(content, /href="\/(login|register)"/)
-  assert.doesNotMatch(mobileMenu(render(false, 'ATHLETE', '/', true)).content, /href="\/(login|register|dashboard)"/)
+  const pending = mobileMenu(render(false, 'ATHLETE', '/', true)).content
+  assert.match(pending, /class="nav-sheet-auth" data-initializing="true"/)
+  assert.match(pending, /class="nav-session-pending nav-sheet-pending" role="status"/)
+  assert.doesNotMatch(pending, /href="\/dashboard"/)
 })
 
 test('mobile menu has Persian labels and an independent two-column touch layout with reduced-motion support', async () => {
