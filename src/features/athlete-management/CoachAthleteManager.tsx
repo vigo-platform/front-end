@@ -8,8 +8,9 @@ import { Spinner, Skeleton } from '../../shared/components/feedback'
 import FilterSelect from '../../shared/components/ui/FilterSelect'
 import { useTranslation } from 'react-i18next'
 import { athleteStatuses, invitationStatuses, errorKey, type Athlete, type AthleteApi, type Invitation, type Lookup, type Page, type Update } from './api'
-import { Badge, Button, Field, Icon, Modal, type IconName } from './ui'
+import { Badge, Button, DirectoryStatus, Field, Icon, Modal, type IconName } from './ui'
 import ActionMenu from '../coaches/components/ActionMenu'
+import RecordActionButton from '../coaches/components/RecordActionButton'
 import PlanIcon from '../coaches/components/plans/PlanIcon'
 import './athlete-directory.css'
 import { asciiDigits, control, dateText } from './utils'
@@ -156,7 +157,7 @@ function canInvite(athlete: Athlete) {
   return !athlete.archived && !athlete.userId && !!athlete.email && athlete.status !== 'INVITED'
 }
 
-function RecordRow({ record, programs, history, finance, open }: { record: Athlete | Invitation; history:(id:number)=>void; programs:(id:number)=>void; finance?:(id:number)=>void; open: (mode?: AthleteShortcut) => void }) {
+export function RecordRow({ record, programs, history, finance, open }: { record: Athlete | Invitation; history:(id:number)=>void; programs:(id:number)=>void; finance?:(id:number)=>void; open: (mode?: AthleteShortcut) => void }) {
   const { t, i18n } = useTranslation('athleteManagement')
   const name = fullName(record) || t('noName')
   const athlete = 'source' in record ? record : null
@@ -169,10 +170,10 @@ function RecordRow({ record, programs, history, finance, open }: { record: Athle
       </button>
     </div>
     <div role="cell" className="vigo-directory-contact"><bdi dir="ltr" title={contact}>{contact}</bdi></div>
-    <div role="cell" className="vigo-directory-status"><Badge status={record.status}/></div>
+    <div role="cell" className="vigo-directory-status"><DirectoryStatus status={record.status}/></div>
     <div role="cell" className="vigo-directory-date"><span className="vigo-directory-mobile-label">{t('expiresAt' in record ? 'expires' : 'date')}</span>{dateText('expiresAt' in record ? record.expiresAt : record.createdAt, i18n.language)}</div>
     <div role="cell" className="vigo-directory-action">
-      {athlete && !athlete.archived && <button type="button" className="vg-sub-action is-primary" aria-label={t('programsEnrollment')+' · '+name} onClick={()=>programs(athlete.id)}>{t('programs')}</button>}
+      {athlete && !athlete.archived && <RecordActionButton label={t('programsEnrollment') + ' · ' + name} tooltip={t('programsEnrollment')} onClick={()=>programs(athlete.id)}/>}
       <ActionMenu label={t('actions')+' · '+name} disabled={false}>
         <button className="vg-sub-menu-action" type="button" onClick={() => open()}><Icon name="user" size={16}/><span>{t(athlete ? 'details' : 'invitationDetails')}</span></button>
         {athlete ? <>

@@ -89,7 +89,7 @@
 }
 .vg-glass-beads > i {
   position: absolute; display: block; top: 50%; left: calc(50% + var(--x, 0px));
-  width: 5px; height: 5px; margin: 0; padding: 0; border: 0; translate: -50% -50%;
+  width: 4.2px; height: 4.2px; margin: 0; padding: 0; border: 0; translate: -50% -50%;
   border-radius: 9px; background: var(--vg-menu-text);
   transition: width .25s, height .25s, rotate .35s, left .5s var(--spring) .1s, scale .4s var(--spring) .1s, background-color .25s;
 }

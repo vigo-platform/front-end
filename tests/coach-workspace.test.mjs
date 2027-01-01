@@ -20,6 +20,7 @@ const { planService } = await server.ssrLoadModule('/src/features/coaches/servic
 const { coachSubscriptionService } = await server.ssrLoadModule('/src/features/coaches/services/subscription.service.ts')
 const { programErrorKey } = await server.ssrLoadModule('/src/features/coaches/utils/program.ts')
 const { default: SubscriptionsPage } = await server.ssrLoadModule('/src/features/coaches/components/SubscriptionsPage.tsx')
+const { RecordRow } = await server.ssrLoadModule('/src/features/athlete-management/CoachAthleteManager.tsx')
 const { default: i18n } = await server.ssrLoadModule('/src/i18n.ts')
 await i18n.changeLanguage('fa')
 
@@ -178,8 +179,8 @@ test('athlete history starts compact and assignment is collapsed; published subs
   assert.match(history,/آخرین برنامه/)
   assert.match(history,/اشتراک فعال/)
   assert.match(history,/تحویل شده/)
-  assert.match(history,/data-status-tone="delivered">تحویل شده/)
-  assert.match(history,/data-status-tone="active">اشتراک فعال/)
+  assert.match(history,/data-status-tone="delivered">.*?class="vg-record-status-label">تحویل شده/)
+  assert.match(history,/data-status-tone="active">.*?class="vg-record-status-label">اشتراک فعال/)
   assert.match(history,/class="vg-subscription-card"/)
   assert.doesNotMatch(history,/برنامه اختصاصی ورزشکار/)
 })
@@ -208,7 +209,7 @@ test('subscription ledger keeps compact accessible program actions, lifecycle an
     assert.ok(page.includes(`class="vg-sub-menu-action cr-program-menu-action"`))
   }
   assert.match(page, /data-source="COACH_ASSIGNED"/)
-  assert.match(page, /data-status-tone="delivered">تحویل شده<\/span><span[^>]*data-status-tone="active">اشتراک فعال/)
+  assert.match(page, /data-variant="primary" data-status-tone="delivered">.*?class="vg-record-status-label">تحویل شده<\/span><\/span><span[^>]*data-variant="secondary" data-status-tone="active">.*?class="vg-record-status-label">اشتراک فعال/)
   assert.equal((page.match(/<progress /g) ?? []).length, 3)
   assert.match(page, /class="cr-validity" data-expiring="true"/)
   const closed = render('/coach/subscriptions?status=closed')
@@ -216,6 +217,7 @@ test('subscription ledger keeps compact accessible program actions, lifecycle an
   const delivery = render('/coach/delivery')
   assert.doesNotMatch(delivery, /cr-program-menu-action|cr-validity/)
 })
+
 
 test('coach lists keep secondary metadata collapsed and offer a roster shortcut', () => {
   for (const path of ['/coach/subscriptions', '/coach/delivery']) {
@@ -290,4 +292,29 @@ test('program directory never opens a subscription automatically and detail occu
   const invalid=render('/coach/delivery?subscriptionId=9999')
   assert.match(invalid,/برنامه پیدا نشد/)
   assert.doesNotMatch(invalid,/vg-program-directory/)
+})
+
+test('athlete rows use a compact icon shortcut with tooltip and semantic status, including archive and invitations', () => {
+  const athlete = {
+    id: 125, userId: 501, firstName: 'Test', lastName: 'Athlete',
+    email: 'athlete@example.test', phoneNumber: null, source: 'COACH_ADDED',
+    status: 'CONNECTED', archived: false, createdAt: '2026-01-01T00:00:00Z',
+  }
+  const renderRow = record => renderToStaticMarkup(h(I18nextProvider, { i18n }, h(RecordRow, {
+    record, history() {}, programs() {}, open() {},
+  })))
+  for (const [status, tone] of [['CONNECTED','delivered'], ['INVITED','pending'], ['MANUAL','draft'], ['INVITATION_EXPIRED','neutral'], ['INVITATION_REVOKED','danger']]) {
+    const row = renderRow({ ...athlete, status })
+    const action = row.match(/<button[^>]*class="vg-sub-action is-primary"[^>]*aria-label="([^"]+)"[^>]*data-tooltip="([^"]+)"[^>]*>(.*?)<\/button>/)
+    assert.ok(action, status)
+    assert.ok(action[1].includes('Test Athlete'))
+    assert.ok(action[2].length > 0)
+    assert.match(action[3], /^<svg[^>]*aria-hidden="true"/)
+    assert.match(row, new RegExp('class="vg-record-status" data-variant="primary" data-status-tone="' + tone + '"'))
+    assert.match(row, /class="vg-record-status-icon" aria-hidden="true"/)
+    assert.match(row, /class="vg-record-status-label">[^<]+<\/span>/)
+  }
+  assert.doesNotMatch(renderRow({ ...athlete, archived: true }), /class="vg-sub-action is-primary"/)
+  const { source: _source, archived: _archived, ...invitation } = athlete
+  assert.doesNotMatch(renderRow({ ...invitation, athleteId: 125, expiresAt: '2026-01-03T00:00:00Z', status: 'PENDING' }), /class="vg-sub-action is-primary"/)
 })

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import LoadingButton from '../../shared/components/feedback/LoadingButton'
+import RecordStatus, { type RecordStatusIcon } from '../../shared/components/ui/RecordStatus'
 import { control } from './utils'
 
 const paths = {
@@ -35,6 +36,24 @@ export function Badge({ status }: { status: string }) {
     : ['INVITATION_REVOKED', 'REVOKED'].includes(status) ? 'bg-danger-surface text-danger-fg' : 'bg-surface-muted text-fg-secondary'
   return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}><span className="size-1.5 rounded-full bg-current"/>{t(status)}</span>
 }
+const directoryStatuses: Record<string, { tone: string; icon: RecordStatusIcon }> = {
+  CONNECTED: { tone: 'delivered', icon: 'link' },
+  ACCEPTED: { tone: 'delivered', icon: 'check' },
+  INVITED: { tone: 'pending', icon: 'mail' },
+  PENDING: { tone: 'pending', icon: 'clock' },
+  MANUAL: { tone: 'draft', icon: 'user' },
+  INVITATION_EXPIRED: { tone: 'neutral', icon: 'clock' },
+  EXPIRED: { tone: 'neutral', icon: 'clock' },
+  INVITATION_REVOKED: { tone: 'danger', icon: 'close' },
+  REVOKED: { tone: 'danger', icon: 'close' },
+}
+
+export function DirectoryStatus({ status }: { status: string }) {
+  const { t } = useTranslation('athleteManagement')
+  const { tone, icon } = directoryStatuses[status] ?? { tone: 'neutral', icon: 'clock' }
+  return <RecordStatus label={t(status)} tone={tone} icon={icon}/>
+}
+
 export function Modal({ title, children, close, closeDisabled = false, className = '' }: { title: string; children: ReactNode; close: () => void; closeDisabled?: boolean; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()

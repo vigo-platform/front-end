@@ -297,7 +297,7 @@ test('hero pager keeps all hit targets fixed and positions selection independent
   assert.match(pager, /\.hero-pager-indicator\s*\{[^}]*width: var\(--pill-w\);[^}]*transform: translateX\(var\(--pill-l\)\);[^}]*overflow: hidden/)
   assert.match(pager, /\.hero-pager-track\[data-gel-ready\] \.hero-pager-indicator \{ visibility: visible; \}/)
   assert.match(pager, /\.hero-pager-track:not\(\[data-gel-ready\]\) button\[aria-pressed='true'\] \{[^}]*background: var\(--hero-pager-active\)/)
-  assert.match(pager, /\.hero-dock \.hero-progress-track \{[^}]*inset: auto 16% 3px;[^}]*height: 4px;[^}]*background: var\(--hero-pager-progress-track\)/)
+  assert.match(pager, /\.hero-dock \.hero-progress-track \{[^}]*inset: auto 20% 5px;[^}]*height: 2\.4px;[^}]*background: var\(--hero-pager-progress-track\)/)
   assert.match(pager, /\.hero-pager-indicator:dir\(rtl\) \{ --pill-l: calc\(66\.6667%/)
   assert.match(pager, /\.hero-pager-ink \{[^}]*width: var\(--track-w\);[^}]*transform: translateX\(calc\(-1 \* var\(--pill-l\)\)\);[^}]*display: flex/)
   assert.match(pager, /\.hero-progress-fill \{[^}]*transform-origin: left/)

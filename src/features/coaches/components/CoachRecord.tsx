@@ -82,8 +82,8 @@ export default function CoachRecord({ term: s, programs = false, actions, childr
         </div>}
       </div>
       <div className="cr-state" title={programs && state === 'ACTIVE' ? t('coachWorkspace.copy.subscriptionsCopy063') : undefined}>
-        <CoachStatus status={status} endReason={s.end_reason} label={early ? t('athleteManagement:earlyEnd') : undefined}/>
-        {!programs && state === 'ACTIVE' && status !== state && <CoachStatus status={state} label={t('coachWorkspace.copy.subscriptionsCopy063')}/>}
+        <CoachStatus status={status} endReason={s.end_reason} label={early ? t('athleteManagement:earlyEnd') : undefined} appearance={programs ? undefined : 'record'}/>
+        {!programs && state === 'ACTIVE' && status !== state && <CoachStatus status={state} label={t('coachWorkspace.copy.subscriptionsCopy063')} appearance="secondary"/>}
       </div>
       <div className="cr-actions">{actions}</div>
     </div>

@@ -5,6 +5,7 @@ import BasicInfoFields from '../../basic-info/BasicInfoFields'
 import BasicInfoHistory from '../../basic-info/BasicInfoHistory'
 import { basicInput, parseBasicInfo } from '../../basic-info/model'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import RecordActionButton from './RecordActionButton'
 import ActionMenu, { ActionMenuIcon } from './ActionMenu'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
@@ -28,7 +29,6 @@ import { programFileTitle } from '../utils/program-file'
 import AnimatedDisclosure from './AnimatedDisclosure'
 import CoachRecord, { AthleteShortcut, RecordHead } from './CoachRecord'
 import EndSubscriptionDialog from './EndSubscriptionDialog'
-import PlanIcon from './plans/PlanIcon'
 
 type Props = {
   rosterId?:number; api:AthleteApi; plans:ManagedCoachPlan[]; items:CoachSubscription[]
@@ -279,7 +279,7 @@ export default function SubscriptionsPage(props:Props) {
         const actionLabel=coachProgramAction(s,t)
         const actionDisabled=editBusy||deleteBusy||endBusy
         return <CoachRecord key={s.subscription_id} term={s} actions={<>
-            <button type="button" className="vg-sub-action is-primary" aria-label={actionLabel} data-tooltip={actionLabel} disabled={actionDisabled} onClick={()=>onSelect(s.subscription_id)}><PlanIcon name="details" size={19}/></button>
+            <RecordActionButton label={actionLabel} disabled={actionDisabled} onClick={()=>onSelect(s.subscription_id)}/>
             <ActionMenu id={s.subscription_id} label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} tooltip={t('coachUi.subscriptions.moreActions')} disabled={actionDisabled}>
               <button type="button" className="vg-sub-menu-action cr-program-menu-action" onClick={()=>onSelect(s.subscription_id)}><ActionMenuIcon name="program"/><span>{actionLabel}</span></button>
               {hasRosterHistory&&<button type="button" className="vg-sub-menu-action vg-sub-history-trigger" aria-label={`${t('coachWorkspace.copy.subscriptionsCopy068')}: ${s.athlete_display_name}`} onClick={()=>{setEditing(undefined);go('subscriptions','?athleteId='+s.roster_athlete_id)}}><ActionMenuIcon name="history"/><span>{t('coachWorkspace.copy.subscriptionsCopy069')}</span></button>}
