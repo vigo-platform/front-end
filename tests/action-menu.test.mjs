@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { transform } from 'lightningcss'
 import { glassMenuGeometry, glassMenuWidth, glassLensDeformation, glassItemDeformation } from '../src/features/coaches/components/action-menu-glass.ts'
 
 const viewport = (width, height, left = 0, top = 0) => ({ width, height, left, top })
@@ -126,4 +128,14 @@ test('the restored reference lens and item deformation keep the original amplitu
   const neighbor = glassItemDeformation(88, 44, 44, 1)
   nearly(neighbor.scale, 1)
   nearly(neighbor.translate, 6 * Math.exp(-.7))
+})
+
+test('production CSS preserves horizontal and vertical reveal and their separate transitions', () => {
+  const filename = 'action-menu.css'
+  const code = readFileSync(new URL('../src/features/coaches/components/action-menu.css', import.meta.url))
+  const css = Buffer.from(transform({ filename, code, minify: true }).code).toString()
+  assert.match(css, /\.vg-glass-panel\[data-open=false\]\{scale:\.17 1\}/)
+  assert.match(css, /\.vg-glass-panel\[data-open=true\]\{scale:1(?: 1)?\}/)
+  assert.match(css, /\.vg-glass-panel\{[^}]*transition:scale [^}]*transform:scaleY\(\.1\)/)
+  assert.match(css, /\.vg-glass-portal\.open \.vg-glass-panel\{[^}]*transition:scale [^}]*transform:scaleY\(1\)/)
 })
