@@ -1,11 +1,11 @@
 import { apiRequest, ApiError } from '../../shared/api/client'
 import { exactRial } from './format'
-import { moneyKeys, manualKeys, vigoKeys, paymentMethods, settlementKinds } from './types'
-import type { AthleteGroup, CreateReceipt, FinanceMeasures, FinanceQuery, FinanceReport, Page, Payment, Receipt, ReverseReceipt } from './types'
+import { moneyKeys, countKeys, manualKeys, vigoKeys, paymentMethods, settlementKinds, isReceipt } from './types'
+import type { AthleteGroup, CreateReceipt, FinanceMeasures, FinanceQuery, FinanceReport, FinanceChart, FinanceSeries, SeriesQuery, Page, Payment, Receipt, ReverseReceipt } from './types'
 
 const BASE = '/api/v1/coaches/me/finance/payments'
 const MANUAL = BASE + '/manual'
-type QueryValue = string | number | undefined
+type QueryValue = string | number | boolean | undefined
 export function financeQuery(params: Record<string, QueryValue>) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== '') query.set(key, String(value))
@@ -23,58 +23,79 @@ const invalid = (): never => { throw new ApiError(null, 'INVALID_FINANCE_RESPONS
 const id = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 const count = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const instant = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value))
+const time = (value: unknown) => Date.parse(value as string)
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const optionalString = (value: unknown) => value == null || typeof value === 'string'
 const nullableId = (value: unknown) => value === null || id(value)
-function measures(value: unknown, source: FinanceQuery['source']): value is FinanceMeasures {
-  if (!object(value) || !count(value.count) || !moneyKeys.every(key=>typeof value[key]==='string' && /^\d+$/.test(value[key]))) return false
+const amountString = (value: unknown): value is string => typeof value === 'string' && /^\d+$/.test(value)
+function measures(value: unknown, source: SeriesQuery['source']): value is FinanceMeasures {
+  if (!object(value) || !countKeys.every(key=>count(value[key])) || !moneyKeys.every(key=>amountString(value[key]))) return false
   const money = (key: typeof moneyKeys[number]) => BigInt(value[key] as string)
+  const n = value as unknown as FinanceMeasures
   return money('manualGrossAmount') === money('manualReversedAmount') + money('manualNetAmount') &&
     money('totalReceivedAmount') === money('manualNetAmount') + money('vigoRealAmount') &&
-    (source !== 'MANUAL' || vigoKeys.every(key=>money(key)===0n)) && (source !== 'VIGO' || manualKeys.every(key=>money(key)===0n))
+    money('manualAccountingAmount') === money('manualNetAmount') + money('planAssignmentAmount') &&
+    n.planAssignmentCount + n.manualEntryCount <= n.count &&
+    (source !== 'MANUAL' || (vigoKeys.every(key=>money(key)===0n) && n.planAssignmentCount+n.manualEntryCount===n.count)) &&
+    (source !== 'VIGO' || (manualKeys.every(key=>money(key)===0n) && n.planAssignmentCount===0 && n.manualEntryCount===0))
 }
 function identity(value: Record<string, unknown>) {
-  return nullableId(value.coachAthleteId) && nullableId(value.athleteId) && (id(value.coachAthleteId) || id(value.athleteId)) && optionalString(value.athleteName)
+  return nullableId(value.coachAthleteId) && nullableId(value.athleteId) && optionalString(value.athleteName)
 }
+function plan(value: unknown) { return object(value) && id(value.planId) && typeof value.title === 'string' }
 function payment(value: unknown): value is Payment {
-  if (!object(value) || !id(value.id) || !identity(value) || value.currency !== 'IRR' || !instant(value.paidAt)) return false
-  try {
-    if ((typeof value.amount !== 'string' && typeof value.amount !== 'number') || (exactRial(value.amount) === 0n && value.source === 'MANUAL')) return false
-  } catch { return false }
-  if (value.source === 'MANUAL') return id(value.coachAthleteId) && paymentMethods.some(method=>method===value.method) && instant(value.createdAt) &&
-    optionalString(value.note) && optionalString(value.reversalReason) &&
+  if (!object(value) || !id(value.id) || !identity(value) || value.currency !== 'IRR' || !instant(value.occurredAt) || !amountString(value.amount)) return false
+  if (value.source === 'MANUAL' && value.manualType === 'PLAN_ASSIGNMENT') return value.recordKey === 'PLAN_ASSIGNMENT:'+value.id && id(value.coachAthleteId) &&
+    value.status === 'ASSIGNED' && value.method === 'ASSIGNMENT' && value.paidAt === null && instant(value.assignedAt) && id(value.subscriptionId) && value.subscriptionId === value.id && plan(value.plan) && optionalString(value.note)
+  if (!instant(value.paidAt)) return false
+  if (value.source === 'MANUAL' && value.manualType === 'MANUAL_ENTRY') return value.recordKey === 'MANUAL_ENTRY:'+value.id && id(value.coachAthleteId) &&
+    BigInt(value.amount)>0n && paymentMethods.some(method=>method===value.method) && instant(value.createdAt) && optionalString(value.note) && optionalString(value.reversalReason) &&
     ((value.status === 'RECORDED' && value.reversedAt === null) || (value.status === 'REVERSED' && instant(value.reversedAt)))
-  return value.source === 'VIGO' && id(value.athleteId) && value.method === 'CHECKOUT' && value.status === 'SETTLED' && settlementKinds.some(kind=>kind===value.settlementKind) &&
-    object(value.plan) && id(value.plan.planId) && typeof value.plan.title === 'string' && [null, 'PENDING', 'ACTIVATED'].some(status=>status===value.subscriptionActivationStatus)
+  return value.source === 'VIGO' && value.manualType === null && value.recordKey === 'VIGO:'+value.id && value.method === 'CHECKOUT' && value.status === 'SETTLED' && settlementKinds.some(kind=>kind===value.settlementKind) &&
+    plan(value.plan) && ['PENDING', 'ACTIVATED'].some(status=>status===value.subscriptionActivationStatus)
 }
 function reportPage<T>(value: unknown, requestedPage: number, requestedSize: number, accepts: (item: unknown) => item is T): Page<T> {
   if (!object(value)) return invalid()
   let page: Page<T>
   try { page = normalizeFinancePage(value as unknown as RawPage<T>) } catch { return invalid() }
   const expected = Math.min(requestedPage, Math.max(0,page.totalPages - 1))
-  if (page.page !== expected || page.size !== requestedSize || page.items.length !== Math.min(page.size,Math.max(0,page.totalElements - page.page*page.size)) || !page.items.every(accepts)) return invalid()
+  if (page.page !== expected || page.size !== requestedSize || page.items.length !== Math.min(page.size,Math.max(0,page.totalElements-page.page*page.size)) || !page.items.every(accepts)) return invalid()
   return page
 }
+export function normalizeFinanceSeries(value: unknown, query: SeriesQuery): FinanceChart {
+  if (!object(value) || value.currency !== 'IRR' || !object(value.series)) return invalid()
+  const series = value.series
+  const includeEmpty = query.includeEmpty ?? true
+  const timezone = query.timezone ?? 'Asia/Tehran'
+  const granularity = query.granularity ?? 'DAY'
+  const weekStartsOn = query.weekStartsOn ?? 'SATURDAY'
+  if (series.timezone!==timezone || series.granularity!==granularity || series.weekStartsOn!==weekStartsOn || series.includeEmpty!==includeEmpty || !Array.isArray(series.buckets)) return invalid()
+  const buckets = series.buckets
+  if (!buckets.every(bucket=>object(bucket) && instant(bucket.start) && instant(bucket.end) && time(bucket.start)<time(bucket.end) && time(bucket.start)>=time(query.from) && time(bucket.end)<=time(query.to) && measures(bucket,query.source) && (includeEmpty || bucket.count>0))) return invalid()
+  if (buckets.some((bucket,index)=>index>0 && (includeEmpty ? time(bucket.start)!==time(buckets[index-1].end) : time(bucket.start)<time(buckets[index-1].end)))) return invalid()
+  if (includeEmpty && (!buckets.length || time(buckets[0].start)!==time(query.from) || time(buckets[buckets.length-1].end)!==time(query.to))) return invalid()
+  return {currency:'IRR', series: {timezone,granularity,weekStartsOn,includeEmpty,buckets} as FinanceSeries}
+}
+function totalsMatch(rows: FinanceMeasures[], total: FinanceMeasures) {
+  return moneyKeys.every(key=>rows.reduce((sum,row)=>sum+BigInt(row[key]),0n)===BigInt(total[key])) &&
+    countKeys.every(key=>rows.reduce((sum,row)=>sum+row[key],0)===total[key])
+}
 export function normalizeFinanceReport(value: unknown, query: FinanceQuery): FinanceReport {
-  if (!object(value) || value.currency !== 'IRR' || !measures(value.summary,query.source) || !object(value.series) || value.series.timezone !== 'Asia/Tehran' || value.series.granularity !== query.granularity || !Array.isArray(value.series.buckets)) return invalid()
+  if (!object(value) || !measures(value.summary,query.source)) return invalid()
+  const {series} = normalizeFinanceSeries(value,query)
   const summary = value.summary
-  const buckets = value.series.buckets
-  if (!buckets.every(bucket=>object(bucket) && instant(bucket.start) && instant(bucket.end) && Date.parse(bucket.start as string)<Date.parse(bucket.end as string) && measures(bucket,query.source))) return invalid()
-  // The documented buckets partition the requested period, even when it contains no payments.
-  if (!buckets.length || Date.parse(buckets[0].start)!==Date.parse(query.from) ||
-      Date.parse(buckets[buckets.length-1].end)!==Date.parse(query.to) ||
-      buckets.some((bucket,index)=>index>0&&Date.parse(bucket.start)!==Date.parse(buckets[index-1].end))) return invalid()
-  if (moneyKeys.some(key=>buckets.reduce((sum,bucket)=>sum+BigInt(bucket[key]),0n)!==BigInt(summary[key])) || buckets.reduce((sum,bucket)=>sum+bucket.count,0)!==summary.count) return invalid()
+  if (!totalsMatch(series.buckets,summary)) return invalid()
   const payments = reportPage<Payment>(value.payments,query.page,query.size,(row): row is Payment=>payment(row) && (query.source==='ALL'||row.source===query.source) &&
-    (query.coachAthleteId===undefined||row.coachAthleteId===query.coachAthleteId) && (query.method===undefined||row.method===query.method) && (query.status===undefined||row.status===query.status) &&
-    (query.settlementKind===undefined||(row.source==='VIGO'&&row.settlementKind===query.settlementKind)) && Date.parse(row.paidAt)>=Date.parse(query.from) && Date.parse(row.paidAt)<Date.parse(query.to))
+    (query.manualType===undefined||row.manualType===query.manualType) && (query.coachAthleteId===undefined||row.coachAthleteId===query.coachAthleteId) &&
+    (query.planId===undefined||(!isReceipt(row)&&row.plan.planId===query.planId)) && (query.method===undefined||row.method===query.method) &&
+    (query.status===undefined||row.status===query.status) && (query.settlementKind===undefined||(row.source==='VIGO'&&row.settlementKind===query.settlementKind)) &&
+    time(row.occurredAt)>=time(query.from) && time(row.occurredAt)<time(query.to))
   const byAthlete = reportPage<AthleteGroup>(value.byAthlete,query.athletePage,query.athleteSize,(row): row is AthleteGroup=>object(row) && identity(row) &&
     (query.coachAthleteId===undefined||row.coachAthleteId===query.coachAthleteId) && measures(row,query.source) && row.count>0)
-  if (payments.totalElements !== summary.count || new Set(payments.items.map(row=>`${row.source}:${row.id}`)).size!==payments.items.length || new Set(byAthlete.items.map(row=>row.coachAthleteId===null?`account:${row.athleteId}`:`roster:${row.coachAthleteId}`)).size!==byAthlete.items.length) return invalid()
-  if (byAthlete.totalElements>summary.count || (summary.count>0&&byAthlete.totalElements===0)) return invalid()
-  if (byAthlete.totalPages<=1 && (byAthlete.items.reduce((sum,row)=>sum+row.count,0)!==summary.count ||
-      moneyKeys.some(key=>byAthlete.items.reduce((sum,row)=>sum+BigInt(row[key]),0n)!==BigInt(summary[key])))) return invalid()
-  return { currency:'IRR', summary, series: { timezone:'Asia/Tehran', granularity:query.granularity, buckets }, payments, byAthlete }
+  if (payments.totalElements!==summary.count || new Set(payments.items.map(row=>row.recordKey)).size!==payments.items.length ||
+      byAthlete.totalElements>summary.count || (summary.count>0&&byAthlete.totalElements===0) ||
+      (byAthlete.totalPages<=1 && !totalsMatch(byAthlete.items,summary))) return invalid()
+  return {currency:'IRR',summary,series,payments,byAthlete}
 }
 export function createFinanceApi(accessToken: string) {
   async function call<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
@@ -87,14 +108,17 @@ export function createFinanceApi(accessToken: string) {
     async report(query: FinanceQuery, signal?: AbortSignal) {
       return normalizeFinanceReport(await call<unknown>(BASE + financeQuery({...query}), 'GET', undefined, signal),query)
     },
+    async series(query: SeriesQuery, signal?: AbortSignal) {
+      return normalizeFinanceSeries(await call<unknown>(BASE+'/series'+financeQuery({...query}), 'GET', undefined, signal),query)
+    },
     async create(body: CreateReceipt) {
       const row = await call<unknown>(MANUAL, 'POST', body)
-      if (!payment(row) || row.source !== 'MANUAL' || row.status !== 'RECORDED' || row.coachAthleteId !== body.coachAthleteId || exactRial(row.amount)!==BigInt(body.amount) || row.method!==body.method || Date.parse(row.paidAt)!==Date.parse(body.paidAt)) return invalid()
+      if (!payment(row) || !isReceipt(row) || row.status !== 'RECORDED' || row.coachAthleteId !== body.coachAthleteId || exactRial(row.amount)!==BigInt(body.amount) || row.method!==body.method || time(row.paidAt)!==time(body.paidAt)) return invalid()
       return row
     },
     async reverse(receiptId: number, body: ReverseReceipt) {
       const row = await call<unknown>(`${MANUAL}/${receiptId}/reverse`, 'POST', body)
-      if (!payment(row) || row.source !== 'MANUAL' || row.id !== receiptId || row.status !== 'REVERSED') return invalid()
+      if (!payment(row) || !isReceipt(row) || row.id !== receiptId || row.status !== 'REVERSED') return invalid()
       return row as Receipt
     },
   }

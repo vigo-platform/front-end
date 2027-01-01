@@ -174,21 +174,21 @@ function RecordRow({ record, programs, history, finance, open }: { record: Athle
     <div role="cell" className="vigo-directory-action">
       {athlete && !athlete.archived && <button type="button" className="vg-sub-action is-primary" aria-label={t('programsEnrollment')+' · '+name} onClick={()=>programs(athlete.id)}>{t('programs')}</button>}
       <ActionMenu label={t('actions')+' · '+name} disabled={false}>
-        <button className="vg-sub-menu-action" type="button" onClick={() => open()}><Icon name="user" size={16}/>{t(athlete ? 'details' : 'invitationDetails')}</button>
+        <button className="vg-sub-menu-action" type="button" onClick={() => open()}><Icon name="user" size={16}/><span>{t(athlete ? 'details' : 'invitationDetails')}</span></button>
         {athlete ? <>
           {!athlete.archived && <>
-            <button className="vg-sub-menu-action" type="button" onClick={() => open('edit')}><PlanIcon name="edit" size={16}/>{t('edit')}</button>
-            <button className="vg-sub-menu-action" type="button" onClick={() => programs(athlete.id)}><PlanIcon name="stack" size={16}/>{t('programsEnrollment')}</button>
+            <button className="vg-sub-menu-action" type="button" onClick={() => open('edit')}><PlanIcon name="edit" size={16}/><span>{t('edit')}</span></button>
+            <button className="vg-sub-menu-action" type="button" onClick={() => programs(athlete.id)}><PlanIcon name="stack" size={16}/><span>{t('programsEnrollment')}</span></button>
           </>}
-          {canInvite(athlete) && <button type="button" className="vg-sub-menu-action" onClick={() => open('send')}><Icon name="mail" size={16}/>{t('send')}</button>}
-          <button className="vg-sub-menu-action" type="button" onClick={() => history(athlete.id)}><Icon name="clock" size={16}/>{t('history')}</button>
-          {finance && <button className="vg-sub-menu-action" type="button" onClick={()=>finance(athlete.id)}><PlanIcon name="layout" size={16}/>{t('coachFinance.athleteHistory', { ns: 'translation' })}</button>}
+          {canInvite(athlete) && <button type="button" className="vg-sub-menu-action" onClick={() => open('send')}><Icon name="mail" size={16}/><span>{t('send')}</span></button>}
+          <button className="vg-sub-menu-action" type="button" onClick={() => history(athlete.id)}><Icon name="clock" size={16}/><span>{t('history')}</span></button>
+          {finance && <button className="vg-sub-menu-action" type="button" onClick={()=>finance(athlete.id)}><PlanIcon name="layout" size={16}/><span>{t('coachFinance.athleteHistory', { ns: 'translation' })}</span></button>}
           <button type="button" className={athlete.archived ? 'vg-sub-menu-action' : 'vg-sub-menu-action is-danger'} onClick={() => open(athlete.archived ? 'restore' : 'archiveAction')}>
-            <PlanIcon name={athlete.archived ? 'restore' : 'archive'} size={16}/>{t(athlete.archived ? 'restore' : 'archiveAction')}
+            <PlanIcon name={athlete.archived ? 'restore' : 'archive'} size={16}/><span>{t(athlete.archived ? 'restore' : 'archiveAction')}</span>
           </button>
         </> : record.status === 'PENDING' && <>
-          <button type="button" className="vg-sub-menu-action" onClick={() => open('resend')}><Icon name="mail" size={16}/>{t('resend')}</button>
-          <button type="button" className="vg-sub-menu-action is-danger" onClick={() => open('revoke')}><PlanIcon name="close" size={16}/>{t('revoke')}</button>
+          <button type="button" className="vg-sub-menu-action" onClick={() => open('resend')}><Icon name="mail" size={16}/><span>{t('resend')}</span></button>
+          <button type="button" className="vg-sub-menu-action is-danger" onClick={() => open('revoke')}><PlanIcon name="close" size={16}/><span>{t('revoke')}</span></button>
         </>}
       </ActionMenu>
     </div>

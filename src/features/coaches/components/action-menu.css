@@ -1,0 +1,237 @@
+/* Shared glass overflow menu. The trigger and viewport-positioned shell are
+ * independent of the animated panel so row styles / spring transforms cannot
+ * change the alignment or paint its contents outside the viewport. */
+.vg-glass-menu {
+  /* Exact reference palette, expressed as explicit theme tokens so the build
+   * cannot resolve light-dark() against the wrong color-scheme. */
+  --vg-menu-text: #10181d;
+  --vg-menu-warn: #714a05;
+  --vg-menu-danger: #a91d17;
+  --vg-menu-glass: rgb(255 255 255 / .28);
+  --vg-menu-hi: rgb(255 255 255 / .95);
+  --vg-menu-edge: rgb(0 0 0 / .08);
+  --vg-menu-shadow: rgb(15 35 28 / .18);
+  --vg-menu-glow: rgb(255 255 255 / .85);
+  --vg-menu-halo: rgb(255 255 255 / .9);
+  --vg-menu-lens-top: rgb(255 255 255 / .18);
+  --vg-menu-hit: 36px;
+  --vg-menu-face: 36px;
+  --vg-menu-item-height: 44px;
+  --vg-menu-line-height: 22px;
+  --vg-menu-icon-size: 18px;
+  --vg-menu-pad: 7px;
+  --vg-menu-divider-height: 1px;
+  --vg-menu-divider-margin: 5px;
+  --jelly: cubic-bezier(.3, 1.4, .5, 1);
+  --spring: cubic-bezier(.3, 1.25, .5, 1);
+  color: var(--vg-menu-text);
+  font-family: 'Vazirmatn Variable', Tahoma, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:root[data-theme='dark'] .vg-glass-menu {
+  --vg-menu-text: #f5f7f6;
+  --vg-menu-warn: #ffd37a;
+  --vg-menu-danger: #ff9d94;
+  --vg-menu-glass: rgb(30 32 38 / .3);
+  --vg-menu-hi: rgb(255 255 255 / .36);
+  --vg-menu-edge: rgb(255 255 255 / .1);
+  --vg-menu-shadow: rgb(0 0 0 / .5);
+  --vg-menu-glow: rgb(255 255 255 / .13);
+  --vg-menu-halo: rgb(0 0 0 / .65);
+  --vg-menu-lens-top: rgb(255 255 255 / .08);
+}
+@supports (animation-timing-function:linear(0,1)){.vg-glass-menu{--jelly:linear(0.0000,0.0137,0.0506,0.1050,0.1720,0.2472,0.3270,0.4084,0.4888,0.5664,0.6397,0.7076,0.7694,0.8247,0.8735,0.9157,0.9515,0.9814,1.0056,1.0248,1.0395,1.0501,1.0573,1.0615,1.0632,1.0629,1.0610,1.0579,1.0539,1.0493,1.0443,1.0391,1.0340,1.0290,1.0243,1.0199,1.0158,1.0122,1.0090,1.0062,1.0038,1.0018,1.0001,0.9988,0.9978,0.9970,0.9965,0.9962,0.9960,0.9960,0.9961,0.9963,0.9965,0.9968,0.9971,0.9974,0.9977,0.9981,0.9984,0.9987,0.9989,0.9992,0.9994,0.9996,1);--spring:linear(0.0000,0.0102,0.0380,0.0793,0.1306,0.1890,0.2518,0.3171,0.3829,0.4480,0.5111,0.5714,0.6283,0.6813,0.7302,0.7747,0.8149,0.8508,0.8826,0.9105,0.9346,0.9552,0.9727,0.9872,0.9992,1.0088,1.0163,1.0220,1.0262,1.0290,1.0307,1.0315,1.0314,1.0308,1.0297,1.0282,1.0265,1.0245,1.0225,1.0204,1.0184,1.0163,1.0144,1.0125,1.0108,1.0092,1.0077,1.0064,1.0052,1.0042,1.0032,1.0024,1.0017,1.0011,1.0006,1.0002,0.9999,0.9996,0.9994,0.9992,0.9991,0.9991,0.9990,0.9990,1)}}
+
+.vg-glass-menu.vg-sub-more-anchor {
+  position: relative; display: inline-flex; flex: 0 0 var(--vg-menu-hit);
+  width: var(--vg-menu-hit); min-width: var(--vg-menu-hit); height: var(--vg-menu-hit);
+  align-items: center; justify-content: center; vertical-align: middle;
+}
+/* Keep the reference's glass, rim and three independent morphing beads.
+ * The rim/blur is behind the beads; neither mask can obscure the dots.
+ * Only the hit target and circle diameter are adapted to the host layout. */
+.vg-glass-menu.vg-sub-more-anchor > .vg-glass-trigger {
+  position: relative; isolation: isolate; display: grid; place-items: center;
+  box-sizing: border-box; flex: none; width: var(--vg-menu-hit); height: var(--vg-menu-hit);
+  min-width: var(--vg-menu-hit); min-height: var(--vg-menu-hit); max-width: var(--vg-menu-hit);
+  margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  color: var(--vg-menu-text); cursor: pointer; touch-action: manipulation;
+  transform: none; transition: scale .45s var(--spring);
+}
+.vg-glass-trigger::before, .vg-glass-surface {
+  background: var(--vg-menu-glass);
+  -webkit-backdrop-filter: blur(10px) saturate(1.8); backdrop-filter: blur(10px) saturate(1.8);
+  box-shadow: inset 0 0 0 .5px var(--vg-menu-edge), inset 1.5px 1.5px 1px -1px var(--vg-menu-hi),
+    inset -1.5px -1.5px 1px -1px var(--vg-menu-hi), inset 0 0 18px -3px var(--vg-menu-glow),
+    0 0 0 .5px var(--vg-menu-edge), 0 28px 60px -22px var(--vg-menu-shadow), 0 6px 18px -8px var(--vg-menu-shadow);
+}
+.vg-glass-trigger::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none;
+  inset: calc((var(--vg-menu-hit) - var(--vg-menu-face)) / 2); border-radius: 50%;
+}
+.vg-glass-trigger::after, .vg-glass-surface::after, .vg-glass-lens::after {
+  content: ''; position: absolute; inset: 0; box-sizing: border-box; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(150deg, var(--vg-menu-hi), transparent 30% 72%, var(--vg-menu-hi));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.vg-glass-trigger::after {
+  z-index: 1; inset: calc((var(--vg-menu-hit) - var(--vg-menu-face)) / 2); border-radius: 50%;
+}
+.vg-glass-trigger > .vg-glass-beads {
+  position: absolute; z-index: 2; display: block; inset: 0; pointer-events: none;
+  transition: rotate .6s var(--spring);
+}
+.vg-glass-beads > i {
+  position: absolute; display: block; top: 50%; left: calc(50% + var(--x, 0px));
+  width: 5px; height: 5px; margin: 0; padding: 0; border: 0; translate: -50% -50%;
+  border-radius: 9px; background: var(--vg-menu-text);
+  transition: width .25s, height .25s, rotate .35s, left .5s var(--spring) .1s, scale .4s var(--spring) .1s, background-color .25s;
+}
+.vg-glass-beads > i:nth-child(1) { --x: 9px; }
+.vg-glass-beads > i:nth-child(3) { --x: -9px; }
+.vg-glass-menu.open .vg-glass-beads { rotate: 270deg; }
+.vg-glass-menu.open .vg-glass-beads > i {
+  --x: 0px; width: 19px; height: 2.2px;
+  transition: left .3s, width .5s var(--spring) .04s, height .3s, rotate .6s var(--spring), scale .25s;
+}
+.vg-glass-menu.open .vg-glass-beads > i:nth-child(1) { rotate: 45deg; }
+.vg-glass-menu.open .vg-glass-beads > i:nth-child(2) { scale: 0; }
+.vg-glass-menu.open .vg-glass-beads > i:nth-child(3) { rotate: -45deg; }
+.vg-glass-menu.open .vg-glass-trigger { animation: tdm-pop .55s ease-in-out; }
+@keyframes tdm-wave { 30% { transform: translateY(-6px) scale(1.25); } 60% { transform: translateY(2px); } }
+@keyframes tdm-pop { 30% { transform: scale(.84); } 65% { transform: scale(1.1); } }
+@media (hover: hover) and (pointer: fine) {
+  .vg-glass-menu.vg-sub-more-anchor > .vg-glass-trigger:hover:not(:disabled) { scale: 1.07; }
+}
+@media (hover: hover) {
+  .vg-glass-menu:not(.open) .vg-glass-trigger:hover:not(:disabled) .vg-glass-beads > i { animation: tdm-wave .7s ease-in-out; }
+  .vg-glass-menu:not(.open) .vg-glass-trigger:hover:not(:disabled) .vg-glass-beads > i:nth-child(2) { animation-delay: .08s; }
+  .vg-glass-menu:not(.open) .vg-glass-trigger:hover:not(:disabled) .vg-glass-beads > i:nth-child(3) { animation-delay: .16s; }
+}
+.vg-glass-menu.vg-sub-more-anchor > .vg-glass-trigger:active:not(:disabled) { scale: .9; }
+.vg-glass-menu.vg-sub-more-anchor > .vg-glass-trigger:disabled { opacity: .48; cursor: not-allowed; scale: 1; animation: none; }
+.vg-glass-trigger:focus-visible { outline: 2px solid var(--vg-menu-text); outline-offset: 3px; }
+
+/* The positioner never scales. It is measured against the visible viewport,
+ * and only its child animates. Clip the viewport as a final paint safeguard. */
+.vg-glass-menu.vg-glass-portal {
+  position: fixed; inset: 0; z-index: 1500; pointer-events: none;
+  overflow: hidden; overflow: clip; overscroll-behavior: none;
+  text-align: start;
+}
+.vg-glass-portal[data-mounted='false'] { display: none; }
+.vg-glass-positioner {
+  position: absolute; left: 0; top: 0; width: 236px; height: 1px;
+  visibility: hidden; pointer-events: none;
+}
+.vg-glass-positioner[data-ready='true'] { visibility: visible; }
+.vg-glass-panel {
+  position: relative; width: 100%; height: 100%; box-sizing: border-box;
+  pointer-events: none; visibility: hidden; transform-origin: var(--vg-menu-origin-x, 50%) var(--vg-menu-origin-y, 0px);
+  scale: .17 1; transform: scaleY(.1) translateZ(0);
+  transition: scale .3s cubic-bezier(.4, 0, .2, 1), transform .34s cubic-bezier(.4, 0, .2, 1) .03s, visibility 0s .38s;
+  border-radius: 26px;
+}
+.vg-glass-panel[hidden] { display: none; }
+.vg-glass-portal.open .vg-glass-panel {
+  visibility: visible; pointer-events: auto; scale: 1 1; transform: scaleY(1) translateZ(0);
+  transition: scale 1s var(--jelly) .02s, transform .85s var(--spring);
+}
+.vg-glass-surface {
+  position: absolute; z-index: 0; inset: 0; pointer-events: none;
+  border-radius: 120px; opacity: 0;
+  transition: opacity .18s .16s, border-radius .34s;
+}
+.vg-glass-portal.open .vg-glass-surface { border-radius: 26px; opacity: 1; transition: opacity .12s, border-radius .75s cubic-bezier(.25, .1, .2, 1); }
+.vg-glass-panel[data-refract='true'] .vg-glass-surface { backdrop-filter: var(--vg-menu-filter) blur(5px) saturate(1.8); }
+.vg-glass-items {
+  --vg-menu-overhang: 0px;
+  position: relative; width: 100%; height: 100%; min-width: 0; box-sizing: border-box;
+  overflow: visible; border-radius: inherit;
+  touch-action: none;
+}
+/* In a constrained viewport the reference lens still overhangs the panel.
+ * Widen the scroll region, not the content, to avoid clipping its curved rim. */
+.vg-glass-panel[data-scroll='true'] .vg-glass-items {
+  --vg-menu-overhang: 15px;
+  width: calc(100% + 2 * var(--vg-menu-overhang));
+  margin-inline: calc(-1 * var(--vg-menu-overhang));
+  overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.vg-glass-list {
+  position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0;
+  box-sizing: border-box; padding: var(--vg-menu-pad) calc(var(--vg-menu-pad) + var(--vg-menu-overhang));
+}
+.vg-glass-menu .vg-sub-menu-action {
+  position: relative; z-index: 2; display: flex; flex: none; align-items: center; gap: 12px;
+  width: 100%; min-width: 0; min-height: var(--vg-menu-item-height); height: auto;
+  margin: 0; padding: 0 13px; box-sizing: border-box; border: 0; border-radius: 17px;
+  color: var(--vg-menu-text); background: transparent; text-decoration: none; text-align: start;
+  font: inherit; font-size: 13.5px; font-weight: 600; line-height: var(--vg-menu-line-height); white-space: normal; overflow-wrap: anywhere;
+  text-shadow: 0 0 8px var(--vg-menu-halo), 0 0 2px var(--vg-menu-halo); cursor: pointer; touch-action: manipulation;
+  opacity: 0; transform: perspective(500px) translateY(-36px) rotateX(-85deg) translateY(22px) translateZ(0);
+  transition: transform .24s, opacity .12s; text-rendering: geometricPrecision;
+}
+.vg-glass-panel[data-placement='above'] .vg-sub-menu-action { transform: perspective(500px) translateY(36px) rotateX(85deg) translateY(-22px) translateZ(0); }
+.vg-glass-portal.open .vg-sub-menu-action {
+  opacity: 1; transform: perspective(500px) translateY(-22px) rotateX(0deg) translateY(22px) translateZ(0);
+  transition: transform .9s var(--spring) var(--d, 50ms), opacity .36s ease-out var(--d, 50ms);
+}
+.vg-glass-portal.open .vg-glass-panel[data-placement='above'] .vg-sub-menu-action {
+  transform: perspective(500px) translateY(22px) rotateX(0deg) translateY(-22px) translateZ(0);
+}
+.vg-glass-menu .vg-sub-menu-action > svg {
+  display: block; flex: 0 0 var(--vg-menu-icon-size); width: var(--vg-menu-icon-size); height: var(--vg-menu-icon-size); fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  transform: rotate(-110deg) scale(.2) translateZ(0); transition: transform .2s;
+}
+.vg-glass-menu .vg-sub-menu-action > span { min-width: 0; transform: translateX(-18px) translateZ(0); transition: transform .2s; }
+.vg-glass-portal.open .vg-sub-menu-action > svg { transform: rotate(0deg) scale(1) translateZ(0); transition: transform .95s var(--jelly) calc(var(--d, 50ms) + .05s); }
+.vg-glass-portal.open .vg-sub-menu-action > span { transform: translateX(0) translateZ(0); transition: transform .85s var(--spring) calc(var(--d, 50ms) + .03s); }
+.vg-glass-menu .vg-sub-menu-action.is-end { color: var(--vg-menu-warn); }
+.vg-glass-menu .vg-sub-menu-action:is(.is-delete,.is-danger) { color: var(--vg-menu-danger); }
+.vg-glass-portal.open .vg-sub-menu-action:disabled { opacity: .43; cursor: not-allowed; }
+.vg-glass-menu .vg-sub-menu-action:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.vg-glass-menu .vg-sub-menu-action:not(.is-delete,.is-danger) + :is(.is-delete,.is-danger) { margin-top: calc(2 * var(--vg-menu-divider-margin) + var(--vg-menu-divider-height)); }
+.vg-glass-list[data-divider='true']::before {
+  content: ''; position: absolute; z-index: 2; top: var(--vg-menu-divider-top);
+  inset-inline: calc(14px + var(--vg-menu-pad) + var(--vg-menu-overhang));
+  height: var(--vg-menu-divider-height); background: var(--vg-menu-edge); pointer-events: none; opacity: 0;
+}
+.vg-glass-portal.open .vg-glass-list[data-divider='true']::before { opacity: 1; transition: opacity .3s .3s; }
+.vg-glass-menu .vg-glass-note { position: relative; z-index: 2; display: block; margin: 0; padding: 3px 11px 8px; font-size: 11px; line-height: 1.75; color: var(--vg-menu-text); opacity: .85; overflow-wrap: anywhere; }
+.vg-glass-menu .vg-glass-note[hidden] { display: none; }
+.vg-glass-menu .vg-glass-lens {
+  position: absolute; z-index: 3; top: 0;
+  left: calc(var(--vg-menu-overhang) - 7px); right: calc(var(--vg-menu-overhang) - 7px);
+  height: 52px; border-radius: 21px; pointer-events: none; opacity: 0; will-change: translate;
+  background: linear-gradient(180deg, var(--vg-menu-lens-top), transparent 45%);
+  box-shadow: inset 0 1px 1px var(--vg-menu-hi), inset 0 -1px 1px var(--vg-menu-hi),
+    inset 0 0 14px -5px var(--vg-menu-glow), 0 0 0 .5px var(--vg-menu-edge),
+    0 12px 24px -13px var(--vg-menu-shadow), 0 3px 8px -5px var(--vg-menu-shadow);
+}
+.vg-glass-lens::after { padding: 1.2px; }
+.vg-glass-panel[data-refract='true'] .vg-glass-lens { backdrop-filter: var(--vg-menu-lens-filter) saturate(1.35) brightness(1.02); }
+@media (max-width: 760px), (pointer: coarse) {
+  .vg-glass-menu { --vg-menu-hit: 44px; --vg-menu-face: 38px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .vg-glass-menu { --vg-menu-glass: #fff; }
+  :root[data-theme='dark'] .vg-glass-menu { --vg-menu-glass: #202228; }
+  .vg-glass-surface, .vg-glass-trigger::before, .vg-glass-lens { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vg-glass-menu { --vg-menu-glass: #fff; }
+  :root[data-theme='dark'] .vg-glass-menu { --vg-menu-glass: #202228; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vg-glass-menu *, .vg-glass-menu *::before, .vg-glass-menu *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
+}

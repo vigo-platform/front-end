@@ -3,6 +3,10 @@ export const coachUiResources = {
   "fa": {
     "subscriptions": {
       "end": "پایان برنامه",
+      "athleteAndPlan": "شاگرد و پلن",
+      "onlinePurchase": "خرید از ویگو",
+      "legacySource": "اشتراک پیشین",
+      "moreActions": "عملیات بیشتر",
       "actions": "عملیات اشتراک {{name}}",
       "endDownloadNotice": "لینک‌های دانلودی که پیش از پایان صادر شده‌اند، ممکن است تا حداکثر ۱۰ دقیقه معتبر بمانند.",
       "endConfirm": "با تأیید شما، اعتبار برنامه همین حالا پایان می‌یابد و دسترسی ورزشکار و امکان انتشار و ویرایش برنامه متوقف می‌شود. سوابق و اطلاعات خرید حفظ می‌شوند و وجهی بازگردانده نمی‌شود. ورزشکار می‌تواند همین پلن را دوباره دریافت یا خریداری کند.",
@@ -203,6 +207,10 @@ export const coachUiResources = {
   "en": {
     "subscriptions": {
       "end": "End program",
+      "athleteAndPlan": "Athlete & plan",
+      "onlinePurchase": "Vigo purchase",
+      "legacySource": "Legacy subscription",
+      "moreActions": "More actions",
       "actions": "Subscription actions for {{name}}",
       "endDownloadNotice": "Download links issued before ending may remain valid for up to 10 minutes.",
       "endConfirm": "The program will end immediately. Athlete access, publishing and editing will stop. History and purchase records will be retained and no refund will be issued. The athlete can purchase or receive this plan again.",

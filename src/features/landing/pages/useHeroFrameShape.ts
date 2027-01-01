@@ -43,6 +43,7 @@ export function useHeroFrameShape(dockRef: RefObject<HTMLDivElement | null>, ind
     const frame = hero.querySelector<HTMLElement>('.hero-frame')
     const line = hero.querySelector<SVGPathElement>('.hero-frame-outline')
     const shade = hero.querySelector<SVGPathElement>('.hero-shadow-shape path')
+    const relief = hero.querySelector<SVGPathElement>('#vigo-relief-shape')
     const crest = hero.querySelector<SVGPathElement>('.hero-frame-crest')
     const fade = hero.querySelector<SVGLinearGradientElement>('#vigo-crest')
     const phone = window.matchMedia('(max-width: 900px)')
@@ -122,6 +123,8 @@ export function useHeroFrameShape(dockRef: RefObject<HTMLDivElement | null>, ind
       }
       line?.setAttribute('d', shape.outline)
       shade?.setAttribute('d', shape.outline)
+      // The glass mask and corner reflections share this stationary contour.
+      if (relief?.getAttribute('d') !== shape.outline) relief?.setAttribute('d', shape.outline)
       crest?.setAttribute('d', shape.crest)
       // On phones, CSS redistributes the inner marker widths in a fixed dock,
       // so the desktop liquid rail never sweeps over the other dots.

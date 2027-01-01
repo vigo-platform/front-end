@@ -5,7 +5,7 @@ import BasicInfoFields from '../../basic-info/BasicInfoFields'
 import BasicInfoHistory from '../../basic-info/BasicInfoHistory'
 import { basicInput, parseBasicInfo } from '../../basic-info/model'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import ActionMenu from './ActionMenu'
+import ActionMenu, { ActionMenuIcon } from './ActionMenu'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { LoadingButton, Spinner } from '../../../shared/components/feedback'
@@ -28,6 +28,7 @@ import { programFileTitle } from '../utils/program-file'
 import AnimatedDisclosure from './AnimatedDisclosure'
 import CoachRecord, { AthleteShortcut, RecordHead } from './CoachRecord'
 import EndSubscriptionDialog from './EndSubscriptionDialog'
+import PlanIcon from './plans/PlanIcon'
 
 type Props = {
   rosterId?:number; api:AthleteApi; plans:ManagedCoachPlan[]; items:CoachSubscription[]
@@ -264,7 +265,7 @@ export default function SubscriptionsPage(props:Props) {
     {rosterId && <RosterTerms key={rosterId} {...props} rosterId={rosterId}/>}
     <section className="cw-card vg-subscription-history vg-records">
       <div className="vg-history-heading"><div>{rosterId?<h2>{t('coachWorkspace.copy.subscriptionsCopy054')}</h2>:<h1>{t('coachWorkspace.copy.subscriptionsCopy055')}</h1>}</div>{!rosterId&&<button type="button" className="cw-btn cw-btn-primary" onClick={()=>go('athletes')}><SubscriptionIcon name="plus"/>{t('coachWorkspace.copy.subscriptionsCopy057')}</button>}</div>
-      <div className="vg-history-toolbar"><div className="cr-tabs" role="group" aria-label={t('coachWorkspace.pageNames.subscriptions')}><SelectionRail value={filter} mode="underline"/>{filters.map(([key,label])=><button type="button" key={key} aria-pressed={key===filter} disabled={editBusy} onClick={()=>{setEditing(undefined);setParam('status',key)}}>{label} <small>{scoped.filter(s=>matches(s,key)).length.toLocaleString(locale)}</small></button>)}</div><label className="vg-history-search"><SubscriptionIcon name="search"/><input type="search" value={query} disabled={editBusy} aria-label={t('coachWorkspace.copy.subscriptionsCopy058')} placeholder={rosterId?t('coachWorkspace.copy.subscriptionsCopy059'):t('coachWorkspace.copy.subscriptionsCopy060')} onChange={e=>{setEditing(undefined);setParam('q',e.target.value)}}/></label></div>
+      <div className="vg-history-toolbar"><div className="cr-tabs" role="group" aria-label={t('coachWorkspace.pageNames.subscriptions')}><SelectionRail value={filter} mode="tabs"/>{filters.map(([key,label])=><button type="button" key={key} aria-pressed={key===filter} disabled={editBusy} onClick={()=>{setEditing(undefined);setParam('status',key)}}>{label} <small>{scoped.filter(s=>matches(s,key)).length.toLocaleString(locale)}</small></button>)}</div><div className="vg-history-search"><SubscriptionIcon name="search"/><input type="search" value={query} disabled={editBusy} aria-label={t('coachWorkspace.copy.subscriptionsCopy058')} placeholder={rosterId?t('coachWorkspace.copy.subscriptionsCopy059'):t('coachWorkspace.copy.subscriptionsCopy060')} onChange={e=>{setEditing(undefined);setParam('q',e.target.value)}}/>{query&&<button type="button" className="cr-search-clear" aria-label={t('coachWorkspace.copy.subscriptionsCopy073')} disabled={editBusy} onClick={()=>{setEditing(undefined);setParam('q','')}}><SubscriptionIcon name="close"/></button>}</div></div>
       {endNotice&&<p className="vg-delete-notice" role="status">{t('coachUi.subscriptions.endSuccess')} {filter!=='all'&&filter!=='closed'&&<button type="button" className="vg-text-link" onClick={()=>setParam('status','closed')}>{t('coachWorkspace.copy.subscriptionsCopy052')}</button>}</p>}
       {deleteNotice&&<p className="vg-delete-notice" role="status">{t('coachUi.subscriptions.deleted')}</p>}
       <div className="vg-subscription-list" key={filter}>
@@ -275,15 +276,18 @@ export default function SubscriptionsPage(props:Props) {
         const opened=editing===s.subscription_id
         const canEdit=s.source==='COACH_ASSIGNED'&&!['EXPIRED','CANCELLED'].includes(state)
         const hasRosterHistory=!rosterId&&!!s.roster_athlete_id
+        const actionLabel=coachProgramAction(s,t)
+        const actionDisabled=editBusy||deleteBusy||endBusy
         return <CoachRecord key={s.subscription_id} term={s} actions={<>
-            <button type="button" className="vg-sub-action is-primary" disabled={editBusy} onClick={()=>onSelect(s.subscription_id)}><SubscriptionIcon name="file"/>{coachProgramAction(s,t)}</button>
-            <ActionMenu id={s.subscription_id} label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} disabled={editBusy||deleteBusy||endBusy}>
-              {hasRosterHistory&&<button type="button" className="vg-sub-menu-action vg-sub-history-trigger" aria-label={`${t('coachWorkspace.copy.subscriptionsCopy068')}: ${s.athlete_display_name}`} onClick={()=>{setEditing(undefined);go('subscriptions','?athleteId='+s.roster_athlete_id)}}><SubscriptionIcon name="file"/>{t('coachWorkspace.copy.subscriptionsCopy069')}</button>}
-            {s.assessment_status==='SUBMITTED'&&live&&!isPreview&&<Link className="vg-sub-menu-action" to={`/coach/subscriptions/${s.subscription_id}/assessment`} state={{assessmentReturnTo:location.pathname+location.search}}><SubscriptionIcon name="file"/>{t('coachWorkspace.copy.subscriptionsCopy067')}</Link>}
-            {canEdit&&<button type="button" className="vg-sub-menu-action" aria-expanded={opened} aria-controls={`vg-edit-${s.subscription_id}`} disabled={editBusy} onClick={()=>setEditing(opened?undefined:s.subscription_id)}><SubscriptionIcon name="edit"/>{opened?t('coachWorkspace.copy.subscriptionsCopy070'):t('coachWorkspace.copy.subscriptionsCopy071')}</button>}
+            <button type="button" className="vg-sub-action is-primary" aria-label={actionLabel} data-tooltip={actionLabel} disabled={actionDisabled} onClick={()=>onSelect(s.subscription_id)}><PlanIcon name="details" size={19}/></button>
+            <ActionMenu id={s.subscription_id} label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} tooltip={t('coachUi.subscriptions.moreActions')} disabled={actionDisabled}>
+              <button type="button" className="vg-sub-menu-action cr-program-menu-action" onClick={()=>onSelect(s.subscription_id)}><ActionMenuIcon name="program"/><span>{actionLabel}</span></button>
+              {hasRosterHistory&&<button type="button" className="vg-sub-menu-action vg-sub-history-trigger" aria-label={`${t('coachWorkspace.copy.subscriptionsCopy068')}: ${s.athlete_display_name}`} onClick={()=>{setEditing(undefined);go('subscriptions','?athleteId='+s.roster_athlete_id)}}><ActionMenuIcon name="history"/><span>{t('coachWorkspace.copy.subscriptionsCopy069')}</span></button>}
+            {s.assessment_status==='SUBMITTED'&&live&&!isPreview&&<Link className="vg-sub-menu-action" to={`/coach/subscriptions/${s.subscription_id}/assessment`} state={{assessmentReturnTo:location.pathname+location.search}}><ActionMenuIcon name="assessment"/><span>{t('coachWorkspace.copy.subscriptionsCopy067')}</span></Link>}
+            {canEdit&&<button type="button" className="vg-sub-menu-action" aria-expanded={opened} aria-controls={`vg-edit-${s.subscription_id}`} disabled={editBusy} onClick={()=>setEditing(opened?undefined:s.subscription_id)}><ActionMenuIcon name="edit"/><span>{opened?t('coachWorkspace.copy.subscriptionsCopy070'):t('coachWorkspace.copy.subscriptionsCopy071')}</span></button>}
             <AthleteShortcut athleteId={s.roster_athlete_id} onOpen={id => go('athletes', '?athleteId=' + id)}/>
-            {canEndSubscription(s)&&<button type="button" className="vg-sub-menu-action is-end" disabled={editBusy||deleteBusy||endBusy} onClick={()=>{setEditing(undefined);setDeleteNotice(false);setEndNotice(false);setEndTarget(s)}}><SubscriptionIcon name="calendar"/>{t('coachUi.subscriptions.end')}</button>}
-            <button type="button" className="vg-sub-menu-action is-delete" disabled={editBusy||deleteBusy||endBusy||state==='PENDING_PAYMENT'} title={state==='PENDING_PAYMENT'?t('coachUi.subscriptions.deletePaymentPending'):undefined} aria-label={state==='PENDING_PAYMENT'?t('coachUi.subscriptions.deletePaymentPending'):undefined} onClick={()=>{setEditing(undefined);setDeleteNotice(false);setEndNotice(false);setDeleteError('');setDeleteTarget(s)}}><SubscriptionIcon name="trash"/>{t('coachUi.subscriptions.delete')}</button>
+            {canEndSubscription(s)&&<button type="button" className="vg-sub-menu-action is-end" disabled={editBusy||deleteBusy||endBusy} onClick={()=>{setEditing(undefined);setDeleteNotice(false);setEndNotice(false);setEndTarget(s)}}><ActionMenuIcon name="end"/><span>{t('coachUi.subscriptions.end')}</span></button>}
+            <button type="button" className="vg-sub-menu-action is-delete" disabled={editBusy||deleteBusy||endBusy||state==='PENDING_PAYMENT'} title={state==='PENDING_PAYMENT'?t('coachUi.subscriptions.deletePaymentPending'):undefined} aria-label={state==='PENDING_PAYMENT'?t('coachUi.subscriptions.deletePaymentPending'):undefined} onClick={()=>{setEditing(undefined);setDeleteNotice(false);setEndNotice(false);setDeleteError('');setDeleteTarget(s)}}><ActionMenuIcon name="delete"/><span>{t('coachUi.subscriptions.delete')}</span></button>
             </ActionMenu>
           </>}>
           <AnimatedDisclosure open={opened} id={`vg-edit-${s.subscription_id}`}><EditTerm term={s} onChange={onChange} close={()=>setEditing(undefined)} onBusyChange={setEditBusy}/></AnimatedDisclosure>

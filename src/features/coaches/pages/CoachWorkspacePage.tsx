@@ -7,6 +7,7 @@ import { programLabel } from '../utils/program'
 import CoachOverview from '../components/CoachOverview'
 import PlanEditor from '../components/PlanEditor'
 import SubscriptionsPage from '../components/SubscriptionsPage'
+import ActionMenu from '../components/ActionMenu'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -69,7 +70,6 @@ const descriptions: Record<Page, string> = { catalog: 'dynamicProgram.catalogDes
 const iconPaths: Record<string, ReactNode> = {
   finance: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/></>,
   back: <path d="m14 7-5 5 5 5M9 12h11"/>,
-  more: <><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></>,
   star: <path d="m12 3 2.8 5.7 6.3.9-4.55 4.44 1.07 6.26L12 17.36 6.38 20.3l1.07-6.26L2.9 9.6l6.3-.9Z"/>,
   unstar: <><path d="m12 3 2.8 5.7 6.3.9-4.55 4.44 1.07 6.26L12 17.36 6.38 20.3l1.07-6.26L2.9 9.6l6.3-.9Z"/><path d="m3 3 18 18"/></>,
   trash: <><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></>,
@@ -141,7 +141,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const viewKey = page + '-' + (rosterId ?? '')
   const loading = !preview && viewKey !== loadedView
   const needsTerms = ['delivery', 'subscriptions','files'].includes(page)
-  const needsPlans = (needsTerms && page !== 'delivery') || ['plans','create-plan'].includes(page)
+  const needsPlans = (needsTerms && page !== 'delivery') || ['plans','create-plan','finance'].includes(page)
   const draftRecovery = useMemo(() => new DraftRecoveryStore(!!accessToken && !preview), [accessToken, preview])
   const [deliveryBusy, setDeliveryBusy] = useState(false)
   const [deliveryDirty, setDeliveryDirty] = useState(false)
@@ -164,7 +164,7 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
   const getProgramReturn = (value:string|null) => {
     if(!value||value.includes('\\')||value.includes('#')) return `${basePath}/delivery`
     const [path,query='']=value.split('?')
-    if(![basePath,`${basePath}/delivery`,`${basePath}/subscriptions`,`${basePath}/files`].includes(path)) return `${basePath}/delivery`
+    if(![basePath,`${basePath}/delivery`,`${basePath}/subscriptions`,`${basePath}/files`,`${basePath}/finance`].includes(path)) return `${basePath}/delivery`
     if(path===`${basePath}/delivery`&&new URLSearchParams(query).has('subscriptionId')) return `${basePath}/delivery`
     return value
   }
@@ -326,15 +326,15 @@ export default function CoachWorkspacePage({ isPreview = false }: { isPreview?: 
       <div className="cw-main" inert={drawer}>
         <header className="cw-topbar"><button className="cw-menu" ref={menuRef} aria-expanded={drawer} aria-controls="coach-workspace-navigation" onClick={openDrawer} aria-label={t('coachWorkspace.copy.menu')}><Icon name="menu"/></button><div className="workspace-title"><small>{t('coachWorkspace.copy.workspaceLabel')}</small><b key={page}>{t(pageNames[page])}</b></div><div className="cw-top-actions"><NotificationBell active={page === 'notifications'} onViewAll={() => go('notifications')}/><button className="cw-user" onClick={() => go('profile')}><AccountAvatar url={profile?.avatar_url || account.avatarUrl} name={profile?.display_name || user?.display_name || firstName}/><b>{profile?.display_name || user?.display_name || t('coachWorkspace.copy.coach_profile')}</b></button></div></header>
         <main className="cw-content" ref={contentRef}>
-          {page !== 'dashboard' && page !== 'athletes' && page !== 'assessment' && page!=='subscriptions' && page!=='delivery' && !isProgramDetail && <div className={'cw-page-heading'+(page==='plans'||page==='create-plan'?' cw-plans-heading':'')}><div>{page!=='plans'&&page!=='create-plan'&&<p>{t('coachWorkspace.copy.coach_workspace')}</p>}<h1>{page==='create-plan' && editId ? t('coachWorkspace.copy.edit_plan') : t(pageNames[page])}</h1><span>{t(descriptions[page])}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { go('create-plan') }}>{t('coachWorkspace.copy.create_a_new_plan')}</Button>}</div>}
-          {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(t('coachWorkspace.copy.backSubscriptions')):deliveryReturnTo.startsWith(`${basePath}/files`)?(t('coachWorkspace.copy.backFiles')):deliveryReturnTo===basePath?(t('coachWorkspace.copy.backDashboard')):(t('coachWorkspace.copy.backPrograms'))}</button><h1 className="sr-only">{selected?.program_revision ? t('coachWorkspace.copy.latestProgram') : t('coachWorkspace.copy.athleteProgram')}</h1></div>}
+          {page !== 'dashboard' && page !== 'finance' && page !== 'athletes' && page !== 'assessment' && page!=='subscriptions' && page!=='delivery' && !isProgramDetail && <div className={'cw-page-heading'+(page==='plans'||page==='create-plan'?' cw-plans-heading':'')}><div>{page!=='plans'&&page!=='create-plan'&&<p>{t('coachWorkspace.copy.coach_workspace')}</p>}<h1>{page==='create-plan' && editId ? t('coachWorkspace.copy.edit_plan') : t(pageNames[page])}</h1><span>{t(descriptions[page])}</span></div>{page === 'plans' && <Button icon="plus" variant="primary" onClick={() => { go('create-plan') }}>{t('coachWorkspace.copy.create_a_new_plan')}</Button>}</div>}
+          {isProgramDetail && <div className="vg-program-detail-heading vg-page-enter"><button type="button" className="vg-back-link" disabled={deliveryBusy} onClick={closeDelivery}><Icon name="back" size={17}/>{deliveryReturnTo.startsWith(`${basePath}/subscriptions`)?(t('coachWorkspace.copy.backSubscriptions')):deliveryReturnTo.startsWith(`${basePath}/files`)?(t('coachWorkspace.copy.backFiles')):deliveryReturnTo.startsWith(`${basePath}/finance`)?(t('coachFinance.backToFinance')):deliveryReturnTo===basePath?(t('coachWorkspace.copy.backDashboard')):(t('coachWorkspace.copy.backPrograms'))}</button><h1 className="sr-only">{selected?.program_revision ? t('coachWorkspace.copy.latestProgram') : t('coachWorkspace.copy.athleteProgram')}</h1></div>}
           {page !== 'assessment' && error && <p className="cw-alert" role="alert">{getUserErrorMessage(error.cause, t, error.key)}</p>}{page !== 'assessment' && notice && <button className="cw-notice" onClick={() => setNotice('')}>{t(notice)} ×</button>}
           {page === 'assessment' ? <Outlet/> : page === 'athletes' ? <CoachAthleteManager api={athleteApi} view={athleteView} onOpenPrograms={openRoster} onOpenFinance={showFinance ? id => go('finance','?athleteId='+id) : undefined} selectedId={Number.isSafeInteger(selectedAthleteId) && selectedAthleteId > 0 ? selectedAthleteId : undefined} onViewChange={(view, id) => {
             const query = new URLSearchParams()
             if (view !== 'athletes') query.set('view', view)
             if (id) query.set('athleteId', String(id))
             go('athletes', query.size ? '?' + query : '')
-          }}/> : page === 'catalog' ? (showCatalog && accessToken ? <Suspense fallback={<DashboardStatsSkeleton count={4}/>}><CoachCatalogPage key={accessToken} token={accessToken}/></Suspense> : <p>{t('dynamicProgram.catalogFeatureUnavailable')}</p>) : page === 'finance' ? (showFinance ? <Suspense fallback={<DashboardStatsSkeleton count={4}/> }><CoachFinancePage key={accessToken ?? ''} token={accessToken ?? ''} roster={athleteApi} rosterId={Number.isSafeInteger(selectedAthleteId) && selectedAthleteId > 0 ? selectedAthleteId : undefined} back={() => go('athletes')}/></Suspense> : <p>{t('coachFinance.unavailable')}</p>) : loading ? <DashboardStatsSkeleton count={4}/> : <>
+          }}/> : page === 'catalog' ? (showCatalog && accessToken ? <Suspense fallback={<DashboardStatsSkeleton count={4}/>}><CoachCatalogPage key={accessToken} token={accessToken}/></Suspense> : <p>{t('dynamicProgram.catalogFeatureUnavailable')}</p>) : page === 'finance' ? (showFinance ? <Suspense fallback={<DashboardStatsSkeleton count={4}/> }><CoachFinancePage key={accessToken ?? ''} token={accessToken ?? ''} roster={athleteApi} rosterId={Number.isSafeInteger(selectedAthleteId) && selectedAthleteId > 0 ? selectedAthleteId : undefined} back={() => go('athletes')} plans={plans} onOpenSubscription={openDelivery}/></Suspense> : <p>{t('coachFinance.unavailable')}</p>) : loading ? <DashboardStatsSkeleton count={4}/> : <>
             {page === 'dashboard' && <CoachOverview name={firstName} items={activeSubs} go={go} open={openDelivery} roster={openRoster}/>}
                         {page === 'profile' && <ProfilePage profile={profile} account={account} accountProfile={accountUser} preview={preview} token={accessToken ?? ''} onSaved={(p, nextAccount, complete) => {
               if (p) { setProfile(p); updateCoachProfile?.(p) }
@@ -696,43 +696,39 @@ function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRem
   const { t, i18n } = useTranslation()
   const fa = isPersianLanguage(i18n)
   const [query, setQuery] = useState('')
-  const [openMenu,setOpenMenu] = useState<number|null>(null)
   const [helpOpen,setHelpOpen] = useState(false)
   const [menuHelpId,setMenuHelpId] = useState<number|null>(null)
   const [pending,setPending] = useState<{id:number;action:PlanMenuAction}|null>(null)
   const lock=useRef(false)
   const recommendationUnknown = plans.some(p=>canRecommendPlan(p) && typeof p.isRecommended !== 'boolean')
-  const closeMenu = () => {setOpenMenu(null);setMenuHelpId(null)}
 
   useEffect(()=>{
-    if (openMenu===null && !helpOpen) return
+    if (!helpOpen) return
     const pointerDown=(event:PointerEvent)=>{
       const target=event.target
       if(!(target instanceof Element)) return
-      if (!target.closest('[data-plan-menu]')) {setOpenMenu(null);setMenuHelpId(null)}
       if (!target.closest('[data-plan-help]')) setHelpOpen(false)
     }
     const escape=(event:KeyboardEvent)=>{
       if(event.key!=='Escape') return
-      if(openMenu!==null) document.getElementById(`plan-menu-trigger-${openMenu}`)?.focus()
-      setOpenMenu(null);setMenuHelpId(null);setHelpOpen(false)
+      setHelpOpen(false)
     }
     document.addEventListener('pointerdown',pointerDown)
     document.addEventListener('keydown',escape)
     return ()=>{document.removeEventListener('pointerdown',pointerDown);document.removeEventListener('keydown',escape)}
-  },[openMenu,helpOpen])
+  },[helpOpen])
 
   const mutate = async (plan:ManagedCoachPlan,action:PlanMenuAction)=>{
     if(lock.current) return
     lock.current=true;setPending({id:plan.planId,action})
     try { await (action==='recommend'?onRecommend(plan):action==='unrecommend'?onRemoveRecommendation(plan):onArchive(plan)) }
-    finally {lock.current=false;setPending(null);closeMenu();document.getElementById(`plan-menu-trigger-${plan.planId}`)?.focus()}
+    finally {lock.current=false;setPending(null);setMenuHelpId(null)}
   }
   const archivedCount = plans.filter(p => p.isArchived).length
   const term = query.trim().toLowerCase()
   const visiblePlans = plans.filter(p => p.isArchived === archived && [p.title,p.summary,p.description].some(text=>text?.toLowerCase().includes(term)))
   const formatCount = (count: number) => count.toLocaleString(fa ? 'fa-IR' : 'en-US')
-  const switchTab=(next:boolean)=>{closeMenu();setHelpOpen(false);setQuery('');onTabChange(next)}
+  const switchTab=(next:boolean)=>{setMenuHelpId(null);setHelpOpen(false);setQuery('');onTabChange(next)}
   return <>
     <div className="cw-plans-toolbar">
       <div className="cw-plans-tabs" role="group" aria-label={t('coachWorkspace.pageNames.plans')}>
@@ -758,8 +754,7 @@ function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRem
         const eligible=canRecommendPlan(p)
         const recommended=eligible && p.isRecommended===true
         const hasRecommendationAction=!archived && (eligible || p.isRecommended===true)
-        const expanded=openMenu===p.planId
-        return <Card className={`cw-plan-card vg-plan${recommended?' cw-plan-recommended':''}${expanded?' cw-plan-menu-open':''}`} key={p.planId}>
+        return <Card className={`cw-plan-card vg-plan${recommended?' cw-plan-recommended':''}`} key={p.planId}>
           <div className="cw-plan-card-head">
             <div className="cw-plan-card-content">
               <h2 dir="auto">{p.title}</h2>
@@ -770,35 +765,14 @@ function PlansPage({ archived, plans, onTabChange, onArchive, onRecommend, onRem
               </div>
               {p.summary||p.description?<p dir="auto">{p.summary||p.description}</p>:null}
             </div>
-            <div className="cw-plan-menu-anchor" data-plan-menu onKeyDown={event=>{
-              if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
-              event.preventDefault()
-              const anchor = event.currentTarget
-              const offset = event.key === 'ArrowDown' ? 1 : -1
-              const focus = () => {
-                const actions = Array.from(anchor.querySelectorAll<HTMLButtonElement>('.cw-plan-menu button:enabled'))
-                const at = actions.indexOf(document.activeElement as HTMLButtonElement)
-                const next = at < 0 ? (offset > 0 ? 0 : actions.length - 1) : (at + offset + actions.length) % actions.length
-                actions[next]?.focus({ preventScroll: true })
-              }
-              if (expanded) focus()
-              else { setOpenMenu(p.planId); setMenuHelpId(null); requestAnimationFrame(focus) }
-            }} onBlur={event=>{
-              if (!pending && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenu()
-            }}>
-              <button type="button" id={`plan-menu-trigger-${p.planId}`} className="cw-plan-more" aria-label={t('coachWorkspace.copy.planActionsFor', { title: p.title })} aria-expanded={expanded} aria-controls={`plan-menu-${p.planId}`} disabled={!!pending && pending.id!==p.planId} onClick={()=>{setOpenMenu(expanded?null:p.planId);setMenuHelpId(null)}}><Icon name="more" size={22}/></button>
-              <div id={`plan-menu-${p.planId}`} role="group" aria-label={t('coachWorkspace.copy.planActions')} className="cw-plan-menu" hidden={!expanded} inert={!expanded}>
-                {hasRecommendationAction && <>
-                  <LoadingButton className="cw-plan-menu-action" loadingSize="compact" loading={pending?.id===p.planId&&(pending.action==='recommend'||pending.action==='unrecommend')} disabled={!!pending || (p.isRecommended!==true && recommendationUnknown)} onClick={()=>void mutate(p,p.isRecommended===true?'unrecommend':'recommend')}><Icon name={p.isRecommended===true?'unstar':'star'} size={17}/><span>{p.isRecommended===true?t('coachWorkspace.copy.removeRecommendation'):t('coachWorkspace.copy.recommendPlan')}</span></LoadingButton>
-                  <div className="cw-plan-menu-divider" role="separator"/>
-                </>}
-                <div className="cw-plan-menu-delete-row">
-                  <LoadingButton className={`cw-plan-menu-action ${archived?'is-restore':'is-delete'}`} loadingSize="compact" loading={pending?.id===p.planId&&pending.action==='archive'} disabled={!!pending} onClick={()=>void mutate(p,'archive')}><Icon name={archived?'restore':'trash'} size={17}/><span>{archived?t('coachWorkspace.copy.restorePlan'):t('coachWorkspace.copy.delete')}</span></LoadingButton>
-                  {!archived && <button type="button" className="cw-plan-menu-help" aria-label={t('coachWorkspace.copy.aboutPlanDeletion')} aria-expanded={menuHelpId===p.planId} aria-controls={`plan-delete-help-${p.planId}`} onClick={()=>setMenuHelpId(id=>id===p.planId?null:p.planId)}><Icon name="help" size={17}/></button>}
-                </div>
-                {!archived && <p className="cw-plan-menu-help-text" id={`plan-delete-help-${p.planId}`} hidden={menuHelpId!==p.planId}>{t('coachWorkspace.copy.planRemovedFromSaleHint')}</p>}
-              </div>
-            </div>
+            <ActionMenu id={`plan-${p.planId}`} triggerId={`plan-menu-trigger-${p.planId}`} label={t('coachWorkspace.copy.planActionsFor', { title: p.title })} disabled={!!pending} onClose={()=>setMenuHelpId(null)}>
+              {hasRecommendationAction && <button type="button" className="vg-sub-menu-action" disabled={!!pending || (p.isRecommended!==true && recommendationUnknown)} onClick={()=>void mutate(p,p.isRecommended===true?'unrecommend':'recommend')}><Icon name={p.isRecommended===true?'unstar':'star'} size={17}/><span>{p.isRecommended===true?t('coachWorkspace.copy.removeRecommendation'):t('coachWorkspace.copy.recommendPlan')}</span></button>}
+              {!archived && <>
+                <button type="button" className="vg-sub-menu-action" data-menu-keep-open aria-expanded={menuHelpId===p.planId} aria-controls={`plan-delete-help-${p.planId}`} onClick={()=>setMenuHelpId(id=>id===p.planId?null:p.planId)}><Icon name="help" size={17}/><span>{t('coachWorkspace.copy.aboutPlanDeletion')}</span></button>
+                <p className="vg-glass-note" id={`plan-delete-help-${p.planId}`} hidden={menuHelpId!==p.planId}>{t('coachWorkspace.copy.planRemovedFromSaleHint')}</p>
+              </>}
+              <button type="button" className={`vg-sub-menu-action ${archived?'is-restore':'is-delete'}`} disabled={!!pending} onClick={()=>void mutate(p,'archive')}><Icon name={archived?'restore':'trash'} size={17}/><span>{archived?t('coachWorkspace.copy.restorePlan'):t('coachWorkspace.copy.delete')}</span></button>
+            </ActionMenu>
           </div>
           <div className="cw-plan-pricing">
             {p.compareAtPrice != null && p.compareAtPrice > p.price && <div className="vg-plan-discount"><s>{formatPrice(p.compareAtPrice, p.currency || 'IRR', i18n.resolvedLanguage ?? i18n.language)}</s><span>{formatCount(planDiscount(p.compareAtPrice,p.price).percent)}{fa?'٪':'%'} {t('coachWorkspace.copy.off')}</span></div>}

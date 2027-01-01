@@ -12,6 +12,7 @@ import PublicFooter from '../components/PublicFooter'
 import { swipeStep } from '../data/publicNavigation'
 import PublicNavbar from '../components/PublicNavbar'
 import { athleteSteps, coachFeatures, slides } from '../data/landingContent'
+import { heroCopyTiming } from '../data/heroMotion'
 import LandingImage from '../components/LandingImage'
 import { useSlideRotation } from './useSlideRotation'
 import { moveSlide } from './slideCountdown'
@@ -40,10 +41,10 @@ function Home() {
   const dashboardLabel = t('landing.dashboardAction')
   const coachPath = isAuthenticated ? '/dashboard' : '/coaches/apply'
   const coachAction = isAuthenticated ? dashboardLabel : t('landing.coachIntro.action')
-  const [{ index, previous, backwards }, setSlide] = useState({ index: 0, previous: -1, backwards: false })
+  const [{ index, previous, backwards, revision }, setSlide] = useState({ index: 0, previous: -1, backwards: false, revision: 0 })
   const goTo = useCallback((pick: (current: number) => number, back?: boolean) => setSlide(state => {
     const next = pick(state.index)
-    return next === state.index ? state : { index: next, previous: state.index, backwards: back ?? next < state.index }
+    return next === state.index ? state : { index: next, previous: state.index, backwards: back ?? next < state.index, revision: state.revision + 1 }
   }), [])
   const advance = useCallback(() => goTo(current => moveSlide(current, slides.length), false), [goTo])
   const dockRef = useRef<HTMLDivElement>(null)
@@ -51,9 +52,27 @@ function Home() {
   const { carouselRef, progressRef, setActionFocused, setInteracting, rotating } = useSlideRotation(index, advance)
   const touches = useRef(new Map<number, { x: number; y: number }>())
   const mainRef = useRef<HTMLElement>(null)
-  const current = slides[index]
-  const primaryPath = isAuthenticated && current.primary !== '/coaches' ? '/dashboard' : current.primary
-  const primaryLabel = primaryPath === '/dashboard' ? dashboardLabel : t(`landing.slides.${current.id}.action`)
+  const slideCopies = slides.map(slide => {
+    const key = `landing.slides.${slide.id}`
+    const title = t(`${key}.title`)
+    const emphasis = t(`${key}.emphasis`)
+    const accent = t(`${key}.accent`)
+    const description = t(`${key}.description`)
+    const primaryPath = isAuthenticated && slide.primary !== '/coaches' ? '/dashboard' : slide.primary
+    return { ...slide, title, emphasis, accent, description, label: t(`${key}.label`), primaryPath,
+      primaryLabel: primaryPath === '/dashboard' ? dashboardLabel : t(`${key}.action`), secondaryLabel: t(`${key}.secondaryAction`),
+      timing: heroCopyTiming(title, emphasis, accent, description) }
+  })
+  const current = slideCopies[index]
+  const actionCue = `${revision}:${i18n.resolvedLanguage}`
+  const [readyCue, setReadyCue] = useState<string | null>(null)
+
+  // A new revision invalidates the old cue even if the user quickly returns
+  // to the very same slide. The inactive buttons can finish their exit.
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setReadyCue(actionCue), current.timing.actionDelay)
+    return () => window.clearTimeout(timeout)
+  }, [actionCue, current.timing.actionDelay])
 
   // Content stays available without JS or when reduced motion is enabled.
   useEffect(() => {
@@ -115,6 +134,65 @@ function Home() {
               {previous >= 0 && <span key={`reveal-${current.id}`} className="hero-reveal-front" />}
             </div>
             <div className="hero-soften" />
+            <div className="hero-glass-lens" />
+            <svg className="hero-relief" width="100%" height="100%" fill="none" aria-hidden="true">
+              <defs>
+                <path id="vigo-relief-shape" pathLength={1000} />
+                <linearGradient id="vigo-lg-light" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" className="hero-lg-hi" />
+                  <stop offset=".3" className="hero-lg-mid" />
+                  <stop offset=".62" className="hero-lg-low" />
+                  <stop offset="1" className="hero-lg-hi" />
+                </linearGradient>
+                {/* A second contour just inside the rim: the thickness of the glass. */}
+                <mask id="vigo-lg-ring" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+                  <use href="#vigo-relief-shape" fill="none" stroke="white" strokeWidth="23" />
+                  <use href="#vigo-relief-shape" fill="none" stroke="black" strokeWidth="21" />
+                </mask>
+                <linearGradient id="vigo-glass-bevel" x1="0%" y1="0%" x2="95%" y2="100%">
+                  <stop offset="0%" className="hero-glass-bright" />
+                  <stop offset="30%" className="hero-glass-tint" />
+                  <stop offset="56%" className="hero-glass-shadow" />
+                  <stop offset="100%" className="hero-glass-tint" />
+                </linearGradient>
+                <radialGradient id="vigo-glass-corner-one" cx="0%" cy="0%" r="24%">
+                  <stop offset="0%" stopColor="white" />
+                  <stop offset="100%" stopColor="white" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="vigo-glass-corner-two" cx="100%" cy="100%" r="29%">
+                  <stop offset="0%" stopColor="white" stopOpacity=".9" />
+                  <stop offset="100%" stopColor="white" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="vigo-glass-corner-three" cx="100%" cy="0%" r="13%">
+                  <stop offset="0%" stopColor="white" stopOpacity=".64" />
+                  <stop offset="100%" stopColor="white" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="vigo-glass-corner-four" cx="0%" cy="100%" r="15%">
+                  <stop offset="0%" stopColor="white" stopOpacity=".38" />
+                  <stop offset="100%" stopColor="white" stopOpacity="0" />
+                </radialGradient>
+                {/* Feather the lens into the photo along the entire outline, including the notch. */}
+                <filter id="vigo-glass-feather" x="-10%" y="-15%" width="120%" height="130%">
+                  <feGaussianBlur stdDeviation="4.5" />
+                </filter>
+                <mask id="vigo-glass-rim-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+                  <use href="#vigo-relief-shape" stroke="white" strokeWidth="13" strokeLinejoin="round" fill="none" filter="url(#vigo-glass-feather)" />
+                </mask>
+                <mask id="vigo-glass-corners" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+                  <rect width="100%" height="100%" fill="url(#vigo-glass-corner-one)" />
+                  <rect width="100%" height="100%" fill="url(#vigo-glass-corner-two)" />
+                  <rect width="100%" height="100%" fill="url(#vigo-glass-corner-three)" />
+                  <rect width="100%" height="100%" fill="url(#vigo-glass-corner-four)" />
+                </mask>
+              </defs>
+              <use href="#vigo-relief-shape" className="hero-glass-bevel" />
+              <use href="#vigo-relief-shape" className="hero-glass-caustic" mask="url(#vigo-glass-corners)" />
+              <use href="#vigo-relief-shape" className="hero-glass-glint" mask="url(#vigo-glass-corners)" />
+              <use href="#vigo-relief-shape" className="hero-lg hero-lg-body" />
+              <use href="#vigo-relief-shape" className="hero-lg hero-lg-edge" />
+              <use href="#vigo-relief-shape" className="hero-lg hero-lg-line" />
+              <rect width="100%" height="100%" className="hero-lg-ring" fill="url(#vigo-lg-light)" mask="url(#vigo-lg-ring)" />
+            </svg>
             <HeroContours key={current.id} className="hero-track-art" />
           </div>
         </div>
@@ -126,7 +204,7 @@ function Home() {
               <stop offset="0%" className="hero-stroke-sheen" />
               <stop offset="31%" className="hero-stroke-base" />
               <stop offset="63%" className="hero-stroke-low" />
-              <stop offset="100%" className="hero-stroke-sheen" />
+              <stop offset="100%" className="hero-stroke-low" />
             </linearGradient>
             <linearGradient id="vigo-crest" gradientUnits="userSpaceOnUse" y1="0" y2="0">
               <stop offset="0" stopOpacity="0" /><stop offset=".5" /><stop offset="1" stopOpacity="0" />
@@ -134,31 +212,46 @@ function Home() {
           </defs>
           <path className="hero-frame-outline" />
           <path className="hero-frame-crest" />
+          {/* Two beads of light run round the rim once for every new slide. */}
+          <use key={current.id} href="#vigo-relief-shape" className="hero-lg-comet" />
         </svg>
         <div className="hero-inner">
           <div className="hero-copy">
             <div aria-live={rotating ? 'off' : 'polite'} aria-atomic="true" className="hero-message">
-              {slides.map((slide, i) => {
-                const copyKey = `landing.slides.${slide.id}`
-                return (
+              {slideCopies.map((slide, i) => (
                   <div className="hero-panel" data-active={i === index} aria-hidden={i !== index} key={`${slide.id}-${i18n.resolvedLanguage}`}>
-                    <p className="sport-kicker hero-kicker">{t(`${copyKey}.label`)}</p>
+                    <p className="sport-kicker hero-kicker">{slide.label}</p>
                     <AnimatedHeroCopy
-                      title={t(`${copyKey}.title`)}
-                      emphasis={t(`${copyKey}.emphasis`)}
-                      accent={t(`${copyKey}.accent`)}
+                      title={slide.title}
+                      emphasis={slide.emphasis}
+                      accent={slide.accent}
                       shape={slide.shape}
-                      description={t(`${copyKey}.description`)}
+                      description={slide.description}
                       active={i === index}
+                      timing={slide.timing}
                     />
                   </div>
-                )
-              })}
+              ))}
             </div>
             <div className="hero-actions" onPointerEnter={event => { if (event.pointerType === 'mouse') setInteracting(true) }}
               onPointerLeave={event => { if (event.pointerType === 'mouse') setInteracting(false) }}>
-              <Link className="sport-button" to={primaryPath}><i className="hero-cta-light" aria-hidden="true" /><span key={current.id}>{primaryLabel}</span><ArrowIcon /></Link>
-              <Link className="sport-button secondary" to={current.secondary}><i className="hero-cta-light" aria-hidden="true" /><span key={current.id}>{t(`landing.slides.${current.id}.secondaryAction`)}</span><ArrowIcon diagonal /></Link>
+              {slideCopies.map((slide, i) => (
+                <div className="hero-action-set" key={slide.id} data-active={i === index} data-ready={i === index && readyCue === actionCue}
+                  data-exiting={i === previous} aria-hidden={i !== index} inert={i !== index}>
+                  <div className="hero-cta-motion">
+                    <Link className="sport-button" to={slide.primaryPath}>
+                      <span className="hero-cta-label">{slide.primaryLabel}</span>
+                      <span className="hero-cta-end" aria-hidden="true"><ArrowIcon /></span>
+                    </Link>
+                  </div>
+                  <div className="hero-cta-motion">
+                    <Link className="sport-button secondary" to={slide.secondary}>
+                      <span className="hero-cta-label">{slide.secondaryLabel}</span>
+                      <span className="hero-cta-end" aria-hidden="true"><ArrowIcon diagonal /></span>
+                    </Link>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 

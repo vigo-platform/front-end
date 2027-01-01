@@ -1,5 +1,5 @@
 import { Fragment, useId, type CSSProperties } from 'react'
-import { tokenizeLine, type AccentShape } from '../data/heroMotion'
+import { heroCopyTiming, tokenizeLine, type AccentShape } from '../data/heroMotion'
 
 // Each accent has a tapered, open contour and its own finishing strokes.
 // The two flicks deliberately sit below the contour instead of crossing it.
@@ -78,21 +78,20 @@ interface AnimatedHeroCopyProps {
   shape: AccentShape
   description: string
   active: boolean
+  timing: ReturnType<typeof heroCopyTiming>
 }
 
-export function AnimatedHeroCopy({ title, emphasis, accent, shape, description, active }: AnimatedHeroCopyProps) {
+export function AnimatedHeroCopy({ title, emphasis, accent, shape, description, active, timing }: AnimatedHeroCopyProps) {
   const Heading = active ? 'h1' : 'div'
-  // Start the next line quickly, but let long translations keep the same rhythm.
-  const emphasisDelay = 110 + Math.min(5, tokenizeLine(title).filter(token => token.kind !== 'space').length) * 38
   return (
     <>
-      <Heading className="hero-heading" aria-label={`${title} ${emphasis}`}>
-        <MotionWords text={title} className="hero-line" delay={60} step={43} />
-        <MotionWords text={emphasis} className="hero-line hero-line--emphasis" accent={accent} shape={shape} delay={emphasisDelay} step={48} />
+      <Heading className="hero-heading" aria-label={`${title} ${emphasis}`} style={{ '--hero-title-entry': `${timing.titleDuration}ms` } as CSSProperties}>
+        <MotionWords text={title} className="hero-line" delay={timing.titleDelay} step={timing.titleStep} />
+        <MotionWords text={emphasis} className="hero-line hero-line--emphasis" accent={accent} shape={shape} delay={timing.emphasisDelay} step={timing.emphasisStep} />
       </Heading>
-      <p className="hero-description">
+      <p className="hero-description" style={{ '--hero-body-entry': `${timing.bodyDuration}ms` } as CSSProperties}>
         <span className="sr-only">{description}</span>
-        <MotionWords text={description} className="hero-body-words" delay={emphasisDelay + 165} step={13} />
+        <MotionWords text={description} className="hero-body-words" delay={timing.bodyDelay} step={timing.bodyStep} />
       </p>
     </>
   )

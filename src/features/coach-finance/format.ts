@@ -1,4 +1,5 @@
 import { toEnglishDigits } from '../../shared/utils/date'
+import { editMoneyInput, formatMoneyInput } from '../../shared/utils/money'
 import type { Amount, Period } from './types'
 
 export const TEHRAN = 'Asia/Tehran'
@@ -17,6 +18,38 @@ export function tomanToRial(input: string): number | null {
   const [whole, fraction = '0'] = clean.split('.')
   const rial = BigInt(whole) * 10n + BigInt(fraction)
   return rial > 0n && rial <= MAX_RIAL ? Number(rial) : null
+}
+function normalizedTomanInput(value: string) {
+  return toEnglishDigits(value).replace(/[,\u066c\s]/g, '').replace(/\u066b/g, '.')
+}
+export function formatTomanInput(value: string) {
+  const [whole, fraction] = value.split('.')
+  return formatMoneyInput(whole) + (fraction === undefined ? '' : '.' + fraction)
+}
+/** Keep the same grouping and caret behavior as other price inputs, allowing one fractional toman. */
+export function editTomanInput(previous: string, text: string, selection: number, inputType: string) {
+  let raw = normalizedTomanInput(text)
+  if (!/^\d*(?:\.\d*)?$/.test(raw)) {
+    const formatted = formatTomanInput(previous)
+    return { raw: previous, formatted, caret: Math.min(selection, formatted.length) }
+  }
+  if (!raw.includes('.') && !previous.includes('.')) return editMoneyInput(previous, text, selection, inputType)
+  let count = normalizedTomanInput(text.slice(0, selection)).length
+  if (raw === previous && text !== formatTomanInput(previous)) {
+    if (inputType === 'deleteContentBackward' && count > 0) {
+      raw = raw.slice(0, count - 1) + raw.slice(count)
+      count--
+    } else if (inputType === 'deleteContentForward' && count < raw.length) {
+      raw = raw.slice(0, count) + raw.slice(count + 1)
+    }
+  }
+  if (raw.startsWith('.')) { raw = '0' + raw; count++ }
+  const formatted = formatTomanInput(raw)
+  let caret = 0
+  for (let seen = 0; caret < formatted.length && seen < count; caret++) {
+    if (formatted[caret] !== ',') seen++
+  }
+  return { raw, formatted, caret }
 }
 export function formatToman(amount: Amount, language: string) {
   const rial = exactRial(amount)
@@ -71,5 +104,5 @@ export function currentMonth(now = new Date()) {
 export function financeDate(value: string, language: string, withTime = false) {
   const date = new Date(value)
   if (!Number.isFinite(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(language.startsWith('fa') ? 'fa-IR-u-ca-gregory' : 'en-US', { timeZone: TEHRAN, dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(date)
+  return new Intl.DateTimeFormat(language.startsWith('fa') ? 'fa-IR' : 'en-US', { timeZone: TEHRAN, dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}) }).format(date)
 }

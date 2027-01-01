@@ -142,8 +142,8 @@ test('full-width hero photos reveal from the selected control under one stationa
   assert.doesNotMatch(css, /hero-settle|hero-recede/)
   assert.match(css, /@keyframes hero-unveil \{ from \{ --hero-reveal: -13%; \} to \{ --hero-reveal: 105%; \} \}/)
   assert.match(css, /radial-gradient\(circle farthest-corner at var\(--ox, 80%\) var\(--oy, 100%\)/)
-  assert.match(css, /--hero-reveal-duration: \.78s;/)
-  assert.match(css, /--hero-reveal-ease: cubic-bezier\(\.55, \.055, \.675, \.19\);/)
+  assert.match(css, /--hero-reveal-duration: \.89s;/)
+  assert.match(css, /--hero-reveal-ease: cubic-bezier\(\.55, \.055, \.675, \.30\);/)
   assert.match(css, /animation: hero-unveil var\(--hero-reveal-duration\) var\(--hero-reveal-ease\)/)
   assert.match(css, /\.hero-reveal-front \{[^}]*animation: hero-unveil var\(--hero-reveal-duration\) var\(--hero-reveal-ease\)/)
   assert.match(photoCss, /object-fit: cover;[^}]*object-position: var\(--hero-photo-x, 0px\) var\(--hero-photo-y, 0px\)/)
@@ -255,6 +255,24 @@ test('both hero themes grade the photos and keep text and controls readable', ()
       assert.ok(contrast(palette['--hero-on-accent'], palette[background]) >= 4.5, background)
     }
     assert.ok(contrast(palette['--hero-foreground'], palette['--hero-control-surface']) >= 4.5)
+    for (const face of ['--action-peak', '--action-face', '--action-heel']) {
+      assert.ok(contrast(palette['--hero-on-accent'], palette[face]) >= 4.5, face)
+    }
+    for (const face of ['--material-peak', '--material-face', '--material-heel']) {
+      assert.ok(contrast(palette['--hero-foreground'], palette[face]) >= 4.5, face)
+    }
+    for (const type of ['action', 'secondary']) {
+      for (const shade of ['light', 'dark']) {
+        assert.ok(contrast(palette[`--${type}-icon-ink`], palette[`--${type}-icon-${shade}`]) >= 4.5, `${type} arrow on ${shade}`)
+      }
+    }
+    for (const face of ['--capsule-peak', '--hero-pager-active', '--capsule-heel']) {
+      assert.ok(contrast(palette['--hero-pager-active-ink'], palette[face]) >= 4.5, face)
+    }
+    for (const face of ['--hero-pager-peak', '--hero-pager-surface', '--hero-pager-heel']) {
+      assert.ok(contrast(palette['--hero-pager-ink'], palette[face]) >= 4.5, face)
+    }
+    assert.ok(contrast(palette['--hero-pager-progress'], palette['--hero-pager-progress-track']) >= 7, 'desktop timer')
   }
   assert.ok(luminance(light['--banner-surface']) > 0.85)
   assert.ok(luminance(dark['--banner-surface']) < 0.04)
@@ -279,7 +297,7 @@ test('hero pager keeps all hit targets fixed and positions selection independent
   assert.match(pager, /\.hero-pager-indicator\s*\{[^}]*width: var\(--pill-w\);[^}]*transform: translateX\(var\(--pill-l\)\);[^}]*overflow: hidden/)
   assert.match(pager, /\.hero-pager-track\[data-gel-ready\] \.hero-pager-indicator \{ visibility: visible; \}/)
   assert.match(pager, /\.hero-pager-track:not\(\[data-gel-ready\]\) button\[aria-pressed='true'\] \{[^}]*background: var\(--hero-pager-active\)/)
-  assert.match(pager, /\.hero-dock \.hero-progress-track \{[^}]*height: 2\.5px/)
+  assert.match(pager, /\.hero-dock \.hero-progress-track \{[^}]*inset: auto 16% 3px;[^}]*height: 4px;[^}]*background: var\(--hero-pager-progress-track\)/)
   assert.match(pager, /\.hero-pager-indicator:dir\(rtl\) \{ --pill-l: calc\(66\.6667%/)
   assert.match(pager, /\.hero-pager-ink \{[^}]*width: var\(--track-w\);[^}]*transform: translateX\(calc\(-1 \* var\(--pill-l\)\)\);[^}]*display: flex/)
   assert.match(pager, /\.hero-progress-fill \{[^}]*transform-origin: left/)
@@ -302,7 +320,7 @@ test('desktop recess stays on the right, with an inset dock toward its curved sh
   assert.match(component, /<HeroContours[^>]*\/>\s*<\/div>\s*<\/div>\s*\{\/\*[^]*?\*\/\}\s*<svg className="hero-frame-line"/)
   assert.match(css, /\.hero-frame-line \{[^}]*overflow: visible;[^}]*pointer-events: none/)
   assert.match(css, /\.hero-frame-outline \{[^}]*stroke: url\(#vigo-outline\)/)
-  assert.match(css, /\.hero-frame-outline \{[^}]*stroke-width: 1;[^}]*stroke-opacity: \.56;/)
+  assert.match(css, /\.hero-frame-outline \{[^}]*stroke-width: 1;[^}]*stroke-opacity: \.74;/)
   assert.match(css, /--hero-dock-width: clamp\(252px, 23vw, 304px\)/)
   assert.match(css, /--hero-dock-height: 46px/)
   assert.match(css, /\.hero-dock \{[^}]*right: 0;[^}]*inset-block-end: 0;/)
@@ -314,9 +332,9 @@ test('mobile hero retains its lower photo fade and reveals from the upper pager'
   const hook = readFileSync(new URL('../src/features/landing/pages/useHeroFrameShape.ts', import.meta.url), 'utf8')
   const component = readFileSync(new URL('../src/features/landing/pages/PublicLandingPage.tsx', import.meta.url), 'utf8')
   const mobile = css.slice(css.indexOf('/* Phones: the dock stays fixed'), css.lastIndexOf('@media (prefers-reduced-motion: reduce)'))
-  assert.match(mobile, /\.hero-inner \{[^}]*min-height: clamp\(540px/)
+  assert.match(mobile, /\.hero-inner \{[^}]*grid-template-rows: minmax\(clamp\(224px, 59vw, 350px\), 1fr\) auto;[^}]*min-height: clamp\(510px/)
   assert.match(mobile, /--hero-fade-direction: to bottom;/)
-  assert.match(mobile, /\.hero-dock \{[^}]*left: 50%;[^}]*width: 120px;[^}]*inset-block: 10px auto;[^}]*height: 44px;/)
+  assert.match(mobile, /\.hero-dock \{[^}]*left: 50%;[^}]*width: 124px;[^}]*inset-block: 10px auto;[^}]*height: 44px;/)
   assert.match(mobile, /\.hero-pager \{[^}]*padding: 0 4px;/)
   assert.match(mobile, /\.hero-mobile-mark \{[^}]*left: 50%;[^}]*width: var\(--mark-width\);[^}]*height: var\(--dot-size\);[^}]*transform: translate\(-50%, -50%\);[^}]*transition: width var\(--mark-motion\)/)
   assert.match(mobile, /button\[aria-pressed='true'\] \{ --mark-width: var\(--active-mark-width\); \}/)
@@ -328,9 +346,11 @@ test('mobile hero retains its lower photo fade and reveals from the upper pager'
   assert.doesNotMatch(mobile, /\.hero-art[^{}]*\{[^}]*animation: none/)
   assert.match(hook, /'--ox', `\$\{b.left \+ b.width \/ 2 - box.left\}px`/)
   assert.match(hook, /'--oy', `\$\{b.top \+ b.height \/ 2 - box.top\}px`/)
-  assert.match(mobile, /\.hero-copy \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) clamp\(92px, 33%, 172px\);[^}]*align-items: center;[^}]*text-align: start/)
-  assert.match(mobile, /\.sport-hero \.hero-actions \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*grid-auto-rows: minmax\(var\(--hero-mobile-cta-height\), 1fr\);[^}]*align-self: center;[^}]*margin: 0/)
-  assert.match(mobile, /@media \(max-width: 340px\) \{[^]*?\.hero-copy \{[^}]*grid-template-columns: minmax\(0, 1fr\) clamp\(80px, 32%, 92px\)/)
+  assert.match(mobile, /\.hero-copy \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*align-items: start;[^}]*row-gap:[^}]*justify-self: center;[^}]*text-align: start/)
+  assert.match(mobile, /\.hero-copy :is\([^)]*\) \{[^}]*justify-content: flex-start;[^}]*text-align: start;[^}]*margin-inline: 0;/)
+  assert.match(mobile, /\.sport-hero \.hero-actions \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*align-self: start;[^}]*justify-self: center;[^}]*margin: 0/)
+  assert.match(mobile, /\.hero-action-set \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1\.16fr\) minmax\(0, 1fr\);[^}]*align-items: stretch;/)
+  assert.match(mobile, /@media \(max-width: 340px\) \{[^]*?\.hero-copy \{[^}]*row-gap: 12px;/)
   assert.match(mobile, /\.hero-arrows \{ display: none; \}/)
   assert.match(mobile, /\.hero-actions \.sport-button \{[^}]*min-width: 0;[^}]*white-space: normal/)
 })
@@ -383,6 +403,24 @@ test('mobile pager keeps a fixed outer width and equal marker gaps throughout in
   assert.doesNotMatch(reduced, /transition[^;]*(?:clip-path|flex-basis|width)/)
 })
 
+test('mobile countdown has a distinct selected track and full-bleed high-contrast fill in both themes', () => {
+  const css = readFileSync(new URL('../src/features/landing/pages/landing.css', import.meta.url), 'utf8')
+  const light = css.slice(css.indexOf('.sport-hero {'), css.indexOf(":root[data-theme='dark'] .sport-hero"))
+  const dark = css.slice(css.indexOf(":root[data-theme='dark'] .sport-hero"), css.indexOf('.sport-hero:dir(rtl)'))
+  const luminance = hex => {
+    const rgb = hex.match(/\w{2}/g).map(value => parseInt(value, 16) / 255)
+    return rgb.reduce((sum, channel, index) => sum + [.2126, .7152, .0722][index] * (channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4), 0)
+  }
+  for (const theme of [light, dark]) {
+    const track = luminance(theme.match(/--mobile-mark-track: #([\da-f]{6});/)[1])
+    const fill = luminance(theme.match(/--mobile-mark-fill: #([\da-f]{6});/)[1])
+    assert.ok((Math.max(track, fill) + .05) / (Math.min(track, fill) + .05) >= 4.5)
+  }
+  assert.match(css, /\.hero-mobile-mark \{[^}]*padding: 0;[^}]*overflow: hidden;/)
+  assert.match(css, /button\[aria-pressed='true'\] \.hero-mobile-mark \{[^}]*background-color: var\(--mobile-mark-track\);/)
+  assert.match(css, /\.hero-mobile-mark \.hero-progress-fill \{[^}]*position: absolute;[^}]*inset: 0;[^}]*border-radius: 0;[^}]*background: var\(--mobile-mark-fill\);[^}]*opacity: 0;/)
+})
+
 test('desktop hero description wraps inside the denser text-side portion of the fade', () => {
   const css = readFileSync(new URL('../src/features/landing/pages/landing.css', import.meta.url), 'utf8')
   const desktop = css.slice(css.indexOf('/* Keep the last word'), css.indexOf('/* Coach tooling'))
@@ -403,41 +441,95 @@ test('desktop hero description wraps inside the denser text-side portion of the 
     assert.ok(frame - padding - description >= frame * .63 - 1e-8)
   }
   const mobile = css.slice(css.indexOf('/* Rotate the shared photo treatment'))
-  assert.match(mobile, /\.hero-description \{[^}]*max-width: min\(100%, 46ch\)/)
+  assert.match(mobile, /\.hero-description \{[^}]*max-width: min\(100%, 43ch\)/)
 })
 
-test('hero action buttons use a thin upper-left edge and readable two-column mobile layout', () => {
+test('hero action buttons have a sculpted face, optical end lens and compact mobile row below the copy', () => {
   const css = readFileSync(new URL('../src/features/landing/pages/landing.css', import.meta.url), 'utf8')
-  const button = css.slice(css.indexOf('/* Directional edge light'), css.indexOf('/* Phones: the dock stays fixed'))
-  // The actual fill must not depend on support for masked or layered gradients.
-  assert.match(button, /\.sport-button \{[^}]*background: var\(--hero-accent\);/)
-  assert.match(button, /\.sport-button\.secondary \{[^}]*background: var\(--hero-control-surface\);/)
-  assert.match(button, /\.sport-button:hover \{[^}]*background: var\(--hero-accent-hover\);/)
-  assert.match(button, /\.sport-button\.secondary:hover \{ background: var\(--hero-control-hover\); \}/)
-  // The highlight is neutral, border-only, and independent of the face.
-  assert.doesNotMatch(button, /--cta-paint|\.sport-button\s*\{[^}]*background: var\(--cta-light-paint\)/)
-  assert.match(button, /--cta-light-paint: radial-gradient\(ellipse var\(--cta-light-width\) 29px at 10px 6px,\s*rgb\(255 255 255 \/ 72%\) 0%, rgb\(255 255 255 \/ 48%\) 26%/)
-  assert.match(button, /\.hero-cta-light \{[^}]*pointer-events: none;/)
-  assert.doesNotMatch(button, /--cta-warm|--cta-halo|drop-shadow\(/)
-  assert.match(button, /\.hero-cta-light::before \{[^}]*border-top-color: rgb\(255 255 255 \/ 65%\);[^}]*mask-image: var\(--cta-light-fade\)/)
-  assert.match(button, /@supports \(mask-composite: exclude\) \{\s*\.hero-cta-light::before \{[^}]*padding: 1px;[^}]*background: var\(--cta-light-paint\);[^}]*mask-composite: exclude;/)
-  assert.match(button, /border: 1px solid var\(--cta-edge\)/)
+  const button = css.slice(css.indexOf('/* A sculpted action'), css.indexOf('/* Phones: the dock stays fixed'))
+  // The face is opaque, and the bevel is independent of the highlight.
+  assert.match(button, /\.sport-button \{[^}]*--cap-face: var\(--action-face\);/)
+  assert.match(button, /\.sport-button\.secondary \{[^}]*--cap-face: var\(--material-face\);/)
+  assert.match(button, /linear-gradient\(176deg, var\(--cap-peak\)[^;]*var\(--cap-heel\) 100%\) padding-box,\s*linear-gradient\(145deg, var\(--cap-rim-light\), var\(--cap-rim-dark\) 84%\) border-box/)
+  assert.match(button, /\.sport-button::before \{[^}]*pointer-events: none;/)
+  assert.match(button, /\.hero-cta-end \{[^}]*flex: 0 0 auto;[^}]*border-radius: 50%;[^}]*background:\s*radial-gradient[^}]*border-box/)
+  assert.match(button, /\.hero-cta-end \{[^}]*color: var\(--cap-icon-ink\);/)
+  assert.match(button, /\.sport-button \{[^}]*--cap-icon-ink: var\(--action-icon-ink\);/)
+  assert.match(button, /\.sport-button\.secondary \{[^}]*--cap-icon-ink: var\(--secondary-icon-ink\);/)
+  assert.match(button, /\.sport-button \{[^}]*border-radius: 17px;[^}]*transform-origin: center;/)
+  assert.match(button, /\.sport-button:hover \{[^}]*transform: scale\(1\.025\);/)
+  assert.match(button, /\.sport-button:hover .hero-cta-end svg \{[^}]*transform: scale\(1\.1\)/)
+  assert.doesNotMatch(button, /\.sport-button:hover .hero-cta-end \{[^}]*(transform:|border-radius:)/)
+  assert.match(button, /@keyframes hero-edge-sweep/)
+  assert.match(button, /\.sport-button:is\(:active, :hover:active\) \{[^}]*transform: scale\(\.975\)/)
+  assert.doesNotMatch(button, /--cta-warm|--cta-halo|mask-composite|drop-shadow\(/)
   const component = readFileSync(new URL('../src/features/landing/pages/PublicLandingPage.tsx', import.meta.url), 'utf8')
-  assert.equal((component.match(/className="hero-cta-light" aria-hidden="true"/g) ?? []).length, 2)
+  assert.equal((component.match(/className="hero-cta-end" aria-hidden="true"/g) ?? []).length, 2)
   const mobile = css.slice(css.indexOf('/* Rotate the shared photo treatment'))
-  assert.match(mobile, /--hero-mobile-cta-height: clamp\(52px, 13vw, 56px\)/)
+  assert.match(mobile, /--hero-mobile-cta-height: clamp\(40px, 10\.5vw, 44px\)/)
   assert.match(mobile, /min-height: var\(--hero-mobile-cta-height\);/)
-  assert.match(mobile, /\.hero-message \{[^}]*align-items: center/)
-  assert.match(mobile, /@media \(max-width: 430px\) \{[^}]*\.sport-button.secondary svg \{ display: none; \}/)
-  assert.match(mobile, /@media \(max-width: 360px\) \{[^}]*\.hero-actions svg \{ display: none; \}/)
+  assert.match(mobile, /\.hero-cta-motion \{[^}]*display: flex;[^}]*width: 100%;/)
+  assert.match(mobile, /\.hero-actions \.sport-button \{[^}]*width: 100%;[^}]*padding: 4px[^}]*line-height: 1\.4;/)
+  assert.match(mobile, /\.hero-actions \.sport-button \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/)
+  assert.match(mobile, /\.hero-message \{[^}]*align-items: end/)
+  assert.match(mobile, /@media \(max-width: 340px\) \{[^]*?\.hero-actions \.hero-cta-end \{ display: none; \}/)
   const clamp = (lo, value, hi) => Math.min(hi, Math.max(lo, value))
   for (const viewport of [280, 320, 340, 360, 375, 390, 430, 540, 768, 900]) {
-    const inner = viewport - clamp(36, viewport * .07, 112) - 2 * (viewport <= 340 ? 10 : clamp(12, viewport * .04, 36))
-    const copy = Math.min(inner, 740)
-    const actions = viewport <= 340 ? clamp(80, copy * .32, 92) : clamp(92, copy * .33, 172)
-    const gap = viewport <= 340 ? 9 : clamp(12, viewport * .032, 24)
-    assert.ok(actions >= 80 && copy - actions - gap >= 100, `width ${viewport}`)
+    const inner = viewport - clamp(36, viewport * .07, 112) - 2 * (viewport <= 340 ? 12 : clamp(16, viewport * .05, 36))
+    const copy = Math.min(inner, 460)
+    const actions = Math.min(copy, 352)
+    const gap = clamp(8, viewport * .024, 12)
+    const proportion = viewport <= 340 ? 1 : 1.16
+    const secondary = (actions - gap) / (1 + proportion)
+    const primary = secondary * proportion
+    const edge = (inner - actions) / 2
+    const height = clamp(40, viewport * .105, 44)
+    assert.ok(copy >= 220 && height >= 40 && height <= 44, `width ${viewport}`)
+    assert.ok(secondary >= 100 && primary >= secondary && Math.abs(inner - (edge + primary + secondary + gap) - edge) < .001)
   }
+})
+
+test('the glass lens and corner reflections follow the actual clipped frame without washing out its face', () => {
+  const css = readFileSync(new URL('../src/features/landing/pages/landing.css', import.meta.url), 'utf8')
+  const component = readFileSync(new URL('../src/features/landing/pages/PublicLandingPage.tsx', import.meta.url), 'utf8')
+  const hook = readFileSync(new URL('../src/features/landing/pages/useHeroFrameShape.ts', import.meta.url), 'utf8')
+  assert.match(component, /className="hero-soften" \/>\s*<div className="hero-glass-lens" \/>\s*<svg className="hero-relief"[^]*?<\/svg>\s*<HeroContours/)
+  assert.equal((component.match(/<use href="#vigo-relief-shape"/g) ?? []).length, 4)
+  assert.match(hook, /relief\?\.setAttribute\('d', shape.outline\)/)
+  assert.match(css, /\.hero-relief \{[^}]*pointer-events: none;/)
+  assert.match(css, /\.hero-frame\[data-shaped='true'\] \.hero-glass-lens \{[^}]*backdrop-filter: blur\(1\.7px\)[^}]*mask-image: url\(#vigo-glass-rim-mask\)/)
+  assert.match(component, /<filter id="vigo-glass-feather"[^>]*>\s*<feGaussianBlur stdDeviation="4\.5" \/>/)
+  assert.match(component, /<mask id="vigo-glass-rim-mask"[^>]*>\s*<use href="#vigo-relief-shape" stroke="white" strokeWidth="13"[^>]*fill="none" filter="url\(#vigo-glass-feather\)"/)
+  assert.match(component, /className="hero-glass-caustic" mask="url\(#vigo-glass-corners\)"/)
+  assert.match(component, /className="hero-glass-glint" mask="url\(#vigo-glass-corners\)"/)
+  assert.match(css, /\.hero-glass-bevel \{[^}]*stroke: url\(#vigo-glass-bevel\);[^}]*stroke-width: 10px;[^}]*filter: blur\(3\.2px\)/)
+  assert.doesNotMatch(css, /--sculpt-strength:|\.hero-relief-sculpt|--satin-face/)
+  assert.doesNotMatch(component, /feSpecularLighting/)
+  assert.match(css, /\.hero-frame:not\(\[data-shaped='true'\]\) \.hero-relief \{[^}]*box-shadow: inset/)
+  assert.match(css, /\.hero-dock \.hero-pager-indicator,\s*\.hero-dock \.hero-pager-track:not\(\[data-gel-ready\]\) button\[aria-pressed='true'\] \{[^}]*linear-gradient\(177deg, var\(--capsule-peak\)[^}]*box-shadow: inset/)
+  assert.match(css, /\.hero-mobile-mark::after \{[^}]*pointer-events: none;[^}]*box-shadow: inset/)
+  assert.match(css, /\.hero-actions \.sport-button:is\(:active, :hover:active\) \{[^}]*box-shadow: inset/)
+  assert.match(css, /\.hero-arrows button:active \{[^}]*box-shadow:[^}]*inset/)
+})
+
+test('the action set waits for the current text cue, retains the exiting links and reserves its layout', () => {
+  const css = readFileSync(new URL('../src/features/landing/pages/landing.css', import.meta.url), 'utf8')
+  const component = readFileSync(new URL('../src/features/landing/pages/PublicLandingPage.tsx', import.meta.url), 'utf8')
+  assert.match(component, /revision: state.revision \+ 1/)
+  assert.match(component, /const actionCue = `\$\{revision\}:\$\{i18n.resolvedLanguage\}`/)
+  assert.match(component, /setTimeout\(\(\) => setReadyCue\(actionCue\), current.timing.actionDelay\)/)
+  assert.match(component, /return \(\) => window.clearTimeout\(timeout\)/)
+  assert.match(component, /className="hero-action-set" key=\{slide.id\} data-active=\{i === index\} data-ready=\{i === index && readyCue === actionCue\}/)
+  assert.match(component, /data-exiting=\{i === previous\} aria-hidden=\{i !== index\} inert=\{i !== index\}/)
+  assert.match(component, /to=\{slide.primaryPath\}/)
+  assert.match(component, /to=\{slide.secondary\}/)
+  assert.match(css, /\.hero-action-set \{[^}]*grid-area: 1 \/ 1;[^}]*pointer-events: none/)
+  assert.match(css, /\.hero-cta-motion \{[^}]*visibility: hidden;[^}]*opacity: 0;[^}]*transition:/)
+  assert.match(css, /\.hero-action-set\[data-ready='true'\] \.hero-cta-motion \{[^}]*visibility: visible;[^}]*opacity: 1;[^}]*transform: none;[^}]*pointer-events: auto;/)
+  assert.match(css, /\.hero-action-set\[data-ready='true'\] \.hero-cta-motion \+ \.hero-cta-motion \{ transition-delay: 45ms; \}/)
+  assert.match(css, /@media \(scripting: none\) \{\s*\.hero-action-set\[data-active='true'\]/)
+  const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)'))
+  assert.match(reduced, /\.hero-action-set\[data-active='true'\] \.hero-cta-motion \{[^}]*visibility: visible;[^}]*transition: none/)
 })
 
 test('liquid indicator stretches and squashes, stays bounded, and settles after fast reversals', async () => {

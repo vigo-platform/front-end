@@ -42,7 +42,7 @@ export default function DeliveryQueue({ items, disabled, onSelect, onOpenAthlete
             <button type="button" disabled={disabled} onClick={()=>onSelect(s.subscription_id)} className="vg-sub-action is-primary">{coachProgramAction(s,t)}</button>
             {!!athleteId && onOpenAthlete && <ActionMenu label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} disabled={disabled}>
               <AthleteShortcut athleteId={athleteId} onOpen={onOpenAthlete}/>
-              {onOpenHistory && <button type="button" className="vg-sub-menu-action" onClick={()=>onOpenHistory(athleteId)}><PlanIcon name="clock" size={16}/>{t('coachWorkspace.copy.subscriptionsCopy069')}</button>}
+              {onOpenHistory && <button type="button" className="vg-sub-menu-action" onClick={()=>onOpenHistory(athleteId)}><PlanIcon name="clock" size={16}/><span>{t('coachWorkspace.copy.subscriptionsCopy069')}</span></button>}
             </ActionMenu>}
           </>}/>
         })}

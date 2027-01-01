@@ -35,7 +35,7 @@ export function Badge({ status }: { status: string }) {
     : ['INVITATION_REVOKED', 'REVOKED'].includes(status) ? 'bg-danger-surface text-danger-fg' : 'bg-surface-muted text-fg-secondary'
   return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}><span className="size-1.5 rounded-full bg-current"/>{t(status)}</span>
 }
-export function Modal({ title, children, close, closeDisabled = false }: { title: string; children: ReactNode; close: () => void; closeDisabled?: boolean }) {
+export function Modal({ title, children, close, closeDisabled = false, className = '' }: { title: string; children: ReactNode; close: () => void; closeDisabled?: boolean; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -45,7 +45,7 @@ export function Modal({ title, children, close, closeDisabled = false }: { title
     return () => { dialog.close(); if (opener instanceof HTMLElement && opener.isConnected) opener.focus() }
   }, [])
   const { t } = useTranslation('athleteManagement')
-  return <dialog ref={ref} aria-labelledby={id} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-border-default bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/50" onCancel={event => { event.preventDefault(); if (!closeDisabled) close() }}>
+  return <dialog ref={ref} aria-labelledby={id} className={`fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-border-default bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/50 ${className}`} onCancel={event => { event.preventDefault(); if (!closeDisabled) close() }}>
     <div className="flex items-center justify-between gap-3 border-b border-border-default px-5 py-3"><h2 id={id} className="text-xl font-extrabold">{title}</h2><Button className="px-0" onClick={close} disabled={closeDisabled} aria-label={t('close')}><Icon name="close" size={17}/></Button></div>
     <div className="space-y-4 p-5">{children}</div>
   </dialog>

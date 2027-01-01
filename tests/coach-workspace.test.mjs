@@ -100,19 +100,20 @@ test('current and archived plans use one sidebar entry and distinct tabs with co
 test('plan cards expose compact edit and shared-file actions, with recommendation and soft delete in the overflow menu',()=>{
   const page=render('/coach/plans')
   assert.match(page,/cw-plan-recommend-badge[^>]*>.*?پیشنهاد مربی/)
-  assert.equal((page.match(/class="cw-plan-more"/g)??[]).length,2)
+  assert.equal((page.match(/class="vg-glass-trigger"/g)??[]).length,2)
   assert.equal((page.match(/class="cw-plan-action cw-plan-action-primary"/g)??[]).length,2)
   assert.equal((page.match(/class="cw-plan-action cw-plan-action-secondary"/g)??[]).length,2)
-  assert.match(page,/class="cw-plan-menu" hidden=""[^>]*>.*?لغو پیشنهاد.*?class="cw-plan-menu-divider" role="separator"/)
-  assert.match(page,/class="vigo-loading-button cw-plan-menu-action"[^>]*>.*?پیشنهاد مربی/)
-  assert.match(page,/class="vigo-loading-button cw-plan-menu-action is-delete"[^>]*>.*?<span>حذف<\/span>.*?class="cw-plan-menu-help"/)
-  assert.match(page,/class="cw-plan-menu-help-text"[^>]*>.*?قابل بازیابی/)
+  assert.match(page,/id="vg-sub-menu-plan-\d+" hidden=""[^>]*class="vg-glass-panel vg-sub-more-menu"/)
+  assert.match(page,/class="vg-sub-menu-action"[^>]*>.*?پیشنهاد مربی/)
+  assert.match(page,/class="vg-sub-menu-action is-delete"[^>]*>.*?<span>حذف<\/span>/)
+  assert.match(page,/data-menu-keep-open=/)
+  assert.match(page,/class="vg-glass-note"[^>]*>.*?قابل بازیابی/)
   assert.doesNotMatch(page,/انتخاب به‌عنوان پیشنهاد مربی|فعلاً با انتخاب پلن دیگری/)
   assert.match(page,/role="tooltip"[^>]*>.*?برای همیشه حذف نمی‌شود.*?بازیابی/)
   assert.doesNotMatch(page,/class="cw-plan-footer"/)
   const archived=render('/coach/plans?view=archived')
-  assert.match(archived,/cw-plan-menu-action is-restore/)
-  assert.doesNotMatch(archived,/cw-plan-menu-action is-delete|cw-plan-action-primary|cw-plan-menu-help|cw-plan-menu-divider/)
+  assert.match(archived,/vg-sub-menu-action is-restore/)
+  assert.doesNotMatch(archived,/vg-sub-menu-action is-delete|cw-plan-action-primary|data-menu-keep-open|vg-glass-note/)
 })
 
 test('removing a plan recommendation sends a bodyless authenticated DELETE and accepts an empty success response',async (t)=>{
@@ -187,13 +188,33 @@ test('explicit program actions open subscriptions; history is in a collapsed men
   const global=render('/coach/subscriptions')
   assert.doesNotMatch(global,/data-program-link="true"/)
   assert.match(global,/<button[^>]*class="vg-sub-action is-primary"[^>]*>/)
-  assert.match(global,/vg-sub-action vg-sub-more[^>]*aria-expanded="false" aria-controls="vg-sub-menu-\d+"/)
-  assert.match(global,/id="vg-sub-menu-\d+" hidden="" class="vg-sub-more-menu"/)
+  assert.match(global,/vg-glass-trigger[^>]*aria-expanded="false" aria-controls="vg-sub-menu-\d+"/)
+  assert.match(global,/id="vg-sub-menu-\d+" hidden=""[^>]*class="vg-glass-panel vg-sub-more-menu"/)
   assert.match(global,/class="vg-sub-menu-action vg-sub-history-trigger"[^>]*aria-label="سوابق شاگرد: سارا احمدی"/)
   const scoped=render('/coach/subscriptions?athleteId=125')
   assert.doesNotMatch(scoped,/data-program-link="true"/)
   assert.match(scoped,/<button[^>]*class="vg-sub-action is-primary"[^>]*>/)
   assert.doesNotMatch(scoped,/vg-sub-history-trigger/)
+})
+
+test('subscription ledger keeps compact accessible program actions, lifecycle and validity visible', () => {
+  const page = render('/coach/subscriptions')
+  const primary = [...page.matchAll(/<button[^>]*class="vg-sub-action is-primary"[^>]*aria-label="([^"]+)"[^>]*data-tooltip="([^"]+)"[^>]*>(.*?)<\/button>/g)]
+  assert.equal(primary.length, 5)
+  for (const [, label, tooltip, content] of primary) {
+    assert.equal(label, tooltip)
+    assert.match(content, /^<svg/)
+    assert.ok(!content.includes(label))
+    assert.ok(page.includes(`class="vg-sub-menu-action cr-program-menu-action"`))
+  }
+  assert.match(page, /data-source="COACH_ASSIGNED"/)
+  assert.match(page, /data-status-tone="delivered">تحویل شده<\/span><span[^>]*data-status-tone="active">اشتراک فعال/)
+  assert.equal((page.match(/<progress /g) ?? []).length, 3)
+  assert.match(page, /class="cr-validity" data-expiring="true"/)
+  const closed = render('/coach/subscriptions?status=closed')
+  assert.doesNotMatch(closed, /<progress /)
+  const delivery = render('/coach/delivery')
+  assert.doesNotMatch(delivery, /cr-program-menu-action|cr-validity/)
 })
 
 test('coach lists keep secondary metadata collapsed and offer a roster shortcut', () => {

@@ -365,8 +365,8 @@ export default function CoachProgramDelivery({onOpenAthlete,item,token,preview,p
           {s.assessment_status==='SUBMITTED' && live && !preview && <Link className="vg-text-link" to={`/coach/subscriptions/${id}/assessment`} state={{ assessmentReturnTo: location.pathname + location.search }} onClick={event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;if(dynamicBusy||busy||refreshing||deliveryDirty&&!window.confirm(t('dynamicProgram.leave')))event.preventDefault();else{if(deliveryDirty)draftRecovery?.discardDelivery(id);onDirtyChange?.(false)}}}>{t('coachWorkspace.copy.deliveryCopy007')}</Link>}
           {(canEndSubscription(s) || (onOpenAthlete && !!(s.roster_athlete_id ?? item.roster_athlete_id))) && <ActionMenu label={t('coachUi.subscriptions.actions',{name:s.athlete_display_name})} disabled={disabled}>
             <AthleteShortcut athleteId={s.roster_athlete_id ?? item.roster_athlete_id} onOpen={onOpenAthlete}/>
-            {canEndSubscription(s) && <button type="button" className="vg-sub-menu-action is-end" disabled={deliveryDirty} onClick={()=>setEndOpen(true)}><PlanIcon name="clock"/>{t('coachUi.subscriptions.end')}</button>}
-            {canEndSubscription(s) && deliveryDirty && <small className="px-2 py-1 text-fg-muted">{t('coachUi.subscriptions.endDirty')}</small>}
+            {canEndSubscription(s) && <button type="button" className="vg-sub-menu-action is-end" disabled={deliveryDirty} onClick={()=>setEndOpen(true)}><PlanIcon name="clock"/><span>{t('coachUi.subscriptions.end')}</span></button>}
+            {canEndSubscription(s) && deliveryDirty && <small className="vg-glass-note">{t('coachUi.subscriptions.endDirty')}</small>}
           </ActionMenu>}
         </div>
       </div>

@@ -104,10 +104,10 @@ function Actions({title,edit,index,total,disabled,onEdit,onMove,onRemove,confirm
     </button>
     <ActionMenu disabled={disabled} label={label('serviceActions',{name:title})}>
       {total>1 && <>
-        <button type="button" className="vg-sub-menu-action" disabled={index===0} onClick={()=>onMove(-1)}><PlanIcon name="up"/>{label('moveUp')}</button>
-        <button type="button" className="vg-sub-menu-action" disabled={index===total-1} onClick={()=>onMove(1)}><PlanIcon name="down"/>{label('moveDown')}</button>
+        <button type="button" className="vg-sub-menu-action" disabled={index===0} onClick={()=>onMove(-1)}><PlanIcon name="up"/><span>{label('moveUp')}</span></button>
+        <button type="button" className="vg-sub-menu-action" disabled={index===total-1} onClick={()=>onMove(1)}><PlanIcon name="down"/><span>{label('moveDown')}</span></button>
       </>}
-      <button type="button" className="vg-sub-menu-action is-delete" onClick={()=>{if(!confirmRemove||window.confirm(confirmRemove)){onRemove();requestAnimationFrame(()=>{if(document.activeElement===document.body)document.querySelector<HTMLElement>('.dp-active-day button[data-row-add]:not(:disabled), .dp-supplement-list button[data-row-add]:not(:disabled), .dp-day-tabs button[aria-pressed=true], .dp-day-tabs .dp-add-day:not(:disabled)')?.focus()})}}}><PlanIcon name="close"/>{label('remove')}</button>
+      <button type="button" className="vg-sub-menu-action is-delete" onClick={()=>{if(!confirmRemove||window.confirm(confirmRemove)){onRemove();requestAnimationFrame(()=>{if(document.activeElement===document.body)document.querySelector<HTMLElement>('.dp-active-day button[data-row-add]:not(:disabled), .dp-supplement-list button[data-row-add]:not(:disabled), .dp-day-tabs button[aria-pressed=true], .dp-day-tabs .dp-add-day:not(:disabled)')?.focus()})}}}><PlanIcon name="close"/><span>{label('remove')}</span></button>
     </ActionMenu>
   </div>
 }

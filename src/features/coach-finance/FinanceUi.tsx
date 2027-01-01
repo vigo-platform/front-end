@@ -6,18 +6,20 @@ import { financeError } from './errors'
 import Button from '../../shared/components/ui/Button'
 import { Skeleton } from '../../shared/components/feedback'
 import { getUserErrorMessage } from '../../shared/api/user-error'
-import { exactRial, chartPercent, financeDate } from './format'
-import type { Amount, Bucket, FinanceMeasures } from './types'
+import { exactRial } from './format'
+import { formatPrice } from '../../shared/utils/money'
+import type { Amount, FinanceMeasures } from './types'
 
 import { type MoneyKey } from './types'
-import { formatPrice } from '../../shared/utils/money'
+
 export function Money({ value }: { value?: Amount }) {
   const { tr, language } = useFinanceCopy()
   if (value === undefined) return <>—</>
   let formatted: string
   try { formatted = formatPrice(exactRial(value), 'IRR', language) }
   catch { return <span>{tr('unavailableAmount')}</span> }
-  return <bdi>{formatted}</bdi>
+  const unitAt = formatted.lastIndexOf(' ')
+  return <bdi className="cf-money"><span>{formatted.slice(0, unitAt)}</span> <small>{formatted.slice(unitAt + 1)}</small></bdi>
 }
 export function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return <section className="cf-panel"><div className="cf-panel-head"><h3>{title}</h3>{action}</div>{children}</section>
@@ -61,28 +63,50 @@ export function State({ loading, error, retry, empty, children }: { loading?: bo
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="cf-field"><span>{label}</span>{children}</label>
 }
-export function Totals({ values, keys }: { values: FinanceMeasures; keys: readonly MoneyKey[] }) {
-  const { tr, language } = useFinanceCopy()
-  return <div className="cf-metrics">{keys.map(key => <div className="cf-metric" key={key}><span>{tr(key)}</span><strong><Money value={values[key]}/></strong></div>)}{values.count !== undefined && <div className="cf-metric"><span>{tr('count')}</span><strong>{new Intl.NumberFormat(language).format(values.count)}</strong></div>}</div>
+export function FinanceIcon({ name, size = 18 }: { name: 'plus' | 'filter' | 'wallet' | 'assignment' | 'receipt' | 'vigo' | 'details' | 'arrow' | 'reset' | 'chart' | 'void'; size?: number }) {
+  const paths = {
+    plus: <path d="M12 5v14M5 12h14"/>,
+    filter: <><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="17" r="2" fill="var(--surface)"/></>,
+    wallet: <><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18m-6 5h6"/></>,
+    assignment: <><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h3"/></>,
+    receipt: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6m-6 4h6"/></>,
+    vigo: <><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-14 5h4"/></>,
+    details: <><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></>,
+    arrow: <path d="m9 6 6 6-6 6"/>,
+    reset: <><path d="M3 10a9 9 0 1 1 2 7M3 4v6h6"/></>,
+    chart: <><path d="M4 4v16h16M8 15l4-5 4 3 4-7"/></>,
+    void: <><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></>,
+  }
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
 }
-export function Trends({ buckets, keys }: { buckets: Bucket[]; keys: readonly MoneyKey[] }) {
+export function Totals({ values }: { values: FinanceMeasures }) {
   const { tr, language } = useFinanceCopy()
-  const value = (bucket: Bucket, key: MoneyKey): Amount => bucket[key]
-  let max = 0n
-  try { for (const bucket of buckets) for (const key of keys) { const n = exactRial(value(bucket,key)); if (n > max) max = n } }
-  catch { return <p role="alert">{tr('unavailableAmount')}</p> }
-  return <><div className="cf-legend">{keys.map((key,i) => <span key={key}><i className={'cf-series-' + i}/>{tr(key)}</span>)}</div>
-    <div className="cf-chart-scroll" role="img" aria-label={tr('chart')}><div className="cf-chart" style={{ minWidth: Math.max(280, buckets.length * (keys.length>3 ? 50 : 38)) }} aria-hidden="true">
-      {buckets.map(bucket => <div className="cf-chart-group" key={bucket.start}><div className="cf-bars">{keys.map((key,i) => <div key={key} className={'cf-bar cf-series-' + i} title={tr(key)+': '+formatPrice(value(bucket,key), 'IRR', language)} style={{ height: chartPercent(value(bucket,key),max)+'%' }}/>)}</div><small>{financeDate(bucket.start,language)}</small></div>)}
-    </div></div>
-    <details className="cf-exact"><summary>{tr('showData')}</summary><div className="cf-table-scroll"><table><thead><tr><th>{tr('bucket')}</th>{keys.map(key => <th key={key}>{tr(key)}</th>)}<th>{tr('count')}</th></tr></thead><tbody>{buckets.map(bucket => <tr key={bucket.start}><td>{financeDate(bucket.start,language)}</td>{keys.map(key => <td key={key}><Money value={value(bucket,key)}/></td>)}<td>{new Intl.NumberFormat(language).format(bucket.count)}</td></tr>)}</tbody></table></div></details>
-  </>
+  const items = [
+    {key:'totalReceivedAmount',icon:'wallet',tone:'received'},
+    {key:'planAssignmentAmount',icon:'assignment',tone:'assignment'},
+    {key:'manualNetAmount',icon:'receipt',tone:'manual'},
+    {key:'vigoRealAmount',icon:'vigo',tone:'vigo'},
+  ] as const
+  const other: readonly MoneyKey[] = ['manualGrossAmount','manualReversedAmount','vigoTestAmount','vigoUnknownAmount','manualAccountingAmount']
+  const number = new Intl.NumberFormat(language)
+  return <div className="cf-summary-body">
+    <div className="cf-metrics">{items.map(({key,icon,tone})=><div className={'cf-metric cf-metric-'+tone} key={key}>
+      <span className="cf-metric-icon"><FinanceIcon name={icon} size={16}/></span>
+      <div className="cf-metric-content">
+        <span className="cf-metric-label" title={key==='planAssignmentAmount'?tr('assignmentValue'):undefined}>{tr(key==='planAssignmentAmount'?'assignmentSummary':key)}</span>
+        <strong><Money value={values[key]}/></strong>
+      </div>
+    </div>)}</div>
+    <details className="cf-summary-more"><summary><span>{number.format(values.count)} {tr('count')}</span><span>{tr('otherTotals')} <FinanceIcon name="arrow" size={14}/></span></summary>
+      <div className="cf-extra-metrics">{other.map(key=><div key={key}><span>{tr(key)}</span><strong><Money value={values[key]}/></strong></div>)}{(['planAssignmentCount','manualEntryCount'] as const).map(key=><div key={key}><span>{tr(key)}</span><strong>{number.format(values[key])}</strong></div>)}</div>
+      <p className="cf-muted">{tr('totalsHint')}</p>
+    </details>
+  </div>
 }
-
 export function FinanceFilter({ label, value, options, onChange, disabled = false }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (value: string) => void; disabled?: boolean }) {
   const id = useId()
   return <div className="cf-field cf-filter-select">
     <label htmlFor={id} className="cf-label">{label}</label>
-    <FilterSelect id={id} label={label} value={value} options={options} onChange={onChange} disabled={disabled}/>
+    <FilterSelect id={id} label={label} value={value} options={options} onChange={onChange} disabled={disabled} compact/>
   </div>
 }

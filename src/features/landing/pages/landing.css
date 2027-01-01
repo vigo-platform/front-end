@@ -18,22 +18,36 @@
   --hero-dock-height: 46px;
   --hero-copy-padding: clamp(32px, 4.5vw, 72px);
   --hero-copy-ratio: .57;
-  --hero-frame-line: #adc0b5;
-  --hero-frame-sheen: #819e8e;
-  --hero-frame-low: #c3d0c8;
+  --hero-frame-line: #b7c5be;
+  --hero-frame-sheen: #c5d5cf;
+  --hero-frame-low: #9eaea5;
   --hero-well: #e8eee9;
   --dock-highlight: rgb(255 255 255 / 90%);
   --dock-inset: rgb(15 44 31 / 5%);
   --dock-shadow: rgb(21 42 32 / 32%);
   --pill-end: #12432e;
   --pill-shadow: rgb(19 90 54 / 55%);
-  --hero-pager-surface: #edf1ee;
-  --hero-pager-border: #b8c5bd;
-  --hero-pager-active: #2d654c;
-  --hero-pager-active-border: #487c62;
+  --hero-pager-peak: #f9fbf9;
+  --hero-pager-surface: #eaf1ec;
+  --hero-pager-heel: #dce7df;
+  --hero-pager-border: #aabeb0;
+  --hero-pager-ink: #40564a;
+  --tab-chip-top: rgb(255 255 255 / 92%);
+  --tab-chip-bottom: rgb(255 255 255 / 40%);
+  --tab-chip-rim: rgb(18 67 46 / 9%);
+  --hero-pager-active: #28694b;
+  --hero-pager-active-border: #225b40;
   --hero-pager-active-ink: #fff;
-  --hero-pager-progress: #d3efd9;
-  --hero-radius: clamp(20px, 2.2vw, 32px);
+  --hero-pager-progress-track: #153b2a;
+  --hero-pager-progress: #e5ffe3;
+  --mobile-mark-idle: #71847a;
+  --mobile-mark-track: #a8c4b2;
+  --mobile-mark-fill: #145335;
+  --mobile-dock-peak: #f7f9f8;
+  --mobile-dock-face: #edf2ef;
+  --mobile-dock-heel: #e2e9e5;
+  --mobile-dock-rim: #b9c9bf;
+  --hero-radius: clamp(16px, 1.6vw, 22px);
   --hero-fade-strength: 90%;
   --hero-fade-start: 38%;
   --hero-fade-range: calc(100% - var(--hero-fade-start));
@@ -47,13 +61,43 @@
   --hero-border: #d7dfd9;
   --hero-control-surface: #fafbf9;
   --hero-control-hover: #e5eee7;
-  --hero-photo-grade: brightness(1.035) contrast(1.04) saturate(.92);
+  --hero-photo-grade: brightness(.99) contrast(1.04) saturate(.94);
   --hero-photo-tint: rgb(46 83 63 / 7%);
-  --hero-photo-highlight: rgb(255 246 225 / 16%);
+  --hero-photo-highlight: rgb(223 237 237 / 5%);
   --hero-reveal-rim: rgb(239 249 228 / 16%);
   --hero-ambient: rgb(141 181 151 / 20%);
   --hero-track-ink: #e9f4e3;
-  --hero-shadow: rgb(26 47 35 / 11%);
+  --hero-shadow: rgb(26 47 35 / 13%);
+  --glass-bright: rgb(224 242 239 / 16%);
+  --glass-tint: rgb(132 174 164 / 9%);
+  --glass-shadow: rgb(63 88 78 / 7%);
+  --glass-caustic: rgb(186 223 218 / 20%);
+  --glass-glint: rgb(255 255 255 / 42%);
+  --glass-lens: rgb(174 206 204 / 5%);
+  --material-peak: #f5f8f6;
+  --material-face: #f4f7f5;
+  --material-heel: #e3ebe5;
+  --material-rim-light: #fff;
+  --material-rim-dark: #a7b9ae;
+  --material-shadow: rgb(42 69 55 / 19%);
+  --material-contact: rgb(55 82 66 / 18%);
+  --material-glint: rgb(255 255 255 / 22%);
+  --action-peak: #2c7954;
+  --action-face: #236b4c;
+  --action-heel: #1e5d42;
+  --action-rim-light: #7bad90;
+  --action-rim-dark: #194f36;
+  --action-glint: rgb(255 255 255 / 7%);
+  --action-icon-light: #dcefe2;
+  --action-icon-dark: #b7d8c3;
+  --action-icon-ink: #194b35;
+  --secondary-icon-light: #eef4f0;
+  --secondary-icon-dark: #dce8df;
+  --secondary-icon-ink: #254735;
+  --capsule-peak: #327b56;
+  --capsule-heel: #1b5038;
+  --marker-peak: #b9c9be;
+  --marker-heel: #697e71;
   position: relative;
   isolation: isolate;
   overflow: visible;
@@ -64,38 +108,82 @@
   touch-action: pan-y pinch-zoom;
 }
 :root[data-theme='dark'] .sport-hero {
-  --hero-frame-line: #59646b;
-  --hero-frame-sheen: #889b92;
-  --hero-frame-low: #4a535c;
+  --hero-frame-line: #53606a;
+  --hero-frame-sheen: #9daaa5;
+  --hero-frame-low: #2f3b42;
   --hero-well: #161a20;
   --dock-highlight: rgb(255 255 255 / 7%);
   --dock-inset: rgb(0 0 0 / 18%);
   --dock-shadow: rgb(0 0 0 / 65%);
   --pill-end: #92cd92;
   --pill-shadow: rgb(0 0 0 / 70%);
-  --hero-pager-surface: #20252b;
-  --hero-pager-border: #414a51;
-  --hero-pager-active: #3b5146;
-  --hero-pager-active-border: #65816e;
-  --hero-pager-active-ink: #f0f8f2;
-  --hero-pager-progress: #b3e5b3;
+  --hero-pager-peak: #303943;
+  --hero-pager-surface: #252d35;
+  --hero-pager-heel: #1b222a;
+  --hero-pager-border: #536472;
+  --hero-pager-ink: #c4cfd6;
+  --tab-chip-top: rgb(255 255 255 / 8%);
+  --tab-chip-bottom: rgb(255 255 255 / 2%);
+  --tab-chip-rim: rgb(255 255 255 / 8%);
+  --hero-pager-active: #38654e;
+  --hero-pager-active-border: #79aa8b;
+  --hero-pager-active-ink: #f4fbf6;
+  --hero-pager-progress-track: #152b20;
+  --hero-pager-progress: #d8ffba;
+  --mobile-mark-idle: #9baab4;
+  --mobile-mark-track: #5b6d79;
+  --mobile-mark-fill: #dbffc9;
+  --mobile-dock-peak: #313941;
+  --mobile-dock-face: #252c34;
+  --mobile-dock-heel: #1b2128;
+  --mobile-dock-rim: #46515c;
   --banner-surface: #15181d;
   --hero-foreground: #f3f5f6;
   --hero-secondary: #c7cdd3;
   --hero-muted: #aeb8bf;
   --hero-accent: #b6e99d;
   --hero-accent-hover: #cdf6b9;
-  --hero-on-accent: #17241b;
+  --hero-on-accent: #14271f;
   --hero-border: #333a42;
   --hero-control-surface: #20252c;
   --hero-control-hover: #2b323a;
   --hero-photo-grade: brightness(.84) contrast(1.09) saturate(.86);
   --hero-photo-tint: rgb(18 27 35 / 21%);
-  --hero-photo-highlight: rgb(150 177 196 / 10%);
+  --hero-photo-highlight: rgb(150 177 196 / 5%);
   --hero-reveal-rim: rgb(203 230 211 / 11%);
   --hero-ambient: rgb(106 133 164 / 14%);
   --hero-track-ink: #c8e8bc;
   --hero-shadow: rgb(0 0 0 / 48%);
+  --glass-bright: rgb(200 229 229 / 15%);
+  --glass-tint: rgb(150 188 193 / 7%);
+  --glass-shadow: rgb(0 0 0 / 8%);
+  --glass-caustic: rgb(133 197 187 / 14%);
+  --glass-glint: rgb(235 248 251 / 32%);
+  --glass-lens: rgb(129 179 188 / 4%);
+  --material-peak: #3b434e;
+  --material-face: #2c333c;
+  --material-heel: #232a32;
+  --material-rim-light: #626d79;
+  --material-rim-dark: #1c2229;
+  --material-shadow: rgb(0 0 0 / 38%);
+  --material-contact: rgb(0 0 0 / 32%);
+  --material-glint: rgb(255 255 255 / 7%);
+  --action-peak: #a4dcb9;
+  --action-face: #80c09c;
+  --action-heel: #69a886;
+  --action-rim-light: #c1e8cd;
+  --action-rim-dark: #497e63;
+  --action-glint: rgb(255 255 255 / 10%);
+  --action-icon-light: #35654d;
+  --action-icon-dark: #204331;
+  --action-icon-ink: #f5fcf7;
+  --secondary-icon-light: #46535e;
+  --secondary-icon-dark: #303c46;
+  --secondary-icon-ink: #f3f5f6;
+  --capsule-peak: #44745a;
+  --capsule-heel: #294b39;
+  --marker-peak: #87988f;
+  --marker-heel: #45554f;
 }
 .sport-hero:dir(rtl) {
   --hero-fade-direction: to right;
@@ -185,6 +273,57 @@
   -webkit-mask-image: var(--hero-soften-mask);
   mask-image: var(--hero-soften-mask);
 }
+/* A narrow glass lens over the real perimeter, never a white wash over
+   the entire photo. The SVG rim and tiny corner caustics are its fallback. */
+.hero-glass-lens {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+@supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) and ((mask-image: url(#vigo-glass-rim-mask)) or (-webkit-mask-image: url(#vigo-glass-rim-mask))) {
+  .hero-frame[data-shaped='true'] .hero-glass-lens {
+    display: block;
+    background: var(--glass-lens);
+    -webkit-backdrop-filter: blur(1.7px) saturate(1.12) contrast(1.015);
+    backdrop-filter: blur(1.7px) saturate(1.12) contrast(1.015);
+    -webkit-mask-image: url(#vigo-glass-rim-mask);
+    mask-image: url(#vigo-glass-rim-mask);
+  }
+}
+.hero-relief {
+  position: absolute;
+  inset: 0;
+  display: block;
+  z-index: 5;
+  pointer-events: none;
+}
+.hero-glass-bevel {
+  stroke: url(#vigo-glass-bevel);
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  filter: blur(3.2px);
+}
+.hero-glass-bright { stop-color: var(--glass-bright); }
+.hero-glass-tint { stop-color: var(--glass-tint); }
+.hero-glass-shadow { stop-color: var(--glass-shadow); }
+.hero-glass-caustic {
+  stroke: var(--glass-caustic);
+  stroke-width: 8px;
+  stroke-linejoin: round;
+  filter: blur(2.8px);
+}
+.hero-glass-glint {
+  stroke: var(--glass-glint);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  filter: blur(.8px);
+}
+.hero-frame:not([data-shaped='true']) .hero-relief {
+  box-shadow: inset 1px 2px 6px var(--glass-tint);
+  border-radius: inherit;
+}
 .hero-inner {
   position: relative;
   z-index: 1;
@@ -234,8 +373,47 @@
   text-wrap: pretty;
 }
 .hero-description:lang(en) { line-height: 1.7; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 30px; }
-.vigo-home .sport-button, .vigo-guide .sport-button { border-radius: 14px; }
+.hero-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: 30px;
+  pointer-events: none;
+}
+.hero-action-set {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  pointer-events: none;
+}
+.hero-action-set[data-active='true'] { z-index: 1; }
+.hero-cta-motion {
+  min-width: 0;
+  max-width: 100%;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  transform-origin: center;
+  transition: opacity .2s ease, transform .26s cubic-bezier(.4, 0, .25, 1), filter .23s ease, visibility 0s linear .26s;
+}
+.hero-action-set[data-exiting='true'][data-active='false'] .hero-cta-motion {
+  transform: translateY(-5px) scale(.975);
+}
+.hero-action-set[data-ready='true'] .hero-cta-motion {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+  transition: opacity .4s ease-out, transform .5s var(--landing-ease), visibility 0s;
+}
+.hero-action-set[data-ready='true'] .hero-cta-motion + .hero-cta-motion { transition-delay: 120ms; }
+@media (scripting: none) {
+  .hero-action-set[data-active='true'] .hero-cta-motion { visibility: visible; opacity: 1; transform: none; filter: none; pointer-events: auto; }
+}
+.vigo-home .sport-button, .vigo-guide .sport-button { border-radius: 11px; }
 .sport-button.secondary {
   background: var(--surface);
   color: var(--foreground);
@@ -246,7 +424,7 @@
 /* The frame, its shadow and the travelling light share the same notch geometry. */
 .hero-frame[data-shaped='true'] { border-radius: 0; }
 .hero-frame-line { position: absolute; display: block; inset: 0; z-index: 3; overflow: visible; pointer-events: none; }
-.hero-frame-outline { stroke: url(#vigo-outline); stroke-width: 1; stroke-opacity: .56; stroke-linejoin: round; stroke-linecap: round; }
+.hero-frame-outline { stroke: url(#vigo-outline); stroke-width: 1; stroke-opacity: .74; stroke-linejoin: round; stroke-linecap: round; }
 .hero-stroke-sheen { stop-color: var(--hero-frame-sheen); }
 .hero-stroke-base { stop-color: var(--hero-frame-line); }
 .hero-stroke-low { stop-color: var(--hero-frame-low); }
@@ -279,7 +457,7 @@
   flex: 1 1 0;
   display: grid;
   place-items: center;
-  padding: 0 4px 3px;
+  padding: 0 4px 6px;
   font-size: 12px;
   line-height: 1.4;
   font-weight: 700;
@@ -290,7 +468,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--hero-muted);
+  color: var(--hero-pager-ink);
   transition: color .16s ease;
 }
 .hero-pager button[aria-pressed='true'] { color: var(--hero-accent); }
@@ -340,13 +518,8 @@
 @media (width > 900px) {
   .hero-dock .hero-pager {
     padding: 4px;
-    border: 1px solid var(--hero-pager-border);
-    background: var(--hero-pager-surface);
-    box-shadow: inset 0 1px 0 var(--dock-highlight), 0 6px 15px -11px var(--dock-shadow);
-  }
-  .hero-dock .hero-pager-indicator {
-    background: var(--hero-pager-active);
-    box-shadow: inset 0 0 0 1px var(--hero-pager-active-border), 0 3px 8px -5px var(--pill-shadow);
+    border: 1px solid var(--hero-border);
+    background: var(--hero-control-surface);
   }
   /* The physical capsule clips a counter-translated copy of the labels.
      Unlike a rail-sized clip path, both the fill and timer have real boxes. */
@@ -361,9 +534,10 @@
     color: var(--hero-pager-active-ink);
   }
   .hero-dock .hero-progress-track {
-    inset: auto 23% 4px;
-    height: 2.5px;
-    background: color-mix(in srgb, var(--hero-pager-progress) 24%, transparent);
+    inset: auto 16% 3px;
+    height: 4px;
+    background: var(--hero-pager-progress-track);
+    box-shadow: inset 0 1px 1px rgb(0 0 0 / 18%);
     z-index: 1;
   }
   .hero-dock .hero-pager button:focus-visible {
@@ -376,7 +550,6 @@
 @media (width > 900px) and (hover: hover) and (pointer: fine) {
   .hero-dock .hero-pager button[aria-pressed='false']:hover {
     color: var(--hero-accent);
-    background-color: color-mix(in srgb, var(--hero-accent) 7%, transparent);
   }
 }
 .hero-arrows {
@@ -390,21 +563,27 @@
 .hero-arrows button {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--hero-border);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--hero-control-surface) 74%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--hero-control-surface);
   color: var(--hero-foreground);
-  box-shadow: 0 5px 16px rgb(0 0 0 / 12%);
-  transition: background .22s ease, color .22s ease, border-color .22s ease;
+  transform-origin: center;
+  transition: filter .24s ease, color .24s ease, box-shadow .24s ease, transform .3s var(--landing-ease);
 }
 .hero-arrows .hero-arrow:first-of-type svg { rotate: 180deg; }
 @media (hover: hover) and (pointer: fine) {
   .sport-button.secondary:hover { border-color: var(--brand); background: var(--surface-muted); }
-  .hero-arrows button:hover { border-color: var(--hero-accent); background: var(--hero-accent); color: var(--hero-on-accent); }
+  .hero-arrows button:hover {
+    color: var(--hero-accent);
+    filter: brightness(1.035);
+    transform: translateY(-1px);
+  }
+}
+.hero-arrows button:active {
+  transform: translateY(1px) scale(.96);
+  box-shadow: 0 1px 1px var(--material-contact), inset 0 1px 2px var(--material-contact);
 }
 @media (max-width: 1000px) {
   .hero-inner { min-height: 520px; }
@@ -457,7 +636,7 @@
   min-width: 0;
   padding: clamp(20px, 2.4vw, 32px);
   border: 1px solid var(--border-default);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--surface-subtle);
   position: relative;
   overflow: hidden;
@@ -484,7 +663,7 @@
   gap: clamp(24px, 5vw, 72px);
   padding-block: 0 var(--landing-space);
 }
-.athlete-visual { position: relative; overflow: hidden; min-height: 340px; height: 100%; max-height: 550px; border-radius: 20px; background: var(--surface-muted); }
+.athlete-visual { position: relative; overflow: hidden; min-height: 340px; height: 100%; max-height: 550px; border-radius: 16px; background: var(--surface-muted); }
 .athlete-visual img { width: 100%; height: 100%; position: absolute; object-fit: cover; object-position: 55% center; filter: var(--photo-filter); transition: filter .35s; }
 .home-steps h2 { margin-block-end: 24px; }
 .steps-grid { display: grid; gap: 17px; margin-block-end: 25px; }
@@ -503,8 +682,8 @@
   gap: 22px;
   padding: clamp(24px, 4.5vw, 58px);
   background: var(--banner-surface);
-  border: 1px solid var(--success-border);
-  border-radius: 20px;
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
 }
 .coach-invite h2 { margin-top: 0; font-size: clamp(25px, 2.7vw, 36px); }
 
@@ -526,11 +705,12 @@
   .section-intro { gap: 16px; margin-bottom: 24px; }
   .section-intro h2, .home-steps h2 { font-size: clamp(25px, 6.1vw, 34px); }
   .home-steps { grid-template-columns: 1fr; gap: 24px; }
-  .athlete-visual { min-height: 250px; height: clamp(250px, 58vw, 360px); }
+  .athlete-visual { min-height: 220px; height: clamp(220px, 54vw, 340px); }
+  .vigo-home > section:not(.sport-hero) .sport-button { min-height: 42px; padding-block: 8px; padding-inline: 14px; font-size: 13.5px; }
 }
 @media (max-width: 520px) {
   .coach-feature-grid { grid-template-columns: 1fr; gap: 12px; }
-  .coach-feature-card { padding: 18px; border-radius: 20px; }
+  .coach-feature-card { padding: 16px; border-radius: 14px; }
   .feature-icon { width: 44px; height: 44px; }
   .coach-feature-card h3 { margin-block: 13px 6px; }
   .coach-invite > a { width: 100%; }
@@ -556,7 +736,7 @@
   animation: hero-word-in .48s cubic-bezier(.16,.76,.22,1) var(--word-delay, 0ms) backwards;
 }
 .hero-panel[data-active='true'] .hero-body-words .motion-word {
-  animation-duration: .34s;
+  animation-duration: var(--hero-body-entry, 340ms);
 }
 @keyframes hero-kicker-in {
   from { opacity: 0; transform: translateY(5px); }
@@ -640,7 +820,6 @@
   .hero-panel[data-active='true'] .hero-ink-return {
     animation: ink-return .25s var(--landing-ease) calc(var(--word-delay) + 850ms) backwards;
   }
-  .hero-actions .sport-button span { animation: hero-kicker-in .38s var(--landing-ease); }
 }
 
 /* Geometric lane artwork is kept over the quiet side of images, away from copy. */
@@ -709,7 +888,6 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .coach-feature-card:hover .feature-art { opacity: 1; transform: translateY(-2px); }
-  .coach-feature-card:hover { box-shadow: 0 6px 22px color-mix(in srgb, var(--brand) 7%, transparent); }
 }
 .athlete-photo-trace {
   position: absolute;
@@ -798,20 +976,18 @@
   display: grid;
   place-items: center;
   padding: clamp(28px, 4vw, 62px);
-  border-radius: 26px;
-  background:
-    repeating-radial-gradient(ellipse at -30% 135%, transparent 0 21px, color-mix(in srgb, var(--brand) 9%, transparent) 22px 23px, transparent 24px 29px),
-    var(--banner-surface);
+  border-radius: 18px;
+  background: var(--banner-surface);
   border: 1px solid var(--border-default);
 }
 .preview-program {
   width: min(100%, 490px);
   min-width: 0;
   border: 1px solid var(--border-default);
-  border-radius: 22px;
+  border-radius: 16px;
   padding: clamp(14px, 2.2vw, 28px);
   background: var(--surface);
-  box-shadow: 0 16px 54px -21px rgb(9 45 30 / 24%), 0 5px 12px -8px rgb(9 45 30 / 12%);
+  box-shadow: 0 10px 28px -20px rgb(9 45 30 / 20%);
 }
 .preview-switch { display: flex; gap: 4px; background: var(--surface-muted); padding: 5px; border-radius: 14px; }
 .preview-switch button {
@@ -971,91 +1147,115 @@
     background: radial-gradient(circle farthest-corner at var(--ox, 80%) var(--oy, 100%), transparent calc(var(--hero-reveal) - 5%), var(--hero-reveal-rim) calc(var(--hero-reveal) + 2%), transparent calc(var(--hero-reveal) + 13%));
     animation: hero-unveil var(--hero-reveal-duration) var(--hero-reveal-ease) both, hero-rim-fade var(--hero-reveal-duration) linear both;
   }
-  .hero-panel[data-active='true'] .hero-line .motion-word { animation-name: hero-rise; animation-duration: .7s; }
+  .hero-panel[data-active='true'] .hero-line .motion-word { animation-name: hero-rise; animation-duration: var(--hero-title-entry, 700ms); }
   .hero-panel[data-active='true'] .hero-ink-draw { animation-duration: .95s; animation-timing-function: cubic-bezier(.45, .05, .25, 1); }
 }
 @keyframes hero-unveil { from { --hero-reveal: -13%; } to { --hero-reveal: 105%; } }
 @keyframes hero-rim-fade { 0%, 100% { opacity: 0; } 24%, 75% { opacity: 1; } }
 @keyframes hero-rise { from { opacity: 0; transform: translateY(.3em); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
 
-/* A soft lift under the slider. It is its own still layer, so photo transitions never repaint it. */
-.hero-shadow-shape { position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: drop-shadow(0 2px 3px var(--hero-shadow)) drop-shadow(0 14px 22px var(--hero-shadow)); }
+/* A fine contact edge and wider ambient cast shadow suggest the thickness
+   of the cap without painting darkness over the photo. */
+.hero-shadow-shape { position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--hero-frame-low) 76%, transparent)) drop-shadow(0 3px 4px var(--hero-shadow)) drop-shadow(0 12px 23px color-mix(in srgb, var(--hero-shadow) 74%, transparent)); }
 .hero-shadow-shape path { fill: var(--banner-surface); }
 
 .sport-hero .hero-arrows:dir(rtl) svg { scale: -1 1; }
 
-/* Directional edge light: a quiet, neutral-white reflection that fades
-   along the upper-left corner of the opaque button's existing stroke. */
+/* A sculpted action with an optical end lens. A quiet reflection rolls
+   along the rim on arrival and follows the lens on hover. */
 .sport-hero .hero-actions .sport-button {
-  --cta-edge: color-mix(in srgb, var(--hero-accent) 85%, var(--hero-foreground));
-  --cta-light-width: 48px;
-  --cta-light-fade: radial-gradient(ellipse var(--cta-light-width) 29px at 10px 6px, #000 0%, rgb(0 0 0 / 65%) 30%, rgb(0 0 0 / 25%) 65%, transparent 100%);
-  --cta-light-paint: radial-gradient(ellipse var(--cta-light-width) 29px at 10px 6px,
-    rgb(255 255 255 / 72%) 0%, rgb(255 255 255 / 48%) 26%,
-    rgb(255 255 255 / 20%) 58%, transparent 100%);
+  --cap-peak: var(--action-peak);
+  --cap-face: var(--action-face);
+  --cap-heel: var(--action-heel);
+  --cap-rim-light: var(--action-rim-light);
+  --cap-rim-dark: var(--action-rim-dark);
+  --cap-glint: var(--action-glint);
+  --cap-icon-light: var(--action-icon-light);
+  --cap-icon-dark: var(--action-icon-dark);
+  --cap-icon-ink: var(--action-icon-ink);
   position: relative;
   isolation: isolate;
-  min-height: 52px;
-  padding: 0 22px;
-  gap: 10px;
-  border: 1px solid var(--cta-edge);
-  border-radius: 15px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 7px 13px;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   font-size: 14.5px;
-  background: var(--hero-accent);
-  box-shadow: 0 7px 16px -10px var(--hero-shadow);
-  transition: transform 160ms var(--landing-ease), background-color .2s ease, box-shadow .2s ease;
+  font-weight: 780;
+  transform-origin: center;
+  background:
+    radial-gradient(ellipse at 24% 26%, var(--cap-glint), transparent 69%) padding-box,
+    radial-gradient(ellipse at 48% 38%, var(--cap-face) 8%, transparent 93%) padding-box,
+    linear-gradient(176deg, var(--cap-peak) 0%, var(--cap-face) 46%, var(--cap-face) 62%, var(--cap-heel) 100%) padding-box,
+    linear-gradient(145deg, var(--cap-rim-light), var(--cap-rim-dark) 84%) border-box;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 19%), inset 0 -2px 4px rgb(0 0 0 / 6%), 0 2px 0 -1px var(--cap-rim-dark), 0 4px 5px -3px var(--material-contact), 0 9px 18px -10px var(--material-shadow);
+  transition: transform .36s cubic-bezier(.2, .8, .2, 1), filter .28s ease, box-shadow .28s ease;
 }
 .sport-hero .hero-actions .sport-button.secondary {
-  --cta-edge: color-mix(in srgb, var(--hero-border) 84%, var(--hero-muted));
-  background: var(--hero-control-surface);
+  --cap-peak: var(--material-peak);
+  --cap-face: var(--material-face);
+  --cap-heel: var(--material-heel);
+  --cap-rim-light: var(--material-rim-light);
+  --cap-rim-dark: var(--material-rim-dark);
+  --cap-glint: var(--material-glint);
+  --cap-icon-light: var(--secondary-icon-light);
+  --cap-icon-dark: var(--secondary-icon-dark);
+  --cap-icon-ink: var(--secondary-icon-ink);
+  border-color: transparent;
 }
-:root[data-theme='dark'] .sport-hero .hero-actions .sport-button:not(.secondary) {
-  --cta-edge: #8eb786;
+.hero-cta-end {
+  flex: 0 0 auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--cap-icon-ink);
+  background:
+    radial-gradient(ellipse at 31% 23%, rgb(255 255 255 / 7%) 4%, transparent 72%) padding-box,
+    linear-gradient(150deg, var(--cap-icon-light), var(--cap-icon-dark)) padding-box,
+    linear-gradient(145deg, color-mix(in srgb, var(--cap-rim-light) 68%, transparent), color-mix(in srgb, var(--cap-rim-dark) 40%, transparent)) border-box;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 2px 3px -1px var(--material-contact);
+  transform-origin: center;
+  transition: transform .3s var(--landing-ease), box-shadow .3s ease, filter .3s ease;
 }
-:root[data-theme='dark'] .sport-hero .hero-actions .sport-button.secondary {
-  --cta-edge: #46534e;
-}
-/* No external glow: the light stays entirely within the existing border. */
-.hero-cta-light {
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-}
-.hero-cta-light::before {
+.hero-cta-end::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-sizing: border-box;
-  border: 1px solid transparent;
-  border-top-color: rgb(255 255 255 / 65%);
-  border-left-color: rgb(255 255 255 / 65%);
-  -webkit-mask-image: var(--cta-light-fade);
-  mask-image: var(--cta-light-fade);
+  inset: 2px 2px auto;
+  height: 45%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 33% 0%, rgb(255 255 255 / 12%), transparent 72%);
+  pointer-events: none;
 }
-/* Cut the gradient down to a single 1px ring. The fallback above is
-   border-only, and the button's background always remains a solid colour. */
-@supports (mask-composite: exclude) {
-  .hero-cta-light::before {
-    border: 0;
-    padding: 1px;
-    background: var(--cta-light-paint);
-    mask: linear-gradient(#000, #000) content-box, linear-gradient(#000, #000) border-box;
-    mask-composite: exclude;
-  }
-}
-.sport-hero .hero-actions .sport-button:active { transform: scale(.97); }
+.sport-hero .hero-cta-end svg { position: relative; z-index: 1; width: 17px; height: 17px; transform-origin: center; transition: transform .32s var(--landing-ease); translate: 0; }
 @media (hover: hover) and (pointer: fine) {
   .sport-hero .hero-actions .sport-button:hover {
-    transform: translateY(-2px);
-    background: var(--hero-accent-hover);
-    box-shadow: 0 10px 24px -13px var(--dock-shadow);
+    transform: translateY(-1px);
+    filter: brightness(1.035);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), inset 0 -2px 4px rgb(0 0 0 / 6%), 0 3px 0 -1px var(--cap-rim-dark), 0 5px 6px -4px var(--material-contact), 0 12px 22px -9px var(--material-shadow);
   }
-  .sport-hero .hero-actions .sport-button.secondary:hover { background: var(--hero-control-hover); }
-  .sport-hero .hero-actions .sport-button:active:hover { transform: scale(.97); }
+  .sport-hero .hero-actions .sport-button:hover .hero-cta-end { filter: brightness(1.045); box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), 0 3px 6px -2px var(--material-contact); }
+  .sport-hero .hero-actions .sport-button:hover .hero-cta-end svg { transform: scale(1.05); }
 }
-
+.sport-hero .hero-actions .sport-button:is(:active, :hover:active) {
+  transform: scale(.975);
+  filter: brightness(.985);
+  box-shadow: inset 0 1px 2px var(--material-contact), 0 1px 0 -1px var(--cap-rim-dark), 0 2px 5px -3px var(--material-shadow);
+}
+.sport-hero .hero-actions .sport-button:active .hero-cta-end { box-shadow: inset 0 1px 3px var(--material-contact); }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-action-set[data-ready='true'] .hero-cta-label { animation: hero-cta-label-in .5s var(--landing-ease) .1s backwards; }
+  .hero-action-set[data-ready='true'] .hero-cta-end { animation: hero-cta-end-in .65s cubic-bezier(.3, 1.45, .5, 1) .16s backwards; }
+  .hero-action-set[data-ready='true'] .hero-cta-motion + .hero-cta-motion .hero-cta-label { animation-delay: .22s; }
+  .hero-action-set[data-ready='true'] .hero-cta-motion + .hero-cta-motion .hero-cta-end { animation-delay: .28s; }
+}
+@keyframes hero-cta-label-in { from { opacity: 0; translate: 0 9px; } }
+@keyframes hero-cta-end-in { from { opacity: 0; scale: .8; } }
 /* Phones: the dock stays fixed while each marker and its touch target
    grow together. Equal flex growth distributes the remaining space evenly,
    keeping the visible gaps balanced in RTL and LTR, even during a reversal. */
@@ -1064,14 +1264,14 @@
     left: 50%;
     right: auto;
     translate: -50% 0;
-    width: 120px;
+    width: 112px;
     inset-block: 10px auto;
     height: 44px;
   }
   .sport-hero .hero-dock .hero-pager {
-    --dot-size: 11px;
+    --dot-size: 8px;
     --active-mark-width: 28px;
-    --mark-motion: 260ms cubic-bezier(.4, 0, .2, 1);
+    --mark-motion: 300ms cubic-bezier(.25, .75, .25, 1);
     position: relative;
     padding: 0 4px;
     background: transparent;
@@ -1079,13 +1279,15 @@
   .sport-hero .hero-dock .hero-pager::before {
     content: '';
     position: absolute;
-    inset: 9px 5px;
+    inset: 6px 2px;
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 36%);
-    background: color-mix(in srgb, var(--hero-control-surface) 82%, transparent);
-    box-shadow: 0 3px 12px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 18%);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    border: 1px solid transparent;
+    background:
+      linear-gradient(172deg, color-mix(in srgb, var(--mobile-dock-peak) 82%, transparent), color-mix(in srgb, var(--mobile-dock-face) 72%, transparent) 52%, color-mix(in srgb, var(--mobile-dock-heel) 80%, transparent)) padding-box,
+      linear-gradient(145deg, var(--mobile-dock-rim), color-mix(in srgb, var(--mobile-dock-rim) 55%, var(--mobile-dock-heel))) border-box;
+    box-shadow: inset 0 1px 0 var(--dock-highlight), inset 0 -2px 3px var(--dock-inset), 0 2px 3px -1px var(--material-contact), 0 5px 13px -4px var(--material-shadow);
     pointer-events: none;
   }
   .sport-hero .hero-dock .hero-pager button {
@@ -1108,32 +1310,44 @@
     height: var(--dot-size);
     transform: translate(-50%, -50%);
     border-radius: 999px;
+    box-sizing: border-box;
+    padding: 0;
     overflow: hidden;
-    background: color-mix(in srgb, var(--hero-foreground) 56%, var(--hero-control-surface));
-    transition: width var(--mark-motion), background-color 180ms ease, opacity 140ms ease;
+    background-color: var(--mobile-mark-idle);
+    transition: width var(--mark-motion), background-color 180ms ease, opacity 140ms ease, box-shadow 180ms ease;
     pointer-events: none;
+    box-shadow: 0 1px 2px var(--material-contact);
+  }
+  /* The timer fills the same physical capsule, not a smaller pill inside it.
+     A common reflection keeps the filled and empty areas on one surface. */
+  .hero-mobile-mark::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 14%), transparent 48%, rgb(0 0 0 / 8%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
   }
   .hero-pager button[aria-pressed='true'] .hero-mobile-mark {
-    background: color-mix(in srgb, var(--hero-accent) 58%, var(--hero-control-surface));
+    background-color: var(--mobile-mark-track);
+    box-shadow: 0 1px 2px var(--material-contact);
   }
-  .hero-pager button:active .hero-mobile-mark { opacity: .76; }
-  .hero-mobile-mark .hero-progress-fill { background: var(--hero-accent); opacity: 0; transition: opacity 140ms ease; }
-  .hero-pager button[aria-pressed='true'] .hero-progress-fill { opacity: 1; }
-  :root[data-theme='dark'] .sport-hero .hero-dock .hero-pager::before {
-    background: rgb(26 31 36 / 82%);
-    border-color: rgb(255 255 255 / 15%);
-    box-shadow: 0 3px 12px rgb(0 0 0 / 24%), inset 0 1px 0 rgb(255 255 255 / 6%);
-  }
+  .hero-pager button:active .hero-mobile-mark { opacity: .72; }
+  .hero-mobile-mark .hero-progress-fill { position: absolute; inset: 0; border-radius: 0; background: var(--mobile-mark-fill); opacity: 0; }
+  .hero-pager button[aria-pressed='true'] .hero-progress-fill { opacity: 1; transition: opacity 100ms ease-out; }
 }
 
 /* Rotate the shared photo treatment exactly 90 degrees on phones. The
    photo grading, blur radii, fade stops and surface colours are identical. */
 @media (max-width: 900px) {
   .sport-hero, .sport-hero:dir(rtl) {
-    --hero-radius: clamp(18px, 5.7vw, 26px);
+    --hero-radius: 18px;
     --hero-fade-direction: to bottom;
-    --hero-photo-light: 28% 20%;
+    --hero-photo-light: 50% 20%;
     --hero-copy-glow: 50% 100%;
+    --hero-fade-start: 30%;
     margin-block-start: 12px;
     overflow: visible;
   }
@@ -1141,23 +1355,25 @@
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(min-content, 1fr);
-    min-height: clamp(540px, min(155vw, 83svh), 730px);
-    padding: 0 clamp(12px, 4vw, 36px);
+    /* Reserve a real photo area, then let the copy take its natural height.
+       The text and controls no longer compete for two equal-height rows. */
+    grid-template-rows: minmax(clamp(190px, 50vw, 320px), 1fr) auto;
+    min-height: clamp(500px, min(140vw, 80svh), 660px);
+    padding: 0 clamp(16px, 4.5vw, 32px);
   }
   .hero-copy {
     grid-row: 2;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(92px, 33%, 172px);
-    align-items: center;
-    column-gap: clamp(12px, 3.2vw, 24px);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    row-gap: 16px;
     min-width: 0;
     width: 100%;
-    max-width: 740px;
+    max-width: 460px;
     margin: 0;
     align-self: end;
     justify-self: center;
-    padding-block: 8px clamp(20px, 5.5vw, 36px);
+    padding-block: 0 clamp(16px, 4.5vw, 26px);
     text-align: start;
   }
   .hero-copy :is(.hero-kicker, .hero-heading, .hero-line, .hero-description) {
@@ -1165,7 +1381,7 @@
     text-align: start;
     margin-inline: 0;
   }
-  .hero-message { min-width: 0; grid-template-columns: minmax(0, 1fr); align-items: center; }
+  .hero-message { min-width: 0; grid-template-columns: minmax(0, 1fr); align-items: end; }
   .hero-line > .motion-word { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .hero-ink { max-width: 100%; padding-inline: .32em; white-space: normal; overflow-wrap: anywhere; }
   .hero-panel { min-width: 0; overflow-wrap: anywhere; }
@@ -1173,75 +1389,189 @@
     width: fit-content;
     max-width: 100%;
     margin-block: 0;
-    font-size: clamp(11px, 2.9vw, 13px);
+    font-size: clamp(12px, 3.2vw, 13px);
     line-height: 1.55;
     gap: 6px;
   }
   .hero-kicker::before { width: 14px; height: 10px; }
   .hero-heading {
-    margin-block: 9px 10px;
-    font-size: clamp(21px, 5.8vw, 37px);
-    line-height: 1.32;
+    margin-block: 6px 10px;
+    font-size: clamp(23px, 6.4vw, 34px);
+    line-height: 1.38;
   }
-  .hero-heading:lang(en) { font-size: clamp(19px, 5.25vw, 35px); line-height: 1.18; }
+  .hero-heading:lang(en) { font-size: clamp(22px, 5.8vw, 33px); line-height: 1.2; }
   .hero-description {
-    max-width: min(100%, 46ch);
+    max-width: 100%;
     margin-block: 0;
-    font-size: clamp(12.5px, 3.2vw, 15px);
-    line-height: 1.72;
+    font-size: clamp(13px, 3.5vw, 15px);
+    line-height: 1.85;
     text-wrap: pretty;
   }
   .sport-hero .hero-actions {
-    --hero-mobile-cta-height: clamp(52px, 13vw, 56px);
+    --hero-mobile-cta-height: 42px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: minmax(var(--hero-mobile-cta-height), 1fr);
-    align-self: center;
+    align-self: start;
     min-width: 0;
     width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
     margin: 0;
-    padding-block-start: clamp(8px, 2.4vw, 16px);
-    gap: clamp(8px, 2vw, 12px);
+    padding: 0;
   }
+  .hero-action-set {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+  }
+  .hero-cta-motion { display: flex; width: 100%; }
+  .hero-action-set[data-exiting='true'][data-active='false'] .hero-cta-motion { transform: translateY(-4px) scale(.985); }
   .sport-hero .hero-actions .sport-button {
-    --cta-light-width: 39px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     width: 100%;
     min-width: 0;
     min-height: var(--hero-mobile-cta-height);
-    padding: 7px clamp(7px, 1.9vw, 14px);
-    gap: clamp(4px, 1.3vw, 8px);
-    border-radius: clamp(11px, 3.2vw, 15px);
-    font-size: clamp(11.5px, 3.15vw, 14px);
-    line-height: 1.45;
+    padding-block: 5px;
+    padding-inline: 10px;
+    gap: 6px;
+    border-radius: 11px;
+    font-size: clamp(12px, 3.3vw, 13.5px);
+    line-height: 1.4;
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .sport-hero .hero-actions .sport-button span { min-width: 0; text-wrap: balance; }
-  .sport-hero .hero-actions svg { width: clamp(13px, 3.2vw, 18px); height: clamp(13px, 3.2vw, 18px); flex-shrink: 0; }
-  .hero-arrows { display: none; }
-}
-@media (max-width: 430px) {
-  .sport-hero .hero-actions .sport-button.secondary svg { display: none; }
-}
-@media (max-width: 360px) {
-  .sport-hero .hero-actions svg { display: none; }
+  .sport-hero .hero-actions .hero-cta-label { min-width: 0; text-wrap: balance; }
+  .sport-hero .hero-cta-end { width: clamp(26px, 7.4vw, 30px); height: clamp(26px, 7.4vw, 30px); border-radius: 50%; }
+  .sport-hero .hero-cta-end svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .sport-hero .hero-actions .sport-button:is(:active, :hover:active) { transform: scale(.965); }
+  .hero-shadow-shape { filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--hero-frame-low) 68%, transparent)) drop-shadow(0 3px 4px var(--hero-shadow)) drop-shadow(0 8px 14px color-mix(in srgb, var(--hero-shadow) 60%, transparent)); }
+  .sport-hero .hero-actions .hero-cta-end, .hero-track-art, .hero-arrows { display: none; }
 }
 @media (max-width: 340px) {
-  .hero-inner { padding-inline: 10px; }
-  .hero-copy { grid-template-columns: minmax(0, 1fr) clamp(80px, 32%, 92px); column-gap: 9px; }
-  .hero-heading { font-size: clamp(19px, 6vw, 22px); }
-  .hero-heading:lang(en) { font-size: 18px; }
+  .hero-inner { grid-template-rows: minmax(200px, 1fr) auto; padding-inline: 12px; }
+  .hero-action-set { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sport-hero .hero-actions .sport-button { grid-template-columns: minmax(0, 1fr); }
+  .sport-hero .hero-actions .hero-cta-end { display: none; }
+  .hero-copy { row-gap: 12px; }
+  .hero-heading { font-size: clamp(21px, 6.8vw, 23px); }
+  .hero-heading:lang(en) { font-size: 20px; }
   .hero-ink { padding-inline: .2em; }
-  .sport-hero .hero-actions .sport-button { padding-inline: 6px; font-size: 11px; }
+  .sport-hero .hero-actions .sport-button { padding-inline: 9px; font-size: 11.5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sport-hero .hero-art, .sport-hero[data-changed='true'] .hero-art[data-active],
   .sport-hero .hero-dock .hero-pager button, .sport-hero .hero-dock .hero-pager button::after,
   .sport-hero .hero-pager button::before, .sport-hero .hero-tab-label { transition: none; }
-  .sport-hero .hero-actions .sport-button { transition: none; }
-  .sport-hero .hero-actions .sport-button:is(:hover, :active) { transform: none; }
+  .hero-cta-motion { transition: none; }
+  .hero-action-set[data-active='true'] .hero-cta-motion { visibility: visible; opacity: 1; transform: none; filter: none; pointer-events: auto; transition: none; }
+  .sport-hero .hero-actions .sport-button, .hero-cta-end, .sport-hero .hero-cta-end svg, .sport-hero .hero-actions .sport-button::before { transition: none; }
+  .sport-hero .hero-actions .sport-button:is(:hover, :active), .sport-hero .hero-actions .sport-button:active .hero-cta-end { transform: none; }
+  .sport-hero .hero-actions .sport-button:hover .hero-cta-end, .sport-hero .hero-actions .sport-button:hover .hero-cta-end svg, .sport-hero .hero-actions .sport-button:hover::before { transform: none; }
+  .hero-arrows button:is(:hover, :active) { transform: none; }
   .hero-mobile-mark, .hero-pager button[aria-pressed='true'] .hero-mobile-mark { transition: background-color 140ms ease, opacity 140ms ease; }
   .hero-mobile-mark .hero-progress-fill { transition: opacity 140ms ease; }
+}
+
+/* ========== Liquid glass: one jade material for the tab, timer, rim and actions ========== */
+.sport-hero {
+  --jade-1: #2f7d5c; --jade-2: #246a4c; --jade-3: #1d5940; --jade-ink: #fff;
+  --jade-glow: rgb(178 255 200 / 16%); --jade-shadow: rgb(20 80 56 / 28%);
+  --bar-groove: rgb(0 30 18 / 34%); --bar-from: #7fe8b6; --bar-to: #e6ffae;
+  --chip-top: #fff; --chip-bottom: #dcf4e6; --chip-ink: #0f5339;
+  --btn-top: rgb(255 255 255 / 88%); --btn-bottom: rgb(236 247 241 / 66%);
+  --btn-glow: rgb(110 222 164 / 30%); --btn-rim: rgb(22 86 60 / 17%);
+  --lg-hi: #fff; --lg-mid: rgb(255 255 255 / 38%); --lg-low: rgb(52 120 88 / 26%); --lg-comet: #55d995;
+  --edge-side: #c4d5ca; --edge-base: #a6bbae;
+}
+:root[data-theme='dark'] .sport-hero {
+  --jade-1: #b9e6bd; --jade-2: #a3d9ac; --jade-3: #8cc89a; --jade-ink: #0b2416;
+  --jade-glow: rgb(255 255 255 / 16%); --jade-shadow: rgb(0 0 0 / 40%);
+  --bar-groove: rgb(4 42 22 / 22%); --bar-from: #23724d; --bar-to: #082f1e;
+  --chip-top: #24634a; --chip-bottom: #0d3324; --chip-ink: #e6ffca;
+  --btn-top: rgb(255 255 255 / 13%); --btn-bottom: rgb(255 255 255 / 4%);
+  --btn-glow: rgb(188 239 149 / 20%); --btn-rim: rgb(220 245 232 / 20%);
+  --lg-hi: rgb(218 244 233 / 66%); --lg-mid: rgb(160 205 195 / 15%); --lg-low: rgb(0 0 0 / 38%); --lg-comet: #d8ffba;
+  --edge-side: #303b44; --edge-base: #0a0d11;
+  --mobile-mark-track: rgb(188 239 149 / 28%);
+}
+
+/* Thickness: two solid side walls, then contact and ambient shadows. */
+.sport-hero .hero-shadow-shape {
+  filter: drop-shadow(0 6px 14px var(--hero-shadow));
+}
+
+/* Rim, from the edge inwards. The frame clip keeps only the inner half of each stroke. */
+.hero-lg-hi { stop-color: var(--lg-hi); }
+.hero-lg-mid { stop-color: var(--lg-mid); }
+.hero-lg-low { stop-color: var(--lg-low); }
+.hero-lg { fill: none; stroke: url(#vigo-lg-light); stroke-linejoin: round; }
+.hero-lg-body { stroke-width: 22px; filter: blur(9px); opacity: .18; }
+.hero-lg-edge { stroke-width: 6px; filter: blur(2px); opacity: .28; }
+.hero-lg-line { stroke-width: 1.4px; opacity: .7; }
+.hero-lg-ring, .hero-glass-caustic, .hero-glass-glint { display: none; }
+.sport-hero #vigo-glass-rim-mask use { stroke-width: 20px; }
+.sport-hero .hero-frame[data-shaped='true'] .hero-glass-lens {
+  -webkit-backdrop-filter: blur(3px) saturate(1.2);
+  backdrop-filter: blur(3px) saturate(1.2);
+}
+.hero-lg-comet { fill: none; stroke: var(--lg-comet); stroke-width: 1.4px; stroke-linecap: round; stroke-dasharray: 60 440; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-lg-comet { animation: hero-lg-run 2s cubic-bezier(.45, .05, .25, 1) .3s both; }
+}
+@keyframes hero-lg-run { from { stroke-dashoffset: 0; opacity: 0; } 18%, 68% { opacity: .6; } to { stroke-dashoffset: -500; opacity: 0; } }
+
+/* Selected tab and timer */
+@media (width > 900px) {
+  .sport-hero .hero-dock .hero-pager-indicator,
+  .sport-hero .hero-dock .hero-pager-track:not([data-gel-ready]) button[aria-pressed='true'] {
+    background: var(--jade-2);
+    color: var(--jade-ink);
+    box-shadow: 0 3px 8px -4px var(--jade-shadow);
+  }
+  .sport-hero .hero-pager-ink { color: var(--jade-ink); }
+  .sport-hero .hero-dock .hero-progress-track { inset: auto 24% 4px; height: 2px; background: var(--bar-groove); box-shadow: none; }
+}
+.sport-hero .hero-dock .hero-progress-fill { border-radius: 999px; background: linear-gradient(90deg, var(--bar-from), var(--bar-to)); }
+.sport-hero .hero-dock .hero-progress-fill:dir(rtl) { background: linear-gradient(270deg, var(--bar-from), var(--bar-to)); }
+@media (max-width: 900px) {
+  .sport-hero .hero-dock .hero-mobile-mark .hero-progress-fill { border-radius: 0; background: linear-gradient(90deg, var(--jade-2), var(--jade-3)); }
+}
+
+/* Actions */
+.sport-hero .hero-actions .sport-button {
+  --cap-rim-dark: var(--jade-3);
+  color: var(--jade-ink);
+  background: linear-gradient(180deg, var(--jade-1), var(--jade-2));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), 0 6px 14px -9px var(--jade-shadow);
+}
+.sport-hero .hero-actions .sport-button.secondary {
+  --cap-rim-dark: var(--btn-rim);
+  color: var(--hero-foreground);
+  border-color: var(--btn-rim);
+  background: var(--hero-control-surface);
+  box-shadow: 0 4px 12px -9px var(--material-shadow);
+}
+.sport-hero .hero-actions .sport-button::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 16%) 50%, transparent 65%) 120% 0 / 250% 100% no-repeat;
+  transition: background-position .75s var(--landing-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sport-hero .hero-actions .sport-button:hover::after { background-position: -20% 0; }
+}
+.sport-hero .hero-actions .hero-cta-end { color: var(--chip-ink); background: linear-gradient(180deg, var(--chip-top), var(--chip-bottom)); }
+.sport-hero .hero-actions .secondary .hero-cta-end { color: var(--jade-ink); background: linear-gradient(180deg, var(--jade-1), var(--jade-3)); }
+@media (prefers-reduced-motion: reduce) {
+  .sport-hero .hero-actions .sport-button::after { transition: none; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sport-hero .hero-actions .sport-button.secondary:hover:not(:active) {
+    border-color: color-mix(in srgb, var(--hero-accent) 42%, transparent);
+    box-shadow: 0 7px 16px -10px var(--material-shadow);
+  }
 }

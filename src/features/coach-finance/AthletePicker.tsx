@@ -46,11 +46,11 @@ export default function AthletePicker({ api, selected, onSelect, activeOnly = fa
         aria-label={tr('athlete')}
         aria-expanded={expanded}
         aria-controls={expanded ? optionsId : undefined}
-        placeholder={tr('allAthletes')}
+        placeholder={tr(activeOnly?'searchAthletes':'allAthletes')}
         value={expanded ? search : displayName}
         disabled={disabled}
         onFocus={() => { setSearch(''); setExpanded(true) }}
-        onChange={event => { onSelect(null); setSearch(event.target.value); setExpanded(true) }}
+        onChange={event => { setSearch(event.target.value); setExpanded(true) }}
       />
       {selected && <button type="button" className="cf-picker-clear" disabled={disabled} aria-label={tr('clearAthlete')} onClick={() => { onSelect(null); setSearch(''); setExpanded(false) }}>×</button>}
     </div>
